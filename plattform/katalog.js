@@ -5,6 +5,9 @@
    wenn vorhanden. Hier steht, was die Cloud-Regeln nicht speichern dürfen:
    Startadresse, Adresse der Auswertung, Zweck und Kurzbeschreibung.
    ========================================================================= */
+// Dateiname des Mathemonsters auf dem Server (Leerzeichen als %20)
+window.MONSTER_DATEI = 'Multiplikations-%20und%20Divisionsmonster.html';
+
 window.KATALOG = [
   {
     id: 'mudi-arena',
@@ -14,8 +17,8 @@ window.KATALOG = [
     bereich: 'Zahlen und Rechnen',
     zweck: 'Festigen',
     beschreibung: 'Einmaleins und Division automatisieren – in vier Welten mit Bossen, Belohnungen und Wochen-Boss.',
-    start: 'index.html',            // das Spiel (unverändert)
-    auswertung: 'index.html#lehrer', // Auswertung und Spiel-Einstellungen im Monster
+    start: window.MONSTER_DATEI,                 // das Spiel (unverändert)
+    auswertung: window.MONSTER_DATEI + '#lehrer', // Auswertung und Spiel-Einstellungen im Monster
     bereit: true
   },
   {

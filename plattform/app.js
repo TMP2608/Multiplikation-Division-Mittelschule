@@ -5,7 +5,7 @@
    #/lehrkraft   Zentraler Lehrkraftbereich im Designsystem des Mathemonsters:
                  Übersicht · Kinder · Spiele · Klasse
    Auswertungen und Einstellungen der einzelnen Spiele öffnen sich in den Spielen
-   (Mathemonster: index.html#lehrer). Das Mathemonster wird nicht verändert.
+   (Mathemonster: <Monster-Datei>#lehrer). Das Mathemonster wird nicht verändert.
    ========================================================================= */
 (function () {
   'use strict';
@@ -266,7 +266,7 @@
         </form>
         <div class="tbtnrow"><button class="tbtn ghost" id="wechsel">${neu ? 'Ich habe schon eine Klasse' : ic('plus') + '<span>Neue Klasse anlegen</span>'}</button></div>
         ${kontoBoxHTML()}
-        <div class="tbtnrow"><button class="tbtn ghost" data-go="#/">${ic('play')}<span>Zur Kinder-Startseite</span></button><a class="tbtn ghost" href="index.html#admin">${ic('shield-lock')}<span>Plattform-Verwaltung</span></a></div>
+        <div class="tbtnrow"><button class="tbtn ghost" data-go="#/">${ic('play')}<span>Zur Kinder-Startseite</span></button><a class="tbtn ghost" href="${window.MONSTER_DATEI}#admin">${ic('shield-lock')}<span>Plattform-Verwaltung</span></a></div>
       </div></div>`;
     $('#kn').focus();
     $$('[data-kl]').forEach(b => b.addEventListener('click', () => { $('#kn').value = b.dataset.kl; $('#kpw').focus(); }));
