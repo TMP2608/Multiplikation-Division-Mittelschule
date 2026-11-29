@@ -2,6 +2,12 @@
 
 https://tmp2608.github.io/Multiplikation-Division-Mittelschule/Multiplikations-%20und%20Divisionsmonster.html
 
+Für die Lehrkraft:
+https://tmp2608.github.io/Multiplikation-Division-Mittelschule/plattform.html#/lehrkraft
+
+Für die Schüler:
+https://tmp2608.github.io/Multiplikation-Division-Mittelschule/plattform.html
+
 
 Multiplikations- und Divisionsmonster
 
