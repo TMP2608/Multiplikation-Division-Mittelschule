@@ -208,7 +208,6 @@ button.gefahr-knopf { color: var(--hilfe); border-color: #f09595; }
 .konto { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--linie); text-align: left; }
 .kind-spiele .kachel .symbol { font-size: 1.8rem; background: #f1efe8; }
 @media print {
-  .codekarte .qr svg { width: 34mm; height: 34mm; }
   .codekarte .klasse { font-size: 9pt; color: #555; }
   #toast, .toast, .modal-back { display: none !important; }
 }

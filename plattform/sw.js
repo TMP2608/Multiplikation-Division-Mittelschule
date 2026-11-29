@@ -2,11 +2,12 @@
 // Lädt die Seite immer zuerst frisch aus dem Netz (damit Updates sofort ankommen)
 // und nimmt nur ohne Internet die zuletzt gespeicherte Fassung.
 // Anfragen an Firebase (andere Adresse) werden NIE zwischengespeichert.
-const CACHE = 'mudi-1.24.0';
+const CACHE = 'mudi-1.24.1';
 const CORE = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   // Lernplattform und Übung Zehnerübergang (fehlende Dateien werden einfach übersprungen)
   './plattform.html', './plattform/kern.js', './plattform/katalog.js', './plattform/app.js', './plattform/ds.css', './plattform/style.css',
-  './plattform/icons.js', './plattform/qrcode.js', './uebung-zehneruebergang.html'];
+  './plattform/icons.js', './uebung-zehneruebergang.html',
+  './Multiplikations-%20und%20Divisionsmonster.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(new Request(u, {cache: 'reload'})).catch(() => null)))).then(() => self.skipWaiting()));

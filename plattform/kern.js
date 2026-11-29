@@ -52,7 +52,6 @@
   const normCode = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const validCode = c => /^[A-HJ-NP-Z2-9]{8}$/.test(c);
   const fmtCode = c => c ? c.slice(0, 4) + '-' + c.slice(4) : '';
-  const codeQrText = c => 'MMC-' + c;   // gleicher QR-Inhalt wie im Monster
   // freien Code finden: weder Spielstand noch Nachricht vorhanden
   async function freeCode(taken) {
     for (let k = 0; k < 8; k++) {
@@ -279,7 +278,7 @@
   const readPlatform = () => cTry('platform');
 
   window.Kern = {
-    esc, trimName, fmtCode, normCode, validCode, codeQrText, freeCode, nameFromSave, TS,
+    esc, trimName, fmtCode, normCode, validCode, freeCode, nameFromSave, TS,
     accountsOn, login, loginMfa, restore, logout, can, get ADM() { return ADM; }, loadMe,
     classLogin, classCreate, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
     tPerm, loadAcl, secureClass, linkKids, unlinkKid,

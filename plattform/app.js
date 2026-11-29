@@ -92,7 +92,6 @@
     modal('<h2>' + titel + '</h2><p>' + text + '</p><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn' + (gefahr ? ' red' : '') + '" data-m="ok">' + knopf + '</button></div>',
       { ok: m => { m.close(); fn(); } });
   }
-  function qrSVG(text) { try { const q = qrcode(0, 'M'); q.addData(text, 'Byte'); q.make(); return q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); } catch (e) { return ''; } }
   const fmtDT = ms => ms ? new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '–';
   const busy = (btn, on) => { if (!btn) return; btn.disabled = on; if (on) { btn.dataset.t = btn.innerHTML; btn.innerHTML = ic('hourglass') + '<span>Bitte warten …</span>'; } else if (btn.dataset.t) btn.innerHTML = btn.dataset.t; };
 
@@ -190,7 +189,7 @@
           <a class="kachel" href="${esc(x.start)}" style="text-decoration:none">
             <span class="symbol">${x.symbol}</span><span class="gross">${esc(x.kurz)}</span><span class="leise">${esc(x.zweck)}</span></a>`).join('') + '</div>'
           : '<p class="leer">Deine Lehrkraft hat noch keine Spiele freigeschaltet.</p>'}
-        <p class="leise klein" style="margin-top:24px">Im Spiel meldest du dich mit demselben Code an.</p>
+        <p class="leise klein" style="margin-top:24px">Deine Spiele öffnen sich automatisch mit deinem Spielstand.</p>
       </main>`;
     $('#weg').addEventListener('click', () => { kindSetzen(null); location.hash = '#/'; });
   }
@@ -392,8 +391,8 @@
       + '<div class="dbhead"><div><h2>' + esc(C.K.T.className) + '</h2><p class="dbsub">' + ks.length + (ks.length === 1 ? ' Kind' : ' Kinder') + ' · Runden der letzten 7 Tage über alle Spiele</p></div></div>'
       + '<section class="dbp cl-tools"><div class="cl-bar">' + mgmt + '</div></section>'
       + '<section class="dbp cl-list"><div class="pf-row pf-head" aria-hidden="true"><span>Kind</span><span>Status</span><span>Zuletzt gespielt</span><span class="pf-r">Runden</span><span></span></div>' + rows + '</section>'
-      + (ks.some(k => k.quelle === 'plattform') ? '<p class="pf-note">' + ic('info') + ' <b>Neu angelegt:</b> Diese Kinder wurden in der Lernplattform angelegt. Im Mathemonster können sie sich erst anmelden, wenn das Mathemonster dafür angepasst ist.</p>' : '')
-      + '<div class="nur-druck"><div class="codekarten">' + mitCode.map(k => `<div class="codekarte"><div class="klasse">Klasse ${esc(C.K.T.className)}</div><b>${esc(k.name)}</b><div class="qr">${qrSVG(C.codeQrText(k.code))}</div><span class="code">${esc(C.fmtCode(k.code))}</span>Mit diesem Code meldest du dich an.</div>`).join('') + '</div></div>'
+      + (ks.some(k => k.quelle === 'plattform') ? '<p class="pf-note">' + ic('info') + ' <b>Neu angelegt:</b> Diese Kinder haben das Mathemonster noch nicht gespielt. Ihr Spielstand wird beim ersten Öffnen über die Lernplattform angelegt.</p>' : '')
+      + '<div class="nur-druck"><div class="codekarten">' + mitCode.map(k => `<div class="codekarte"><div class="klasse">Klasse ${esc(C.K.T.className)}</div><b>${esc(k.name)}</b><span class="code">${esc(C.fmtCode(k.code))}</span>Mit diesem Code meldest du dich an.</div>`).join('') + '</div></div>'
       + '</div>';
   }
   function kindNach(key) { return kinder().find(k => k.key === key); }
@@ -424,7 +423,7 @@
     return neu;
   }
   function codesZeigen(list) {
-    modal('<h2>Neue Kinder</h2><p>Gib jedem Kind seinen Code. Unter „Anmelde-Codes drucken“ bekommst du Kärtchen mit QR-Code.</p><div class="tablewrap"><table class="ttable"><tbody>' + list.map(k => '<tr><td>' + esc(k.name) + '</td><td><b style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em">' + esc(C.fmtCode(k.code)) + '</b></td></tr>').join('') + '</tbody></table></div><div class="mbtns"><button class="btn" data-m="close">Fertig</button></div>');
+    modal('<h2>Neue Kinder</h2><p>Gib jedem Kind seinen Code. Unter „Anmelde-Codes drucken“ bekommst du Kärtchen mit den Codes.</p><div class="tablewrap"><table class="ttable"><tbody>' + list.map(k => '<tr><td>' + esc(k.name) + '</td><td><b style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em">' + esc(C.fmtCode(k.code)) + '</b></td></tr>').join('') + '</tbody></table></div><div class="mbtns"><button class="btn" data-m="close">Fertig</button></div>');
   }
   function umbenennen(k) {
     if (!k) return;
