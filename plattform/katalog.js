@@ -33,14 +33,15 @@ window.KATALOG = [
     bereit: false
   },
   {
-    id: 'rechentrainer',
-    titel: 'Rechentrainer Zehnerübergang',
-    kurz: 'Rechentrainer',
+    id: 'rechentrainer',                          // Kennung bleibt (wie in der Verwaltung)
+    titel: 'Übung Zehnerübergang',
+    kurz: 'Zehnerübergang',
     symbol: '🔟',
     bereich: 'Zahlen und Rechnen',
     zweck: 'Üben',
-    beschreibung: 'Strategie Zehnerübergang: zweite Zahl teilen, Zehner voll machen, Rest dazurechnen.',
-    start: null, auswertung: null,
-    bereit: false
+    beschreibung: 'Strategie Zehnerübergang: zweite Zahl teilen, Zehner voll machen, Rest dazurechnen. Geführt oder frei, mit Zahlenstrahl oder Punkten.',
+    start: 'uebung-zehneruebergang.html',         // liegt neben plattform.html
+    auswertung: null,                             // folgt in Stufe 3 (Auswertung im Lehrkraftbereich)
+    bereit: true
   }
 ];
