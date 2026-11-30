@@ -2,7 +2,7 @@
  * Plattform-Einstellungen – gemeinsamer Baustein für alle Lernspiele
  * Version 1.1.0 (29.11.2026)
  *
- * Einbinden:   <script src="kern/einstellungen.js"></script>
+ * Einbinden:   <script src="plattform/einstellungen.js"></script>
  * Starten:     PlattformEinstellungen.init({ ... })   (siehe EINBAU.md)
  *
  * Der Baustein bringt sein eigenes Aussehen mit (Shadow DOM) und wird

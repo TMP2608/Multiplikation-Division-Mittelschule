@@ -158,7 +158,7 @@
         if (await C.readMoved(code)) { $('#fehler').textContent = 'Dieser Code wurde geändert. Frag deine Lehrkraft nach dem neuen Code.'; return; }
         const [cmd, name] = await Promise.all([C.readCmd(code), C.readSaveName(code)]);
         if (!cmd && !name) { $('#fehler').textContent = 'Diesen Code kenne ich nicht. Prüfe ihn noch einmal.'; return; }
-        kindSetzen({ code }); location.hash = '#/kind';
+        kindSetzen({ code, name: (cmd && cmd.name) || name || '' }); location.hash = '#/kind';   // Name für die Spiele (Einstellungen-Baustein)
       } catch (err) { $('#fehler').textContent = 'Keine Verbindung. Bitte Internet prüfen.'; }
       finally { btn.disabled = false; }
     });
@@ -170,6 +170,7 @@
     let cmd = null, name = '';
     try { await loadPlat(); [cmd, name] = await Promise.all([C.readCmd(s.code), C.readSaveName(s.code)]); } catch (e) { /* offline */ }
     name = (cmd && cmd.name) || name || '';
+    if (name && s.name !== name) kindSetzen({ code: s.code, name });   // neuer Name der Lehrkraft kommt auch in den Spielen an
     const pf = (cmd && cmd.pf) || null;
     const freigegeben = pf && Array.isArray(pf.spiele) ? pf.spiele : spiele().filter(x => x.aktiv).map(x => x.id);
     const meine = freigegeben.map(spiel).filter(x => x && x.aktiv && x.start);
