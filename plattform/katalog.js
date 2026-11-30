@@ -28,9 +28,10 @@ window.KATALOG = [
     symbol: '🏦',
     bereich: 'Zahlen und Rechnen',
     zweck: 'Entdecken',
-    beschreibung: 'Negative Zahlen mit Guthaben- und Schuldenkarten entdecken.',
-    start: null, auswertung: null,
-    bereit: false
+    beschreibung: 'Negative Zahlen mit Guthaben- und Schuldenkarten entdecken – vier Stufen von „Mit Sicherheitsnetz“ bis „Kopfrechnen“, mit Zahlenstrahl.',
+    start: 'kontospiel.html',                     // liegt neben plattform.html
+    auswertung: null,                             // Runden kommen über act/<Code> (g = 'kontospiel') in die Plattform-Übersicht
+    bereit: true
   },
   {
     id: 'rechentrainer',                          // Kennung bleibt (wie in der Verwaltung)
