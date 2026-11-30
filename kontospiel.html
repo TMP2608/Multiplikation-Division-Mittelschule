@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Das Kontospiel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundlicher Bankschalter für Siebtklässler – klar, ermutigend, wenige Knöpfe
+   IDEA: ein Spieltisch: links die gezogenen Karten und die Rechnung, rechts das eigene Konto
+   PICTURE: das Konto – Reihen aus blauen Guthaben- und roten Schulden-Karten, die wachsen und schrumpfen
+   COLOUR and TYPE: Bankblau, Rot für Schulden, Gold nur für Hinweise und Sterne; Baloo 2 + Nunito
+   LAYOUT: alles auf einem Bildschirm; quer zwei Spalten, hochkant oben Zug, unten Konto */
+:root{color-scheme:light dark;
+--bg:light-dark(#e8eef7,#0f1520);--paper:light-dark(#fff,#18212f);--ink:light-dark(#152033,#e8eef7);
+--mute:light-dark(#5a6678,#9aa7bb);--line:light-dark(#d3dbe7,#2b3648);
+--blue:light-dark(#1d5fc4,#5b9bf2);--blueS:light-dark(#e1ebfb,#1b2c47);--blueD:light-dark(#134a9c,#2f6fcf);
+--red:light-dark(#cc3333,#f06b6b);--redS:light-dark(#fbe4e4,#3d1e24);--redD:light-dark(#a32222,#c94848);
+--gold:#f2b705;--goldS:light-dark(#fff6d6,#3a3112);--ok:light-dark(#1d7a46,#5fd08e);--okS:light-dark(#e3f4ea,#16301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+h1,h2,.bf{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;font-weight:800;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--paper);color:var(--ink);padding:6px 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.big{font-size:20px;padding:10px 26px;min-height:58px}
+/* Kopfzeile */
+header{flex:none;background:var(--blue);color:#fff;display:flex;align-items:center;gap:10px;padding:8px max(2vw,12px);flex-wrap:wrap}
+header h1{font-size:26px;margin-right:auto}
+.pill{background:rgba(255,255,255,.16);border-radius:12px;padding:7px 12px;font-weight:800;white-space:nowrap}
+header button{background:transparent;border-color:rgba(255,255,255,.55);color:#fff;min-height:42px}
+/* Spieltisch */
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(310px,4fr) minmax(0,8fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"nl nl" "zug konto";gap:12px;padding:12px max(2vw,12px)}
+.nl{grid-area:nl;padding:4px 12px;height:clamp(62px,9vh,80px);position:relative}
+.nl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.nl text{font:700 12px Nunito,system-ui,sans-serif;fill:var(--mute)}
+.nl .zt{fill:var(--ink);font-weight:800}
+.nl .flash{font:800 15px "Baloo 2",sans-serif;fill:var(--ink)}
+.zug{grid-area:zug}.konto{grid-area:konto}
+.panel{background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:14px;min-height:0;overflow:hidden}
+/* Zug-Bereich */
+.zug{display:grid;grid-template-areas:"cards" "eq" "stage" "msg";grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px}
+.cards{grid-area:cards;display:flex;gap:14px;justify-content:center}
+.pc{width:clamp(64px,11vh,96px);aspect-ratio:.72;border-radius:14px;border:3px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:800 clamp(28px,5.5vh,44px)/1 "Baloo 2",sans-serif;background:var(--paper);box-shadow:0 5px 0 var(--line)}
+.pc small{font:800 13px/1.1 Nunito,sans-serif;margin-top:4px}
+.pc.back{background:repeating-linear-gradient(45deg,var(--blueS) 0 10px,var(--paper) 10px 20px);color:var(--mute)}
+.pc.pos,.pc.neg{font-size:clamp(22px,4.2vh,34px);letter-spacing:-.5px}
+.pc.pos.long,.pc.neg.long{font-size:clamp(18px,3.3vh,27px);letter-spacing:-1px}
+.pc.pos{border-color:var(--blue);color:var(--blue)}.pc.neg{border-color:var(--red);color:var(--red)}
+.pc.op{border-color:var(--ink)}
+.flip{animation:flip .4s ease}@keyframes flip{from{transform:rotateY(90deg)}}
+.eq{grid-area:eq;display:flex;gap:6px;align-items:center;justify-content:center;font:800 clamp(24px,4.4vh,34px)/1.1 "Baloo 2",sans-serif;min-height:46px;flex-wrap:wrap}
+.eq .p{color:var(--blue)}.eq .n{color:var(--red)}
+.ans{min-width:3.2em;text-align:center;border:3px solid var(--line);border-radius:12px;padding:0 6px;background:var(--bg)}
+.ans.empty{color:var(--mute)}
+.stage{grid-area:stage;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:0}
+.todo{font:800 clamp(20px,3.4vh,26px)/1.2 "Baloo 2",sans-serif;text-align:center}
+.todo small{display:block;font:700 15px Nunito,system-ui,sans-serif;color:var(--mute);margin-top:6px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(100%,260px)}
+.pad button{min-height:clamp(42px,6.4vh,54px);font-size:22px;padding:0}
+.pad .ok{grid-column:1/-1}
+.pm{color:var(--red)}
+.msg{grid-area:msg;border-radius:14px;background:var(--bg);padding:10px 12px;font-weight:700;min-height:64px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.msg.good{background:var(--okS);color:var(--ok)}.msg.bad{background:var(--redS);color:var(--red)}
+.msg.coach{background:var(--goldS);border:2px solid var(--gold);color:var(--ink)}
+.msg .err{color:var(--red)}.msg.empty{visibility:hidden}body.guided #undoBtn{display:none}.msg .why{font-weight:600}.msg .do{font-weight:800;font-size:17px}.msg .err:empty,.msg .btns:empty{display:none}
+.msg .btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.link{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:40px;padding:4px}
+/* Konto */
+.konto{display:flex;flex-direction:column;gap:10px}
+.konto h2{font-size:22px}
+.lane{flex:1;min-height:0;border-radius:16px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;padding:10px}
+.pile{width:76px;align-self:center;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;color:var(--mute);font-size:12px;text-align:center}
+.pile .stk{position:relative;width:40px;height:50px;border:2px dashed var(--line);border-radius:8px}
+.pile .stk .c{--w:34px;position:absolute;left:1px;top:2px;opacity:.75}
+.pile .pn{font:800 22px/1 "Baloo 2",sans-serif;color:var(--ink)}
+.pile.empty .pn{color:var(--mute)}.pile.empty{opacity:.6}
+.pile.bump .stk{animation:pop .35s ease}
+.badge{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:12px;background:var(--gold);color:#1a1400;font-size:14px;margin-left:6px;padding:0 6px}
+.lane.b{background:var(--blueS)}.lane.r{background:var(--redS)}
+.area{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.lbl{font-weight:800;font-size:13px;color:var(--mute);margin-bottom:4px}
+.cardsArea{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--R,3),auto);justify-content:start;align-content:start;gap:calc(var(--w)*.2) calc(var(--w)*.8);--w:36px}
+.grp{display:flex;gap:calc(var(--w)*.14)}
+.c{width:var(--w);height:calc(var(--w)*1.36);border-radius:calc(var(--w)*.2);display:grid;place-items:center;font:800 calc(var(--w)*.6)/1 "Baloo 2",sans-serif;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.c.b{background:linear-gradient(160deg,var(--blue),var(--blueD))}.c.r{background:linear-gradient(160deg,var(--red),var(--redD))}
+.c.in{animation:pop .3s ease}@keyframes pop{from{transform:scale(.3);opacity:0}}
+.c.pairhl{outline:3px solid var(--gold);outline-offset:2px;animation:wob .38s ease}
+@keyframes wob{30%{transform:translateY(-4px) rotate(-4deg)}70%{transform:translateY(-2px) rotate(4deg)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:8}
+#fx .c{box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.zero{position:fixed;border-radius:50%;background:var(--gold);color:#1a1400;display:grid;place-items:center;font-family:"Baloo 2",sans-serif;font-weight:800;line-height:1;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.c.out{transition:.2s;opacity:0;transform:translateY(-16px) scale(.6)}
+.side{display:flex;flex-direction:column;gap:8px;justify-content:center;width:128px}.side button{white-space:nowrap;padding:6px 8px}
+.side button{min-height:52px;font-size:17px}
+.b .side .t{background:var(--blue);border-color:var(--blue);color:#fff}.b .side .g{border-color:var(--blue);color:var(--blue)}
+.r .side .t{background:var(--red);border-color:var(--red);color:#fff}.r .side .g{border-color:var(--red);color:var(--red)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button{flex:1 1 110px}.tools .done{flex:2 1 180px}
+.bankrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bankrow button{border-color:var(--gold);min-height:46px;background:var(--goldS)}
+.tools .done{flex:1 1 140px;font-size:19px}
+.k3{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--bg);border-radius:16px;text-align:center;padding:10px}
+.k3 .bf{font-size:clamp(48px,10vh,84px)}
+body:not(.l1) .side,body:not(.l1) .tools,body:not(.l1) .bankrow{display:none}
+body:not(.l1) .lane{grid-template-columns:minmax(0,1fr)}body:not(.l1) .pile{display:none}
+/* Hervorhebung in der Einführung */
+.hl{box-shadow:0 0 0 4px var(--gold)!important;animation:glow 1.2s ease-in-out infinite;position:relative;z-index:2}
+@keyframes glow{50%{box-shadow:0 0 0 9px rgba(242,183,5,.45)}}
+/* Overlays */
+.ov{position:fixed;inset:0;background:rgba(10,18,32,.62);display:grid;place-items:center;padding:14px;z-index:9}
+.box{background:var(--paper);border-radius:22px;max-width:720px;width:100%;max-height:94dvh;overflow:auto;padding:clamp(18px,3vw,30px)}
+.box h2{font-size:clamp(30px,5vh,40px);margin-bottom:8px}
+.box p{margin:6px 0 12px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:14px 0}
+.choice{text-align:left;display:flex;flex-direction:column;gap:4px;padding:14px;min-height:120px;border-width:3px}
+.choice b{font:800 22px "Baloo 2",sans-serif}.choice b{hyphens:manual;font-size:19px!important;line-height:1.15}@media(max-width:980px){.pill .nm{display:none}}.choice{position:relative}
+.choice .tag{position:absolute;top:-11px;right:10px;background:var(--gold);color:#1a1400;font-weight:800;font-size:13px;border-radius:10px;padding:2px 10px}
+.choice.rec{border-color:var(--gold)}
+.choice .best{margin-top:auto;font-size:13px;font-weight:800;color:var(--ink)}
+.endrec{font-weight:800;font-size:18px;padding:10px 14px;border-radius:14px;background:var(--bg)}.endrec.ready{background:var(--goldS);border:2px solid var(--gold)}
+.ask{background:var(--goldS);border:2px solid var(--gold);border-radius:16px;padding:14px 16px;margin:14px 0}
+.ask p{margin:0 0 12px;font-weight:700;font-size:17px}
+.choice small{font-weight:800;color:var(--blue);font-size:13px}.choice span{font-weight:600;color:var(--mute)}
+.choice:hover{border-color:var(--blue)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.res{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+.res div{flex:1 1 140px;background:var(--bg);border-radius:14px;padding:10px;text-align:center}
+.res .bf{font-size:40px}
+.log{margin:6px 0 14px;padding-left:28px;columns:2 240px;column-gap:30px}
+.log li{font:700 19px/1.65 "Baloo 2",sans-serif;break-inside:avoid}
+.log .s{color:var(--gold)}.log .x{color:var(--red)}.log .o{color:var(--ok)}
+/* Niedrige Querformat-Bildschirme (Laptop) */
+@media (orientation:landscape) and (max-height:760px){
+ main{gap:10px;padding:10px max(2vw,12px)}
+ .nl{height:58px}
+ .zug{gap:6px;padding:10px 14px}
+ .pc{width:clamp(56px,9.5vh,80px)}
+ .eq{font-size:clamp(22px,4vh,30px);min-height:38px}
+ .pad{gap:5px}.pad button{min-height:clamp(36px,5.6vh,48px);font-size:20px}
+ .msg{min-height:52px;padding:8px 10px;font-size:15px}
+ .todo{font-size:clamp(18px,3.2vh,24px)}
+}
+/* Hochkant */
+@media (orientation:portrait){
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"nl" "zug" "konto"}
+ .zug{grid-template-areas:"cards eq stage" "msg msg msg";grid-template-columns:auto minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto;gap:8px 12px;padding:10px 12px}
+ .cards{flex-direction:column;justify-content:flex-start;gap:8px}
+ .pc{width:clamp(54px,6.4vh,74px)}
+ .eq{font-size:clamp(22px,2.9vh,30px);align-self:center}
+ .todo{font-size:20px}
+ .pc.pos,.pc.neg{font-size:clamp(17px,2.5vh,24px)}.pc.pos.long,.pc.neg.long{font-size:clamp(15px,2vh,20px)}
+ .stage{min-height:calc(5*clamp(38px,4.3vh,50px) + 20px)}
+ .pad{gap:5px}.pad button{min-height:clamp(38px,4.3vh,50px);font-size:20px}
+ .msg{font-size:15px;min-height:50px;padding:8px 12px}
+ .nl{height:62px}
+ .lane .lbl{display:none}
+ .pile{width:58px}.pile .stk{width:30px;height:38px}.pile .stk .c{--w:26px}
+ .lane .cardsArea{align-content:center}
+ .side{gap:6px;width:104px}.side button{min-height:44px;font-size:15px}
+ .lane{padding:8px;gap:8px}
+ .bankrow button{min-height:42px}
+ .konto{gap:8px}
+}
+/* sehr kleine Bildschirme: scrollen erlaubt */
+@media (max-height:520px),(max-width:560px){body{overflow:auto;height:auto;min-height:100dvh}main{grid-template-columns:1fr}.lane{min-height:150px}.side{width:110px}header h1{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Plattform-Einstellungen (kern/einstellungen.js) */
+header .gear{min-width:46px;padding:0 10px;display:grid;place-items:center}
+[data-pe-bewegung="wenig"] *{animation:none!important;transition:none!important}
+.msg .why,.msg .do,.msg .err{font-size:calc(1em * var(--pe-schrift-faktor,1))}
+.msg .do{font-size:calc(17px * var(--pe-schrift-faktor,1))}
+.todo,.box,.pile,.lbl{zoom:var(--pe-schrift-faktor,1)}
+:root[data-pe-kontrast="hoch"]{--mute:light-dark(#1d1d1d,#e6e6e6);--line:light-dark(#2a2a2a,#c8c8c8);--paper:light-dark(#fff,#000);--bg:light-dark(#f2f2f2,#111);--blueS:light-dark(#d4e2fa,#13284a);--redS:light-dark(#f8d6d6,#4a1717)}
+[data-pe-kontrast="hoch"] button{border-width:3px}
+[data-pe-kontrast="hoch"] .msg{border:2px solid var(--ink)}
+</style>
+</head>
+<body class="l1">
+<header>
+  <h1>Das Kontospiel</h1>
+  <span class="pill" id="hudMode">Einführung</span>
+  <span class="pill" id="hudRound">Runde 0/4</span>
+  <span class="pill" id="hudStars">★ 0</span>
+  <button id="logBtn">Protokoll</button>
+  <button id="menuBtn">Menü</button>
+  <button id="setBtn" class="gear" hidden aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+</header>
+
+<main>
+  <section class="panel nl" aria-label="Zahlenstrahl"><svg id="nlSvg" role="img" aria-label="Zahlenstrahl mit Kontostand"></svg></section>
+  <section class="panel zug" aria-label="Spielzug">
+    <div class="cards">
+      <div class="pc back" id="opCard">?</div>
+      <div class="pc back" id="numCard">?</div>
+    </div>
+    <div class="eq" id="eq" aria-live="polite"></div>
+    <div class="stage">
+      <button class="pri big" id="drawBtn" data-a="draw">Karten ziehen</button>
+      <div class="todo" id="todo" hidden></div>
+      <div class="pad" id="pad" hidden>
+        <button data-a="pad" data-k="1">1</button><button data-a="pad" data-k="2">2</button><button data-a="pad" data-k="3">3</button>
+        <button data-a="pad" data-k="4">4</button><button data-a="pad" data-k="5">5</button><button data-a="pad" data-k="6">6</button>
+        <button data-a="pad" data-k="7">7</button><button data-a="pad" data-k="8">8</button><button data-a="pad" data-k="9">9</button>
+        <button data-a="pad" data-k="pm" class="pm" aria-label="Vorzeichen plus oder minus">+/−</button><button data-a="pad" data-k="0">0</button><button data-a="pad" data-k="del" aria-label="Zurück: letzte Ziffer löschen">⌫</button>
+        <button data-a="pad" data-k="ok" class="pri ok">OK</button>
+      </div>
+      <button class="pri big" id="nextBtn" data-a="next" hidden>Nächste Runde</button>
+    </div>
+    <div class="msg" id="msg" role="status"><div id="msgText"></div><div class="err" id="msgErr"></div><div class="btns" id="msgBtns"></div></div>
+  </section>
+
+  <section class="panel konto" id="kontoPanel" aria-label="Dein Konto">
+    <h2>Dein Konto</h2>
+    <div class="lane b" id="laneB">
+      <div class="area"><div class="lbl">Guthaben-Karten · jede zählt +1</div><div class="cardsArea" id="cardsB"></div></div>
+      <div class="pile" id="pileB" aria-live="polite"></div>
+      <div class="side"><button class="t" id="takeB" data-a="takeB">+ nehmen</button><button class="g" id="giveB" data-a="giveB">− abgeben</button></div>
+    </div>
+    <div class="bankrow" id="bankRow">
+      <button id="pairBtn" data-a="pair">Null-Paar holen</button>
+      <button id="pairOutBtn" data-a="pairOut">Null-Paar abgeben <span class="badge" id="pairBadge" hidden></span></button>
+    </div>
+    <div class="lane r" id="laneR">
+      <div class="area"><div class="lbl">Schulden-Karten · jede zählt −1</div><div class="cardsArea" id="cardsR"></div></div>
+      <div class="pile" id="pileR" aria-live="polite"></div>
+      <div class="side"><button class="t" id="takeR" data-a="takeR">+ nehmen</button><button class="g" id="giveR" data-a="giveR">− abgeben</button></div>
+    </div>
+    <div class="k3" id="k3" hidden>
+      <div>Kontostand</div><div class="bf" id="k3num"></div>
+      <button id="showBtn" data-a="show">Karten zeigen (kostet den ★)</button>
+    </div>
+    <div class="tools">
+      <button id="undoBtn" data-a="undo" aria-label="Rückgängig">↶ Zurück</button>
+      <button id="tipBtn" data-a="tip">Tipp</button>
+      <button class="pri done" id="doneBtn" data-a="done">Fertig ✓</button>
+    </div>
+  </section>
+</main>
+
+<div id="fx" aria-hidden="true"></div>
+<div class="ov" id="startOv"><div class="box">
+  <h2>Das Kontospiel</h2>
+  <p>Blaue Karten sind <b>Guthaben</b> (+1), rote Karten sind <b>Schulden</b> (−1). Mit ihnen lernst du, mit negativen Zahlen zu rechnen.</p>
+  <p>Spiele zuerst die kurze <b>Einführung</b>: Wir spielen Schritt für Schritt das Beispiel von Anja nach.</p>
+  <div class="row"><button class="pri big" id="tutBtn">Einführung starten</button><button class="big" id="skipBtn">Überspringen</button></div>
+</div></div>
+
+<div class="ov" id="menuOv" hidden><div class="box">
+  <h2>Wähle deine Stufe</h2>
+  <p>Du startest mit 5 Guthaben-Karten (+5) und spielst 10 Runden. Jede Runde, die du ohne Hilfe richtig löst, bringt einen ★.</p>
+  <div class="choices" id="choices">
+    <button class="choice" data-l="1"><small>Stufe 1</small><b>Mit Sicherheits&shy;netz</b><span>Du legst die Karten selbst. Falsche Schritte lässt das Spiel nicht zu.</span></button>
+    <button class="choice" data-l="2"><small>Stufe 2</small><b>Karten allein legen</b><span>Du legst die Karten ganz allein – auch Fehler sind möglich.</span></button>
+    <button class="choice" data-l="3"><small>Stufe 3</small><b>Rechnen und prüfen</b><span>Du rechnest zuerst. Die Karten prüfen dein Ergebnis.</span></button>
+    <button class="choice" data-l="4"><small>Stufe 4</small><b>Kopfrechnen</b><span>Du rechnest ganz ohne Karten.</span></button>
+  </div>
+  <div class="ask" id="askBox" hidden>
+    <p id="askText"></p>
+    <div class="row"><button class="pri big" id="askYes"></button><button class="big" id="askNo"></button></div>
+  </div>
+  <div class="row" id="menuRow"><button id="tutAgain">Einführung nochmal spielen</button><button id="menuClose" hidden>Zurück zum Spiel</button></div>
+</div></div>
+
+<div class="ov" id="logOv" hidden><div class="box">
+  <h2>Mein Rechenprotokoll</h2>
+  <ol class="log" id="logList"></ol>
+  <p id="logEmpty">Noch keine Rechnungen.</p>
+  <button class="pri big" id="logClose">Schließen</button>
+</div></div>
+
+<div class="ov" id="endOv" hidden><div class="box">
+  <h2>Abrechnung!</h2>
+  <div class="res">
+    <div><div>Endkontostand</div><div class="bf" id="endBal"></div></div>
+    <div><div>Sterne</div><div class="bf" id="endStars"></div></div>
+  </div>
+  <p id="endText"></p>
+  <p class="endrec" id="endRec"></p>
+  <ol class="log" id="endLog"></ol>
+  <p id="endBest" style="color:var(--mute)"></p>
+  <div class="row"><button class="pri big" id="againBtn">Nochmal spielen</button><button class="big" id="upBtn">Nächste Stufe</button><button class="big" id="endMenu">Menü</button></div>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=x=>x>0?'+'+x:x<0?'−'+(-x):'0';
+const br=x=>'('+fmt(x)+')';
+const cls=x=>x>0?'p':x<0?'n':'';
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sysReduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let reduce=sysReduce;
+const sleep=ms=>new Promise(r=>setTimeout(r,reduce?Math.min(ms,40):ms));
+let S,T=null,busy=false,level=1;
+const NAMES=['','Mit Sicherheitsnetz','Karten allein legen','Rechnen und prüfen','Kopfrechnen'];
+
+/* ---------- Einführung: Anjas Spielverlauf ---------- */
+const mal=x=>x==1?'einmal':x+'-mal';
+const STEPS=[
+ {next:'Weiter',w:'Wir spielen zusammen 4 Runden – genau wie Anja im Beispiel. Der gelb leuchtende Knopf zeigt dir immer, wo du tippen musst.',t:'Tippe auf „Weiter“.'},
+ {next:'Weiter',hl:'kontoPanel',w:'Das ist dein Konto. Blaue Karte = +1. Rote Karte = −1. Du hast 5 blaue Karten. Dein Kontostand ist also (+5).',t:'Tippe auf „Weiter“.'},
+ {hl:'drawBtn',allow:['draw'],w:'Runde 1',t:'Tippe auf „Karten ziehen“.',done:()=>S.phase=='act'},
+ {hl:'takeB',allow:['takeB'],w:'+ heißt „Nimm dazu!“. (+3) heißt: 3 blaue Karten.',t:()=>`Tippe noch ${mal(3-S.t.tb)} auf das blaue „+ nehmen“.`,done:()=>S.t.tb==3},
+ {hl:'doneBtn',allow:['done'],w:'Du hast jetzt 8 blaue Karten.',t:'Tippe auf „Fertig ✓“.',done:()=>S.phase=='calc'},
+ {hl:'pad',allow:['pad'],w:'Rechne: (+5) + (+3). Zähle deine blauen Karten.',t:'Tippe die Zahl ein. Dann tippe auf „OK“.',done:()=>S.phase=='next'},
+ {hl:'nextBtn',allow:['next'],w:'Lösung: (+5) + (+3) = (+8).',t:'Tippe auf „Nächste Runde“.',done:()=>S.phase=='draw'},
+ {hl:'drawBtn',allow:['draw'],w:'Runde 2',t:'Tippe auf „Karten ziehen“.',done:()=>S.phase=='act'},
+ {hl:'takeR',allow:['takeR'],w:'+ heißt „Nimm dazu!“. (−6) heißt: 6 rote Karten.',t:()=>`Tippe noch ${mal(6-S.t.tr)} auf das rote „+ nehmen“.`,done:()=>S.t.tr==6},
+ {hl:'pairOutBtn',allow:['pairOut'],w:'1 blaue und 1 rote Karte sind zusammen 0. Das ist ein Null-Paar. Null-Paare gibst du an die Bank zurück.',t:()=>`Tippe noch ${mal(6-S.t.q)} auf „Null-Paar abgeben“.`,done:()=>S.t.q==6},
+ {hl:'doneBtn',allow:['done'],w:'Jetzt liegt nur noch eine Farbe im Konto.',t:'Tippe auf „Fertig ✓“.',done:()=>S.phase=='calc'},
+ {hl:'pad',allow:['pad'],w:'Rechne: (+8) + (−6). Zähle die Karten, die übrig sind.',t:'Tippe die Zahl ein. Dann tippe auf „OK“.',done:()=>S.phase=='next'},
+ {hl:'nextBtn',allow:['next'],w:'Lösung: (+8) + (−6) = (+2).',t:'Tippe auf „Nächste Runde“.',done:()=>S.phase=='draw'},
+ {hl:'drawBtn',allow:['draw'],w:'Runde 3',t:'Tippe auf „Karten ziehen“.',done:()=>S.phase=='act'},
+ {hl:'giveB',allow:['giveB'],w:'− heißt „Gib ab!“. (+8) heißt: 8 blaue Karten. Du hast aber nur 2. Gib zuerst diese 2 ab.',t:()=>`Tippe noch ${mal(2-S.t.gb)} auf das blaue „− abgeben“.`,done:()=>S.t.gb==2},
+ {hl:'pairBtn',allow:['pair'],w:'Du hast keine blauen Karten mehr, sollst aber noch 6 abgeben. Hol dir 6 Null-Paare. Sie ändern deinen Kontostand nicht.',t:()=>`Tippe noch ${mal(6-S.t.p)} auf „Null-Paar holen“.`,done:()=>S.t.p==6},
+ {hl:'giveB',allow:['giveB'],w:'Jetzt hast du 6 blaue Karten. Gib die restlichen 6 ab.',t:()=>`Tippe noch ${mal(8-S.t.gb)} auf das blaue „− abgeben“.`,done:()=>S.t.gb==8},
+ {hl:'doneBtn',allow:['done'],w:'Jetzt bleiben 6 rote Schulden-Karten übrig.',t:'Tippe auf „Fertig ✓“.',done:()=>S.phase=='calc'},
+ {hl:'pad',allow:['pad'],w:'Rechne: (+2) − (+8). Es sind nur rote Karten übrig. Das Ergebnis ist also negativ.',t:'Tippe die Zahl ein. Tippe dann auf „+/−“ und auf „OK“.',done:()=>S.phase=='next'},
+ {hl:'nextBtn',allow:['next'],w:'Lösung: (+2) − (+8) = (−6).',t:'Tippe auf „Nächste Runde“.',done:()=>S.phase=='draw'},
+ {hl:'drawBtn',allow:['draw'],w:'Runde 4',t:'Tippe auf „Karten ziehen“.',done:()=>S.phase=='act'},
+ {hl:'giveR',allow:['giveR'],w:'− heißt „Gib ab!“. (−5) heißt: 5 rote Karten.',t:()=>`Tippe noch ${mal(5-S.t.gr)} auf das rote „− abgeben“.`,done:()=>S.t.gr==5},
+ {hl:'doneBtn',allow:['done'],w:'Schulden abgeben macht reicher!',t:'Tippe auf „Fertig ✓“.',done:()=>S.phase=='calc'},
+ {hl:'pad',allow:['pad'],w:'Rechne: (−6) − (−5). Zähle die roten Karten, die übrig sind.',t:'Tippe die Zahl ein. Tippe dann auf „+/−“ und auf „OK“.',done:()=>S.phase=='next'},
+ {next:'Zum Spiel',end:true,w:'Lösung: (−6) − (−5) = (−1). Geschafft!',t:'Tippe auf „Zum Spiel“ und wähle eine Stufe.'}
+];
+
+function newGame(tut){
+  T=tut?{i:0}:null;
+  if(tut)level=2;
+  const nums=[];for(let i=1;i<=10;i++)nums.push(i,-i);
+  S={path:[5],round:0,max:tut?4:10,b:5,r:0,
+     ops:tut?['−','−','+','+']:shuffle(['+','+','+','+','+','−','−','−','−','−']),
+     nums:tut?[-5,8,-6,3]:shuffle(nums),
+     cur:null,phase:'draw',t:{tb:0,tr:0,gb:0,gr:0,p:0,q:0},hist:[],stars:0,tries:0,help:false,actErr:false,shown:false,input:'',log:[],start:5};
+  ['opCard','numCard'].forEach(id=>{$(id).className='pc back';$(id).textContent='?'});
+  document.body.className='l'+(level<=2?1:level)+(level==1&&!T?' guided':'');
+  if(T)coach();else say('Dein Kontostand ist (+5).','','Tippe auf „Karten ziehen“.');
+  renderAll();
+}
+
+/* ---------- Nachrichten / Coach ---------- */
+function say(head,k='',act=''){
+  if(T){if(k=='bad')$('msgErr').textContent=[head,act].filter(Boolean).join(' ');return}
+  const m=$('msg');$('msgErr').textContent='';$('msgBtns').innerHTML='';
+  if(!head&&!act){m.className='msg empty';$('msgText').innerHTML='';return}
+  m.className='msg '+k;
+  $('msgText').innerHTML=(head?`<div class="why">${head}</div>`:'')+(act?`<div class="do">${act}</div>`:'');
+}
+function coach(){
+  const st=STEPS[T.i],f=x=>typeof x=='function'?x():x;
+  $('msg').className='msg coach';
+  $('msgText').innerHTML=(st.w?`<div class="why">${f(st.w)}</div>`:'')+`<div class="do">${f(st.t)}</div>`;
+  $('msgBtns').innerHTML=(st.next?`<button class="pri" id="coachNext">${st.next}</button>`:'')+(st.end?'':'<button class="link" id="coachSkip">Einführung überspringen</button>');
+  document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));
+  if(st.hl&&$(st.hl))$(st.hl).classList.add('hl');
+}
+function tutCheck(){
+  if(!T)return;const st=STEPS[T.i];
+  if(st.done&&st.done()){T.i++;$('msgErr').textContent=''}
+  coach();renderAll();
+}
+/* ---------- Stufe 1: komplett geführt ---------- */
+const G=()=>level==1&&!T&&S;
+function guide(){
+  const ph=S.phase;
+  if(ph=='draw')return{allow:['draw'],hl:$('drawBtn'),w:`Dein Kontostand ist ${br(bal())}.`,t:'Tippe auf „Karten ziehen“.'};
+  if(ph=='next'){const L=S.log[S.log.length-1];return{allow:['next'],hl:$('nextBtn'),w:`Richtig: ${L.t}`,t:`Tippe auf „${S.round>=S.max?'Zur Abrechnung':'Nächste Runde'}“.`}}
+  const {op,n}=S.cur,k=Math.abs(n),c=n>0?'b':'r',C=c.toUpperCase(),col=n>0?'blaue':'rote',W=n>0?'Guthaben':'Schulden',t=S.t;
+  const opWord=op=='+'?'„+“ heißt „Nimm dazu!“.':'„−“ heißt „Gib ab!“.',mean=`${br(n)} heißt: ${k} ${col} ${W}-Karte${k>1?'n':''}.`;
+  if(ph=='act'){
+    if(op=='+'){
+      const tk=t['t'+c];
+      if(tk<k)return{allow:['take'+C],hl:$('take'+C),w:tk==0?`${opWord} ${mean} Du nimmst sie von der Bank dazu.`:`Du nimmst ${k} ${col} Karten dazu. ${tk} hast du schon.`,t:`Tippe noch ${mal(k-tk)} auf das ${col} „+ nehmen“.`};
+      const p=Math.min(S.b,S.r);
+      if(p)return{allow:['pairOut'],hl:$('pairOutBtn'),w:`Jetzt liegen blaue und rote Karten im Konto. 1 blaue Karte (+1) und 1 rote Karte (−1) ergeben zusammen 0. Das ist ein Null-Paar. Null-Paare gibst du an die Bank zurück. Noch ${p} Null-Paar${p>1?'e':''} im Konto.`,t:`Tippe noch ${mal(p)} auf „Null-Paar abgeben“.`};
+    }else{
+      const have0=S.sc[c],g1=Math.min(k,have0),need=k-g1,gave=t['g'+c];
+      if(gave<g1)return{allow:['give'+C],hl:$('give'+C),w:have0>=k?`${opWord} ${mean} Du hast ${have0} ${col} Karten. Das reicht.`:`${opWord} ${mean} Du hast aber nur ${have0}. Darum gibst du zuerst alle ${have0} ab.`,t:`Tippe noch ${mal(g1-gave)} auf das ${col} „− abgeben“.`};
+      if(t.p<need)return{allow:['pair'],hl:$('pairBtn'),w:`${have0?`Du hast jetzt keine ${col}n Karten mehr.`:`${opWord} ${mean} Du hast aber keine ${col}n Karten.`} Du musst noch ${need} abgeben. Dafür holst du ${need} Null-Paar${need>1?'e':''} von der Bank: 1 blaue + 1 rote Karte = 0. Dein Kontostand ändert sich dadurch nicht.`,t:`Tippe noch ${mal(need-t.p)} auf „Null-Paar holen“.`};
+      if(gave<k)return{allow:['give'+C],hl:$('give'+C),w:`Jetzt hast du ${need} ${col} Karte${need>1?'n':''} von der Bank. Gib die restlichen ${k-gave} ab.`,t:`Tippe noch ${mal(k-gave)} auf das ${col} „− abgeben“.`};
+    }
+    const tot=S.b+S.r,left=S.b?`${S.b} blaue Guthaben-Karte${S.b>1?'n':''}`:S.r?`${S.r} rote Schulden-Karte${S.r>1?'n':''}`:'keine Karten';
+    return{allow:['done'],hl:$('doneBtn'),w:`Geschafft! Jetzt ${tot==1?'bleibt':'bleiben'} ${left} übrig.`,t:'Tippe auf „Fertig ✓“.'};
+  }
+  const sol=S.start+(op=='+'?n:-n),digs=String(Math.abs(sol)),inp=S.input,neg=inp.startsWith('−'),d=neg?inp.slice(1):inp;
+  let key,tt;
+  if(d.length<digs.length){key=digs[d.length];tt=`Tippe auf „${key}“.`}
+  else if(sol<0&&!neg){key='pm';tt='Tippe auf „+/−“, denn das Ergebnis ist negativ.'}
+  else{key='ok';tt='Tippe auf „OK“.'}
+  const cnt=S.b?`${S.b} blaue Karte${S.b>1?'n':''}. Blaue Karten zählen plus.`:S.r?`${S.r} rote Karte${S.r>1?'n':''}. Rote Karten zählen minus.`:'keine Karten. Das ist 0.';
+  return{allow:['pad'],key,hl:document.querySelector(`#pad [data-k="${key}"]`),w:`Im Konto ${S.b+S.r==1?'liegt':'liegen'} ${cnt} Also gilt: ${br(S.start)} ${op} ${br(n)} = ${br(sol)}.`,t:tt};
+}
+function showGuide(g){
+  $('msg').className='msg coach';$('msgErr').textContent='';$('msgBtns').innerHTML='';
+  $('msgText').innerHTML=`<div class="why">${g.w}</div><div class="do">${g.t}</div>`;
+  document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));
+  g.hl?.classList.add('hl');
+}
+/* Stufe 1: falsche Schritte werden abgefangen und kurz begründet */
+function blockReason(a){
+  const {op,n}=S.cur,k=Math.abs(n),c=n>0?'b':'r',col=n>0?'blaue':'rote',coln=n>0?'blauen':'roten',t=S.t;
+  const kind=a.startsWith('take')?'take':a.startsWith('give')?'give':a,ac=a.slice(-1).toLowerCase();
+  if(kind=='take'&&op=='−')return '„−“ heißt „Gib ab!“. Du nimmst keine Karten dazu.';
+  if(kind=='give'&&op=='+')return '„+“ heißt „Nimm dazu!“. Du gibst keine Karten ab.';
+  if((kind=='take'||kind=='give')&&ac!=c)return `${br(n)} bedeutet ${col} Karten, nicht ${c=='b'?'rote':'blaue'}.`;
+  if(kind=='take')return t['t'+c]>=k?`Du hast schon alle ${k} ${col} Karten genommen.`:'';
+  if(kind=='give'){
+    if(t['g'+c]>=k)return `Du hast schon alle ${k} ${col} Karten abgegeben.`;
+    if(!S[c])return `Du hast keine ${coln} Karten mehr.`;
+    return '';}
+  if(kind=='pair'){
+    if(op=='+')return 'Bei „Nimm dazu!“ brauchst du keine Null-Paare.';
+    if(S[c]>0)return `Du hast noch ${col} Karten. Gib zuerst die ab, die du hast.`;
+    return `Du hast schon genug Null-Paare.`;}
+  if(kind=='pairOut'){
+    if(!(S.b&&S.r))return `Für ein Null-Paar brauchst du 1 blaue und 1 rote Karte.`;
+    if(op=='+'&&t['t'+c]<k)return `Nimm zuerst alle ${k} ${n>0?'blauen':'roten'} Karten dazu.`;
+    return 'Gib zuerst alle Karten ab, die du abgeben sollst.';}
+  if(kind=='done')return 'Du bist noch nicht fertig.';
+  return 'Das ist jetzt nicht der richtige Schritt.';
+}
+function allowed(a){
+  if(G()&&S.phase=='act'&&!['tip'].includes(a)){
+    if(guide().allow.includes(a))return true;
+    S.actErr=true;say(blockReason(a)||'Das ist jetzt nicht der richtige Schritt.','bad','Überlege noch einmal oder tippe auf „Tipp“.');return false}if(!T)return true;const al=STEPS[T.i].allow||[];if(al.includes(a))return true;$('msgErr').textContent='Tippe auf den gelb leuchtenden Knopf.';return false}
+function endTut(){T=null;document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));openMenu(false)}
+
+/* ---------- Anzeige ---------- */
+const bal=()=>S.b-S.r;
+/* Einheitliche Kartengröße: so groß, dass mindestens 30 Karten (6 Reihen à 5) in jede Reihe passen */
+function cardSize(){
+  const a=$('cardsB'),W=a.clientWidth,H=a.clientHeight,need=Math.max(6,Math.ceil(S.b/5),Math.ceil(S.r/5));
+  for(let w=50;w>10;w--){const h=w*1.36,rg=w*.2,R=Math.floor((H+rg)/(h+rg)),gw=5*w+4*w*.14,cg=w*.8,C=Math.floor((W+cg)/(gw+cg));if(R>=1&&C>=1&&R*C>=need)return{w,R}}
+  return{w:10,R:Math.max(1,Math.floor(H/16))};
+}
+function lane(id,n,c,fresh,sz){
+  const a=$(id);let h='';
+  const sym=c=='b'?'+':'−';
+  for(let g=0;g<n;g+=5){h+='<div class="grp">';for(let i=g;i<Math.min(n,g+5);i++)h+=`<div class="c ${c}${fresh&&i>=n-fresh?' in':''}">${sym}</div>`;h+='</div>'}
+  a.style.setProperty('--w',sz.w+'px');a.style.setProperty('--R',sz.R);a.innerHTML=h;
+}
+/* Zahlenstrahl: jeder Schritt im Zug ist ein Bogen; beim nächsten Zug verschwinden die Bögen */
+function syncPath(){
+  if(!S.path)S.path=[bal()];
+  let last=S.path[S.path.length-1];const v=bal();
+  while(last!=v){last+=Math.sign(v-last);S.path.push(last)}
+}
+let nlFlashT=null,nlFlashTxt='';
+function nlFlash(t){nlFlashTxt=t;drawLine();clearTimeout(nlFlashT);nlFlashT=setTimeout(()=>{nlFlashTxt='';drawLine()},1100)}
+function drawLine(){
+  const svg=$('nlSvg');if(!svg||!S)return;
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const path=S.path||[bal()],cur=path[path.length-1],st=path[0];
+  const ext=Math.max(20,...path.map(Math.abs));const R=Math.ceil(ext/10)*10;
+  const pad=22,u=(W-2*pad)/(2*R),x=v=>pad+(v+R)*u,y=H-24;
+  const lab=u>=13?5:10;
+  let h=`<line x1="${pad-10}" y1="${y}" x2="${W-pad+10}" y2="${y}" stroke="var(--ink)" stroke-width="2"/>`;
+  h+=`<path d="M${W-pad+10} ${y-5} l8 5 -8 5" fill="var(--ink)"/>`;
+  for(let v=-R;v<=R;v++){
+    const big=v%lab==0,mid=v%5==0;
+    if(!big&&!mid&&u<5)continue;
+    const t=v==0?9:big?7:mid?5:3;
+    h+=`<line x1="${x(v)}" y1="${y-t}" x2="${x(v)}" y2="${y+t}" stroke="${v==0?'var(--ink)':'var(--mute)'}" stroke-width="${v==0?2.5:big?1.6:1}"/>`;
+    if(big)h+=`<text x="${x(v)}" y="${y+21}" text-anchor="middle" class="${v==0?'zt':''}">${v>0?'+'+v:v<0?'−'+(-v):'0'}</text>`;
+  }
+  const ah=Math.min(18,Math.max(8,u*1.2));
+  for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i],up=b>a,col=up?'var(--blue)':'var(--red)',mx=(x(a)+x(b))/2;
+    h+=`<path d="M${x(a)} ${y-2} Q${mx} ${y-2-ah*2} ${x(b)} ${y-2}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/>`;
+    const dx=up?-1:1;h+=`<path d="M${x(b)} ${y-3} l${dx*5} -6 M${x(b)} ${y-3} l${dx*1} -8" stroke="${col}" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+  }
+  if(path.length>1)h+=`<circle cx="${x(st)}" cy="${y}" r="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>`;
+  const mc=cur>0?'var(--blue)':cur<0?'var(--red)':'var(--ink)';
+  h+=`<g transform="translate(${x(cur)},${y})"><path d="M0 -4 L-8 -18 H8 Z" fill="${mc}"/><circle r="7" fill="${mc}" stroke="var(--paper)" stroke-width="2.5"/></g>`;
+  if(nlFlashTxt)h+=`<text x="${x(cur)}" y="${y-24}" text-anchor="middle" class="flash">${nlFlashTxt}</text>`;
+  svg.innerHTML=h;
+}
+/* Ablagestapel: zeigt, wie viele Karten in diesem Zug abgegeben wurden */
+function renderPiles(){
+  const on=S.cur&&level<=2&&['act','calc','next'].includes(S.phase);
+  for(const c of ['b','r']){
+    const n=on?S.t['g'+c]:0,el=$('pile'+c.toUpperCase()),sym=c=='b'?'+':'−';
+    let st='';for(let i=0;i<Math.min(n,3);i++)st+=`<i class="c ${c}" style="transform:translate(${i*3}px,${-i*3}px) rotate(${(i-1)*6}deg)">${sym}</i>`;
+    el.className='pile'+(n?'':' empty')+(S.bump==c?' bump':'');
+    el.innerHTML=`<div class="stk">${st}</div><div class="pn">${n}</div><div>abgegeben</div>`;
+    el.setAttribute('aria-label',`${n} ${c=='b'?'Guthaben':'Schulden'}-Karten in diesem Zug abgegeben`);
+  }
+  const q=on?S.t.q:0;$('pairBadge').hidden=!q;$('pairBadge').textContent=q;
+}
+function renderKonto(fresh={}){
+  syncPath();drawLine();
+  const hide=level==4&&!S.shown&&!T;
+  $('laneB').hidden=hide;$('laneR').hidden=hide;$('k3').hidden=!hide;
+  $('k3num').textContent=br(S.phase=='calc'?S.start:bal());
+  $('k3num').style.color=`var(--${(S.phase=='calc'?S.start:bal())<0?'red':'blue'})`;
+  renderPiles();
+  if(!hide){const sz=cardSize();lane('cardsB',S.b,'b',fresh.b,sz);lane('cardsR',S.r,'r',fresh.r,sz)}
+}
+function renderEq(){
+  if(!S.cur){$('eq').innerHTML='';return}
+  const {op,n}=S.cur;const v=S.input;
+  $('eq').innerHTML=`<span class="${cls(S.start)}">${br(S.start)}</span><span>${op}</span><span class="${cls(n)}">${br(n)}</span><span>=</span><span class="ans${v?'':' empty'}">${v||'?'}</span>`;
+}
+function renderAll(){
+  const ph=S.phase,act=ph=='act'&&level<=2;
+  $('hudMode').innerHTML=T?'Einführung':`Stufe ${level}<span class="nm"> · ${NAMES[level]}</span>`;
+  $('hudRound').textContent=`Runde ${S.round}/${S.max}`;
+  $('hudStars').textContent='★ '+S.stars;$('hudStars').hidden=!!T;
+  $('drawBtn').hidden=ph!='draw';$('todo').hidden=ph!='act';$('pad').hidden=ph!='calc';$('nextBtn').hidden=ph!='next';
+  $('nextBtn').textContent=S.round>=S.max&&!T?'Zur Abrechnung':'Nächste Runde';
+  const en={draw:ph=='draw',takeB:act,giveB:act,takeR:act,giveR:act,pair:act,pairOut:act&&S.b>0&&S.r>0,undo:act&&S.hist.length>0,tip:act,done:act,pad:ph=='calc',next:ph=='next',show:level==4&&ph=='calc'&&!S.shown};
+  const g=null;
+  document.querySelectorAll('[data-a]').forEach(b=>{const a=b.dataset.a;let on=!busy&&en[a];if(T)on=on&&(STEPS[T.i].allow||[]).includes(a);if(g)on=on&&g.allow.includes(a)&&(a!='pad'||b.dataset.k==g.key);b.disabled=!on});
+  if(g)showGuide(g);
+  if(T&&STEPS[T.i].end)$('nextBtn').hidden=true;
+  renderEq();renderKonto();
+}
+function todoText(){const {op,n}=S.cur,k=Math.abs(n),w=n>0?'Guthaben':'Schulden';
+  return (op=='+'?`Nimm ${k} ${w}-Karte${k>1?'n':''} dazu!`:`Gib ${k} ${w}-Karte${k>1?'n':''} ab!`)}
+
+/* ---------- Spielzug ---------- */
+function draw(){
+  if(busy||!allowed('draw'))return;
+  S.round++;S.cur={op:S.ops.pop(),n:S.nums.pop()};S.start=bal();S.sc={b:S.b,r:S.r};S.path=[S.start];
+  Object.assign(S,{t:{tb:0,tr:0,gb:0,gr:0,p:0,q:0},hist:[],tries:0,help:false,actErr:false,shown:false,input:''});
+  const {op,n}=S.cur,o=$('opCard'),c=$('numCard');
+  o.className='pc op flip';o.innerHTML=`${op}<small>${op=='+'?'Nimm dazu!':'Gib ab!'}</small>`;
+  c.className='pc flip '+(n>0?'pos':'neg')+(Math.abs(n)>=10?' long':'');c.textContent=br(n);
+  $('todo').textContent=todoText();
+  if(level<=2){S.phase='act';say('')}
+  else{S.phase='calc';say(level==4?'Hilfe: „Karten zeigen“ (dann gibt es keinen ★).':'','','Rechne im Kopf. Tippe das Ergebnis ein und dann „OK“.')}
+  renderAll();tutCheck();
+}
+const snap=()=>S.hist.push({b:S.b,r:S.r,t:{...S.t},path:[...S.path]});
+function take(c){if(busy||S.phase!='act'||!allowed('take'+c.toUpperCase()))return;snap();S[c]++;S.t['t'+c]++;say('');renderAll();renderKonto({[c]:1});tutCheck()}
+async function give(c){
+  if(busy||S.phase!='act'||!allowed('give'+c.toUpperCase()))return;
+  const col=c=='b'?'blaue':'rote',W=c=='b'?'Guthaben':'Schulden';
+  if(!S[c]){say(`Du hast keine ${col}n Karten mehr.`,'bad','Tippe zuerst auf „Null-Paar holen“.');return}
+  snap();
+  const all=document.querySelectorAll(`#cards${c.toUpperCase()} .c`),el=all[all.length-1],pile=$('pile'+c.toUpperCase()).querySelector('.stk');
+  let cl=null,a,bx;
+  if(el&&pile&&!reduce){a=el.getBoundingClientRect();bx=pile.getBoundingClientRect();cl=el.cloneNode(true);cl.className='c '+c;
+    Object.assign(cl.style,{position:'fixed',left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',margin:0});cl.style.setProperty('--w',a.width+'px');$('fx').append(cl)}
+  S[c]--;S.t['g'+c]++;
+  say('');
+  renderAll();tutCheck();
+  if(cl){await cl.animate([{transform:'none'},{transform:`translate(${bx.left+bx.width/2-a.left-a.width/2}px,${bx.top+bx.height/2-a.top-a.height/2}px) rotate(8deg) scale(.8)`}],{duration:320,easing:'cubic-bezier(.5,0,.4,1)',fill:'forwards'}).finished;cl.remove();
+    const st=$('pile'+c.toUpperCase()).querySelector('.stk');st?.animate([{transform:'scale(1.25)'},{transform:'none'}],{duration:260})}
+}
+function pair(){if(busy||!allowed('pair'))return;snap();S.b++;S.r++;S.t.p++;say('');renderAll();renderKonto({b:1,r:1});nlFlash('±0');tutCheck()}
+function pairOut(){
+  if(busy||S.phase!='act'||!allowed('pairOut'))return;
+  if(!(S.b&&S.r)){say(`Für ein Null-Paar brauchst du 1 blaue und 1 rote Karte. Du hast nur ${S.b?'blaue':'rote'}.`,'bad');return}
+  const vis=c=>[...document.querySelectorAll(`#cards${c} .c`)].filter(e=>e.style.visibility!='hidden');
+  const b=vis('B').pop(),r=vis('R').pop();
+  snap();S.b--;S.r--;S.t.q++;nlFlash('±0');
+  say('');
+  if(b&&r&&!reduce)flyPair(b,r,$('pairOutBtn'));
+  renderAll();tutCheck();
+}
+async function flyPair(b,r,bank){
+  const fx=$('fx'),rb=b.getBoundingClientRect(),rr=r.getBoundingClientRect(),bk=bank.getBoundingClientRect();
+  const lb=$('laneB').getBoundingClientRect(),lr=$('laneR').getBoundingClientRect(),yMid=(lb.bottom+lr.top)/2,cx=(rb.left+rb.right+rr.left+rr.right)/4;
+  const cl=(el,rc)=>{const c=el.cloneNode(true);c.className=el.className.replace(/\b(in|pairhl)\b/g,'');
+    Object.assign(c.style,{position:'fixed',left:rc.left+'px',top:rc.top+'px',width:rc.width+'px',height:rc.height+'px',margin:0,visibility:'visible'});
+    c.style.setProperty('--w',rc.width+'px');fx.append(c);return c};
+  const cb=cl(b,rb),cr=cl(r,rr);
+  const tb=`translate(${cx-(rb.left+rb.width/2)}px,${yMid-rb.bottom+1}px)`,tr=`translate(${cx-(rr.left+rr.width/2)}px,${yMid-rr.top-1}px)`;
+  const e={duration:420,easing:'cubic-bezier(.6,0,.4,1)',fill:'forwards'};
+  cb.animate([{transform:'none'},{transform:tb}],e);
+  await cr.animate([{transform:'none'},{transform:tr}],e).finished;
+  cb.animate([{transform:tb,opacity:1},{transform:tb+' scale(.2)',opacity:0}],{duration:200,fill:'forwards'});
+  cr.animate([{transform:tr,opacity:1},{transform:tr+' scale(.2)',opacity:0}],{duration:200,fill:'forwards'});
+  const z=document.createElement('div'),d=Math.max(28,rb.width);z.className='zero';z.textContent='0';
+  Object.assign(z.style,{left:cx+'px',top:yMid+'px',width:d+'px',height:d+'px',fontSize:d*.62+'px'});fx.append(z);
+  await z.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{transform:'translate(-50%,-50%) scale(1.3)',opacity:1,offset:.5},{transform:'translate(-50%,-50%) scale(1)',opacity:1}],{duration:420,easing:'ease-out',fill:'forwards'}).finished;
+  await sleep(250);
+  const bx=bk.left+bk.width/2,by=bk.top+bk.height/2;
+  await z.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${bx-cx}px),calc(-50% + ${by-yMid}px)) scale(.4)`,opacity:.2}],{duration:500,easing:'cubic-bezier(.5,0,.6,1)',fill:'forwards'}).finished;
+  cb.remove();cr.remove();z.remove();
+}
+function undo(){if(busy||!S.hist.length||!allowed('undo'))return;const h=S.hist.pop();S.b=h.b;S.r=h.r;S.t=h.t;S.path=h.path;say('');renderAll()}
+/* Was ist der nächste richtige Schritt? Liefert einen eindeutigen Satz. */
+/* Der nächste richtige Schritt: [Grund, Auftrag] */
+function nextStep(){
+  const {op,n}=S.cur,k=Math.abs(n),c=n>0?'b':'r',oc=n>0?'r':'b',col=n>0?'blaue':'rote',t=S.t;
+  const wrongDir=op=='+'?(t.gb+t.gr):(t.tb+t.tr),wrongCol=t[(op=='+'?'t':'g')+oc],done=t[(op=='+'?'t':'g')+c];
+  if(wrongDir)return[op=='+'?'Bei „Nimm dazu!“ gibst du keine Karten ab.':'Bei „Gib ab!“ nimmst du keine Karten dazu.',`Tippe ${mal(wrongDir)} auf „↶ Zurück“.`];
+  if(wrongCol)return[`${br(n)} bedeutet ${col} Karten.`,`Tippe ${mal(wrongCol)} auf „↶ Zurück“.`];
+  if(done>k)return[`Es sollen genau ${k} ${col} Karten sein.`,`Tippe ${mal(done-k)} auf „↶ Zurück“.`];
+  if(done<k){const rest=k-done;
+    if(op=='+')return['',`Tippe noch ${mal(rest)} auf das ${col} „+ nehmen“.`];
+    const have0=S.sc[c],g1=Math.min(k,have0);
+    if(t.p==0&&done<g1)return[have0<k?`Du sollst ${k} ${col} Karten abgeben, hast aber nur ${have0}. Gib zuerst ${have0==1?'diese eine':'alle '+have0} ab.`:'',`Tippe noch ${mal(g1-done)} auf das ${col} „− abgeben“.`];
+    if(S[c]<rest)return[S[c]?`Du brauchst noch ${rest-S[c]} Null-Paar${rest-S[c]>1?'e':''}, damit du ${rest} ${col} Karten abgeben kannst.`:`Du hast keine ${col}n Karten mehr, sollst aber noch ${rest} abgeben. Hol dir Null-Paare.`,`Tippe ${mal(rest-S[c])} auf „Null-Paar holen“.`];
+    return['',`Tippe noch ${mal(rest)} auf das ${col} „− abgeben“.`]}
+  const p=Math.min(S.b,S.r);
+  if(p)return['Blaue und rote Karten liegen noch zusammen im Konto.',`Tippe ${mal(p)} auf „Null-Paar abgeben“.`];
+  return['','Tippe auf „Fertig ✓“.'];
+}
+function tip(){if(!allowed('tip'))return;S.help=true;const [w,d]=nextStep();w?say('Tipp: '+w,'',d):say('','','Tipp: '+d)}
+/* Paare heben sich auf: jede blaue Karte trifft die rote Karte direkt darunter, beide werden zu einer 0,
+   die Nullen wandern zurück zur Bank */
+async function cancelPairs(){
+  const p=Math.min(S.b,S.r);if(!p)return;
+  say(`Je 1 blaue Karte (+1) und 1 rote Karte (−1) ergeben 0. ${p} Paar${p>1?'e':''} gehen zurück zur Bank.`);
+  if(reduce){await sleep(600);S.b-=p;S.r-=p;renderKonto();return}
+  const bs=[...document.querySelectorAll('#cardsB .c')].slice(0,p),rs=[...document.querySelectorAll('#cardsR .c')].slice(0,p);
+  [...bs,...rs].forEach(e=>e.classList.add('pairhl'));
+  await sleep(700);
+  const lb=$('laneB').getBoundingClientRect(),lr=$('laneR').getBoundingClientRect(),yMid=(lb.bottom+lr.top)/2;
+  const bankEl=$('pairBtn').offsetParent?$('pairBtn'):$('kontoPanel').querySelector('h2');
+  const bk=bankEl.getBoundingClientRect(),bx=bk.left+bk.width/2,by=bk.top+bk.height/2;
+  const fx=$('fx'),zeros=[];
+  const clone=(el,rc)=>{const cl=el.cloneNode(true);cl.className=el.className.replace(/\b(in|pairhl)\b/g,'');
+    Object.assign(cl.style,{position:'fixed',left:rc.left+'px',top:rc.top+'px',width:rc.width+'px',height:rc.height+'px',margin:0});
+    cl.style.setProperty('--w',rc.width+'px');fx.append(cl);el.style.visibility='hidden';return cl};
+  const ar=$('cardsB').getBoundingClientRect(),zd=Math.max(26,Math.min(bs[0].getBoundingClientRect().width,(ar.width-(p-1)*6)/p));
+  const one=async i=>{
+    const rb=bs[i].getBoundingClientRect(),rr=rs[i].getBoundingClientRect();
+    const cb=clone(bs[i],rb),cr=clone(rs[i],rr),cx=ar.left+zd/2+i*(zd+6);
+    const tb=`translate(${cx-(rb.left+rb.width/2)}px,${yMid-rb.bottom+1}px)`,tr=`translate(${cx-(rr.left+rr.width/2)}px,${yMid-rr.top-1}px)`;
+    const ease={duration:520,easing:'cubic-bezier(.6,0,.4,1)',fill:'forwards'};
+    cb.animate([{transform:'none'},{transform:tb}],ease);
+    await cr.animate([{transform:'none'},{transform:tr}],ease).finished;
+    cb.animate([{transform:tb,opacity:1},{transform:tb+' scale(.2)',opacity:0}],{duration:240,fill:'forwards'});
+    cr.animate([{transform:tr,opacity:1},{transform:tr+' scale(.2)',opacity:0}],{duration:240,fill:'forwards'});
+    const z=document.createElement('div');z.className='zero';z.textContent='0';
+    const d=zd;Object.assign(z.style,{left:cx+'px',top:yMid+'px',width:d+'px',height:d+'px',fontSize:d*.62+'px'});
+    fx.append(z);zeros.push({z,cx});
+    z.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{transform:'translate(-50%,-50%) scale(1.3)',opacity:1,offset:.6},{transform:'translate(-50%,-50%) scale(1)',opacity:1}],{duration:380,easing:'ease-out',fill:'forwards'});
+  };
+  const st=p>8?60:110;
+  await Promise.all(bs.map((_,i)=>sleep(i*st).then(()=>one(i))));
+  await sleep(750);
+  await Promise.all(zeros.map(({z,cx},i)=>sleep(i*60).then(()=>z.animate(
+    [{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${bx-cx}px),calc(-50% + ${by-yMid}px)) scale(.4)`,opacity:.2}],
+    {duration:650,easing:'cubic-bezier(.5,0,.6,1)',fill:'forwards'}).finished)));
+  fx.innerHTML='';S.b-=p;S.r-=p;renderKonto();await sleep(150);
+}
+async function checkAct(){
+  if(busy||!allowed('done'))return;
+  const [w,d]=nextStep();
+  if(d!='Tippe auf „Fertig ✓“.'){
+    if(!w.startsWith('Blaue und rote'))S.actErr=true;
+    say('Noch nicht fertig. '+w,'bad',d);return}
+  S.phase='calc';say('Gut gelegt! Wie ist dein Kontostand jetzt?','good','Tippe die Zahl ein und dann „OK“.');renderAll();tutCheck();
+}
+/* Karten bewegen sich selbst (Stufe 2, Hilfe in Stufe 3) */
+async function animate(){
+  busy=true;S.shown=true;S.b=Math.max(S.start,0);S.r=Math.max(-S.start,0);renderAll();await sleep(450);
+  const {op,n}=S.cur,k=Math.abs(n),c=n>0?'b':'r',w=n>0?'Guthaben':'Schulden';
+  if(op=='+'){say(`${k} ${w}-Karten kommen dazu …`);for(let i=0;i<k;i++){S[c]++;renderKonto({[c]:1});await sleep(170)}}
+  else{
+    const out=async m=>{for(let i=0;i<m;i++){const all=document.querySelectorAll(`#cards${c.toUpperCase()} .c`);all[all.length-1]?.classList.add('out');await sleep(190);S[c]--;renderKonto()}};
+    const g1=Math.min(k,S[c]),p=k-g1;
+    if(g1){say(p?`Zuerst werden alle ${g1} ${w}-Karten abgegeben …`:`${k} ${w}-Karten werden abgegeben …`);await out(g1);await sleep(350)}
+    if(p){say(`Es fehlen noch ${p} ${w}-Karten: ${p} Null-Paar${p>1?'e':''} kommen dazu …`);
+      for(let i=0;i<p;i++){S.b++;S.r++;renderKonto({b:1,r:1});await sleep(170)}await sleep(450);
+      say(`Jetzt werden die restlichen ${p} ${w}-Karten abgegeben …`);await out(p)}
+  }
+  await cancelPairs();busy=false;renderAll();
+}
+function key(k){
+  if(busy||S.phase!='calc'||!allowed('pad'))return;
+  let v=S.input;const neg=v.startsWith('−');let d=neg?v.slice(1):v;
+  if(k=='ok'){checkCalc();return}
+  if(k=='del')d=d.slice(0,-1);
+  else if(k=='pm'){S.input=(neg?'':'−')+d;renderEq();return}
+  else if(d.length<3)d=(d=='0'?'':d)+k;
+  S.input=(neg?'−':'')+d;renderEq();
+}
+/* Eindeutige Hilfe zur Rechnung, ohne die Lösung zu verraten */
+function stepsHint(){
+  const {op,n}=S.cur,ch=op=='+'?n:-n;
+  return `Starte auf dem Zahlenstrahl bei ${br(S.start)}. Gehe ${Math.abs(ch)} Schritte nach ${ch>0?'rechts':'links'}.`;
+}
+async function checkCalc(){
+  const {op,n}=S.cur,sol=S.start+(op=='+'?n:-n),s=S.input;
+  if(!/\d/.test(s)){say('','bad','Tippe zuerst eine Zahl ein.');return}
+  const v=parseInt(s.replace('−','-'),10);S.tries++;
+  if(v===sol){
+    if(level==3&&!S.shown)await animate();
+    if(level==4&&!S.shown){S.b=Math.max(sol,0);S.r=Math.max(-sol,0)}
+    finish(true,S.tries==1&&!S.help&&!S.actErr,sol);return}
+  if(level==3&&!S.shown){say('Leider falsch. Schau zu, was die Karten machen …','bad');S.help=true;S.input='';renderEq();await animate();say('Zähle die Karten im Konto. Blau = plus, rot = minus.','bad','Tippe die Zahl ein und dann „OK“.');return}
+  if(S.tries>=2){if(level==4&&!S.shown){S.b=Math.max(sol,0);S.r=Math.max(-sol,0)}finish(false,false,sol);return}
+  S.input='';renderEq();
+  const sol2=S.start+(S.cur.op=='+'?S.cur.n:-S.cur.n);
+  if(v===-sol2&&sol2!==0)say('Fast! Die Zahl stimmt, aber das Vorzeichen nicht.','bad','Tippe die Zahl ein, dann „+/−“ und „OK“.');
+  else say('Leider falsch. '+(level<=2?'Zähle die Karten im Konto. Blau = plus, rot = minus.':stepsHint()),'bad','Versuche es noch einmal.');
+}
+async function showHelp(){if(busy||!allowed('show'))return;S.help=true;S.input='';await animate();say('Zähle die Karten im Konto. Blau = plus, rot = minus.','','Tippe die Zahl ein und dann „OK“.')}
+function finish(ok,star,sol){
+  const {op,n}=S.cur;if(star&&!T)S.stars++;
+  S.input=fmt(sol);S.path=[sol];
+  S.log.push({t:`${br(S.start)} ${op} ${br(n)} = ${br(sol)}`,ok,star:star&&!T});
+  S.phase='next';
+  if(ok)say(star?'Richtig! ★':'Richtig! (mit Hilfe, darum kein ★)','good','Tippe auf „'+(S.round>=S.max&&!T?'Zur Abrechnung':'Nächste Runde')+'“.');
+  else{const ch=op=='+'?n:-n;say(`Die Lösung ist ${br(sol)}: von ${br(S.start)} aus ${Math.abs(ch)} Schritte nach ${ch>0?'rechts':'links'}.`,'bad','Tippe auf „'+(S.round>=S.max&&!T?'Zur Abrechnung':'Nächste Runde')+'“.')}
+  renderAll();tutCheck();
+}
+function next(){
+  if(busy||!allowed('next'))return;
+  if(S.round>=S.max&&!T){endGame();return}
+  S.phase='draw';S.cur=null;S.input='';
+  ['opCard','numCard'].forEach(id=>{$(id).className='pc back';$(id).textContent='?'});
+  say(`Dein Kontostand ist ${br(bal())}.`,'','Tippe auf „Karten ziehen“.');renderAll();tutCheck();
+}
+const logHTML=l=>l.map(x=>`<li>${x.t} <span class="${x.star?'s':x.ok?'o':'x'}">${x.star?'★':x.ok?'✓':'✗'}</span></li>`).join('');
+function endGame(){
+  const b=bal();$('endBal').textContent=br(b);$('endStars').textContent=S.stars+' / '+S.max;
+  $('endText').textContent=S.stars>=9?'Super! Du rechnest sicher mit negativen Zahlen.':S.stars>=6?'Gut gemacht! Mit etwas Übung klappt es bald fehlerfrei.':'Übe weiter – in Stufe 1 und 2 siehst du genau, was mit den Karten passiert.';
+  $('endLog').innerHTML=logHTML(S.log);
+  let best=null;try{best=JSON.parse(localStorage.getItem(bestKey(level)))}catch(e){}
+  const better=!best||S.stars>best.s||(S.stars==best.s&&b>best.b);
+  if(better)try{localStorage.setItem(bestKey(level),JSON.stringify({s:S.stars,b}))}catch(e){}
+  $('endBest').textContent=better?`Neuer Bestwert in Stufe ${level} (${NAMES[level]})!`:`Dein Bestwert in Stufe ${level} (${NAMES[level]}): ${best.s} Sterne, Kontostand ${br(best.b)}.`;
+  const ready=S.stars>=READY;
+  $('endRec').textContent=level==4?(ready?'Du hast die höchste Stufe gemeistert!':`Spiel diese Stufe noch einmal. Ziel: mindestens ${READY} Sterne.`)
+    :ready?`Du bist bereit für Stufe ${level+1}: „${NAMES[level+1]}“!`:`Spiel diese Stufe noch einmal. Ab ${READY} Sternen bist du bereit für Stufe ${level+1}.`;
+  $('endRec').className='endrec'+(ready?' ready':'');
+  $('upBtn').hidden=level==4;
+  $('upBtn').className='big'+(ready?' pri':'');$('againBtn').className='big'+(ready?'':' pri');
+  $('endOv').hidden=false;(ready&&level<4?$('upBtn'):$('againBtn')).focus();
+  ergebnisMelden();
+}
+/* Empfehlung statt Sperre: ab 7 Sternen wird die nächste Stufe empfohlen */
+const READY=7;
+function bestOf(l){try{return JSON.parse(localStorage.getItem(bestKey(l)))}catch(e){return null}}
+function recLevel(){let hi=0;for(let l=1;l<=4;l++){const b=bestOf(l);if(b&&b.s>=READY)hi=l}return Math.min(hi+1,4)}
+function renderMenu(){
+  const rec=recLevel();
+  document.querySelectorAll('.choice').forEach(c=>{
+    const l=+c.dataset.l,b=bestOf(l);
+    c.querySelectorAll('.tag,.best').forEach(e=>e.remove());
+    c.classList.toggle('rec',l==rec);
+    if(l==rec)c.insertAdjacentHTML('afterbegin','<span class="tag">Empfohlen</span>');
+    if(b)c.insertAdjacentHTML('beforeend',`<span class="best">Bestwert: ${b.s} ★</span>`);
+  });
+  $('askBox').hidden=true;$('choices').hidden=false;$('menuRow').hidden=false;
+}
+function openMenu(canClose){$('menuClose').hidden=!canClose;renderMenu();$('menuOv').hidden=false}
+function startLevel(l){level=l;$('menuOv').hidden=true;$('endOv').hidden=true;newGame(false)}
+function chooseLevel(l){
+  if(l>1&&!bestOf(l-1)){
+    const rec=recLevel();
+    $('askText').textContent=`Du hast Stufe ${l-1} („${NAMES[l-1]}“) noch nicht gespielt. Möchtest du trotzdem mit Stufe ${l} starten?`;
+    $('askYes').textContent=`Ja, Stufe ${l} starten`;
+    $('askNo').textContent=rec<l?`Lieber Stufe ${rec} spielen`:'Zurück zur Auswahl';
+    $('askYes').onclick=()=>startLevel(l);
+    $('askNo').onclick=()=>rec<l?startLevel(rec):renderMenu();
+    $('choices').hidden=true;$('menuRow').hidden=true;$('askBox').hidden=false;$('askYes').focus();return}
+  startLevel(l);
+}
+
+/* ---------- Ereignisse ---------- */
+const A={pairOut,draw,takeB:()=>take('b'),takeR:()=>take('r'),giveB:()=>give('b'),giveR:()=>give('r'),pair,undo,tip,done:checkAct,next,show:showHelp};
+document.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>{const a=b.dataset.a;a=='pad'?key(b.dataset.k):A[a]()}));
+$('msgBtns').addEventListener('click',e=>{
+  if(e.target.id=='coachNext'){if(STEPS[T.i].end)endTut();else{T.i++;coach();renderAll()}}
+  if(e.target.id=='coachSkip')endTut();
+});
+document.addEventListener('keydown',e=>{
+  if(!$('startOv').hidden||!$('menuOv').hidden||!$('endOv').hidden||!$('logOv').hidden)return;
+  if(S.phase=='calc'){if(/^\d$/.test(e.key))key(e.key);else if(e.key=='-'||e.key=='+')key('pm');else if(e.key=='Backspace')key('del');else if(e.key=='Enter')key('ok')}
+});
+$('tutBtn').onclick=()=>{$('startOv').hidden=true;newGame(true)};
+$('skipBtn').onclick=()=>{$('startOv').hidden=true;openMenu(false)};
+document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>chooseLevel(+b.dataset.l));
+$('tutAgain').onclick=()=>{$('menuOv').hidden=true;newGame(true)};
+$('menuClose').onclick=()=>$('menuOv').hidden=true;
+$('menuBtn').onclick=()=>{if(!busy)openMenu(!T)};
+$('logBtn').onclick=()=>{$('logList').innerHTML=logHTML(S.log);$('logEmpty').hidden=S.log.length>0;$('logOv').hidden=false};
+$('logClose').onclick=()=>$('logOv').hidden=true;
+$('againBtn').onclick=()=>{$('endOv').hidden=true;newGame(false)};
+$('upBtn').onclick=()=>{$('endOv').hidden=true;level=Math.min(4,level+1);newGame(false)};
+$('endMenu').onclick=()=>{$('endOv').hidden=true;openMenu(false)};
+const ro=new ResizeObserver(()=>{if(!busy)renderKonto()});ro.observe($('kontoPanel'));
+const ro2=new ResizeObserver(()=>drawLine());ro2.observe($('nlSvg'));
+/* ---------- Plattform-Einstellungen (Baustein kern/einstellungen.js) ----------
+   Wo liegt das Spiel? Standard: im selben Ordner wie plattform.html.
+   Liegt es tiefer (z. B. spiele/kontospiel/), BASIS auf '../../' setzen. */
+const BASIS='';
+const SPIEL={name:'Kontospiel',version:'1.2.0',id:'kontospiel'};
+
+/* ---------- Ergebnisse an die Plattform (Cloud) ----------
+   Wie beim Mathemonster: jede gespielte Partie (10 Runden) landet zuerst im
+   Postausgang auf dem Gerät und wird übertragen, sobald Internet da ist.
+   act/<Code>/<Schlüssel>           eine Partie: g, t, d, v, l (Stufe), n (Runden), c (richtig), f (falsch), lp (Sterne), s (Sterne)
+   sync/<Code>/games/kontospiel     Summen ohne Namen
+   Einführung und Spiele ohne Kindercode werden nicht gemeldet. */
+const PA_KEY='kontospiel_postausgang_v1',SUM_KEY='kontospiel_summen_v1:';
+function postausgang(){try{return JSON.parse(localStorage.getItem(PA_KEY)||'[]')}catch(e){return[]}}
+function setPostausgang(a){try{localStorage.setItem(PA_KEY,JSON.stringify(a))}catch(e){}}
+function geraet(){try{let d=localStorage.getItem('kontospiel_geraet');if(!d){d=Math.random().toString(36).slice(2,8);localStorage.setItem('kontospiel_geraet',d)}return d}catch(e){return'x'}}
+function dbUrl(){
+  const eigen='https://mudi-monster-default-rtdb.europe-west1.firebasedatabase.app';
+  const u=String((window.MUDI_CONFIG||{}).databaseURL||'').trim().replace(/\/+$/,'');
+  if(/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/.test(u))return u;
+  if(/^http:\/\/127\.0\.0\.1:\d+$/.test(u))return u;   // nur für Tests auf dem eigenen Rechner
+  return eigen;
+}
+let rundeNr=0;
+function ergebnisMelden(){
+  const kind=aktuellesKind();if(!kind.code||T)return;
+  const c=S.log.filter(x=>x.ok).length,f=S.log.length-c,now=Date.now(),d=new Date(now);
+  const tag=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const daten={g:SPIEL.id,t:now,d:tag,v:SPIEL.version,l:level,n:S.log.length,c,f,lp:S.stars,s:S.stars};
+  const key=`${now.toString(36).padStart(9,'0')}${geraet()}${String(++rundeNr).padStart(2,'0')}`;
+  /* Summen pro Kind auf dem Gerät fortschreiben */
+  let sum;try{sum=JSON.parse(localStorage.getItem(SUM_KEY+kind.code)||'null')}catch(e){}
+  sum=sum||{n:0,c:0,f:0,lp:0,best:{}};
+  sum.n++;sum.c+=c;sum.f+=f;sum.lp+=S.stars;sum.best[level]=Math.max(sum.best[level]||0,S.stars);sum.l=Math.max(sum.l||0,level);sum.t=now;sum.lastRound=now;sum.v=SPIEL.version;
+  try{localStorage.setItem(SUM_KEY+kind.code,JSON.stringify(sum))}catch(e){}
+  const pa=postausgang();pa.push({code:kind.code,key,daten});setPostausgang(pa);
+  window.PlattformEinstellungen?.statusGeaendert?.();
+  uebertragen();
+}
+let sendet=false;
+async function uebertragen(laut){
+  if(sendet)return;const pa=postausgang();if(!pa.length)return;
+  if(!navigator.onLine){if(laut)throw new Error('offline');return}
+  sendet=true;const base=dbUrl(),codes=new Set();let fehler=false;
+  try{
+    for(const e of pa){
+      try{const r=await fetch(`${base}/act/${encodeURIComponent(e.code)}.json`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({[e.key]:e.daten})});
+        if(!r.ok)throw new Error(r.status);
+        setPostausgang(postausgang().filter(x=>x.key!==e.key));codes.add(e.code);
+      }catch(err){fehler=true;break}
+    }
+    for(const code of codes){
+      try{const sum=JSON.parse(localStorage.getItem(SUM_KEY+code)||'null');if(sum)await fetch(`${base}/sync/${encodeURIComponent(code)}/games/${SPIEL.id}.json`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(sum)})}catch(err){}
+    }
+  }finally{sendet=false;window.PlattformEinstellungen?.statusGeaendert?.()}
+  if(fehler&&laut)throw new Error('nicht übertragen');
+}
+/* Wer spielt? Die Lernplattform merkt sich das angemeldete Kind im Sitzungsspeicher
+   des Tabs (sessionStorage „pf_kind“ = {code}) und öffnet das Spiel im selben Tab.
+   Den Namen liest das Spiel aus der Nachricht der Lehrkraft (cmds/<Code>.name) bzw.
+   aus dem Spielstand des Mathemonsters – genau wie die Plattform. */
+const gueltig=c=>/^[A-HJ-NP-Z2-9]{8}$/.test(c);
+function aktuellesKind(){
+  try{
+    const pf=JSON.parse(sessionStorage.getItem('pf_kind')||'null');
+    let code=pf&&pf.code?String(pf.code).toUpperCase().replace(/[^A-Z0-9]/g,''):'';
+    if(!gueltig(code)){const q=new URLSearchParams(location.search);code=(q.get('code')||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
+    if(gueltig(code))return{code,name:localStorage.getItem('kontospiel_name:'+code)||''};
+  }catch(e){}
+  return {name:'',code:''};
+}
+function nameAusSpielstand(b){
+  try{const m=String(b||'').match(/MM-([A-Za-z0-9_-]+)/);if(!m)return'';let t=m[1].replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';
+    const a=Array.from(atob(t),c=>c.charCodeAt(0));if(a[0]!==0x4D||a[1]!==0x4D||a[3]!==1)return'';
+    return new TextDecoder().decode(Uint8Array.from(a.slice(11,11+a[10])))}catch(e){return''}
+}
+async function nameLaden(){
+  const k=aktuellesKind();if(!k.code||!navigator.onLine)return;
+  try{
+    const get=async p=>{const r=await fetch(`${dbUrl()}/${p}.json`,{cache:'no-store'});return r.ok?r.json():null};
+    const cmd=await get('cmds/'+k.code);let name=cmd&&cmd.name?String(cmd.name):'';
+    if(!name){const sv=await get('saves/'+k.code);name=sv&&sv.b?nameAusSpielstand(sv.b):''}
+    if(name){localStorage.setItem('kontospiel_name:'+k.code,name);window.PlattformEinstellungen?.neuLesen?.()}
+  }catch(e){}
+}
+function bestKey(l){const c=aktuellesKind().code;return c?`kontospiel-${c}-${l}`:'kontospiel-'+l}
+function peAnwenden(){
+  const pe=window.PlattformEinstellungen;if(!pe)return;
+  reduce=sysReduce||!!pe.get().wenigBewegung;
+  if(S){renderKonto();drawLine()}
+}
+function peInit(){
+  const pe=window.PlattformEinstellungen;if(!pe)return;
+  const kind=aktuellesKind();
+  pe.init({
+    spielName:SPIEL.name,version:SPIEL.version,
+    plattformUrl:BASIS+'plattform.html#/kind',
+    kind:()=>{const k=aktuellesKind();return{name:k.name,code:k.code}},
+    funktionen:{ton:false,musik:false},
+    knopf:false,
+    abmelden:kind.code?()=>{try{sessionStorage.removeItem('pf_kind')}catch(e){}location.href=BASIS+'plattform.html#/'}:undefined,
+    spielBereich:platz=>{
+      platz.innerHTML='<div style="display:grid;gap:8px"><button type="button" data-pe="menu" style="min-height:46px;border-radius:12px;font:inherit;font-weight:800">Stufe wählen</button><button type="button" data-pe="tut" style="min-height:46px;border-radius:12px;font:inherit;font-weight:800">Einführung nochmal spielen</button></div>';
+      platz.addEventListener('click',e=>{const b=e.target.closest('[data-pe]');if(!b||busy)return;pe.schliessen();
+        if(b.dataset.pe=='menu')openMenu(!T);else{$('menuOv').hidden=true;$('endOv').hidden=true;$('startOv').hidden=true;newGame(true)}});
+    },
+    beiAenderung:peAnwenden,
+    speicherstatus:()=>({offen:postausgang().filter(x=>x.code==aktuellesKind().code).length}),
+    jetztSpeichern:()=>uebertragen(true)
+  });
+  pe.aufAenderung(peAnwenden);
+  $('setBtn').hidden=false;
+  $('setBtn').onclick=()=>pe.oeffnen();
+  peAnwenden();
+}
+/* Bausatz laden: zuerst plattform/einstellungen.js, sonst kern/einstellungen.js */
+function ladeSkript(pfade,ok){if(!pfade.length)return;const sc=document.createElement('script');sc.src=BASIS+pfade[0];sc.onload=ok;sc.onerror=()=>{sc.remove();ladeSkript(pfade.slice(1),ok)};document.head.append(sc)}
+ladeSkript(['plattform/einstellungen.js','kern/einstellungen.js'],peInit);
+/* Verbindung zur Datenbank aus derselben config.js wie Plattform und Mathemonster */
+ladeSkript(['config.js'],()=>{uebertragen();nameLaden()});
+addEventListener('online',()=>uebertragen());
+setTimeout(()=>uebertragen(),1500);
+newGame(true);T=null;$('msg').className='msg';$('msgText').textContent='';$('msgBtns').innerHTML='';renderAll();
+}
+</script>
+</body>
+</html>
