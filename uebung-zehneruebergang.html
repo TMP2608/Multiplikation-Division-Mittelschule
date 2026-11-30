@@ -17,8 +17,32 @@ h2{font-size:16px;font-weight:700;margin:20px 0 8px;display:flex;align-items:cen
 h3{font-size:16px;margin:18px 0 6px}
 .note{color:var(--mut);font-size:14px;line-height:1.4;margin-top:6px}
 .note.kid{font-size:17px;color:var(--ink);font-weight:600}
-.pfback{display:inline-block;margin:0 0 10px;padding:8px 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:16px;font-weight:600;text-decoration:none}
 .pfend{text-align:center;text-decoration:none;color:var(--ink)}
+/* Zahnrad (Einstellungen-Baustein) */
+.gear{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0}
+.gear svg{width:24px;height:24px}
+.head .gear{width:clamp(36px,5.2vh,44px);height:clamp(36px,5.2vh,44px);min-width:0;padding:0}
+.head .hr{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:96px}.head .hr .md{min-width:0}
+@media (max-width:359px){.play .head{gap:4px;font-size:13px}.play .head>button{min-width:0;padding:4px 8px}.head .hr{min-width:0;gap:4px}.play .head .gear{width:34px;height:34px}}
+.mtop{display:flex;align-items:center;justify-content:space-between;gap:10px}.mtop h1{margin-bottom:4px}
+/* Weniger Bewegung: alle Animationen und Übergänge aus */
+[data-pe-bewegung="wenig"] *,[data-pe-bewegung="wenig"] *::before,[data-pe-bewegung="wenig"] *::after{animation:none!important;transition:none!important}
+/* Schriftgröße „Groß“: Texte, Knöpfe und Menü etwas größer */
+[data-pe-schrift="gross"] .msg{font-size:calc(18px*1.2)}
+[data-pe-schrift="gross"] .play .msg{font-size:calc(clamp(14px,2.2vh,18px)*1.2)}
+[data-pe-schrift="gross"] .help,[data-pe-schrift="gross"] .next,[data-pe-schrift="gross"] .sec{font-size:calc(18px*1.15)}
+[data-pe-schrift="gross"] .play .help,[data-pe-schrift="gross"] .play .next{font-size:calc(clamp(15px,2.3vh,18px)*1.15)}
+[data-pe-schrift="gross"] .sg{font-size:calc(17px*1.2)}[data-pe-schrift="gross"] h2{font-size:calc(16px*1.2)}
+[data-pe-schrift="gross"] .note.kid{font-size:calc(17px*1.2)}[data-pe-schrift="gross"] .head{font-size:calc(16px*1.15)}
+[data-pe-schrift="gross"] table{font-size:calc(16px*1.2)}[data-pe-schrift="gross"] .meta,[data-pe-schrift="gross"] .rep li{font-size:calc(15px*1.2)}
+[data-pe-schrift="gross"] .st small{font-size:calc(clamp(11px,3.4vw,15px)*1.2)}
+/* Starker Kontrast: ruhiger Hintergrund, dunklere Linien und Texte */
+:root[data-pe-kontrast="hoch"]{--pat:none;--g1:#fff;--g2:#fff;--g3:#fff;--b1:transparent;--b2:transparent;--ink:#000;--mut:#1f2933;--line:#4b5563;--card:#fff;--j1:#0039a6;--j2:#9a3c00;--ok:#00561b;--err:#8a0000;--hint:#5c3a00;--acc:#0039a6}
+[data-pe-kontrast="hoch"] .card,[data-pe-kontrast="hoch"] .fld,[data-pe-kontrast="hoch"] .k,[data-pe-kontrast="hoch"] .help,[data-pe-kontrast="hoch"] .sg,[data-pe-kontrast="hoch"] .gear{border-width:3px}
+[data-pe-kontrast="hoch"] .card::before{display:none}
+[data-pe-kontrast="hoch"] h1{background:none;color:#000;-webkit-background-clip:initial;background-clip:initial}
+[data-pe-kontrast="hoch"] .msg{border-width:3px;border-style:solid;border-left-width:8px}
+[data-pe-kontrast="hoch"] .dot.nb{--dc:#4b5563}
 /* Einführung: leuchtender Rahmen zeigt, wo das Kind tippen soll */
 .coach{outline:4px solid #f5a623;outline-offset:3px;animation:coach 1.2s ease-in-out infinite;position:relative;z-index:2}
 @keyframes coach{50%{outline-color:rgba(245,166,35,.35)}}
@@ -142,6 +166,7 @@ body:has(.play){height:100dvh;overflow:hidden;overscroll-behavior:none}
 }
 @media (orientation:landscape) and (max-height:560px){
  #app:has(.play){max-width:920px}
+ .play .head .gear{width:30px;height:30px}.play .head .gear svg{width:18px;height:18px}
  .play{flex-direction:row;gap:14px;--fh:clamp(28px,9vh,40px);--fb:clamp(32px,10vh,46px);--lh:clamp(14px,4.5vh,26px);--nlh:clamp(56px,17vh,90px);--dmax:clamp(11px,4vh,20px)}
  .pl{flex:1.6}.pr{flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-height:0}
  .play .k{height:auto;flex:1;min-height:30px}.play .pad{flex:1;min-height:0;grid-auto-rows:1fr}
@@ -153,6 +178,7 @@ body:has(.play){height:100dvh;overflow:hidden;overscroll-behavior:none}
 @media print{body{background:#fff;color:#000}.noprint{display:none!important}h1{color:#000;background:none}}
 </style></head><body>
 <div id="app"></div>
+<script src="plattform/einstellungen.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),app=$('#app'),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -165,6 +191,24 @@ const save=()=>{try{localStorage.setItem('rt4',JSON.stringify(S))}catch(e){}};
 // Von der Lernplattform gestartet? Die Plattform merkt sich das angemeldete Kind im selben Tab (sessionStorage „pf_kind“).
 const PF=(()=>{try{const v=JSON.parse(sessionStorage.getItem('pf_kind')||'null');return v&&v.code?v:null}catch(e){return null}})();
 const PF_URL='plattform.html#/kind';
+/* ---------- Einstellungen-Baustein (plattform/einstellungen.js) ----------
+ Zahnrad in der Kopfzeile (wie beim Kontospiel). Ton und Musik ausgeblendet: Das Spiel hat keine Töne.
+ Zahlenstrahl/Punkte bleiben nur im Spiel. Kind: Code aus der Plattform-Sitzung (Name, falls die Plattform ihn mitgibt). */
+const PE=window.PlattformEinstellungen||null;
+const URLP=new URLSearchParams(location.search);
+const kindJetzt=()=>({code:(PF&&PF.code)||URLP.get('code')||'',name:(PF&&PF.name)||URLP.get('name')||''});
+if(PE)PE.init({
+ spielName:'Übung Zehnerübergang',version:'1.0.0',
+ plattformUrl:PF_URL,
+ knopf:false,
+ funktionen:{ton:false,musik:false},
+ kind:kindJetzt,
+ abmelden:kindJetzt().code?()=>{try{sessionStorage.removeItem('pf_kind')}catch(e){}location.href='plattform.html'}:undefined
+});
+const zahnrad=()=>PE?'<button class="gear noprint" id="gear" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>':'';
+const wenigBewegung=()=>document.documentElement.getAttribute('data-pe-bewegung')=='wenig'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Zahnrad öffnet die Einstellungen (Klick an beliebiger Stelle, da die Seiten neu gezeichnet werden)
+document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#gear');if(g&&PE){e.preventDefault();PE.oeffnen()}});
 const canSpeak='speechSynthesis' in window&&typeof SpeechSynthesisUtterance=='function';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -340,7 +384,7 @@ function captureDots(){
 // Punkte, die ihren Platz wechseln, wandern nacheinander dorthin. Weggenommene Punkte werden erst nach dem Wandern blass und durchgestrichen.
 // Punkte, die gerade eine Farbe bekommen haben, hüpfen kurz.
 function animateDots(before){
- const c=$('#dots');if(!c||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const c=$('#dots');if(!c||wenigBewegung())return;
  const cr=c.getBoundingClientRect();let n=0,q=0;
  c.querySelectorAll('.dot').forEach(d=>{const p=before[d.dataset.id];if(!p)return;const r=d.getBoundingClientRect(),dx=p[0]-(r.left-cr.left),dy=p[1]-(r.top-cr.top);
   if(Math.abs(dx)>=1||Math.abs(dy)>=1){
@@ -514,7 +558,7 @@ function draw(){
   else if(prev!='err'&&prev!='hint')G.msg=[ist.text,G.done?'ok':'info']}
  const [mt,mc0]=G.msg||['','info'],mc=mc0=='ok'&&!G.done&&Date.now()>=(G.okUntil||0)?'info':mc0;
  const before=captureDots(),key0=G.i+'|'+G.vis;
- app.innerHTML=`<div class="play"><div class="pl"><div class="head noprint">${G.intro?'<button id="skip">Überspringen</button><span>Einführung</span>':`<button id="ex" class="${G.exq?'warn':''}">${G.exq?'Wirklich?':'Beenden'}</button><span>Aufgabe ${G.i+1} von ${G.tasks.length}</span>`}<span class="md">${G.guided?'Geführt':'Frei'}</span></div><div class="bar" aria-hidden="true"><i style="width:${G.intro?INTRO[G.guided?'g':'f'].indexOf(ist)/(INTRO[G.guided?'g':'f'].length-1)*100:G.i/G.tasks.length*100}%"></i></div>
+ app.innerHTML=`<div class="play"><div class="pl"><div class="head noprint">${G.intro?'<button id="skip">Überspringen</button><span>Einführung</span>':`<button id="ex" class="${G.exq?'warn':''}">${G.exq?'Wirklich?':'Beenden'}</button><span>Aufgabe ${G.i+1} von ${G.tasks.length}</span>`}<span class="hr"><span class="md">${G.guided?'Geführt':'Frei'}</span>${zahnrad()}</span></div><div class="bar" aria-hidden="true"><i style="width:${G.intro?INTRO[G.guided?'g':'f'].indexOf(ist)/(INTRO[G.guided?'g':'f'].length-1)*100:G.i/G.tasks.length*100}%"></i></div>
  <div class="card">${taskCard()}</div>
  <div class="msg ${mc}" id="msg" aria-live="polite"><span>${esc(mt)}</span>${canSpeak?'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>':''}</div></div>
  <div class="pr">${ist&&ist.id=='hi'?'<button class="next" id="ig">Los geht\'s!</button>'+pad.replace('class="pad ','class="pad off '):G.done?(G.intro?'<button class="next" id="ix">Jetzt geht\'s los!</button>':`<button class="next" id="nx">${G.i+1<G.tasks.length?'Nächste Aufgabe':'Fertig'}</button>`):tools}${ist&&ist.id=='hi'?'':pad}</div></div>`;
@@ -554,7 +598,7 @@ function nextTask(){G.i++;if(G.i>=G.tasks.length)return end();load()}
 function seg(label,c,cls,key,opts){return `<h2 style="--c:${c}">${label}</h2><div class="seg ${cls}" role="group" aria-label="${label}">${opts.map(([v,t])=>`<button class="sg" data-s="${key}" data-v="${v}" aria-pressed="${S[key]==v}" style="--c:${c}">${t}</button>`).join('')}</div>`}
 function menu(){
  G=null;if(canSpeak)speechSynthesis.cancel();
- app.innerHTML=`${PF?'<a class="pfback" href="'+PF_URL+'">← Zur Lernplattform</a>':''}<h1>Übung Zehnerübergang</h1>
+ app.innerHTML=`<div class="mtop"><h1>Übung Zehnerübergang</h1>${zahnrad()}</div>
  ${seg('Version','#1f8a4c','s2','mode',[[0,'Geführt'],[1,'Frei']])}
  <p class="note kid">${S.mode==0?'Ich helfe dir Schritt für Schritt.':'Du rechnest allein. Hilfe gibt es, wenn du sie brauchst.'}</p>
  ${seg('Rechenart','var(--acc)','s3','op',OPS.map((o,i)=>[i,o]))}
@@ -574,7 +618,7 @@ function end(){
  const errT=R2.filter(x=>x.errs).map(x=>x.t);
  const set=`${G.guided?'Geführt':'Frei'}, ${OPS[S.op]}, bis ${RG[S.rg]}, ${S.cross?'gemischt':'alle mit Zehnerübergang'}${G.retry?' · Wiederholung der Fehler-Aufgaben':''}`;
  const g=G;
- app.innerHTML=`<h1>Geschafft!</h1>
+ app.innerHTML=`<div class="mtop"><h1>Geschafft!</h1>${zahnrad()}</div>
  <p class="stars">⭐ ${ok} von ${n} Aufgaben ohne Fehler</p>
  <p class="meta">${set} · ${new Date().toLocaleDateString('de-DE')}<br>${ok} von ${n} ohne Fehler, davon ${noHelp} ohne Hilfe.</p>
  <table><thead><tr><th>Aufgabe</th><th>Ergebnis</th><th>Lösungsweg</th><th>Fehler</th></tr></thead><tbody>${R2.map(x=>`<tr><td>${x.t.a} ${x.t.k} ${x.t.b}${x.t.cross?'':' <small>(ohne Übergang)</small>'}</td><td>${x.t.r}</td><td>${x.how}${x.helped?', mit Hilfe':''}</td><td>${x.errs?x.errs+(x.wrong.length?` <small>(eingegeben: ${x.wrong.join(', ')})</small>`:''):'–'}</td></tr>`).join('')}</tbody></table>
@@ -586,6 +630,7 @@ function end(){
  G=null}
 
 addEventListener('keydown',e=>{
+ if(PE&&PE.istOffen())return;
  if(!G||!$('.play'))return;
  if(/^\d$/.test(e.key)){key(e.key);return}
  if(e.key=='Backspace'){e.preventDefault();key('x');return}
