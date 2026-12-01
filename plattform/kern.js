@@ -277,11 +277,36 @@
   async function readSaveName(code) { const s = await cTry('saves/' + code); return s && s.b ? nameFromSave(s.b) : ''; }
   const readPlatform = () => cTry('platform');
 
+  /* ---------------- Runden melden (gemeinsame Ergebnis-Schnittstelle für alle Spiele) ----------------
+     Eine Runde landet in act/<Code>/<Schlüssel> mit g = Spiel-ID, die Summen in sync/<Code>/games/<Spiel>.
+     Schlüssel = Zeit (Basis 36, 9 Stellen, sortierbar wie im Monster) + Gerät + laufende Nummer.
+     Ohne Lernpunkte (lp), damit Runden anderer Spiele den Wochen-Boss des Monsters nicht verändern. */
+  function geraet() {
+    let d = ''; try { d = localStorage.getItem('pf_dev_v1') || ''; } catch (e) { /* */ }
+    if (!/^[a-z0-9]{6}$/.test(d)) { d = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => (b % 36).toString(36)).join(''); try { localStorage.setItem('pf_dev_v1', d); } catch (e) { /* */ } }
+    return d;
+  }
+  let rundeNr = 0;
+  const rundenSchluessel = t => Math.max(0, t || Date.now()).toString(36).padStart(9, '0') + geraet() + (rundeNr++ % 1296).toString(36).padStart(2, '0');
+  // runde: { g, t, v, c, f, ... } – wird unverändert gespeichert. Gleicher Schlüssel = gleiche Runde (doppeltes Senden schadet nicht).
+  async function rundeMelden(code, schluessel, runde) {
+    if (!validCode(code)) throw new Error('Ungültiger Code');
+    const g = String(runde.g || ''); if (!/^[a-z0-9-]{2,40}$/.test(g)) throw new Error('Ungültige Spiel-ID');
+    const schon = await cTry('act/' + code + '/' + schluessel);
+    await cPatch('act/' + code, { [schluessel]: runde });
+    if (schon) return;   // Summe nicht doppelt zählen
+    const cur = (await cTry('sync/' + code + '/games/' + g)) || {};
+    await cPatch('sync/' + code, { ['games/' + g]: {
+      runden: (+cur.runden || 0) + 1, richtig: (+cur.richtig || 0) + (+runde.c || 0), falsch: (+cur.falsch || 0) + (+runde.f || 0),
+      lastRound: runde.t || Date.now(), v: runde.v || '' } });
+  }
+
   window.Kern = {
     esc, trimName, fmtCode, normCode, validCode, freeCode, nameFromSave, TS,
     accountsOn, login, loginMfa, restore, logout, can, get ADM() { return ADM; }, loadMe,
     classLogin, classCreate, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
     tPerm, loadAcl, secureClass, linkKids, unlinkKid,
-    sendCmd, sendPlatform, readCmd, readSync, readMoved, readActs, readSaveName, readPlatform, cTry
+    sendCmd, sendPlatform, readCmd, readSync, readMoved, readActs, readSaveName, readPlatform, cTry,
+    rundenSchluessel, rundeMelden
   };
 })();
