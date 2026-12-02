@@ -158,7 +158,7 @@
         if (await C.readMoved(code)) { $('#fehler').textContent = 'Dieser Code wurde geändert. Frag deine Lehrkraft nach dem neuen Code.'; return; }
         const [cmd, name] = await Promise.all([C.readCmd(code), C.readSaveName(code)]);
         if (!cmd && !name) { $('#fehler').textContent = 'Diesen Code kenne ich nicht. Prüfe ihn noch einmal.'; return; }
-        kindSetzen({ code, name: (cmd && cmd.name) || name || '' }); location.hash = '#/kind';   // Name für die Spiele (Einstellungen-Baustein)
+        kindSetzen({ code }); location.hash = '#/kind';
       } catch (err) { $('#fehler').textContent = 'Keine Verbindung. Bitte Internet prüfen.'; }
       finally { btn.disabled = false; }
     });
@@ -170,7 +170,6 @@
     let cmd = null, name = '';
     try { await loadPlat(); [cmd, name] = await Promise.all([C.readCmd(s.code), C.readSaveName(s.code)]); } catch (e) { /* offline */ }
     name = (cmd && cmd.name) || name || '';
-    if (name && s.name !== name) kindSetzen({ code: s.code, name });   // neuer Name der Lehrkraft kommt auch in den Spielen an
     const pf = (cmd && cmd.pf) || null;
     const freigegeben = pf && Array.isArray(pf.spiele) ? pf.spiele : spiele().filter(x => x.aktiv).map(x => x.id);
     const meine = freigegeben.map(spiel).filter(x => x && x.aktiv && x.start);
@@ -379,7 +378,7 @@
       + panel('Noch keine Kinder', 'Lege Kinder an – jedes bekommt einen 8-stelligen Code für die Anmeldung.', mgmt) + '</div>';
     const rows = ks.map(k => {
       const d = D && k.code ? D.kinder[k.code] : null, r = k.code ? rundenVon(k.code) : null;
-      const status = k.quelle === 'plattform' ? tag('warn', 'neu angelegt') : k.gespielt ? tag('ok', 'Mathemonster') : tag('off', 'noch nicht gespielt');
+      const spielt = k.gespielt || (d && (d.zuletzt || r)), status = spielt ? tag('ok', 'spielt') : k.quelle === 'plattform' ? tag(D ? 'warn' : 'off', D ? 'noch nicht gespielt' : 'neu angelegt') : tag('off', 'noch nicht gespielt');
       return `<div class="pf-row">
         <div class="cl-kid"><span class="cl-av" aria-hidden="true">${initials(k.name)}</span><span class="cl-nm"><b>${esc(k.name)}</b><em>${k.code ? esc(C.fmtCode(k.code)) : 'ohne Code'}</em></span></div>
         <div>${status}</div>
@@ -392,7 +391,7 @@
       + '<div class="dbhead"><div><h2>' + esc(C.K.T.className) + '</h2><p class="dbsub">' + ks.length + (ks.length === 1 ? ' Kind' : ' Kinder') + ' · Runden der letzten 7 Tage über alle Spiele</p></div></div>'
       + '<section class="dbp cl-tools"><div class="cl-bar">' + mgmt + '</div></section>'
       + '<section class="dbp cl-list"><div class="pf-row pf-head" aria-hidden="true"><span>Kind</span><span>Status</span><span>Zuletzt gespielt</span><span class="pf-r">Runden</span><span></span></div>' + rows + '</section>'
-      + (ks.some(k => k.quelle === 'plattform') ? '<p class="pf-note">' + ic('info') + ' <b>Neu angelegt:</b> Diese Kinder haben das Mathemonster noch nicht gespielt. Ihr Spielstand wird beim ersten Öffnen über die Lernplattform angelegt.</p>' : '')
+      + (ks.some(k => k.quelle === 'plattform' && !(D && D.kinder[k.code] && D.kinder[k.code].zuletzt)) ? '<p class="pf-note">' + ic('info') + ' <b>Neu angelegt:</b> Diese Kinder haben das Mathemonster noch nicht gespielt. Ihr Spielstand wird beim ersten Öffnen über die Lernplattform angelegt.</p>' : '')
       + '<div class="nur-druck"><div class="codekarten">' + mitCode.map(k => `<div class="codekarte"><div class="klasse">Klasse ${esc(C.K.T.className)}</div><b>${esc(k.name)}</b><span class="code">${esc(C.fmtCode(k.code))}</span>Mit diesem Code meldest du dich an.</div>`).join('') + '</div></div>'
       + '</div>';
   }
@@ -404,24 +403,40 @@
     $$('[data-weg]').forEach(b => b.addEventListener('click', () => entfernen(kindNach(b.dataset.weg))));
   }
   function kinderNeuModal() {
-    modal('<h2>Kinder hinzufügen</h2><p>Ein Name pro Zeile (Vorname oder Spitzname, höchstens 16 Zeichen). Jedes Kind bekommt einen 8-stelligen Code.</p><textarea id="namen" class="tinput" rows="8" placeholder="Mia&#10;Ben&#10;Lena"></textarea><div class="pf-err" id="nfehler"></div><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">Anlegen</button></div>',
+    modal('<h2>Kinder hinzufügen</h2><p>Ein Name pro Zeile (Vorname oder Spitzname, höchstens 16 Zeichen). Jedes Kind bekommt einen 8-stelligen Code.</p><textarea id="namen" class="tinput" rows="6" placeholder="Mia&#10;Ben&#10;Lena"></textarea><h3 style="margin:14px 0 4px;font-size:1rem">Kinder, die schon einen Code haben</h3><p>Hat ein Kind schon einen 8-stelligen Code (z. B. weil es das Mathemonster schon spielt), trage hier den Code ein – einen pro Zeile. Der Spielstand bleibt erhalten.</p><textarea id="codes" class="tinput" rows="3" placeholder="K7M2-QX4P" autocapitalize="characters" spellcheck="false"></textarea><div class="pf-err" id="nfehler"></div><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">Anlegen</button></div>',
       { ok: async m => {
         const namen = m.el.querySelector('#namen').value.split(/\n+/).map(C.trimName).filter(Boolean);
-        if (!namen.length) { m.el.querySelector('#nfehler').textContent = 'Bitte mindestens einen Namen eingeben.'; return; }
+        const roh = m.el.querySelector('#codes').value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean), codes = roh.map(C.normCode);
+        const falsch = roh.filter((x, i) => !C.validCode(codes[i]));
+        if (falsch.length) { m.el.querySelector('#nfehler').textContent = 'Kein gültiger Code: ' + falsch.join(', ') + ' – ein Code hat 8 Zeichen aus Buchstaben und Ziffern.'; return; }
+        if (!namen.length && !codes.length) { m.el.querySelector('#nfehler').textContent = 'Bitte mindestens einen Namen oder Code eingeben.'; return; }
         const btn = m.el.querySelector('[data-m="ok"]'); btn.disabled = true; btn.textContent = 'Bitte warten …';
-        try { const neu = await kinderAnlegen(namen); m.close(); L.daten = null; lkZeigen(); codesZeigen(neu); }
+        try { const neu = await kinderAnlegen(namen, codes); m.close(); L.daten = null; lkZeigen(); if (neu.length) codesZeigen(neu); else toast('✔ Keine neuen Kinder – alle sind schon in der Klasse.'); if (L.tab === 'kinder' || L.tab === 'uebersicht') datenLaden(); }
         catch (e) { m.el.querySelector('#nfehler').textContent = e.message; btn.disabled = false; btn.textContent = 'Anlegen'; }
       } });
   }
-  async function kinderAnlegen(namen) {
-    const vergeben = new Set(kinder().map(k => k.code).filter(Boolean)), neu = [];
+  async function kinderAnlegen(namen, codes) {
+    const vergeben = new Set(kinder().map(k => k.code).filter(Boolean)), neu = [], alt = [], fremd = [];
+    // vorhandene Codes: nur übernehmen, wenn es den Code wirklich gibt (Spielstand oder Nachricht)
+    for (const c of Array.from(new Set(codes || []))) {
+      if (vergeben.has(c)) continue;
+      if (await C.readMoved(c)) { fremd.push(C.fmtCode(c) + ' (wurde geändert)'); continue; }
+      const [cmd, nm] = await Promise.all([C.readCmd(c), C.readSaveName(c)]);
+      if (!cmd && !nm) { fremd.push(C.fmtCode(c)); continue; }
+      vergeben.add(c); alt.push({ name: C.trimName(nm || (cmd && cmd.name) || '') || 'Kind ' + c.slice(0, 4), code: c, created: Date.now(), vorhanden: true });
+    }
+    if (fremd.length) throw new Error('Diese Codes kenne ich nicht: ' + fremd.join(', ') + '. Bitte prüfen – es wurde noch nichts gespeichert.');
     for (const n of namen) { const c = await C.freeCode(vergeben); vergeben.add(c); neu.push({ name: n, code: c, created: Date.now() }); }
+    if (!neu.length && !alt.length) return [];
+    await C.updateClass(T => { const P = C.plat(T); neu.concat(alt).forEach(k => { P.kinder[k.code] = k; }); });
+    if (C.K.acl) { const r = await C.linkKids(neu.concat(alt).map(k => k.code)); if (r.foreign.length) toast('⚠️ Nicht alle Kinder konnten der Schule zugeordnet werden.'); }
+    const pf0 = pfFuer(C.K.T); for (const k of alt) { try { await C.sendPlatform(k.code, pf0); } catch (e) { /* Freigaben folgen beim nächsten Senden */ } }
     await C.updateClass(T => { const P = C.plat(T); neu.forEach(k => { P.kinder[k.code] = k; }); });
     if (C.K.acl) { const r = await C.linkKids(neu.map(k => k.code)); if (r.foreign.length) toast('⚠️ Nicht alle Kinder konnten der Schule zugeordnet werden.'); }
     const pf = pfFuer(C.K.T); let fehler = 0;
     for (const k of neu) { try { await C.sendCmd(k.code, { name: k.name, pf }); } catch (e) { fehler++; } }
     if (fehler) toast('⚠️ ' + fehler + ' Namen konnten nicht übertragen werden. Bitte Internet prüfen.');
-    return neu;
+    return neu.concat(alt);
   }
   function codesZeigen(list) {
     modal('<h2>Neue Kinder</h2><p>Gib jedem Kind seinen Code. Unter „Anmelde-Codes drucken“ bekommst du Kärtchen mit den Codes.</p><div class="tablewrap"><table class="ttable"><tbody>' + list.map(k => '<tr><td>' + esc(k.name) + '</td><td><b style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em">' + esc(C.fmtCode(k.code)) + '</b></td></tr>').join('') + '</tbody></table></div><div class="mbtns"><button class="btn" data-m="close">Fertig</button></div>');
@@ -449,7 +464,7 @@
         if (k.code) await C.unlinkKid(k.code);
         await C.updateClass(T => {
           if (k.quelle === 'monster') { delete T.students[k.id]; if (T.open && T.open.scans) delete T.open.scans[k.id]; }   // wie im Monster
-          else delete C.plat(T).kinder[k.code];
+          if (k.code) { delete C.plat(T).kinder[k.code]; Object.keys(T.students || {}).forEach(id => { if (T.students[id].code === k.code) { delete T.students[id]; if (T.open && T.open.scans) delete T.open.scans[id]; } }); }
         });
         lkZeigen(); toast('✔ ' + k.name + ' entfernt');
       } catch (e) { toast('⚠️ ' + e.message); }
