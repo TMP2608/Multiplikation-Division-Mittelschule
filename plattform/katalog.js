@@ -42,7 +42,7 @@ window.KATALOG = [
     zweck: 'Üben',
     beschreibung: 'Strategie Zehnerübergang: zweite Zahl teilen, Zehner voll machen, Rest dazurechnen. Geführt oder frei, mit Zahlenstrahl oder Punkten.',
     start: 'uebung-zehneruebergang.html',         // liegt neben plattform.html
-    auswertung: null,                             // folgt in Stufe 3 (Auswertung im Lehrkraftbereich)
+    auswertung: 'uebung-zehneruebergang-lehrkraft.html', // Auswertung für Lehrkräfte (Runden aus act/<Code>, g = 'rechentrainer')
     bereit: true
   }
 ];

@@ -264,6 +264,15 @@
     let cur = {}; try { cur = (await cGet('cmds/' + code)) || {}; } catch (e) { /* leer */ }
     await cPut('cmds/' + code, Object.assign({}, cur, { pf }, via()));
   }
+  // Vorgaben der Lehrkraft für ein Spiel: cmds/<Code>/vorgaben/<Spiel-ID> (null = keine Vorgabe).
+  // Ändert t nicht, damit das Mathemonster nichts neu ausführt.
+  async function sendVorgabe(code, spiel, v) {
+    let cur = {}; try { cur = (await cGet('cmds/' + code)) || {}; } catch (e) { /* leer */ }
+    const vg = Object.assign({}, cur.vorgaben || {});
+    if (v) vg[spiel] = v; else delete vg[spiel];
+    const neu = Object.assign({}, cur, via()); if (Object.keys(vg).length) neu.vorgaben = vg; else delete neu.vorgaben;
+    await cPut('cmds/' + code, neu);
+  }
 
   /* ---------------- Lesen von Spieldaten ---------------- */
   const readCmd = code => cTry('cmds/' + code);
@@ -307,6 +316,6 @@
     classLogin, classCreate, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
     tPerm, loadAcl, secureClass, linkKids, unlinkKid,
     sendCmd, sendPlatform, readCmd, readSync, readMoved, readActs, readSaveName, readPlatform, cTry,
-    rundenSchluessel, rundeMelden
+    rundenSchluessel, rundeMelden, sendVorgabe
   };
 })();
