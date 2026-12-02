@@ -2643,7 +2643,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '1.24.1', APP_BUILD = '27.11.2026';
+const APP_VERSION = '1.24.2', APP_BUILD = '27.11.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'mm_player_v1', TKEY = 'mm_teacher_v1', PRKEY = 'mm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -2999,7 +2999,7 @@ async function teacherLogin(name, pw, silent){
     const salt = fromB64(doc.s), key = await deriveKey(pw, salt); let obj;
     try { obj = JSON.parse(tDec.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:fromB64(doc.iv)}, key, fromB64(doc.d)))); }
     catch(e){ if (!silent) toast('Falsches Passwort.'); reportEvent('teacher_login_fail', 'Klassen-Anmeldung', 'falsches Klassenpasswort'); clearCred(); return false; }
-    tAuth = {id, salt, key, lastT:doc.t, force:false}; T = fixTeacher(Object.assign(defaultT(), obj)); setCred(name, pw); tAutoFailed = false; await acctLoadAcl(); renderTeacher(); return true;
+    tAuth = {id, salt, key, lastT:doc.t, force:false}; T = fixTeacher(Object.assign(defaultT(), obj)); setCred(name, pw); tAutoFailed = false; await acctLoadAcl(); renderTeacher(); importPlatformKids(); return true;
   } catch(e){ if (!silent) toast('Keine Verbindung zur Cloud. Bitte Internet prüfen.'); return false; }
 }
 async function teacherCreate(name, pw, size, level, takeLocal){
@@ -3018,6 +3018,22 @@ function registerSnap(s){
   let st = T.students[s.id]; if (!st) st = T.students[s.id] = {id:s.id, name:s.name, firstSeen:Date.now(), counted:null};
   if (st.pendingName){ if (s.name === st.pendingName) st.pendingName = null; } else st.name = s.name;
   st.latest = s; if (s.code) st.code = s.code; return st;
+}
+// Kinder, die auf der Lernplattform angelegt wurden (T.plattform.kinder), in die Klassenliste übernehmen,
+// sobald es zu ihrem Code einen Spielstand gibt (also nach dem ersten Spielen). Läuft still im Hintergrund.
+let pfImportBusy = false;
+async function importPlatformKids(){
+  if (!cloudOn() || !T || pfImportBusy) return 0; pfImportBusy = true; let n = 0;
+  try {
+    const pk = (T.plattform && T.plattform.kinder) || {}, have = new Set(Object.values(T.students).map(st => st.code).filter(Boolean)), linked = [];
+    for (const code of Object.keys(pk)){
+      if (!validCode(code) || have.has(code)) continue;
+      try { const s = await cloudFetchSave(code); if (!s || !s.fl || s.fl.length !== NP) continue;
+        const st = registerSnap(s); st.code = code; linked.push(code); n++; } catch(e){}
+    }
+    if (n){ await acctLinkKids(linked).catch(() => {}); saveTeacher(); if (teacherMode) renderTeacher(); }
+  } finally { pfImportBusy = false; }
+  return n;
 }
 function parseCodesText(raw){ const set = new Set(); (String(raw).toUpperCase().match(/[A-HJ-NP-Z2-9]{4}-?[A-HJ-NP-Z2-9]{4}/g) || []).forEach(c => set.add(c.replace('-', ''))); return Array.from(set); }
 async function fetchKids(codes, label){
@@ -5998,6 +6014,7 @@ async function syncKid(st, S, firstFrom, now){
 }
 async function syncWeek(){
   if (!cloudOn() || tSyncing) return;
+  await importPlatformKids();
   const list = studentsList().filter(s => s.code);
   if (!list.length){ toast('Noch kein Kind mit Cloud-Code. Lege Kinder an oder trage ihre Codes ein (Tab „Klasse“).'); return; }
   if (!T.open) startWeek();
@@ -7423,6 +7440,7 @@ function tdState(){ const key = (tAuth && tAuth.id) || (T && T.className) || '';
 const tdNeedFrom = D => Math.min(dbRange(D.st).from, dbWeekStart(Date.now()) - (TD_WEEKS - 1) * 7 * DAY_MS);
 async function tdLoad(force){
   const D = tdState(); if (D.busy || !cloudOn() || !T) return;
+  await importPlatformKids();
   const from = tdNeedFrom(D);
   if (!force && D.at && D.from <= from && Date.now() - D.at < 5 * 60000) return;
   const list = studentsList().filter(s => s.code), kids = {}, queue = list.slice(); let done = 0;
