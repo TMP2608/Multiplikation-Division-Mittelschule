@@ -25,12 +25,12 @@ window.KATALOG = [
     id: 'kontospiel',
     titel: 'Kontospiel',
     kurz: 'Kontospiel',
-    symbol: '🏦',
+    symbol: '<img src="kontospiel-icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',   // App-Icon (Datei neben plattform.html)
     bereich: 'Zahlen und Rechnen',
     zweck: 'Entdecken',
     beschreibung: 'Negative Zahlen mit Guthaben- und Schuldenkarten entdecken – vier Stufen von „Mit Sicherheitsnetz“ bis „Kopfrechnen“, mit Zahlenstrahl.',
     start: 'kontospiel.html',                     // liegt neben plattform.html
-    auswertung: null,                             // Runden kommen über act/<Code> (g = 'kontospiel') in die Plattform-Übersicht
+    auswertung: 'kontospiel-lehrkraft.html',      // Auswertung für Lehrkräfte (Partien aus act/<Code>, g = 'kontospiel')
     bereit: true
   },
   {
