@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Das Kontospiel</title>
+<link rel="icon" type="image/png" href="kontospiel-icon-192.png">
+<link rel="apple-touch-icon" href="kontospiel-apple-touch-icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -112,6 +114,30 @@ body:not(.l1) .lane{grid-template-columns:minmax(0,1fr)}body:not(.l1) .pile{disp
 .hl{box-shadow:0 0 0 4px var(--gold)!important;animation:glow 1.2s ease-in-out infinite;position:relative;z-index:2}
 @keyframes glow{50%{box-shadow:0 0 0 9px rgba(242,183,5,.45)}}
 /* Overlays */
+.home{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(14px,2.5vw,32px);padding:clamp(14px,3vh,32px) max(3vw,14px);align-items:center;max-width:1240px;margin:0 auto;width:100%}
+.home-hero{display:flex;flex-direction:column;gap:14px}
+.home-art{width:min(100%,380px);height:auto}
+.home-art .ha-s{font:800 54px "Baloo 2",sans-serif;fill:#fff}
+.home-art .ha-op{font:800 34px "Baloo 2",sans-serif;fill:var(--ink)}
+.home-art .ha-z{font:800 24px "Baloo 2",sans-serif;fill:#1a1400}
+.home-art .ha-ticks line{stroke:var(--mute);stroke-width:1.5}.home-art .ha-n{font:700 12px Nunito,sans-serif;fill:var(--mute)}
+.home-txt h2{font-size:clamp(32px,5vh,46px)}
+.home-txt p{margin:6px 0 12px;font-size:18px}
+.cb{color:var(--blue)}.cr{color:var(--red)}
+.home-facts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.home-facts li{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:8px 10px}
+.home-facts .c{--w:26px;flex:none}
+.home-facts li>b{flex:none;min-width:26px;text-align:center;font:800 20px "Baloo 2",sans-serif;color:var(--blue)}
+.home-pick h3{font:800 24px "Baloo 2",sans-serif;margin:0 0 4px}
+.home-pick .choices{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
+.home-pick .choice{min-height:clamp(118px,17vh,160px);background:var(--paper)}
+.home-foot{margin:4px 0 0;text-align:center}
+body.at-home main,body.at-home #hudRound,body.at-home #hudStars,body.at-home #hudMode,body.at-home #logBtn,body.at-home #abortBtn{display:none!important}
+header .abort{display:inline-flex;align-items:center;gap:6px}
+.box.small{max-width:480px}
+button.danger{background:var(--red);border-color:var(--red);color:#fff}
+@media (orientation:portrait){.home{grid-template-columns:minmax(0,1fr);align-content:center}.home-hero{flex-direction:row;align-items:center}.home-art{width:42%;flex:none}}
+@media (max-width:560px){.home-hero{flex-direction:column}.home-art{width:80%}.home-facts{grid-template-columns:1fr}}
 .ov{position:fixed;inset:0;background:rgba(10,18,32,.62);display:grid;place-items:center;padding:14px;z-index:9}
 .box{background:var(--paper);border-radius:22px;max-width:720px;width:100%;max-height:94dvh;overflow:auto;padding:clamp(18px,3vw,30px)}
 .box h2{font-size:clamp(30px,5vh,40px);margin-bottom:8px}
@@ -187,7 +213,7 @@ header .gear{min-width:46px;padding:0 10px;display:grid;place-items:center}
   <span class="pill" id="hudRound">Runde 0/4</span>
   <span class="pill" id="hudStars">★ 0</span>
   <button id="logBtn">Protokoll</button>
-  <button id="menuBtn">Menü</button>
+  <button id="abortBtn" class="abort" aria-label="Partie abbrechen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Abbrechen</span></button>
   <button id="setBtn" class="gear" hidden aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
 </header>
 
@@ -247,23 +273,56 @@ header .gear{min-width:46px;padding:0 10px;display:grid;place-items:center}
   <h2>Das Kontospiel</h2>
   <p>Blaue Karten sind <b>Guthaben</b> (+1), rote Karten sind <b>Schulden</b> (−1). Mit ihnen lernst du, mit negativen Zahlen zu rechnen.</p>
   <p>Spiele zuerst die kurze <b>Einführung</b>: Wir spielen Schritt für Schritt das Beispiel von Anja nach.</p>
+  <p style="color:var(--mute)">Diese Frage kommt nur beim ersten Mal. Später findest du die Einführung in den Einstellungen (Zahnrad).</p>
   <div class="row"><button class="pri big" id="tutBtn">Einführung starten</button><button class="big" id="skipBtn">Überspringen</button></div>
 </div></div>
 
-<div class="ov" id="menuOv" hidden><div class="box">
-  <h2>Wähle deine Stufe</h2>
-  <p>Du startest mit 5 Guthaben-Karten (+5) und spielst 10 Runden. Jede Runde, die du ohne Hilfe richtig löst, bringt einen ★.</p>
-  <div class="choices" id="choices">
-    <button class="choice" data-l="1"><small>Stufe 1</small><b>Mit Sicherheits&shy;netz</b><span>Du legst die Karten selbst. Falsche Schritte lässt das Spiel nicht zu.</span></button>
-    <button class="choice" data-l="2"><small>Stufe 2</small><b>Karten allein legen</b><span>Du legst die Karten ganz allein – auch Fehler sind möglich.</span></button>
-    <button class="choice" data-l="3"><small>Stufe 3</small><b>Rechnen und prüfen</b><span>Du rechnest zuerst. Die Karten prüfen dein Ergebnis.</span></button>
-    <button class="choice" data-l="4"><small>Stufe 4</small><b>Kopfrechnen</b><span>Du rechnest ganz ohne Karten.</span></button>
+<section class="home" id="home" hidden aria-label="Startseite">
+  <div class="home-hero">
+    <svg class="home-art" viewBox="0 0 324 192" role="img" aria-label="Eine blaue und eine rote Karte ergeben zusammen null">
+      <g transform="translate(18 18) rotate(-9 40 55)"><rect width="78" height="106" rx="12" fill="var(--blueD)"/></g>
+      <g transform="translate(34 14) rotate(-3 40 55)"><rect width="78" height="106" rx="12" fill="var(--blue)"/><text x="39" y="70" text-anchor="middle" class="ha-s">+</text></g>
+      <text x="138" y="78" text-anchor="middle" class="ha-op">+</text>
+      <g transform="translate(176 18) rotate(10 40 55)"><rect width="78" height="106" rx="12" fill="var(--redD)"/></g>
+      <g transform="translate(160 14) rotate(3 40 55)"><rect width="78" height="106" rx="12" fill="var(--red)"/><text x="39" y="70" text-anchor="middle" class="ha-s">−</text></g>
+      <text x="272" y="76" text-anchor="middle" class="ha-op">=</text>
+      <circle cx="302" cy="66" r="17" fill="var(--gold)"/><text x="302" y="75" text-anchor="middle" class="ha-z">0</text>
+      <line x1="14" y1="160" x2="306" y2="160" stroke="var(--ink)" stroke-width="2.5"/>
+      <g class="ha-ticks"><line x1="30" y1="153" x2="30" y2="167"/><line x1="56" y1="153" x2="56" y2="167"/><line x1="82" y1="153" x2="82" y2="167"/><line x1="108" y1="153" x2="108" y2="167"/><line x1="134" y1="153" x2="134" y2="167"/><line x1="160" y1="150" x2="160" y2="170"/><line x1="186" y1="153" x2="186" y2="167"/><line x1="212" y1="153" x2="212" y2="167"/><line x1="238" y1="153" x2="238" y2="167"/><line x1="264" y1="153" x2="264" y2="167"/><line x1="290" y1="153" x2="290" y2="167"/><text x="160" y="186" text-anchor="middle" class="ha-n">0</text><text x="290" y="186" text-anchor="middle" class="ha-n">+5</text><text x="30" y="186" text-anchor="middle" class="ha-n">−5</text></g>
+      <path d="M160 150 Q 225 112 290 150" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="290" cy="160" r="7" fill="var(--blue)" stroke="var(--paper)" stroke-width="2.5"/>
+    </svg>
+    <div class="home-txt">
+      <h2 id="homeHallo">Willkommen!</h2>
+      <p>Rechne mit negativen Zahlen – mit <b class="cb">Guthaben</b> und <b class="cr">Schulden</b>.</p>
+      <ul class="home-facts">
+        <li><i class="c b">+</i>Blaue Karte = +1</li>
+        <li><i class="c r">−</i>Rote Karte = −1</li>
+        <li><b>10</b>Runden pro Partie, Start bei (+5)</li>
+        <li><b>★</b>für jede Runde ohne Hilfe</li>
+      </ul>
+    </div>
   </div>
-  <div class="ask" id="askBox" hidden>
-    <p id="askText"></p>
-    <div class="row"><button class="pri big" id="askYes"></button><button class="big" id="askNo"></button></div>
+  <div class="home-pick">
+    <h3>Wähle deine Stufe</h3>
+    <div class="choices" id="choices">
+      <button class="choice" data-l="1"><small>Stufe 1</small><b>Mit Sicherheits&shy;netz</b><span>Du legst die Karten selbst. Falsche Schritte lässt das Spiel nicht zu.</span></button>
+      <button class="choice" data-l="2"><small>Stufe 2</small><b>Karten allein legen</b><span>Du legst die Karten ganz allein – auch Fehler sind möglich.</span></button>
+      <button class="choice" data-l="3"><small>Stufe 3</small><b>Rechnen und prüfen</b><span>Du rechnest zuerst. Die Karten prüfen dein Ergebnis.</span></button>
+      <button class="choice" data-l="4"><small>Stufe 4</small><b>Kopfrechnen</b><span>Du rechnest ganz ohne Karten.</span></button>
+    </div>
+    <div class="ask" id="askBox" hidden>
+      <p id="askText"></p>
+      <div class="row"><button class="pri big" id="askYes"></button><button class="big" id="askNo"></button></div>
+    </div>
+    <p class="home-foot" id="homeFoot"><button class="link" id="tutAgain">Einführung ansehen</button></p>
   </div>
-  <div class="row" id="menuRow"><button id="tutAgain">Einführung nochmal spielen</button><button id="menuClose" hidden>Zurück zum Spiel</button></div>
+</section>
+
+<div class="ov" id="abortOv" hidden><div class="box small" role="alertdialog" aria-labelledby="abortTitle" aria-describedby="abortText">
+  <h2 id="abortTitle">Partie abbrechen?</h2>
+  <p id="abortText"></p>
+  <div class="row"><button class="pri big" id="abortNo">Weiterspielen</button><button class="big danger" id="abortYes">Ja, abbrechen</button></div>
 </div></div>
 
 <div class="ov" id="logOv" hidden><div class="box">
@@ -283,7 +342,7 @@ header .gear{min-width:46px;padding:0 10px;display:grid;place-items:center}
   <p class="endrec" id="endRec"></p>
   <ol class="log" id="endLog"></ol>
   <p id="endBest" style="color:var(--mute)"></p>
-  <div class="row"><button class="pri big" id="againBtn">Nochmal spielen</button><button class="big" id="upBtn">Nächste Stufe</button><button class="big" id="endMenu">Menü</button></div>
+  <div class="row"><button class="pri big" id="againBtn">Nochmal spielen</button><button class="big" id="upBtn">Nächste Stufe</button><button class="big" id="endMenu">Zur Startseite</button></div>
 </div></div>
 
 <script>
@@ -330,6 +389,7 @@ const STEPS=[
 ];
 
 function newGame(tut){
+  if(S&&!T&&!S.gemeldet&&S.log&&S.log.length)ergebnisMelden(true);
   T=tut?{i:0}:null;
   if(tut)level=2;
   const nums=[];for(let i=1;i<=10;i++)nums.push(i,-i);
@@ -427,8 +487,8 @@ function blockReason(a){
 function allowed(a){
   if(G()&&S.phase=='act'&&!['tip'].includes(a)){
     if(guide().allow.includes(a))return true;
-    S.actErr=true;say(blockReason(a)||'Das ist jetzt nicht der richtige Schritt.','bad','Überlege noch einmal oder tippe auf „Tipp“.');return false}if(!T)return true;const al=STEPS[T.i].allow||[];if(al.includes(a))return true;$('msgErr').textContent='Tippe auf den gelb leuchtenden Knopf.';return false}
-function endTut(){T=null;document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));openMenu(false)}
+    S.actErr=true;kartenFehler(blockArt(a));say(blockReason(a)||'Das ist jetzt nicht der richtige Schritt.','bad','Überlege noch einmal oder tippe auf „Tipp“.');return false}if(!T)return true;const al=STEPS[T.i].allow||[];if(al.includes(a))return true;$('msgErr').textContent='Tippe auf den gelb leuchtenden Knopf.';return false}
+function endTut(){introGesehen();goHome()}
 
 /* ---------- Anzeige ---------- */
 const bal=()=>S.b-S.r;
@@ -527,7 +587,8 @@ function todoText(){const {op,n}=S.cur,k=Math.abs(n),w=n>0?'Guthaben':'Schulden'
 function draw(){
   if(busy||!allowed('draw'))return;
   S.round++;S.cur={op:S.ops.pop(),n:S.nums.pop()};S.start=bal();S.sc={b:S.b,r:S.r};S.path=[S.start];
-  Object.assign(S,{t:{tb:0,tr:0,gb:0,gr:0,p:0,q:0},hist:[],tries:0,help:false,actErr:false,shown:false,input:''});
+  Object.assign(S,{t:{tb:0,tr:0,gb:0,gr:0,p:0,q:0},hist:[],tries:0,help:false,actErr:false,shown:false,input:'',falsch:[],kf:{}});
+  if(!S.t0)S.t0=Date.now();
   const {op,n}=S.cur,o=$('opCard'),c=$('numCard');
   o.className='pc op flip';o.innerHTML=`${op}<small>${op=='+'?'Nimm dazu!':'Gib ab!'}</small>`;
   c.className='pc flip '+(n>0?'pos':'neg')+(Math.abs(n)>=10?' long':'');c.textContent=br(n);
@@ -648,7 +709,7 @@ async function checkAct(){
   if(busy||!allowed('done'))return;
   const [w,d]=nextStep();
   if(d!='Tippe auf „Fertig ✓“.'){
-    if(!w.startsWith('Blaue und rote'))S.actErr=true;
+    if(!w.startsWith('Blaue und rote'))S.actErr=true;kartenFehler(pruefArt());
     say('Noch nicht fertig. '+w,'bad',d);return}
   S.phase='calc';say('Gut gelegt! Wie ist dein Kontostand jetzt?','good','Tippe die Zahl ein und dann „OK“.');renderAll();tutCheck();
 }
@@ -677,6 +738,31 @@ function key(k){
   S.input=(neg?'−':'')+d;renderEq();
 }
 /* Eindeutige Hilfe zur Rechnung, ohne die Lösung zu verraten */
+/* Fehlerarten für die Auswertung der Lehrkraft */
+function rechenFehler(v,start,op,n,sol){
+  if(v===-sol&&sol!==0)return'vz';                                   // Zahl richtig, Vorzeichen falsch
+  if(v===start+(op=='+'?-n:n))return'richtung';                      // in die falsche Richtung gerechnet
+  if([Math.abs(start)+Math.abs(n),Math.abs(Math.abs(start)-Math.abs(n))].includes(Math.abs(v)))return'betraege';   // nur mit den Beträgen gerechnet
+  if(Math.abs(v-sol)===1)return'zaehlen';                            // um 1 daneben
+  return'sonst';
+}
+function kartenFehler(k){if(k&&!T&&S.kf)S.kf[k]=(S.kf[k]||0)+1}
+function blockArt(a){       // Stufe 1: abgefangener Knopf
+  const {op,n}=S.cur,c=n>0?'b':'r',kind=a.startsWith('take')?'take':a.startsWith('give')?'give':a,ac=a.slice(-1).toLowerCase();
+  if((kind=='take'&&op=='−')||(kind=='give'&&op=='+'))return'aktion';
+  if((kind=='take'||kind=='give')&&ac!=c)return'farbe';
+  if(kind=='take'||kind=='give')return S[c]||kind=='take'?'anzahl':'nullpaar';
+  if(kind=='pair'||kind=='pairOut')return'nullpaar';
+  if(kind=='done')return'zufrueh';
+  return'sonst';
+}
+function pruefArt(){        // Stufe 2: Fehler beim Tippen auf „Fertig“
+  const {op,n}=S.cur,k=Math.abs(n),c=n>0?'b':'r',oc=n>0?'r':'b',t=S.t;
+  if(op=='+'?(t.gb+t.gr):(t.tb+t.tr))return'aktion';
+  if(t[(op=='+'?'t':'g')+oc])return'farbe';
+  if(t[(op=='+'?'t':'g')+c]!==k)return'anzahl';
+  return'nullpaar';
+}
 function stepsHint(){
   const {op,n}=S.cur,ch=op=='+'?n:-n;
   return `Starte auf dem Zahlenstrahl bei ${br(S.start)}. Gehe ${Math.abs(ch)} Schritte nach ${ch>0?'rechts':'links'}.`;
@@ -685,6 +771,7 @@ async function checkCalc(){
   const {op,n}=S.cur,sol=S.start+(op=='+'?n:-n),s=S.input;
   if(!/\d/.test(s)){say('','bad','Tippe zuerst eine Zahl ein.');return}
   const v=parseInt(s.replace('−','-'),10);S.tries++;
+  if(v!==sol&&!T)S.falsch.push(v);
   if(v===sol){
     if(level==3&&!S.shown)await animate();
     if(level==4&&!S.shown){S.b=Math.max(sol,0);S.r=Math.max(-sol,0)}
@@ -701,6 +788,10 @@ function finish(ok,star,sol){
   const {op,n}=S.cur;if(star&&!T)S.stars++;
   S.input=fmt(sol);S.path=[sol];
   S.log.push({t:`${br(S.start)} ${op} ${br(n)} = ${br(sol)}`,ok,star:star&&!T});
+  if(!T){const a={s:S.start,o:op=='+'?'+':'-',n,r:sol,ok,v:S.tries,h:S.help?1:0};
+    if(S.falsch.length){a.e=S.falsch.slice(0,4);a.d=S.falsch.slice(0,4).map(x=>rechenFehler(x,S.start,op,n,sol))}
+    if(Object.keys(S.kf).length)a.k=S.kf;
+    S.aufg=(S.aufg||[]).concat([a])}
   S.phase='next';
   if(ok)say(star?'Richtig! ★':'Richtig! (mit Hilfe, darum kein ★)','good','Tippe auf „'+(S.round>=S.max&&!T?'Zur Abrechnung':'Nächste Runde')+'“.');
   else{const ch=op=='+'?n:-n;say(`Die Lösung ist ${br(sol)}: von ${br(S.start)} aus ${Math.abs(ch)} Schritte nach ${ch>0?'rechts':'links'}.`,'bad','Tippe auf „'+(S.round>=S.max&&!T?'Zur Abrechnung':'Nächste Runde')+'“.')}
@@ -744,10 +835,22 @@ function renderMenu(){
     if(l==rec)c.insertAdjacentHTML('afterbegin','<span class="tag">Empfohlen</span>');
     if(b)c.insertAdjacentHTML('beforeend',`<span class="best">Bestwert: ${b.s} ★</span>`);
   });
-  $('askBox').hidden=true;$('choices').hidden=false;$('menuRow').hidden=false;
+  $('askBox').hidden=true;$('choices').hidden=false;
+  const k=aktuellesKind();$('homeHallo').textContent=k.name?`Hallo ${k.name}!`:'Willkommen!';
+  // Einführung ist in den Einstellungen; nur ohne Einstellungen-Bausatz hier als Link
+  $('homeFoot').hidden=!!window.PlattformEinstellungen;
 }
-function openMenu(canClose){$('menuClose').hidden=!canClose;renderMenu();$('menuOv').hidden=false}
-function startLevel(l){level=l;$('menuOv').hidden=true;$('endOv').hidden=true;newGame(false)}
+/* ---------- Startseite ---------- */
+const atHome=()=>!$('home').hidden;
+function goHome(){
+  T=null;document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));
+  ['endOv','abortOv','logOv','startOv'].forEach(id=>$(id).hidden=true);
+  renderMenu();$('home').hidden=false;document.body.classList.add('at-home');
+}
+function leaveHome(){$('home').hidden=true;document.body.classList.remove('at-home')}
+const openMenu=()=>goHome();
+function startLevel(l){level=l;leaveHome();$('endOv').hidden=true;newGame(false)}
+function startTut(){introGesehen();leaveHome();['endOv','startOv'].forEach(id=>$(id).hidden=true);newGame(true)}
 function chooseLevel(l){
   if(l>1&&!bestOf(l-1)){
     const rec=recLevel();
@@ -756,8 +859,32 @@ function chooseLevel(l){
     $('askNo').textContent=rec<l?`Lieber Stufe ${rec} spielen`:'Zurück zur Auswahl';
     $('askYes').onclick=()=>startLevel(l);
     $('askNo').onclick=()=>rec<l?startLevel(rec):renderMenu();
-    $('choices').hidden=true;$('menuRow').hidden=true;$('askBox').hidden=false;$('askYes').focus();return}
+    $('choices').hidden=true;$('askBox').hidden=false;$('askYes').focus();return}
   startLevel(l);
+}
+/* Einführung nur beim ersten Mal anbieten (pro Kind, ohne Anmeldung pro Gerät) */
+const introKey=()=>'kontospiel_einfuehrung_v1:'+(aktuellesKind().code||'geraet');
+function introSchonGesehen(){try{return !!localStorage.getItem(introKey())}catch(e){return true}}
+function introGesehen(){try{localStorage.setItem(introKey(),'1')}catch(e){}}
+/* ---------- Partie abbrechen (mit Rückfrage) ---------- */
+let nachAbbruch=null;
+const laeuft=()=>!atHome()&&$('endOv').hidden;
+function abbrechenFragen(danach){
+  if(busy)return;
+  if(!laeuft()){(danach||goHome)();return}
+  nachAbbruch=danach||goHome;
+  $('abortTitle').textContent=T?'Einführung beenden?':'Partie abbrechen?';
+  $('abortText').textContent=T?'Du kannst die Einführung später in den Einstellungen (Zahnrad) nochmal spielen.'
+    :`Deine Partie in Stufe ${level} ist noch nicht fertig (Runde ${S.round} von ${S.max}). Wenn du abbrichst, gibt es für diese Partie keine Sterne. Die Aufgaben, die du schon gelöst hast, werden gespeichert.`;
+  $('abortYes').textContent=T?'Ja, beenden':'Ja, abbrechen';
+  $('abortOv').hidden=false;$('abortNo').focus();
+}
+function abbrechenJa(){
+  $('abortOv').hidden=true;
+  if(T)introGesehen();
+  else if(S&&!S.gemeldet&&S.aufg&&S.aufg.length)ergebnisMelden(true);
+  if(S)S.gemeldet=true;
+  const f=nachAbbruch||goHome;nachAbbruch=null;f();
 }
 
 /* ---------- Ereignisse ---------- */
@@ -768,38 +895,40 @@ $('msgBtns').addEventListener('click',e=>{
   if(e.target.id=='coachSkip')endTut();
 });
 document.addEventListener('keydown',e=>{
-  if(!$('startOv').hidden||!$('menuOv').hidden||!$('endOv').hidden||!$('logOv').hidden)return;
+  if(e.key=='Escape'&&!$('abortOv').hidden){$('abortOv').hidden=true;return}
+  if(atHome()||!$('startOv').hidden||!$('abortOv').hidden||!$('endOv').hidden||!$('logOv').hidden)return;
   if(S.phase=='calc'){if(/^\d$/.test(e.key))key(e.key);else if(e.key=='-'||e.key=='+')key('pm');else if(e.key=='Backspace')key('del');else if(e.key=='Enter')key('ok')}
 });
-$('tutBtn').onclick=()=>{$('startOv').hidden=true;newGame(true)};
-$('skipBtn').onclick=()=>{$('startOv').hidden=true;openMenu(false)};
+$('tutBtn').onclick=startTut;
+$('skipBtn').onclick=()=>{introGesehen();$('startOv').hidden=true};
 document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>chooseLevel(+b.dataset.l));
-$('tutAgain').onclick=()=>{$('menuOv').hidden=true;newGame(true)};
-$('menuClose').onclick=()=>$('menuOv').hidden=true;
-$('menuBtn').onclick=()=>{if(!busy)openMenu(!T)};
+$('tutAgain').onclick=startTut;
+$('abortBtn').onclick=()=>abbrechenFragen();
+$('abortNo').onclick=()=>{$('abortOv').hidden=true;nachAbbruch=null};
+$('abortYes').onclick=abbrechenJa;
 $('logBtn').onclick=()=>{$('logList').innerHTML=logHTML(S.log);$('logEmpty').hidden=S.log.length>0;$('logOv').hidden=false};
 $('logClose').onclick=()=>$('logOv').hidden=true;
 $('againBtn').onclick=()=>{$('endOv').hidden=true;newGame(false)};
 $('upBtn').onclick=()=>{$('endOv').hidden=true;level=Math.min(4,level+1);newGame(false)};
-$('endMenu').onclick=()=>{$('endOv').hidden=true;openMenu(false)};
+$('endMenu').onclick=goHome;
 const ro=new ResizeObserver(()=>{if(!busy)renderKonto()});ro.observe($('kontoPanel'));
 const ro2=new ResizeObserver(()=>drawLine());ro2.observe($('nlSvg'));
 /* ---------- Plattform-Einstellungen (Baustein kern/einstellungen.js) ----------
    Wo liegt das Spiel? Standard: im selben Ordner wie plattform.html.
    Liegt es tiefer (z. B. spiele/kontospiel/), BASIS auf '../../' setzen. */
 const BASIS='';
-const SPIEL={name:'Kontospiel',version:'1.2.0',id:'kontospiel'};
+const SPIEL={name:'Kontospiel',version:'1.4.0',id:'kontospiel'};
 
 /* ---------- Ergebnisse an die Plattform (Cloud) ----------
    Wie beim Mathemonster: jede gespielte Partie (10 Runden) landet zuerst im
    Postausgang auf dem Gerät und wird übertragen, sobald Internet da ist.
-   act/<Code>/<Schlüssel>           eine Partie: g, t, d, v, l (Stufe), n (Runden), c (richtig), f (falsch), lp (Sterne), s (Sterne)
-   sync/<Code>/games/kontospiel     Summen ohne Namen
+   act/<Code>/<Schlüssel>           eine Partie: g, t, v, c (richtig), f (falsch), z (Stufe, Sterne, Aufgaben mit Fehlerarten)
+   sync/<Code>/games/kontospiel     Summen wie bei allen Spielen (runden, richtig, falsch, lastRound, v)
+   Ohne Lernpunkte (lp), damit der Wochen-Boss des Mathemonsters unberührt bleibt.
    Einführung und Spiele ohne Kindercode werden nicht gemeldet. */
-const PA_KEY='kontospiel_postausgang_v1',SUM_KEY='kontospiel_summen_v1:';
+const PA_KEY='kontospiel_postausgang_v1';
 function postausgang(){try{return JSON.parse(localStorage.getItem(PA_KEY)||'[]')}catch(e){return[]}}
 function setPostausgang(a){try{localStorage.setItem(PA_KEY,JSON.stringify(a))}catch(e){}}
-function geraet(){try{let d=localStorage.getItem('kontospiel_geraet');if(!d){d=Math.random().toString(36).slice(2,8);localStorage.setItem('kontospiel_geraet',d)}return d}catch(e){return'x'}}
 function dbUrl(){
   const eigen='https://mudi-monster-default-rtdb.europe-west1.firebasedatabase.app';
   const u=String((window.MUDI_CONFIG||{}).databaseURL||'').trim().replace(/\/+$/,'');
@@ -808,39 +937,46 @@ function dbUrl(){
   return eigen;
 }
 let rundeNr=0;
-function ergebnisMelden(){
-  const kind=aktuellesKind();if(!kind.code||T)return;
-  const c=S.log.filter(x=>x.ok).length,f=S.log.length-c,now=Date.now(),d=new Date(now);
-  const tag=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  const daten={g:SPIEL.id,t:now,d:tag,v:SPIEL.version,l:level,n:S.log.length,c,f,lp:S.stars,s:S.stars};
-  const key=`${now.toString(36).padStart(9,'0')}${geraet()}${String(++rundeNr).padStart(2,'0')}`;
-  /* Summen pro Kind auf dem Gerät fortschreiben */
-  let sum;try{sum=JSON.parse(localStorage.getItem(SUM_KEY+kind.code)||'null')}catch(e){}
-  sum=sum||{n:0,c:0,f:0,lp:0,best:{}};
-  sum.n++;sum.c+=c;sum.f+=f;sum.lp+=S.stars;sum.best[level]=Math.max(sum.best[level]||0,S.stars);sum.l=Math.max(sum.l||0,level);sum.t=now;sum.lastRound=now;sum.v=SPIEL.version;
-  try{localStorage.setItem(SUM_KEY+kind.code,JSON.stringify(sum))}catch(e){}
-  const pa=postausgang();pa.push({code:kind.code,key,daten});setPostausgang(pa);
+function schluessel(t){   // wie Kern.rundenSchluessel: Zeit (Basis 36, 9 Stellen) + Gerät + Nummer
+  if(window.Kern&&Kern.rundenSchluessel)return Kern.rundenSchluessel(t);
+  let d='';try{d=localStorage.getItem('pf_dev_v1')||''}catch(e){}
+  if(!/^[a-z0-9]{6}$/.test(d)){d=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>(b%36).toString(36)).join('');try{localStorage.setItem('pf_dev_v1',d)}catch(e){}}
+  return t.toString(36).padStart(9,'0')+d+(rundeNr++%1296).toString(36).padStart(2,'0');
+}
+function ergebnisMelden(abgebrochen){
+  const kind=aktuellesKind();if(!kind.code||T||!S||S.gemeldet)return;S.gemeldet=true;
+  const aufg=S.aufg||[];if(!aufg.length)return;
+  const c=aufg.filter(x=>x.ok).length,now=Date.now();
+  const daten={g:SPIEL.id,t:now,v:SPIEL.version,c,f:aufg.length-c,
+    z:{stufe:level,anzahl:S.max,gespielt:aufg.length,sterne:S.stars,abgebrochen:!!abgebrochen,dauer:Math.round((now-(S.t0||now))/1000),ende:bal(),liste:aufg}};
+  const pa=postausgang();pa.push({code:kind.code,key:schluessel(now),daten});setPostausgang(pa);
   window.PlattformEinstellungen?.statusGeaendert?.();
   uebertragen();
+}
+/* eine Runde senden – wie Kern.rundeMelden (act + Summen in sync), ohne Lernpunkte (lp) */
+async function melden(code,key,daten){
+  delete daten.lp;   // ältere Einträge im Postausgang
+  if(window.Kern&&Kern.rundeMelden)return Kern.rundeMelden(code,key,daten);
+  const base=dbUrl(),req=async(m,p,body)=>{const r=await fetch(`${base}/${p}.json`,{method:m,cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});if(!r.ok)throw new Error('http'+r.status);return r.json()};
+  const schon=await req('GET',`act/${code}/${key}`).catch(()=>null);
+  await req('PATCH',`act/${code}`,{[key]:daten});if(schon)return;
+  const cur=(await req('GET',`sync/${code}/games/${SPIEL.id}`).catch(()=>null))||{};
+  await req('PATCH',`sync/${code}`,{['games/'+SPIEL.id]:{runden:(+cur.runden||0)+1,richtig:(+cur.richtig||0)+(+daten.c||0),falsch:(+cur.falsch||0)+(+daten.f||0),lastRound:daten.t||Date.now(),v:daten.v||''}});
 }
 let sendet=false;
 async function uebertragen(laut){
   if(sendet)return;const pa=postausgang();if(!pa.length)return;
   if(!navigator.onLine){if(laut)throw new Error('offline');return}
-  sendet=true;const base=dbUrl(),codes=new Set();let fehler=false;
+  sendet=true;let fehler=false;
   try{
     for(const e of pa){
-      try{const r=await fetch(`${base}/act/${encodeURIComponent(e.code)}.json`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({[e.key]:e.daten})});
-        if(!r.ok)throw new Error(r.status);
-        setPostausgang(postausgang().filter(x=>x.key!==e.key));codes.add(e.code);
-      }catch(err){fehler=true;break}
-    }
-    for(const code of codes){
-      try{const sum=JSON.parse(localStorage.getItem(SUM_KEY+code)||'null');if(sum)await fetch(`${base}/sync/${encodeURIComponent(code)}/games/${SPIEL.id}.json`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(sum)})}catch(err){}
+      try{await melden(e.code,e.key,e.daten);setPostausgang(postausgang().filter(x=>x.key!==e.key))}
+      catch(err){fehler=true;break}
     }
   }finally{sendet=false;window.PlattformEinstellungen?.statusGeaendert?.()}
   if(fehler&&laut)throw new Error('nicht übertragen');
 }
+addEventListener('pagehide',()=>{if(S&&!T&&!S.gemeldet&&S.aufg&&S.aufg.length){const kind=aktuellesKind();if(kind.code){ergebnisMelden(true)}}});
 /* Wer spielt? Die Lernplattform merkt sich das angemeldete Kind im Sitzungsspeicher
    des Tabs (sessionStorage „pf_kind“ = {code}) und öffnet das Spiel im selben Tab.
    Den Namen liest das Spiel aus der Nachricht der Lehrkraft (cmds/<Code>.name) bzw.
@@ -886,9 +1022,9 @@ function peInit(){
     knopf:false,
     abmelden:kind.code?()=>{try{sessionStorage.removeItem('pf_kind')}catch(e){}location.href=BASIS+'plattform.html#/'}:undefined,
     spielBereich:platz=>{
-      platz.innerHTML='<div style="display:grid;gap:8px"><button type="button" data-pe="menu" style="min-height:46px;border-radius:12px;font:inherit;font-weight:800">Stufe wählen</button><button type="button" data-pe="tut" style="min-height:46px;border-radius:12px;font:inherit;font-weight:800">Einführung nochmal spielen</button></div>';
+      platz.innerHTML='<div style="display:grid;gap:8px"><button type="button" data-pe="menu" style="min-height:46px;border-radius:12px;font:inherit;font-weight:800">Zur Startseite (Stufe wählen)</button><button type="button" data-pe="tut" style="min-height:46px;border-radius:12px;font:inherit;font-weight:800">Einführung nochmal spielen</button></div>';
       platz.addEventListener('click',e=>{const b=e.target.closest('[data-pe]');if(!b||busy)return;pe.schliessen();
-        if(b.dataset.pe=='menu')openMenu(!T);else{$('menuOv').hidden=true;$('endOv').hidden=true;$('startOv').hidden=true;newGame(true)}});
+        if(b.dataset.pe=='menu')abbrechenFragen(goHome);else abbrechenFragen(startTut)});
     },
     beiAenderung:peAnwenden,
     speicherstatus:()=>({offen:postausgang().filter(x=>x.code==aktuellesKind().code).length}),
@@ -903,10 +1039,13 @@ function peInit(){
 function ladeSkript(pfade,ok){if(!pfade.length)return;const sc=document.createElement('script');sc.src=BASIS+pfade[0];sc.onload=ok;sc.onerror=()=>{sc.remove();ladeSkript(pfade.slice(1),ok)};document.head.append(sc)}
 ladeSkript(['plattform/einstellungen.js','kern/einstellungen.js'],peInit);
 /* Verbindung zur Datenbank aus derselben config.js wie Plattform und Mathemonster */
-ladeSkript(['config.js'],()=>{uebertragen();nameLaden()});
+ladeSkript(['config.js'],()=>{const fertig=()=>{uebertragen();nameLaden()};ladeSkript(['plattform/kern.js'],fertig);setTimeout(()=>{if(!window.Kern)fertig()},2500)});
 addEventListener('online',()=>uebertragen());
 setTimeout(()=>uebertragen(),1500);
-newGame(true);T=null;$('msg').className='msg';$('msgText').textContent='';$('msgBtns').innerHTML='';renderAll();
+level=2;newGame(false);goHome();
+if(!introSchonGesehen())$('startOv').hidden=false;
+/* Name und Bausatz kommen später: Startseite dann auffrischen */
+setTimeout(()=>{if(atHome())renderMenu()},1200);setTimeout(()=>{if(atHome())renderMenu()},3500);
 }
 </script>
 </body>

@@ -17,7 +17,6 @@ h2{font-size:16px;font-weight:700;margin:20px 0 8px;display:flex;align-items:cen
 h3{font-size:16px;margin:18px 0 6px}
 .note{color:var(--mut);font-size:14px;line-height:1.4;margin-top:6px}
 .note.kid{font-size:17px;color:var(--ink);font-weight:600}
-.pfend{text-align:center;text-decoration:none;color:var(--ink)}
 /* Vorgabe der Lehrkraft */
 .vgbox{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;margin:14px 0 4px}
 .vgbox p{margin:0 0 10px;font-size:17px;font-weight:600}
@@ -202,7 +201,7 @@ const PF_URL='plattform.html#/kind';
  Zahnrad in der Kopfzeile (wie beim Kontospiel). Ton und Musik ausgeblendet: Das Spiel hat keine Töne.
  Zahlenstrahl/Punkte bleiben nur im Spiel. Kind: Code aus der Plattform-Sitzung (Name, falls die Plattform ihn mitgibt). */
 const PE=window.PlattformEinstellungen||null;
-const SPIEL_ID='rechentrainer',SPIEL_VERSION='1.2.0';
+const SPIEL_ID='rechentrainer',SPIEL_VERSION='1.2.1';
 const URLP=new URLSearchParams(location.search);
 const kindJetzt=()=>({code:(PF&&PF.code)||URLP.get('code')||'',name:(PF&&PF.name)||URLP.get('name')||''});
 if(PE)PE.init({
@@ -700,9 +699,9 @@ function end(){
  <table><thead><tr><th>Aufgabe</th><th>Ergebnis</th><th>Lösungsweg</th><th>Fehler</th></tr></thead><tbody>${R2.map(x=>`<tr><td>${x.t.a} ${x.t.k} ${x.t.b}${x.t.cross?'':' <small>(ohne Übergang)</small>'}</td><td>${x.t.r}</td><td>${x.how}${x.helped?', mit Hilfe':''}</td><td>${x.errs?x.errs+(x.wrong.length?` <small>(eingegeben: ${x.wrong.join(', ')})</small>`:''):'–'}</td></tr>`).join('')}</tbody></table>
  ${dg?`<h3>Typische Fehler beim direkten Rechnen</h3><ul class="rep">${dg}</ul>`:''}
  ${errT.length?'<button class="primary noprint" id="fe">Fehler-Aufgaben noch einmal üben</button>':''}
- <button class="${errT.length?'sec':'primary'} noprint" id="ag">Neue Aufgaben</button><button class="sec noprint" id="pr">Drucken</button><button class="sec noprint" id="mn">Zurück zum Startmenü</button>${PF?'<a class="sec noprint pfend" href="'+PF_URL+'">Zurück zur Lernplattform</a>':''}`;
+ <button class="${errT.length?'sec':'primary'} noprint" id="ag">Neue Aufgaben</button><button class="sec noprint" id="mn">Zurück zum Startmenü</button>`;
  if($('#fe'))$('#fe').onclick=()=>start(errT);
- $('#ag').onclick=()=>start();$('#mn').onclick=menu;$('#pr').onclick=()=>window.print();
+ $('#ag').onclick=()=>start();$('#mn').onclick=menu;
  G=null}
 
 addEventListener('keydown',e=>{
