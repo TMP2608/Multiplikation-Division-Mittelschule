@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Kontospiel – Auswertung</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="../plattform/ds.css">
+<link rel="stylesheet" href="../plattform/style.css">
+<style>
+/* Ergänzungen nur für diese Seite (Designsystem der Plattform) */
+.uz-steps .dbhb-r{grid-template-columns:minmax(150px,42%) 1fr auto}
+.uz-steps .dbhb-l{white-space:normal;line-height:1.25}
+.uz-steps .dbhb-l small{display:block;color:var(--db-ink2);font-size:12px}
+.uz-hint{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--db-line);margin:0 0 8px}
+.uz-hint:last-child{margin-bottom:0}
+.uz-hint b{display:block;font-size:14px}
+.uz-hint span{font-size:13px;color:var(--db-ink2)}
+.uz-hint .ic{flex:none;margin-top:2px;color:var(--warn)}
+.uz-hint.gut .ic{color:var(--ok)}
+.uz-wege{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line2);margin:6px 0}
+.uz-wege i{display:block;height:100%}
+.uz-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--db-ink2)}
+.uz-leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.uz-kid{cursor:pointer}
+.uz-kid:hover td{background:var(--hover)}
+.uz-kid td:first-child{font-weight:650}
+.uz-auf{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:650}
+.uz-in{font-variant-numeric:tabular-nums;color:var(--bad)}
+.uz-mini{width:90px;display:inline-block;vertical-align:middle;margin-right:6px}
+.uz-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.uz-leer{padding:18px;color:var(--db-ink2);text-align:center}
+.uz-feld{margin:0 0 14px}
+.uz-feld>span{display:block;font-size:13px;font-weight:650;color:var(--db-ink2);margin:0 0 6px}
+.uz-feld .dbrange{display:inline-flex}
+.uz-check{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;border:1px solid var(--db-line);background:var(--surface);margin:4px 0 14px;cursor:pointer}
+.uz-check input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--acc)}
+.uz-check b{display:block;font-size:14px}.uz-check span{font-size:13px;color:var(--db-ink2)}
+.uz-aus{opacity:.45;pointer-events:none}
+.uz-msg{margin:10px 0 0;font-size:13px;font-weight:600}.uz-msg.ok{color:var(--ok)}.uz-msg.bad{color:var(--bad)}
+@media print{.ds-side,.ds-top,.dbrange,.noprint{display:none!important}.ds-main{margin:0!important}}
+.ks-fall .dbhb-r{grid-template-columns:minmax(170px,46%) 1fr auto}
+.ks-fall .dbhb-l{white-space:normal;line-height:1.25}
+.ks-fall .dbhb-l small{display:block;color:var(--db-ink2);font-size:12px}
+.ks-stufen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ks-stufe{border:1px solid var(--db-line);border-radius:10px;padding:10px;background:var(--surface)}
+.ks-stufe b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.ks-stufe span{display:block;font-size:12px;color:var(--db-ink2);line-height:1.3}
+.ks-stufe em{font-style:normal;font-weight:650;font-size:13px}
+@media(max-width:700px){.ks-stufen{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../config.js"></script>
+<script src="../plattform/icons.js"></script>
+<script src="../plattform/kern.js"></script>
+<script>
+/* =========================================================================
+   Kontospiel – Auswertung für Lehrkräfte
+   Liest die Partien aus act/<Code> (g = 'kontospiel'), die das Spiel ab
+   Version 1.3.0 mit allen Aufgaben meldet. Ältere Partien (ohne Aufgaben)
+   zählen nur als Partie. Anmeldung: dieselbe Klassen-Sitzung wie im
+   Lehrkraftbereich der Lernplattform (gleicher Tab). Schreibt nichts.
+   Aufbau und Design wie die Auswertung der Übung Zehnerübergang.
+   ========================================================================= */
+(function () {
+  'use strict';
+  const C = window.Kern, esc = C.esc, app = document.getElementById('app');
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const SPIEL = 'kontospiel', DAY = 86400000, ZURUECK = '../plattform.html#/lehrkraft';
+
+  /* ---------- Designsystem wie im Lehrkraftbereich ---------- */
+  const ic = (n, cls) => { const p = (window.DS_ICONS || {})[n]; return p ? '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + p.map(d => '<path d="' + d + '"/>').join('') + '</svg>' : ''; };
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* */ } };
+  let dsTheme = lsGet('mm_ds_theme', 'auto'), dsRail = !!lsGet('mm_ds_rail', false);
+  const dsMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function dsApplyTheme() {
+    const t = dsTheme === 'auto' ? (dsMQ && dsMQ.matches ? 'dark' : 'light') : dsTheme;
+    document.documentElement.setAttribute('data-ds-theme', t);
+    $$('[data-ds="theme"]').forEach(b => { const on = b.dataset.v === dsTheme; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  }
+  if (dsMQ && dsMQ.addEventListener) dsMQ.addEventListener('change', () => { if (dsTheme === 'auto') dsApplyTheme(); });
+  document.body.classList.add('ds', 'teacher'); dsApplyTheme();
+  const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="pflg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a63f0"/><stop offset="1" stop-color="#4a36c9"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#pflg)"/><path d="M10.5 9.5h11l-6 6.5 6 6.5h-11" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const themeSwitch = () => '<div class="ds-theme" role="group" aria-label="Farbschema">' + [['light', 'sun', 'Hell'], ['dark', 'moon', 'Dunkel'], ['auto', 'device-desktop', 'Auto']].map(([v, i, t]) => '<button class="' + (dsTheme === v ? 'on' : '') + '" data-ds="theme" data-v="' + v + '" title="' + t + '" aria-pressed="' + (dsTheme === v) + '">' + ic(i) + '<span>' + t + '</span></button>').join('') + '</div>';
+  function shell(o) {
+    const item = (go, l, i, on) => '<button class="ttab ds-ni' + (on ? ' on' : '') + '" data-go="' + go + '"' + (on ? ' aria-current="page"' : '') + ' title="' + esc(l) + '">' + ic(i) + '<span class="ds-nl">' + esc(l) + '</span></button>';
+    return '<div class="ds-app' + (dsRail ? ' rail' : '') + '">'
+      + '<aside class="ds-side" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + LOGO + '</span><span class="ds-bt"><b>Kontospiel</b><small>Auswertung</small></span><button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
+      + '<div class="ds-unis" aria-hidden="true"><i style="background:#0e9384"></i><i style="background:#6a4ce2"></i><i style="background:#2f7fd6"></i></div>'
+      + '<nav class="ttabs ds-nav"><div class="ds-ng">' + item('#/', 'Klasse', 'graph-bar-vertical', o.active === 'klasse') + item('#/kinder', 'Kinder', 'people', o.active === 'kinder') + '</div></nav>'
+      + '<div class="ds-sfoot"><a class="ds-ni" href="' + ZURUECK + '" title="Zur Lernplattform">' + ic('home') + '<span class="ds-nl">Zur Lernplattform</span></a>' + themeSwitch()
+      + '<button class="ds-ni ds-railbtn" data-ds="rail" title="Seitenleiste ein- oder ausklappen">' + ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span></button></div></aside>'
+      + '<div class="ds-scrim" data-ds="close"></div>'
+      + '<div class="ds-main"><header class="ds-top thead"><button class="ds-ibtn ds-menu" data-ds="menu" aria-label="Menü öffnen">' + ic('three-bars') + '</button><div class="ds-title"><h1>' + o.title + '</h1><div class="ds-ctx"><span class="ds-chip strong">' + ic('people') + esc(C.K.T.className) + '</span><span class="ds-chip"><img src="icons/icon-192.png" alt="" style="width:18px;height:18px;border-radius:5px;vertical-align:-4px"> Kontospiel</span></div></div>'
+      + '<div class="ds-actions"><button class="tbtn icon" id="neuLaden" title="Daten neu laden" aria-label="Daten neu laden"' + (S.laden ? ' disabled' : '') + '>' + ic('sync') + '</button></div></header>'
+      + '<main class="tbody ds-body">' + o.body + '</main></div></div>';
+  }
+  document.addEventListener('click', e => {
+    const g = e.target.closest && e.target.closest('[data-go]'); if (g) { e.preventDefault(); document.body.classList.remove('ds-nav-open'); location.hash = g.dataset.go; return; }
+    const b = e.target.closest && e.target.closest('[data-ds]'); if (!b) return;
+    const a = b.dataset.ds;
+    if (a === 'menu') document.body.classList.add('ds-nav-open');
+    else if (a === 'close') document.body.classList.remove('ds-nav-open');
+    else if (a === 'theme') { dsTheme = b.dataset.v; lsSet('mm_ds_theme', dsTheme); dsApplyTheme(); }
+    else if (a === 'rail') { dsRail = !dsRail; lsSet('mm_ds_rail', dsRail); const el = $('.ds-app'); if (el) el.classList.toggle('rail', dsRail); b.innerHTML = ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span>'; }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('ds-nav-open'); });
+
+  const kpi = o => '<' + (o.go ? 'button' : 'div') + ' class="dbk' + (o.go ? ' click' : '') + '"' + (o.go ? ' data-go="' + o.go + '"' : '') + '><span class="dbk-l"><i aria-hidden="true">' + ic(o.icon) + '</i>' + esc(o.label) + '</span><b class="dbk-v">' + o.value + '</b>'
+    + (o.meter != null ? '<span class="dbmeter' + (o.mtone ? ' ' + o.mtone : '') + '"><i style="width:' + Math.max(0, Math.min(100, Math.round(o.meter * 100))) + '%"></i></span>' : '')
+    + (o.sub ? '<span class="dbk-s">' + o.sub + '</span>' : '') + (o.go ? '<span class="dbk-go" aria-hidden="true">›</span>' : '') + '</' + (o.go ? 'button' : 'div') + '>';
+  const panel = (title, sub, inner, cls) => '<section class="dbp' + (cls ? ' ' + cls : '') + '"><div class="dbp-h"><div><h3>' + title + '</h3>' + (sub ? '<p>' + sub + '</p>' : '') + '</div></div>' + inner + '</section>';
+  const ohneKopf = h => h.replace('<div class="dbp-h"><div><h3></h3></div></div>', '');
+  const tag = (cls, t) => '<span class="dbtag ' + cls + '">' + t + '</span>';
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const fmtD = ms => new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  const fmtDT = ms => fmtD(ms) + ' ' + new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const fmtDauer = s => !s ? '–' : s < 60 ? s + ' s' : Math.round(s / 60) + ' min';
+  const MINUS = '−';
+  const zahl = x => x > 0 ? '+' + x : x < 0 ? MINUS + (-x) : '0';
+  const kl = x => '(' + zahl(x) + ')';
+
+  /* ---------- Fachliche Bezeichnungen ---------- */
+  const STUFEN = ['', 'Mit Sicherheitsnetz', 'Karten allein legen', 'Rechnen und prüfen', 'Kopfrechnen'];
+  const BEREIT = 7;   // ab 7 von 10 Sternen empfiehlt das Spiel die nächste Stufe
+  // die vier Aufgabentypen (Rechenzeichen + Vorzeichen der Zahl)
+  const FAELLE = [
+    ['++', '+ (+)  Guthaben dazunehmen', 'Kontostand steigt'],
+    ['+-', '+ (−)  Schulden dazunehmen', 'Kontostand sinkt'],
+    ['-+', '− (+)  Guthaben abgeben', 'Kontostand sinkt'],
+    ['--', '− (−)  Schulden abgeben', 'Kontostand steigt']
+  ];
+  const fall = t => t.o + (t.n > 0 ? '+' : '-');
+  const RECHEN = { vz: 'Zahl richtig, Vorzeichen falsch', richtung: 'In die falsche Richtung gerechnet', betraege: 'Nur mit den Beträgen gerechnet', zaehlen: 'Um 1 daneben (verzählt)', sonst: 'Andere falsche Ergebnisse' };
+  const KARTEN = { aktion: 'Nehmen und Abgeben verwechselt', farbe: 'Falsche Kartenfarbe', anzahl: 'Falsche Anzahl Karten', nullpaar: 'Null-Paare zur falschen Zeit oder vergessen', zufrueh: 'Zu früh „Fertig“ getippt' };
+  const FOERDER = {
+    '++': ['Guthaben dazunehmen: + (+)', 'Fehler schon bei der Grundaufgabe – vor allem bei negativem Kontostand. Am Zahlenstrahl zeigen: Ergebnis wird größer, Start bei der negativen Zahl.'],
+    '+-': ['Schulden dazunehmen: + (−)', 'Wer Schulden dazunimmt, wird ärmer. In Stufe 1 oder 2 rote Karten nehmen lassen und beobachten, wie der Kontostand sinkt.'],
+    '-+': ['Guthaben abgeben: − (+)', 'Vor allem, wenn nicht genug Guthaben da ist: Erst alle blauen Karten abgeben, dann Null-Paare holen. Am Zahlenstrahl über die 0 nach links gehen.'],
+    '--': ['Schulden abgeben: − (−)', 'Wer Schulden abgibt, wird reicher. Am Kartenmodell begründen: Rote Karten abgeben lässt den Kontostand steigen. Danach in Stufe 3 erst rechnen, dann prüfen.'],
+    vz: ['Vorzeichen des Ergebnisses', 'Die Zahl stimmt, das Vorzeichen fehlt. Vor der Eingabe fragen: „Liegen am Ende blaue oder rote Karten?“ bzw. „Liegt das Ergebnis über oder unter 0?“'],
+    richtung: ['Rechenrichtung', 'Rechnet in die falsche Richtung, z. B. − (−) wie −. Zuerst Rechenzeichen und Vorzeichen benennen lassen: Wird der Kontostand größer oder kleiner?'],
+    betraege: ['Vorzeichen der Zahlen beachten', 'Rechnet nur mit den Zahlen ohne Vorzeichen. Kontostand vorher einordnen lassen: Im Plus oder im Minus?'],
+    zaehlen: ['Verzählt sich um 1', 'Häufig beim Übergang über die 0. Am Zahlenstrahl die Schritte über die 0 einzeln zeigen.'],
+    aktion: ['Nehmen und Abgeben', 'Verwechselt „Nimm dazu!“ (+) und „Gib ab!“ (−). Das Rechenzeichen vor der Klammer zuerst laut benennen lassen.'],
+    farbe: ['Farbe der Karten', 'Verwechselt Guthaben- und Schuldenkarten. Merksatz: Plus in der Klammer = blau, Minus in der Klammer = rot.'],
+    nullpaar: ['Null-Paare', 'Holt oder gibt Null-Paare zur falschen Zeit ab. In Stufe 1 üben lassen – dort lässt das Spiel nur die richtige Reihenfolge zu.']
+  };
+
+  /* ---------- Daten ---------- */
+  const S = { tage: lsGet('ks_lk_tage', 7), laden: false, daten: null, fehler: 0 };
+  function kinder() {
+    const T = C.K.T, P = C.plat(T), list = [], codes = new Set();
+    Object.values(T.students || {}).forEach(st => { if (st.code && !codes.has(st.code)) { codes.add(st.code); list.push({ name: st.name || '–', code: st.code }); } });
+    Object.values(P.kinder || {}).forEach(k => { if (k.code && !codes.has(k.code)) { codes.add(k.code); list.push({ name: k.name || '–', code: k.code }); } });
+    return list.sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
+  }
+  function leer() { return { partien: [], aufgaben: 0, ohne: 0, hilfe: 0, fall: {}, fallF: {}, rf: {}, rfA: {}, kf: {}, fehlerAufg: [], zuletzt: 0, dauer: 0, best: {}, stufen: {} }; }
+  function auswerten(liste) {
+    const a = leer();
+    liste.sort((x, y) => y.t - x.t).forEach(r => {
+      const z = r.z || {}, st = +z.stufe || +r.l || 0;
+      a.partien.push(r); a.zuletzt = Math.max(a.zuletzt, r.t || 0); a.dauer += +z.dauer || 0;
+      if (st) { a.stufen[st] = (a.stufen[st] || 0) + 1; if (!z.abgebrochen) a.best[st] = Math.max(a.best[st] || 0, +(z.sterne != null ? z.sterne : r.s) || 0); }
+      (z.liste || []).forEach(t => {
+        const fa = fall(t), falsch = !t.ok || (t.v || 1) > 1;
+        a.aufgaben++; if (!falsch && !t.h) a.ohne++; if (t.h) a.hilfe++;
+        a.fall[fa] = (a.fall[fa] || 0) + 1; if (falsch) a.fallF[fa] = (a.fallF[fa] || 0) + 1;
+        const ds = Array.from(new Set(t.d || []));
+        (t.d || []).forEach(d => { a.rf[d] = (a.rf[d] || 0) + 1; });
+        ds.forEach(d => { a.rfA[d] = (a.rfA[d] || 0) + 1; });
+        Object.entries(t.k || {}).forEach(([k, n]) => { a.kf[k] = (a.kf[k] || 0) + (+n || 0); });
+        if (falsch || (t.k && Object.keys(t.k).length)) a.fehlerAufg.push(Object.assign({ t: r.t, stufe: st }, t));
+      });
+    });
+    return a;
+  }
+  async function laden() {
+    if (S.laden) return; S.laden = true; S.fehler = 0; zeichne();
+    const seit = S.tage ? Date.now() - S.tage * DAY : 0, ks = kinder(), res = {}; let i = 0;
+    async function arbeiter() {
+      while (i < ks.length) {
+        const k = ks[i++];
+        try { const acts = await C.readActs(k.code, seit); res[k.code] = auswerten(Object.values(acts || {}).filter(r => r && r.g === SPIEL)); }
+        catch (e) { res[k.code] = null; S.fehler++; }
+      }
+    }
+    await Promise.all([arbeiter(), arbeiter(), arbeiter(), arbeiter()]);
+    S.daten = { at: Date.now(), kinder: res }; S.laden = false; zeichne();
+  }
+  const datenVon = code => S.daten && S.daten.kinder[code];
+  const hoechste = a => { const s = Object.keys(a.stufen).map(Number); return s.length ? Math.max(...s) : 0; };
+  // Empfehlung wie im Spiel: eine Stufe über der höchsten mit mindestens 7 Sternen
+  const empfohlen = a => { let hi = 0; Object.entries(a.best).forEach(([s, n]) => { if (n >= BEREIT) hi = Math.max(hi, +s); }); return Math.min(hi + 1, 4); };
+
+  // Förderhinweise: Aufgabentyp mit mind. 2 Fehlern und 30 % Fehlerquote; Fehlerarten ab 2 Aufgaben
+  function hinweise(a) {
+    const h = [];
+    if (!a || !a.aufgaben) return h;
+    FAELLE.forEach(([k]) => { const n = a.fallF[k] || 0, m = a.fall[k] || 0; if (n >= 2 && n / m >= 0.3) h.push({ k, n, von: m, w: n / m + 0.1 }); });
+    ['vz', 'richtung', 'betraege', 'zaehlen'].forEach(k => { const n = a.rfA[k] || 0; if (n >= 2) h.push({ k, n, w: n / a.aufgaben + 0.05, mal: true }); });
+    ['aktion', 'farbe', 'nullpaar'].forEach(k => { const n = a.kf[k] || 0; if (n >= 2) h.push({ k, n, w: n / a.aufgaben, mal: true }); });
+    h.sort((x, y) => y.w - x.w);
+    return h.slice(0, 3);
+  }
+  const hinweisTxt = (x, kurz) => x.mal ? x.n + '×' : x.n + ' von ' + x.von + (kurz ? '' : ' Aufgaben');
+  function hinweisHTML(a) {
+    if (!a || !a.aufgaben) return '<p class="dbmuted">Noch keine Aufgaben im gewählten Zeitraum.</p>';
+    const h = hinweise(a);
+    if (!h.length) {
+      const sicher = a.aufgaben >= 10 && a.ohne / a.aufgaben >= 0.9, e = empfohlen(a);
+      return '<div class="uz-hint gut">' + ic('check-circle') + '<div><b>' + (sicher ? 'Rechnet sicher' : 'Kein auffälliger Fehlerschwerpunkt') + '</b><span>'
+        + (sicher ? 'Über 90 % ohne Fehler. Nächster Schritt: Stufe ' + e + ' „' + STUFEN[e] + '“.' : 'Weiter üben lassen. Hinweise erscheinen, sobald sich ein Fehler wiederholt.') + '</span></div></div>';
+    }
+    return h.map(x => '<div class="uz-hint">' + ic('light-bulb') + '<div><b>' + esc(FOERDER[x.k][0]) + ' <small class="dbmuted">· ' + hinweisTxt(x) + '</small></b><span>' + esc(FOERDER[x.k][1]) + '</span></div></div>').join('');
+  }
+  function faelleHTML(a, kidsMit) {
+    if (!a.aufgaben) return '<p class="dbmuted">Noch keine Aufgaben.</p>';
+    return '<div class="dbhb ks-fall">' + FAELLE.map(([k, l, s]) => {
+      const m = a.fall[k] || 0, n = a.fallF[k] || 0, q = m ? n / m : 0;
+      return '<div class="dbhb-r"><span class="dbhb-l">' + esc(l) + ' <small>' + esc(s) + ' · ' + m + ' Aufgaben</small></span><span class="dbhb-t"><i style="width:' + Math.round(q * 100) + '%;background:' + (q >= 0.3 ? 'var(--bad)' : q >= 0.15 ? 'var(--warn)' : 'var(--db-s3)') + '"></i></span><b>' + (m ? pct(n, m) + ' %' : '–') + (kidsMit && kidsMit[k] ? ' <small class="dbmuted">(' + kidsMit[k] + ' K.)</small>' : '') + '</b></div>';
+    }).join('') + '</div><p class="dbmuted small" style="margin:10px 0 0">Anteil der Aufgaben, die nicht im ersten Versuch richtig waren' + (kidsMit ? ' (in Klammern: Kinder mit mindestens 2 Fehlern)' : '') + '.</p>';
+  }
+  function balken(obj, namen, farbe) {
+    const z = Object.keys(namen).filter(k => obj[k]).sort((x, y) => obj[y] - obj[x]);
+    if (!z.length) return '';
+    const max = Math.max(...z.map(k => obj[k]));
+    return '<div class="dbhb">' + z.map(k => '<div class="dbhb-r"><span class="dbhb-l" title="' + esc(namen[k]) + '">' + esc(namen[k]) + '</span><span class="dbhb-t"><i style="width:' + Math.round(obj[k] / max * 100) + '%;background:' + farbe + '"></i></span><b>' + obj[k] + '×</b></div>').join('') + '</div>';
+  }
+  function fehlerArtenHTML(a) {
+    const r = balken(a.rf, RECHEN, 'var(--bad)'), k = balken(a.kf, KARTEN, 'var(--warn)');
+    if (!r && !k) return '<p class="dbmuted">' + (a.aufgaben ? 'Keine Fehler erkannt.' : 'Noch keine Aufgaben.') + '</p>';
+    return (r ? '<p class="dbmuted small" style="margin:0 0 6px">Beim Rechnen (an der falschen Eingabe erkannt)</p>' + r : '')
+      + (k ? '<p class="dbmuted small" style="margin:' + (r ? '14px' : '0') + ' 0 6px">Beim Legen der Karten (Stufe 1 und 2)</p>' + k : '');
+  }
+  const aufgTxt = t => kl(t.s) + ' ' + (t.o === '-' ? MINUS : '+') + ' ' + kl(t.n) + ' = ' + kl(t.r);
+  const zeitraum = () => '<div class="dbrange noprint" role="group" aria-label="Zeitraum">' + [[7, '7 Tage'], [30, '30 Tage'], [0, 'Alles']].map(([v, l]) => '<button class="dbchip' + (S.tage === v ? ' on' : '') + '" data-tage="' + v + '" aria-pressed="' + (S.tage === v) + '">' + l + '</button>').join('') + '</div>';
+  const zeitText = () => S.tage ? 'Letzte ' + S.tage + ' Tage' : 'Gesamter Zeitraum';
+  const stand = () => S.laden ? 'Daten werden geladen …' : S.daten ? 'Stand ' + new Date(S.daten.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : '';
+  const stufeTag = s => s ? tag('off', 'Stufe ' + s) : '–';
+
+  /* ---------- Ansichten ---------- */
+  function seiteKlasse() {
+    const ks = kinder(), D = S.daten;
+    const aktiv = ks.filter(k => { const a = datenVon(k.code); return a && a.partien.length; });
+    const sum = leer(), kidsMit = {};
+    aktiv.forEach(k => {
+      const a = datenVon(k.code);
+      sum.aufgaben += a.aufgaben; sum.ohne += a.ohne; sum.hilfe += a.hilfe; sum.partien = sum.partien.concat(a.partien);
+      FAELLE.forEach(([f]) => { sum.fall[f] = (sum.fall[f] || 0) + (a.fall[f] || 0); sum.fallF[f] = (sum.fallF[f] || 0) + (a.fallF[f] || 0); if ((a.fallF[f] || 0) >= 2) kidsMit[f] = (kidsMit[f] || 0) + 1; });
+      Object.entries(a.rf).forEach(([x, n]) => { sum.rf[x] = (sum.rf[x] || 0) + n; });
+      Object.entries(a.kf).forEach(([x, n]) => { sum.kf[x] = (sum.kf[x] || 0) + n; });
+    });
+    const W = v => D ? v : '<span class="dbna">…</span>';
+    const kpis = '<div class="dbgrid k4">'
+      + kpi({ icon: 'people', label: 'Kinder mit Übung', value: W(aktiv.length + '<small> / ' + ks.length + '</small>'), meter: D && ks.length ? aktiv.length / ks.length : null, mtone: 'good', sub: zeitText(), go: '#/kinder' })
+      + kpi({ icon: 'iterations', label: 'Partien', value: W(String(sum.partien.length)), sub: D && aktiv.length ? 'Ø ' + (Math.round(sum.partien.length / aktiv.length * 10) / 10).toLocaleString('de-DE') + ' je Kind · 10 Aufgaben je Partie' : '' })
+      + kpi({ icon: 'checklist', label: 'Aufgaben', value: W(String(sum.aufgaben)), sub: D ? sum.hilfe + ' mit Hilfe (Tipp, Karten zeigen)' : '' })
+      + kpi({ icon: 'check-circle', label: 'Ohne Fehler', value: W(pct(sum.ohne, sum.aufgaben) + '<small> %</small>'), meter: D && sum.aufgaben ? sum.ohne / sum.aufgaben : null, mtone: 'good', sub: D ? sum.ohne + ' von ' + sum.aufgaben + ' Aufgaben ohne Fehler und Hilfe' : '' })
+      + '</div>';
+    // Stufen: wie viele Kinder spielen gerade auf welcher Stufe, wie viele haben sie gemeistert
+    const stufen = '<div class="ks-stufen">' + [1, 2, 3, 4].map(s => {
+      const auf = aktiv.filter(k => hoechste(datenVon(k.code)) === s).length, gem = aktiv.filter(k => (datenVon(k.code).best[s] || 0) >= BEREIT).length;
+      return '<div class="ks-stufe"><em>Stufe ' + s + '</em><span>' + esc(STUFEN[s]) + '</span><b>' + (D ? auf : '…') + '</b><span>Kinder mit dieser höchsten Stufe</span><span style="margin-top:4px">' + (D ? gem : '…') + ' mit mindestens ' + BEREIT + ' ★</span></div>';
+    }).join('') + '</div>';
+    const bedarf = aktiv.map(k => ({ k, h: hinweise(datenVon(k.code))[0] })).filter(x => x.h);
+    const bedarfHTML = bedarf.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Kind</th><th>Schwerpunkt</th><th>Häufigkeit</th></tr></thead><tbody>'
+      + bedarf.map(x => '<tr class="uz-kid" data-go="#/kind/' + esc(x.k.code) + '" tabindex="0"><td>' + esc(x.k.name) + '</td><td>' + esc(FOERDER[x.h.k][0]) + '</td><td>' + hinweisTxt(x.h, true) + '</td></tr>').join('') + '</tbody></table></div>'
+      : '<p class="dbmuted">' + (D && aktiv.length ? 'Kein Kind mit wiederholtem Fehlerschwerpunkt.' : 'Noch keine Daten.') + '</p>';
+    const nie = D ? ks.filter(k => { const a = datenVon(k.code); return a && !a.partien.length; }) : [];
+    const body = '<div class="dash">'
+      + '<div class="dbhead uz-top"><div><h2>' + esc(C.K.T.className) + '</h2><p class="dbsub">' + zeitText() + ' · ' + stand() + '</p></div>' + zeitraum() + '</div>'
+      + (S.fehler ? '<p class="dbnote">' + ic('alert') + ' Für ' + S.fehler + ' Kinder konnten keine Daten geladen werden. Bitte Internet prüfen und neu laden.</p>' : '')
+      + kpis
+      + panel(ic('milestone') + ' Stufen', 'Ab ' + BEREIT + ' von 10 Sternen empfiehlt das Spiel die nächste Stufe.', stufen)
+      + '<div class="dbgrid g2">'
+      + panel(ic('crosshairs') + ' Wo hakt es in der Klasse?', 'Fehler nach Aufgabentyp', D ? faelleHTML(sum, kidsMit) : '<p class="dbmuted">…</p>')
+      + panel(ic('light-bulb') + ' Förderbedarf', 'Wiederholte Fehler je Kind', bedarfHTML)
+      + panel(ic('alert') + ' Typische Fehler', 'Wie die Kinder sich vertun', D ? fehlerArtenHTML(sum) : '<p class="dbmuted">…</p>')
+      + (nie.length ? panel(ic('people') + ' Noch nicht gespielt', zeitText(), '<p>' + nie.map(k => esc(k.name)).join(', ') + '</p>') : '')
+      + '</div></div>';
+    return shell({ active: 'klasse', title: 'Klasse', body });
+  }
+
+  function seiteKinder() {
+    const ks = kinder(), D = S.daten;
+    const rows = ks.map(k => {
+      const a = datenVon(k.code), h = a ? hinweise(a)[0] : null;
+      if (!D) return '<tr><td>' + esc(k.name) + '</td><td colspan="6" class="dbmuted">…</td></tr>';
+      if (!a) return '<tr><td>' + esc(k.name) + '</td><td colspan="6" class="dbmuted">nicht geladen</td></tr>';
+      if (!a.partien.length) return '<tr><td>' + esc(k.name) + '</td><td colspan="6">' + tag('off', 'noch nicht gespielt') + '</td></tr>';
+      const hs = hoechste(a), e = empfohlen(a);
+      return '<tr class="uz-kid" data-go="#/kind/' + esc(k.code) + '" tabindex="0"><td>' + esc(k.name) + '</td><td>' + a.partien.length + '</td><td>' + stufeTag(hs) + ' <small class="dbmuted">' + (a.best[hs] != null ? a.best[hs] + ' ★' : '') + '</small></td>'
+        + '<td>' + (e > hs ? tag('ok', 'Stufe ' + e) : stufeTag(e)) + '</td>'
+        + '<td>' + (a.aufgaben ? '<span class="dbmeter good uz-mini"><i style="width:' + pct(a.ohne, a.aufgaben) + '%"></i></span>' + pct(a.ohne, a.aufgaben) + ' %' : '<span class="dbmuted">–</span>') + '</td>'
+        + '<td>' + (h ? tag('warn', esc(FOERDER[h.k][0])) : a.aufgaben ? tag('ok', 'unauffällig') : '–') + '</td><td>' + fmtD(a.zuletzt) + '</td></tr>';
+    }).join('');
+    const body = '<div class="dash">'
+      + '<div class="dbhead uz-top"><div><h2>Kinder</h2><p class="dbsub">' + zeitText() + ' · ' + stand() + ' · Für Details auf ein Kind tippen.</p></div>' + zeitraum() + '</div>'
+      + ohneKopf(panel('', '', ks.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Kind</th><th>Partien</th><th>Höchste Stufe</th><th>Empfohlen</th><th>Ohne Fehler</th><th>Schwerpunkt</th><th>Zuletzt</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        : '<p class="uz-leer">In dieser Klasse sind noch keine Kinder. Kinder legen Sie im Lehrkraftbereich der Lernplattform an.</p>'))
+      + '</div>';
+    return shell({ active: 'kinder', title: 'Kinder', body });
+  }
+
+  function seiteKind(code) {
+    const k = kinder().find(x => x.code === code);
+    if (!k) { location.hash = '#/kinder'; return ''; }
+    const a = datenVon(code), D = S.daten;
+    const W = v => D ? v : '<span class="dbna">…</span>';
+    let body = '<div class="dash">'
+      + '<div class="dbhead uz-top"><div><h2>' + esc(k.name) + '</h2><p class="dbsub">' + esc(C.fmtCode(code)) + ' · ' + zeitText() + ' · ' + stand() + '</p></div>'
+      + '<div class="tbtnrow noprint" style="margin:0"><button class="tbtn ghost" data-go="#/kinder">' + ic('people') + '<span>Alle Kinder</span></button><button class="tbtn ghost" id="drucken">' + ic('file') + '<span>Drucken</span></button>' + zeitraum() + '</div></div>';
+    if (D && (!a || !a.partien.length)) {
+      body += ohneKopf(panel('', '', '<p class="uz-leer">' + (a ? esc(k.name) + ' hat im gewählten Zeitraum das Kontospiel noch nicht gespielt.' : 'Die Daten konnten nicht geladen werden.') + '</p>')) + '</div>';
+      return shell({ active: 'kinder', title: esc(k.name), body });
+    }
+    const A = a || leer(), hs = hoechste(A), e = empfohlen(A);
+    body += '<div class="dbgrid k4">'
+      + kpi({ icon: 'iterations', label: 'Partien', value: W(String(A.partien.length)), sub: D ? 'Spielzeit ' + fmtDauer(A.dauer) : '' })
+      + kpi({ icon: 'checklist', label: 'Aufgaben', value: W(String(A.aufgaben)), sub: D ? A.hilfe + ' mit Hilfe' : '' })
+      + kpi({ icon: 'check-circle', label: 'Ohne Fehler', value: W(pct(A.ohne, A.aufgaben) + '<small> %</small>'), meter: D && A.aufgaben ? A.ohne / A.aufgaben : null, mtone: 'good', sub: D ? A.ohne + ' von ' + A.aufgaben : '' })
+      + kpi({ icon: 'milestone', label: 'Empfohlene Stufe', value: W(String(e)), sub: D ? esc(STUFEN[e]) + (hs ? ' · zuletzt Stufe ' + hs : '') : '' })
+      + '</div>'
+      + '<div class="dbgrid g2">'
+      + panel(ic('light-bulb') + ' Förderhinweise', 'Aus wiederholten Fehlern abgeleitet', D ? hinweisHTML(A) : '<p class="dbmuted">…</p>')
+      + panel(ic('crosshairs') + ' Fehler nach Aufgabentyp', '', D ? faelleHTML(A) : '<p class="dbmuted">…</p>')
+      + panel(ic('alert') + ' Typische Fehler', '', D ? fehlerArtenHTML(A) : '<p class="dbmuted">…</p>')
+      + panel(ic('trophy') + ' Beste Sterne je Stufe', 'Nur ganze Partien', '<div class="dbhb">' + [1, 2, 3, 4].map(s => '<div class="dbhb-r"><span class="dbhb-l">Stufe ' + s + ' · ' + esc(STUFEN[s]) + '</span><span class="dbhb-t"><i style="width:' + ((A.best[s] || 0) * 10) + '%;background:' + ((A.best[s] || 0) >= BEREIT ? 'var(--db-s3)' : 'var(--db-s1)') + '"></i></span><b>' + (A.best[s] != null ? A.best[s] + ' ★' : '–') + '</b></div>').join('') + '</div>')
+      + '</div>';
+    const fa = A.fehlerAufg;
+    body += panel(ic('x-circle') + ' Aufgaben mit Fehlern', fa.length ? fa.length + ' Aufgaben · neueste zuerst' : '',
+      fa.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Aufgabe</th><th>Falsche Eingaben</th><th>Fehlerart</th><th>Stufe</th><th>Datum</th></tr></thead><tbody>'
+        + fa.slice(0, 60).map(t => '<tr><td class="uz-auf">' + aufgTxt(t) + '</td><td class="uz-in">' + ((t.e || []).length ? t.e.map(x => esc(kl(x))).join(', ') : '<span class="dbmuted">–</span>') + '</td>'
+          + '<td>' + [].concat(Array.from(new Set(t.d || [])).map(d => esc(RECHEN[d] || d)), Object.keys(t.k || {}).map(x => esc(KARTEN[x] || x))).join(', ') + (t.ok ? '' : ' ' + tag('warn', 'Lösung gezeigt')) + (t.h ? ' ' + tag('off', 'Hilfe') : '') + '</td>'
+          + '<td>' + stufeTag(t.stufe) + '</td><td>' + fmtD(t.t) + '</td></tr>').join('')
+        + '</tbody></table></div>' + (fa.length > 60 ? '<p class="dbmuted small">Es werden die neuesten 60 angezeigt.</p>' : '')
+        : '<p class="dbmuted">' + (D ? 'Keine Aufgabe mit Fehlern.' : '…') + '</p>');
+    body += panel(ic('history') + ' Partien', '',
+      A.partien.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Datum</th><th>Stufe</th><th>Aufgaben</th><th>Richtig</th><th>Sterne</th><th>Dauer</th><th></th></tr></thead><tbody>'
+        + A.partien.map(r => { const z = r.z || {}, st = +z.stufe || +r.l || 0; return '<tr><td>' + fmtDT(r.t) + '</td><td>' + (st ? st + ' · ' + esc(STUFEN[st]) : '–') + '</td><td>' + (z.gespielt || r.n || '–') + '</td><td>' + (r.c || 0) + '</td><td>' + (z.sterne != null ? z.sterne : r.s != null ? r.s : '–') + ' ★</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') : '') + (!z.liste ? tag('off', 'ohne Aufgaben (ältere Version)') : '') + '</td></tr>'; }).join('')
+        + '</tbody></table></div>' : '<p class="dbmuted">…</p>');
+    body += '</div>';
+    return shell({ active: 'kinder', title: esc(k.name), body });
+  }
+
+  function zeichne() {
+    if (!C.K) return;
+    const [teil, code] = location.hash.replace(/^#\/?/, '').split('/');
+    const html = teil === 'kind' && code ? seiteKind(code) : teil === 'kinder' ? seiteKinder() : seiteKlasse();
+    if (!html) return;
+    const y = window.scrollY; app.innerHTML = html; dsApplyTheme(); window.scrollTo(0, y);
+    $('#neuLaden').addEventListener('click', () => { S.daten = null; laden(); });
+    $$('[data-tage]').forEach(b => b.addEventListener('click', () => { S.tage = +b.dataset.tage; lsSet('ks_lk_tage', S.tage); S.daten = null; laden(); }));
+    $$('tr.uz-kid').forEach(tr => tr.addEventListener('keydown', e => { if (e.key === 'Enter') location.hash = tr.dataset.go; }));
+    const dr = $('#drucken'); if (dr) dr.addEventListener('click', () => window.print());
+  }
+  window.addEventListener('hashchange', () => { window.scrollTo(0, 0); zeichne(); });
+
+  function sperre() {
+    app.innerHTML = '<div class="tgate"><div class="tcard narrow"><div class="tlogo big">' + LOGO + 'Kontospiel <span>Auswertung</span></div>'
+      + '<h2>Bitte zuerst anmelden</h2><p class="small">Melden Sie sich im Lehrkraftbereich der Lernplattform mit Klassenname und Klassenpasswort an. Öffnen Sie dann dort unter „Auswertungen der Spiele“ den Eintrag „Kontospiel“.</p>'
+      + '<div class="tbtnrow"><a class="tbtn primary big" style="width:100%" href="' + ZURUECK + '">' + ic('sign-out') + '<span>Zum Lehrkraftbereich</span></a></div></div></div>';
+  }
+
+  (async function start() {
+    app.innerHTML = '<div class="tgate"><div class="tcard narrow"><h2>' + ic('hourglass') + ' Anmelden …</h2><p>Die Klassendaten werden geladen und entschlüsselt.</p></div></div>';
+    if (!C.K) { await C.restore().catch(() => false); if (!(await C.tryAutoLogin().catch(() => false))) return sperre(); }
+    zeichne(); laden();
+  })();
+
+  window.KS = { S, auswerten, hinweise, empfohlen };   // für Tests
+})();
+</script>
+</body>
+</html>

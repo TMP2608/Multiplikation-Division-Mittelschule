@@ -1,17 +1,22 @@
-// Offline-Dienst für das MuDi-Monster.
-// Lädt die Seite immer zuerst frisch aus dem Netz (damit Updates sofort ankommen)
+// Offline-Dienst für die Lernplattform und alle Spiele.
+// Lädt die Seiten immer zuerst frisch aus dem Netz (damit Updates sofort ankommen)
 // und nimmt nur ohne Internet die zuletzt gespeicherte Fassung.
 // Anfragen an Firebase (andere Adresse) werden NIE zwischengespeichert.
-const CACHE = 'mudi-1.25.0';
-const CORE = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
-  // Lernplattform und Übung Zehnerübergang (fehlende Dateien werden einfach übersprungen)
+// Ordner: jedes Spiel in einem eigenen Ordner neben plattform.html, App-Icons im Unterordner icons/.
+const CACHE = 'mudi-1.26.0';
+const CORE = ['./', './index.html', './config.js',
+  // Lernplattform
   './plattform.html', './plattform/kern.js', './plattform/katalog.js', './plattform/app.js', './plattform/ds.css', './plattform/style.css',
-  './plattform/icons.js', './uebung-zehneruebergang.html',
-  // Kontospiel und Einstellungen-Bausatz (je nach Ablageort einer von beiden)
-  './kontospiel.html', './plattform/einstellungen.js', './kern/einstellungen.js',
+  './plattform/icons.js', './plattform/einstellungen.js',
   // Monster-Bausteine (gemeinsam für alle Monster-Spiele)
   './kern/monster-teile.js', './kern/monster.js',
-  './Multiplikations-%20und%20Divisionsmonster.html'];
+  // MuDi-Monster
+  './mudi-monster/index.html', './mudi-monster/manifest.webmanifest',
+  './mudi-monster/icons/icon-192.png', './mudi-monster/icons/icon-512.png', './mudi-monster/icons/icon-maskable-512.png',
+  // Kontospiel
+  './kontospiel/index.html', './kontospiel/lehrkraft.html', './kontospiel/icons/icon-192.png', './kontospiel/icons/apple-touch-icon-180.png',
+  // Übung Zehnerübergang
+  './zehneruebergang/index.html', './zehneruebergang/lehrkraft.html', './zehneruebergang/icons/icon-192.png', './zehneruebergang/icons/apple-touch-icon-180.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(new Request(u, {cache: 'reload'})).catch(() => null)))).then(() => self.skipWaiting()));
@@ -36,7 +41,8 @@ self.addEventListener('fetch', e => {
     } catch (err) {
       const hit = await cache.match(req, {ignoreSearch: true});
       if (hit) return hit;
-      if (req.mode === 'navigate') return (await cache.match('./index.html')) || (await cache.match('./'));
+      // ohne Internet: unbekannte Seite → Lernplattform
+      if (req.mode === 'navigate') return (await cache.match('./plattform.html')) || (await cache.match('./'));
       return new Response('', {status: 504, statusText: 'offline'});
     }
   })());
