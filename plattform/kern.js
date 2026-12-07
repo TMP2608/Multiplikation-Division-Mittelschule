@@ -3,7 +3,7 @@
    Gemeinsame Bausteine der Plattform-Hülle. Alles hier ist dem Mathemonster
    (index.html, Version 1.23.0) nachgebildet, damit beide mit denselben Daten
    arbeiten: gleiche Datenbank, gleiche Kindercodes, gleiche Klassen-Anmeldung
-   und Verschlüsselung, gleiche Konten. Das Mathemonster selbst wird nicht verändert.
+   und Verschlüsselung, gleiche Konten. Kinder werden zentral hier angelegt; das Mathemonster übernimmt sie (ab 1.25.1).
    ========================================================================= */
 (function () {
   'use strict';
@@ -310,12 +310,124 @@
       lastRound: runde.t || Date.now(), v: runde.v || '' } });
   }
 
+  /* ---------------- Kinderliste der Klasse (eine Quelle für alle Spiele) ----------------
+     Maßgeblich ist die Klasse in der Cloud. Kinder stehen in T.plattform.kinder (angelegt in der Plattform)
+     und/oder in T.students (Klassenliste des Mathemonsters, mit Spielstand-Schnappschuss).
+     Je Code gibt es genau einen Eintrag. Doppelte Monster-Einträge mit demselben Code werden gezählt. */
+  function kinderListe(T) {
+    const P = plat(T), list = [], byCode = {};
+    Object.values(T.students || {}).forEach(st => {
+      if (!st || typeof st !== 'object') return;
+      if (st.code && byCode[st.code]) { byCode[st.code].doppelt = (byCode[st.code].doppelt || 1) + 1; byCode[st.code].ids.push(st.id); return; }
+      const k = { key: 'm:' + st.id, id: st.id, ids: [st.id], name: st.name || '–', code: st.code || '', quelle: 'monster', gespielt: !!(st.latest && (+st.latest.rounds || 0) > 0), imMonster: true, inPlattform: false, pendingName: st.pendingName || null };
+      list.push(k); if (st.code) byCode[st.code] = k;
+    });
+    Object.keys(P.kinder).forEach(c => {
+      const pk = P.kinder[c]; if (!pk || typeof pk !== 'object') return;
+      const code = validCode(pk.code) ? pk.code : validCode(c) ? c : ''; if (!code) return;
+      const k = byCode[code]; if (k) { k.inPlattform = true; k.plName = pk.name || ''; return; }
+      const n = { key: 'p:' + code, name: pk.name || '–', code, quelle: 'plattform', angelegt: pk.created, imMonster: false, inPlattform: true, plName: pk.name || '' };
+      list.push(n); byCode[code] = n;
+    });
+    return list.sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
+  }
+  const nameKey = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+  /* ---------------- Protokoll (in den verschlüsselten Klassendaten) ----------------
+     T.plattform.protokoll = [{t, art: 'fehler'|'ok'|'info', text, code?}], neueste zuerst, höchstens 80 Einträge.
+     Gleiche Fehlermeldung zum selben Kind wird höchstens alle 12 Stunden neu eingetragen. */
+  function protokollRein(T, eintraege) {
+    const P = plat(T); P.protokoll = Array.isArray(P.protokoll) ? P.protokoll : [];
+    const jetzt = Date.now(); let n = 0;
+    (eintraege || []).forEach(e => {
+      if (!e || !e.text) return;
+      if (e.art === 'fehler' && P.protokoll.some(x => x.art === 'fehler' && x.text === e.text && (x.code || '') === (e.code || '') && jetzt - x.t < 12 * 3600000)) return;
+      P.protokoll.unshift({ t: e.t || jetzt, art: e.art || 'info', text: String(e.text).slice(0, 200), code: e.code || undefined }); n++;
+    });
+    P.protokoll = P.protokoll.slice(0, 80);
+    return n;
+  }
+  // zentrales Fehler-Ereignis für die Plattform-Verwaltung (gleiches Format wie im Monster, Typ sync_fail)
+  let evtLast = 0;
+  async function ereignisMelden(msg, n) {
+    if (Date.now() - evtLast < 3600000) return; evtLast = Date.now();
+    try {
+      const id = Date.now().toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 8);
+      const ev = { type: 'sync_fail', at: TS, src: 'Lernplattform', msg: String(msg).replace(/[A-Za-z0-9_\-]{24,}/g, '[…]').slice(0, 160), app: 'pf-1.28.0' };
+      if (n != null) ev.n = +n || 0;
+      await fetch(cUrl('events/' + id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ev) });
+    } catch (e) { /* nur Hinweis */ }
+  }
+  const fehlerText = e => e && e.denied ? 'keine Berechtigung (Cloud-Regeln)' : e && /http/.test(e.message || '') ? 'Cloud antwortet nicht (' + e.message + ')' : 'keine Verbindung';
+
+  /* ---------------- Abgleich: Klasse ↔ Cloud ↔ Spiele ----------------
+     Prüft für jedes Kind der Klasse, ob alles, was die Spiele brauchen, in der Cloud stimmt, und repariert es:
+       cmds/<Code>.name     Name (Plattform-Kind oder ausstehende Namensänderung)  → Mathemonster, Kontospiel, Zehnerübergang
+       cmds/<Code>.pf       freigeschaltete Spiele und Auftrag                       → Kinder-Startseite
+       cmds/<Code>.vorgaben Vorgaben der Lehrkraft je Spiel                          → z. B. Zehnerübergang
+       kidLinks/<Code>      Zuordnung zur Klasse (nur bei abgesicherten Klassen)
+     Außerdem: Ist das Kind schon in der Klassenliste des Mathemonsters? Code in der Verwaltung geändert (moved)?
+     Ergebnis je Kind: {status: 'ok'|'wartet'|'fehler', probleme: [...], repariert: [...]}.
+     Fehler und Reparaturen landen im Protokoll der Klasse und (Fehler) als Ereignis „sync_fail“ in der Verwaltung. */
+  async function abgleich(opt) {
+    if (!K) throw new Error('Nicht angemeldet');
+    opt = opt || {};
+    const T = K.T, P = plat(T), ks = kinderListe(T).filter(k => k.code), pfOpt = opt.pf || null, res = {}, log = [];
+    let i = 0, fehler = 0, repariert = 0, wartet = 0;
+    async function eins(k) {
+      const r = { status: 'ok', probleme: [], repariert: [], hinweis: '' };
+      const pf = typeof pfOpt === 'function' ? pfOpt(k.code) : pfOpt;   // Freigaben können je Kind abweichen
+      let cmd = null, moved = false, save = null;
+      try { [cmd, moved, save] = await Promise.all([cGet('cmds/' + k.code).catch(e => { if (e.status === 401 || e.status === 403) return null; throw e; }), readMoved(k.code), cGet('saves/' + k.code + '/t').catch(() => undefined)]); }
+      catch (e) { r.status = 'fehler'; r.probleme.push('Cloud nicht erreichbar: ' + fehlerText(e)); return r; }
+      if (moved) { r.status = 'fehler'; r.probleme.push('Der Code wurde in der Verwaltung ersetzt. Bitte den neuen Code eintragen.'); return r; }
+      cmd = cmd || null;
+      const patch = {};
+      // Name: Plattform-Kinder immer, Monster-Kinder nur bei ausstehender Namensänderung
+      const sollName = k.quelle === 'plattform' ? k.name : k.pendingName;
+      if (sollName && (!cmd || cmd.name !== sollName)) patch.name = sollName;
+      try {
+        if (patch.name) { await sendCmd(k.code, { name: patch.name }); r.repariert.push('Name „' + patch.name + '“ an das Kind gesendet'); cmd = Object.assign({}, cmd, { name: patch.name }); }
+        if (pf) {
+          const ist = cmd && cmd.pf ? JSON.stringify({ s: cmd.pf.spiele || [], a: cmd.pf.auftrag || null }) : '', soll = JSON.stringify({ s: pf.spiele || [], a: pf.auftrag || null });
+          if (ist !== soll) { await sendPlatform(k.code, pf); if (cmd && cmd.pf && !opt.pfGewollt) r.repariert.push('Freigaben und Auftrag aktualisiert'); }
+        }
+        const V = P.vorgaben && typeof P.vorgaben === 'object' ? P.vorgaben : {};
+        for (const spiel of Object.keys(V)) {
+          const d = V[spiel] || {}, soll = (d.kinder && d.kinder[k.code]) || d.klasse || null, ist = (cmd && cmd.vorgaben && cmd.vorgaben[spiel]) || null;
+          if ((soll ? soll.t : 0) !== (ist ? ist.t : 0)) { await sendVorgabe(k.code, spiel, soll); r.repariert.push('Vorgabe für ' + spiel + ' übertragen'); }
+        }
+      } catch (e) { r.status = 'fehler'; r.probleme.push('Übertragen an das Kind fehlgeschlagen: ' + fehlerText(e)); }
+      if (k.doppelt > 1) r.probleme.push('Steht ' + k.doppelt + '× in der Klassenliste des Mathemonsters (wird dort beim nächsten Öffnen zusammengeführt).');
+      if (!k.imMonster) { r.hinweis = save ? 'spielt schon – wird beim Öffnen der Mathemonster-Auswertung übernommen' : 'wird beim Öffnen der Mathemonster-Auswertung angelegt'; if (r.status === 'ok') r.status = 'wartet'; }
+      else if (save === null && k.imMonster) r.hinweis = 'kein Spielstand in der Cloud – das Kind hat sich noch nicht mit dem Code angemeldet';
+      return r;
+    }
+    async function arbeiter() { while (i < ks.length) { const k = ks[i++]; res[k.code] = await eins(k); } }
+    await Promise.all([arbeiter(), arbeiter(), arbeiter(), arbeiter()]);
+    // Zuordnung zur Klasse (abgesicherte Klassen)
+    if (K.acl && K.meta && tPerm('kids_manage') && ks.length) {
+      try { const l = await linkKids(ks.map(k => k.code)); l.foreign.forEach(c => { const r = res[c]; if (r) { r.status = 'fehler'; r.probleme.push('Gehört zu einer anderen Schule – Zuordnung nicht möglich.'); } }); }
+      catch (e) { log.push({ art: 'fehler', text: 'Zuordnung der Kinder zur Klasse fehlgeschlagen: ' + fehlerText(e) }); }
+    }
+    ks.forEach(k => { const r = res[k.code];
+      if (r.status === 'fehler') { fehler++; r.probleme.forEach(p => log.push({ art: 'fehler', code: k.code, text: k.name + ' (' + fmtCode(k.code) + '): ' + p })); }
+      if (r.status === 'wartet') wartet++;
+      if (r.repariert.length) { repariert++; log.push({ art: 'ok', code: k.code, text: k.name + ': ' + r.repariert.join(', ') }); } });
+    const ohneCode = kinderListe(T).filter(k => !k.code).length;
+    const ergebnis = { at: Date.now(), kinder: res, fehler, repariert, wartet, ohneCode, anzahl: ks.length };
+    if (log.length && !opt.ohneProtokoll) { try { await updateClass(T2 => { protokollRein(T2, log); }); } catch (e) { ergebnis.protokollFehler = e.message; } }
+    if (fehler) ereignisMelden('Abgleich: ' + fehler + ' Kinder mit Fehlern', fehler);
+    return ergebnis;
+  }
+
   window.Kern = {
     esc, trimName, fmtCode, normCode, validCode, freeCode, nameFromSave, TS,
     accountsOn, login, loginMfa, restore, logout, can, get ADM() { return ADM; }, loadMe,
     classLogin, classCreate, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
     tPerm, loadAcl, secureClass, linkKids, unlinkKid,
     sendCmd, sendPlatform, readCmd, readSync, readMoved, readActs, readSaveName, readPlatform, cTry,
-    rundenSchluessel, rundeMelden, sendVorgabe
+    rundenSchluessel, rundeMelden, sendVorgabe,
+    kinderListe, nameKey, protokollRein, abgleich, ereignisMelden, fehlerText
   };
 })();

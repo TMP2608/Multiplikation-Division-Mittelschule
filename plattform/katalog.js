@@ -19,6 +19,7 @@ window.KATALOG = [
     beschreibung: 'Einmaleins und Division automatisieren – in vier Welten mit Bossen, Belohnungen und Wochen-Boss.',
     start: window.MONSTER_DATEI,                 // Ordner mudi-monster/
     auswertung: window.MONSTER_DATEI + '#lehrer', // Auswertung und Spiel-Einstellungen im Monster
+    auswertungKind: window.MONSTER_DATEI + '#lehrer/kind/',   // + Code: Lernstand dieses Kindes (ab Monster 1.25.4)
     bereit: true
   },
   {
@@ -31,6 +32,7 @@ window.KATALOG = [
     beschreibung: 'Negative Zahlen mit Guthaben- und Schuldenkarten entdecken – vier Stufen von „Mit Sicherheitsnetz“ bis „Kopfrechnen“, mit Zahlenstrahl.',
     start: 'kontospiel/index.html',               // Ordner kontospiel/ neben plattform.html
     auswertung: 'kontospiel/lehrkraft.html',      // Auswertung für Lehrkräfte (Partien aus act/<Code>, g = 'kontospiel')
+    auswertungKind: 'kontospiel/lehrkraft.html#/kind/',   // + Code: Seite eines Kindes
     bereit: true
   },
   {
@@ -43,6 +45,7 @@ window.KATALOG = [
     beschreibung: 'Strategie Zehnerübergang: zweite Zahl teilen, Zehner voll machen, Rest dazurechnen. Geführt oder frei, mit Zahlenstrahl oder Punkten.',
     start: 'zehneruebergang/index.html',          // Ordner zehneruebergang/
     auswertung: 'zehneruebergang/lehrkraft.html', // Auswertung für Lehrkräfte (Runden aus act/<Code>, g = 'rechentrainer')
+    auswertungKind: 'zehneruebergang/lehrkraft.html#/kind/',
     bereit: true
   }
 ];

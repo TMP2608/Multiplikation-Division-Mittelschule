@@ -121,6 +121,12 @@
     if (bereich === 'lehrkraft') return lehrkraft(a);
     dsOn(false);
     if (bereich === 'kind') return kindStart();
+    if (bereich === 'code') {   // vom QR-Code der Anmeldekarte: Code übernehmen und gleich anmelden
+      const c = C.normCode(decodeURIComponent(a || ''));
+      try { history.replaceState(null, '', location.pathname + location.search + '#/'); } catch (e) { /* */ }
+      kindSetzen(null);   // Karte eines anderen Kindes gescannt → dieses Kind anmelden
+      return kindLogin(C.validCode(c) ? c : '');
+    }
     return kindLogin();
   }
 
@@ -130,8 +136,32 @@
   const kindSitzung = () => { try { return JSON.parse(sessionStorage.getItem(KIND_KEY) || 'null'); } catch (e) { return null; } };
   const kindSetzen = v => { try { if (v) sessionStorage.setItem(KIND_KEY, JSON.stringify(v)); else sessionStorage.removeItem(KIND_KEY); } catch (e) { /* */ } };
 
-  function kindLogin() {
-    if (kindSitzung()) { location.hash = '#/kind'; return; }
+  /* Code-Eingabe: Großbuchstaben, Bindestrich nach dem 4. Zeichen automatisch (K7M2-QX4P).
+     Nur die Anzeige wird formatiert – geprüft und angemeldet wird wie bisher mit Kern.normCode (8 Zeichen ohne Bindestrich).
+     Beim Löschen wird kein Bindestrich erzwungen, damit Rücktaste und Einfügen normal funktionieren. */
+  function codeFormat(roh, loeschen) {
+    const c = C.normCode(roh).slice(0, 8);
+    return c.length > 4 ? c.slice(0, 4) + '-' + c.slice(4) : c.length === 4 && !loeschen ? c + '-' : c;
+  }
+  function codeFeld(el) {
+    el.addEventListener('input', e => {
+      const v = el.value, pos = el.selectionStart == null ? v.length : el.selectionStart;
+      const loeschen = /^delete/.test((e && e.inputType) || '');
+      const vor = C.normCode(v.slice(0, pos)).length, neu = codeFormat(v, loeschen);
+      if (neu === v) return;
+      el.value = neu;
+      let c = vor > 4 || (vor === 4 && neu.length > 4) || (vor === 4 && !loeschen && neu.endsWith('-')) ? vor + 1 : vor;
+      if (pos >= v.length) c = neu.length;   // am Ende getippt: Cursor ans Ende
+      try { el.setSelectionRange(c, c); } catch (err) { /* */ }
+    });
+  }
+  function codeFehlerText(code) {
+    if (/[IO01]/.test(code)) return 'In den Codes gibt es kein I, O, 0 und 1. Schau noch einmal genau hin.';
+    return 'Der Code hat 8 Zeichen aus Buchstaben und Ziffern.';
+  }
+
+  function kindLogin(vorgabe) {
+    if (kindSitzung() && !vorgabe) { location.hash = '#/kind'; return; }
     app.innerHTML = `
       <div class="start">
         <div class="karte">
@@ -139,20 +169,20 @@
           <h1>Lernplattform</h1>
           <p class="leise">Gib deinen Code ein.</p>
           <form id="kl" novalidate>
-            <input id="code" class="code-eingabe" maxlength="9" placeholder="K7M2-QX4P" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Dein Code">
+            <input id="code" class="code-eingabe" maxlength="24" placeholder="K7M2-QX4P" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" inputmode="text" enterkeyhint="go" aria-label="Dein Code" aria-describedby="fehler">
             <div class="fehler" id="fehler" role="alert"></div>
             <button class="primaer" style="width:100%;min-height:56px;font-size:1.15rem">Los geht's</button>
           </form>
         </div>
         <div class="unten"><button class="leise" data-go="#/lehrkraft">Für Lehrkräfte</button></div>
       </div>`;
-    const f = $('#code'); f.focus();
+    const f = $('#code'); f.focus(); codeFeld(f);
     f.addEventListener('input', () => { $('#fehler').textContent = ''; });
     $('#kl').addEventListener('submit', async e => {
       e.preventDefault();
       const code = C.normCode(f.value), btn = e.target.querySelector('button');
       if (!code) { $('#fehler').textContent = 'Bitte gib zuerst deinen Code ein.'; return; }
-      if (!C.validCode(code)) { $('#fehler').textContent = 'Der Code hat 8 Zeichen aus Buchstaben und Ziffern.'; return; }
+      if (!C.validCode(code)) { $('#fehler').textContent = codeFehlerText(code); return; }
       btn.disabled = true;
       try {
         if (await C.readMoved(code)) { $('#fehler').textContent = 'Dieser Code wurde geändert. Frag deine Lehrkraft nach dem neuen Code.'; return; }
@@ -162,14 +192,43 @@
       } catch (err) { $('#fehler').textContent = 'Keine Verbindung. Bitte Internet prüfen.'; }
       finally { btn.disabled = false; }
     });
+    if (vorgabe) { f.value = codeFormat(vorgabe, true); $('#kl').requestSubmit ? $('#kl').requestSubmit() : $('#kl button').click(); }
   }
 
+  /* Das Monster des Kindes begrüßt es auf der Startseite (Zeichnung aus kern/monster.js, mit Kulisse).
+     Quelle: zuerst der Spielstand auf diesem Gerät (aktueller), sonst das Kurzprofil aus der Cloud (sync/<Code>/it).
+     Hat das Kind das Mathemonster noch nie gespielt, erscheint nichts. */
+  function kindMonsterDaten(code, sync) {
+    const xpLevel = xp => { let L = 1, r = +xp || 0; while (L < 50 && r >= 100 + 25 * (L - 1)) { r -= 100 + 25 * (L - 1); L++; } return L; };   // wie im Mathemonster (ab 1.32: Level 1–50)
+    try {
+      const lese = k => { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; };
+      const p = lese('mm_player_v1'), alle = lese('mm_profiles_v1') || {};
+      const lokal = [p].concat(Object.values(alle)).find(x => x && x.code === code && x.eq);
+      if (lokal && lokal.lvV === 2) { const lv = xpLevel(lokal.xp); return { look: lokal.eq, level: lv, stage: Math.max(stageFor(lv), lokal.stF || 0), form: lokal.form || 'rund', merk: lokal.merk || {}, anim: lokal.anim || '', rang: (sync && sync.it && sync.it.rk) || 0 }; }
+    } catch (e) { /* kein Gerätespeicher */ }
+    const it = sync && sync.it;
+    if (it && Array.isArray(it.eq) && typeof COS !== 'undefined') {
+      const look = {}; it.eq.forEach(i => { if (COS[i]) look[COS[i].s] = i; });
+      return { look, level: +it.lv || 1, stage: it.st != null ? +it.st : undefined, form: it.f || 'rund', merk: it.m || {}, anim: it.an || '', rang: +it.rk || 0 };
+    }
+    return null;
+  }
+  function kindMonsterHTML(code, sync) {
+    if (typeof monsterStage !== 'function') return '';
+    const m = kindMonsterDaten(code, sync); if (!m) return '';
+    const mm = spiele().find(x => x.id === 'mudi-arena' && x.aktiv && x.start);
+    return '<div class="kind-monster"><div class="km-buehne">' + monsterStage({ look: m.look, level: m.level, stage: m.stage, form: m.form, merk: m.merk, blink: true, cls: m.anim ? 'manim-' + m.anim : '', size: 84, deko: 6 }) + '</div>'
+      + '<div class="km-text"><div class="gross">Dein Monster wartet auf dich!</div><div class="leise">Level ' + m.level + ' · ' + esc(STAGE_NAMES[m.stage != null ? m.stage : stageFor(m.level)]) + '</div>'
+      + (m.rang ? '<div class="km-rang">' + ['🥉 Bronze', '🥈 Silber', '🥇 Gold', '💎 Diamant', '👑 Meister'][m.rang - 1] + ' im Mathemonster</div>' : '')
+      + (mm ? '<a class="knopf primaer" href="' + esc(mm.start) + '">Zum Mathemonster</a>' : '') + '</div></div>';
+  }
   async function kindStart() {
     const s = kindSitzung(); if (!s) { location.hash = '#/'; return; }
     app.innerHTML = '<main><p class="leer">⏳ Lade …</p></main>';
-    let cmd = null, name = '';
-    try { await loadPlat(); [cmd, name] = await Promise.all([C.readCmd(s.code), C.readSaveName(s.code)]); } catch (e) { /* offline */ }
+    let cmd = null, name = '', sync = null;
+    try { await loadPlat(); [cmd, name, sync] = await Promise.all([C.readCmd(s.code), C.readSaveName(s.code), C.readSync(s.code).catch(() => null)]); } catch (e) { /* offline */ }
     name = (cmd && cmd.name) || name || '';
+    if (name && s.name !== name) kindSetzen({ code: s.code, name });   // Name für die Spiele (z. B. Zehnerübergang)
     const pf = (cmd && cmd.pf) || null;
     const freigegeben = pf && Array.isArray(pf.spiele) ? pf.spiele : spiele().filter(x => x.aktiv).map(x => x.id);
     const meine = freigegeben.map(spiel).filter(x => x && x.aktiv && x.start);
@@ -180,6 +239,7 @@
         <div class="rechts"><span class="info"><span class="breit">Dein Code: </span><span class="code">${esc(C.fmtCode(s.code))}</span></span><button class="klein" id="weg">Abmelden</button></div></header>
       <main>
         <h1>${name ? 'Hallo ' + esc(name) + '!' : 'Hallo!'}</h1>
+        ${kindMonsterHTML(s.code, sync)}
         ${notiz ? '<div class="hinweis">' + esc(notiz) + '</div>' : ''}
         ${auftrag ? `<div class="heute-karte"><div class="text"><div style="color:#185fa5;font-size:.95rem;font-weight:600">Heute</div>
             <div class="gross">${esc(auftrag.text || spiel(auftrag.spiel).titel)}</div></div>
@@ -197,7 +257,7 @@
   /* =======================================================================
      ZENTRALER LEHRKRAFTBEREICH
      ======================================================================= */
-  const L = { tab: 'uebersicht', daten: null, laden: false, kontoForm: false };
+  const L = { tab: 'uebersicht', daten: null, laden: false, kontoForm: false, sync: null, syncLaeuft: false };
   const TABS = { uebersicht: 'Übersicht', kinder: 'Kinder', spiele: 'Spiele', klasse: 'Klasse und Sicherung' };
 
   async function lehrkraft(tab) {
@@ -210,6 +270,51 @@
     await loadPlat().catch(() => null);
     L.tab = TABS[tab] ? tab : 'uebersicht';
     lkZeigen();
+    if (!L.sync || L.sync.klasse !== C.K.id || Date.now() - L.sync.at > 5 * 60000) abgleichen(true);
+  }
+  /* Abgleich mit der Cloud und den Spielen (Kern.abgleich). still = ohne Meldung, nur Anzeige. */
+  /* Mathemonster im Hintergrund abgleichen: Das Monster wird unsichtbar in einem Rahmen geöffnet (#abgleich),
+     übernimmt die neuen Plattform-Kinder in seine Klassenliste (mit Startspielstand) und meldet das Ergebnis.
+     So sind neu angelegte Kinder sofort auch in der Mathemonster-Auswertung, ohne dass die Lehrkraft etwas tun muss. */
+  let brueckeLetzte = 0;
+  function monsterBruecke() {
+    const m = spiele().find(x => x.id === 'mudi-arena');
+    if (!m || !m.bereit || !window.MONSTER_DATEI) return Promise.resolve({ ok: false, msg: 'Mathemonster nicht eingebunden' });
+    brueckeLetzte = Date.now();
+    return new Promise(resolve => {
+      const f = document.createElement('iframe'); let fertig = false;
+      f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.title = 'Abgleich Mathemonster';
+      f.style.cssText = 'position:absolute;width:1px;height:1px;left:-9999px;top:0;border:0;opacity:0;pointer-events:none';
+      const ende = r => { if (fertig) return; fertig = true; window.removeEventListener('message', an); clearTimeout(zeit); setTimeout(() => f.remove(), 50); resolve(r); };
+      const an = e => { if (e.source === f.contentWindow && e.data && e.data.type === 'mm-abgleich') ende(e.data); };
+      const zeit = setTimeout(() => ende({ ok: false, msg: 'Mathemonster hat nicht geantwortet (Zeitüberschreitung)' }), 30000);
+      window.addEventListener('message', an);
+      f.src = window.MONSTER_DATEI + '#abgleich';
+      document.body.appendChild(f);
+    });
+  }
+  let syncLauf = null, syncNochmal = null;
+  async function abgleichen(still, opt) {
+    if (!C.K) return L.sync;
+    if (syncLauf) { syncNochmal = Object.assign({}, syncNochmal, opt); await syncLauf; if (syncNochmal) { const o = syncNochmal; syncNochmal = null; return abgleichen(still, o); } return L.sync; }
+    syncLauf = abgleichLauf(still, opt || {}); try { return await syncLauf; } finally { syncLauf = null; }
+  }
+  async function abgleichLauf(still, opt) {
+    L.syncLaeuft = true; if (L.tab === 'kinder') lkZeigen();
+    try {
+      let r = await C.abgleich({ pf: code => pfFuer(C.K.T, code), pfGewollt: !!opt.pfGewollt });
+      // Kinder, die im Mathemonster noch fehlen: Monster im Hintergrund abgleichen, danach Klasse neu laden und nochmals prüfen
+      if (r.wartet && (opt.bruecke || Date.now() - brueckeLetzte > 60000)) {
+        const b = await monsterBruecke();
+        if (b.ok) { await C.reloadClass(); r = await C.abgleich({ pf: code => pfFuer(C.K.T, code), pfGewollt: true }); }
+        else { try { await C.updateClass(T => { C.protokollRein(T, [{ art: 'fehler', text: 'Mathemonster-Abgleich: ' + (b.msg || 'unbekannter Fehler') }]); }); } catch (e) { /* Anzeige reicht */ } r.bruecke = b.msg || 'fehlgeschlagen'; }
+      }
+      r.klasse = C.K.id; L.sync = r;
+      if (!still || r.fehler) toast(r.fehler ? '⚠️ Abgleich: ' + r.fehler + (r.fehler === 1 ? ' Kind' : ' Kinder') + ' mit Fehler – Details unter „Kinder“' : '✔ Abgleich fertig' + (r.repariert ? ' · ' + r.repariert + ' repariert' : ''));
+    } catch (e) { L.sync = { at: Date.now(), klasse: C.K && C.K.id, kinder: {}, fehler: -1, text: e.message }; if (!still) toast('⚠️ Abgleich nicht möglich: ' + e.message); }
+    L.syncLaeuft = false;
+    if (location.hash.indexOf('#/lehrkraft') === 0 && C.K) lkZeigen();
+    return L.sync;
   }
 
   function kontoBoxHTML() {
@@ -284,13 +389,13 @@
   }
 
   /* ---------- Kinder der Klasse: bestehende (Monster) + neu angelegte (Plattform) ---------- */
-  function kinder() {
-    const T = C.K.T, P = C.plat(T), list = [], codes = new Set();
-    Object.values(T.students || {}).forEach(st => { if (st.code) codes.add(st.code); list.push({ key: 'm:' + st.id, id: st.id, name: st.name || '–', code: st.code || '', quelle: 'monster', gespielt: !!st.latest }); });
-    Object.values(P.kinder).forEach(k => { if (!codes.has(k.code)) list.push({ key: 'p:' + k.code, name: k.name, code: k.code, quelle: 'plattform', angelegt: k.created }); });
-    return list.sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
-  }
+  // eine gemeinsame Liste für Plattform, Mathemonster, Kontospiel und Zehnerübergang (Kern.kinderListe)
+  const kinder = () => C.kinderListe(C.K.T);
   const freigeschaltet = T => { const P = C.plat(T); return spiele().filter(s => s.bereit && (P.spiele[s.id] === undefined ? true : P.spiele[s.id] === true)).map(s => s.id); };
+  // Freigabe für ein einzelnes Kind: T.plattform.kindSpiele[<Code>][<Spiel>] = true/false weicht von der Klasse ab
+  const kindAbw = (T, code) => { const P = C.plat(T); return (code && P.kindSpiele && P.kindSpiele[code]) || {}; };
+  const freigeschaltetFuer = (T, code) => { const klasse = freigeschaltet(T), a = kindAbw(T, code);
+    return spiele().filter(s => s.bereit && (a[s.id] === undefined ? klasse.includes(s.id) : a[s.id] === true)).map(s => s.id); };
 
   // Runden der letzten 7 Tage je Kind und Spiel (aus act/<Code>, wie der Wochen-Boss)
   async function datenLaden() {
@@ -376,11 +481,14 @@
     const mgmt = '<div class="cl-mgmt"><button class="tbtn primary" id="neuKinder">' + ic('person-add') + '<span>Kinder hinzufügen</span></button>' + (mitCode.length ? '<button class="tbtn" id="drucken">' + ic('file') + '<span>Anmelde-Codes drucken</span></button>' : '') + '</div>';
     if (!ks.length) return '<div class="dash"><div class="dbhead"><div><h2>' + esc(C.K.T.className) + '</h2><p class="dbsub">Kinder</p></div></div>'
       + panel('Noch keine Kinder', 'Lege Kinder an – jedes bekommt einen 8-stelligen Code für die Anmeldung.', mgmt) + '</div>';
+    const S = L.sync && L.sync.klasse === C.K.id ? L.sync : null;
     const rows = ks.map(k => {
       const d = D && k.code ? D.kinder[k.code] : null, r = k.code ? rundenVon(k.code) : null;
-      const spielt = k.gespielt || (d && (d.zuletzt || r)), status = spielt ? tag('ok', 'spielt') : k.quelle === 'plattform' ? tag(D ? 'warn' : 'off', D ? 'noch nicht gespielt' : 'neu angelegt') : tag('off', 'noch nicht gespielt');
+      const spielt = k.gespielt || (d && (d.zuletzt || r)), sy = S && k.code ? S.kinder[k.code] : null;
+      const status = (spielt ? tag('ok', 'spielt') : k.quelle === 'plattform' ? tag(D ? 'warn' : 'off', D ? 'noch nicht gespielt' : 'neu angelegt') : tag('off', 'noch nicht gespielt'))
+        + (!k.code ? ' ' + tag('warn', 'ohne Code') : !sy ? '' : sy.status === 'fehler' ? ' <span class="pill off" title="' + esc(sy.probleme.join(' · ')) + '">' + ic('alert') + ' Fehler</span>' : sy.status === 'wartet' ? ' <span class="pill miss" title="' + esc(sy.hinweis) + '">' + ic('hourglass') + ' Monster folgt</span>' : ' <span class="pill ok" title="In allen Spielen bereit">' + ic('check') + ' synchron</span>');
       return `<div class="pf-row">
-        <div class="cl-kid"><span class="cl-av" aria-hidden="true">${initials(k.name)}</span><span class="cl-nm"><b>${esc(k.name)}</b><em>${k.code ? esc(C.fmtCode(k.code)) : 'ohne Code'}</em></span></div>
+        <button class="cl-kid pf-kidbtn" data-kind="${esc(k.key)}" title="Spielübersicht von ${esc(k.name)}"${k.code ? '' : ' disabled'}><span class="cl-av" aria-hidden="true">${initials(k.name)}</span><span class="cl-nm"><b>${esc(k.name)}</b><em>${k.code ? esc(C.fmtCode(k.code)) : 'ohne Code'}</em></span></button>
         <div>${status}</div>
         <div>${d && d.zuletzt ? fmtDT(d.zuletzt) : d ? '<span class="dbna">–</span>' : k.code ? '…' : '<span class="dbna">–</span>'}</div>
         <div class="pf-r"><b>${r == null ? (k.code && !D ? '…' : '–') : r}</b></div>
@@ -391,19 +499,267 @@
       + '<div class="dbhead"><div><h2>' + esc(C.K.T.className) + '</h2><p class="dbsub">' + ks.length + (ks.length === 1 ? ' Kind' : ' Kinder') + ' · Runden der letzten 7 Tage über alle Spiele</p></div></div>'
       + '<section class="dbp cl-tools"><div class="cl-bar">' + mgmt + '</div></section>'
       + '<section class="dbp cl-list"><div class="pf-row pf-head" aria-hidden="true"><span>Kind</span><span>Status</span><span>Zuletzt gespielt</span><span class="pf-r">Runden</span><span></span></div>' + rows + '</section>'
-      + (ks.some(k => k.quelle === 'plattform' && !(D && D.kinder[k.code] && D.kinder[k.code].zuletzt)) ? '<p class="pf-note">' + ic('info') + ' <b>Neu angelegt:</b> Diese Kinder haben das Mathemonster noch nicht gespielt. Ihr Spielstand wird beim ersten Öffnen über die Lernplattform angelegt.</p>' : '')
-      + '<div class="nur-druck"><div class="codekarten">' + mitCode.map(k => `<div class="codekarte"><div class="klasse">Klasse ${esc(C.K.T.className)}</div><b>${esc(k.name)}</b><span class="code">${esc(C.fmtCode(k.code))}</span>Mit diesem Code meldest du dich an.</div>`).join('') + '</div></div>'
+      + syncPanel(ks, S)
       + '</div>';
+  }
+  /* ----- Spielübersicht eines Kindes (Pop-up) -----
+     Eine Kachel je verfügbarem Spiel: Freigabe (mit Schloss) und – wenn frei – der Stand in der Sprache des Spiels.
+     Quellen (nur echte Daten): sync/<Code>/games/<Spiel> (vom Spiel gemeldet), act/<Code> (Runden der Spiele),
+     beim Mathemonster ersatzweise der Spielstand aus der Klassenliste (T.students[…].pos, vom Monster berechnet). */
+  const DAYMS = 86400000;
+  const fmtWann = ms => { if (!ms) return ''; const d = Math.floor((Date.now() - ms) / DAYMS); return d <= 0 ? 'heute' : d === 1 ? 'gestern' : d < 7 ? 'vor ' + d + ' Tagen' : 'am ' + fmtDT(ms); };
+  const balken = (wert, max) => '<span class="ku-bar" aria-hidden="true"><i style="width:' + (max ? Math.max(3, Math.min(100, Math.round(wert / max * 100))) : 0) + '%"></i></span>';
+  const zeile = (l, v) => '<div class="ku-z"><span>' + l + '</span><b>' + v + '</b></div>';
+  const KS_STUFEN = ['', 'Mit Sicherheitsnetz', 'Karten allein legen', 'Rechnen und prüfen', 'Kopfrechnen'];
+  const KS_ZIEL = 7;   // wie im Kontospiel: ab 7 Sternen ist eine Stufe geschafft
+  const UZ_ART = { plus: 'Plus', minus: 'Minus', gemischt: 'Plus und Minus' };
+  // je Spiel: (Daten) → {zuletzt, html} oder null = noch nicht gespielt
+  const STAND = {
+    'mudi-arena': d => {
+      const g = d.sync['mudi-arena'] || null, st = d.monster, pos = (g && g.pos) || (st && st.pos) || null, ausListe = !(g && g.pos) && !!(st && st.pos);
+      const gespielt = (g && (+g.rounds || 0) > 0) || (st && st.latest && (+st.latest.rounds || 0) > 0);
+      if (!gespielt) return null;   // nur Startspielstand: noch keine Runde
+      if (!pos) return { zuletzt: g.lastRound, html: zeile('Runden', g.rounds || 0) + '<p class="ku-hint">Die Insel erscheint, sobald das Kind mit der aktuellen Version spielt.</p>' };
+      const kopf = '<div class="ku-ort"><span>' + esc(pos.u) + ' · Welt ' + pos.w + ' von ' + pos.wn + '</span><b>' + esc(pos.wt) + '</b><em>' + esc(pos.lt) + '</em></div>';
+      const insel = pos.all ? zeile('Inseln', 'alle geschafft') : zeile('Insel ' + pos.i + ' von ' + pos.n, esc(pos.il)) + balken(pos.ok, pos.n);
+      const mehr = zeile('Sterne in der Welt', pos.ws + ' von ' + pos.wm);
+      return { zuletzt: g ? g.lastRound : 0, html: kopf + insel + mehr + (ausListe ? '<p class="ku-hint">Stand aus der Klassenliste – wird genauer, sobald das Kind wieder spielt.</p>' : '') };
+    },
+    kontospiel: d => {
+      const ps = d.acts.filter(r => r.g === 'kontospiel').sort((a, b) => b.t - a.t);
+      if (!ps.length) return null;
+      const z0 = ps[0].z || {}, stufe = +z0.stufe || 0, inStufe = ps.filter(r => +(r.z || {}).stufe === stufe && !(r.z || {}).abgebrochen);
+      const best = inStufe.reduce((a, r) => Math.max(a, +(r.z || {}).sterne || 0), 0), von = (inStufe[0] && (inStufe[0].z || {}).anzahl) || z0.anzahl || 0;
+      const punkte = '<span class="ku-dots" aria-label="Stufe ' + stufe + ' von 4">' + [1, 2, 3, 4].map(n => '<i class="' + (n < stufe ? 'ok' : n === stufe ? 'on' : '') + '"></i>').join('') + '</span>';
+      return { zuletzt: ps[0].t, html: '<div class="ku-ort"><span>Stufe ' + stufe + ' von 4 ' + punkte + '</span><b>' + esc(KS_STUFEN[stufe] || '–') + '</b></div>'
+        + (inStufe.length ? zeile('Bestwert', best + (von ? ' von ' + von : '') + ' Sterne') + balken(best, von || 10) : zeile('Bestwert', 'noch keine fertige Partie'))
+        + (best >= KS_ZIEL && stufe < 4 ? '<p class="ku-hint ok">' + ic('check') + ' Stufe geschafft – bereit für Stufe ' + (stufe + 1) + '</p>' : '')
+        + zeile('Partien', ps.length) };
+    },
+    rechentrainer: d => {
+      const rs = d.acts.filter(r => r.g === 'rechentrainer').sort((a, b) => b.t - a.t);
+      if (!rs.length) return null;
+      const z0 = rs[0].z || {}, letzte = rs.slice(0, 5);
+      let auf = 0, ohne = 0; letzte.forEach(r => ((r.z || {}).liste || []).forEach(t => { auf++; if (!t.fehler) ohne++; }));
+      const vg = d.vorgabe;
+      return { zuletzt: rs[0].t, html: '<div class="ku-ort"><span>' + (z0.version === 'frei' ? 'Frei rechnen' : 'Geführt mit Strategie') + '</span><b>' + esc(UZ_ART[z0.rechenart] || '–') + ' bis ' + esc(z0.zahlenraum || '–') + '</b>' + (z0.aufgaben === 'gemischt' ? '<em>auch Aufgaben ohne Übergang</em>' : '') + '</div>'
+        + (auf ? zeile('Ohne Fehler', ohne + ' von ' + auf) + balken(ohne, auf) + '<p class="ku-hint">Aufgaben der letzten ' + (letzte.length === 1 ? 'Runde' : letzte.length + ' Runden') + '</p>' : '')
+        + zeile('Runden', d.sync.rechentrainer && d.sync.rechentrainer.runden || rs.length)
+        + (vg ? '<p class="ku-hint">' + ic('gear') + ' Vorgabe der Lehrkraft aktiv' + (vg.frei ? ' (mit freier Auswahl)' : '') + '</p>' : '') };
+    }
+  };
+  // für Spiele ohne eigene Darstellung: nur, was das Spiel selbst gemeldet hat
+  function standAllgemein(d, id) {
+    const g = d.sync[id]; if (!g || !g.runden) { const n = d.acts.filter(r => r.g === id).length; return n ? { zuletzt: Math.max(...d.acts.filter(r => r.g === id).map(r => r.t || 0)), html: zeile('Runden', n) } : null; }
+    const a = (+g.richtig || 0) + (+g.falsch || 0);
+    return { zuletzt: g.lastRound, html: zeile('Runden', g.runden) + (a ? zeile('Richtig', Math.round(g.richtig / a * 100) + ' %') + balken(+g.richtig || 0, a) : '') };
+  }
+  async function kindDaten(k) {
+    const T = C.K.T, st = Object.values(T.students || {}).find(x => x.code === k.code) || null;
+    const [sy, acts] = await Promise.all([C.readSync(k.code), C.readActs(k.code, Date.now() - 365 * DAYMS).catch(() => ({}))]);
+    const V = C.plat(T).vorgaben || {}, rt = V.rechentrainer || {};
+    return { sync: (sy && sy.games) || {}, acts: Object.values(acts || {}).filter(r => r && typeof r === 'object'), monster: st, vorgabe: (rt.kinder && rt.kinder[k.code]) || rt.klasse || null };
+  }
+  /* Schwierigkeit im Mathemonster – je Kind, nur hier einstellbar (Vorgabe 'mudi-arena': {stufe, t}); das Kind sieht sie nicht */
+  const MM_DIFF = [
+    ['leicht', 'Leicht', 'Bosse mit weniger Leben, mehr reine Malaufgaben, Blitz-Stern leichter. Karten-Boosts wirken etwas stärker.'],
+    ['mittel', 'Mittel', 'Standard. Karten-Boosts helfen, ersetzen aber nicht das Rechnen.'],
+    ['schwer', 'Schwer', 'Bosse mit mehr Leben, öfter Teilen und Lückenaufgaben, Sterne nur durch eigene Leistung – Karten wirken kaum.']];
+  const mmStufe = (T, code) => { const V = (C.plat(T).vorgaben || {})['mudi-arena'] || {}, v = (V.kinder && V.kinder[code]) || V.klasse || null; return v && MM_DIFF.some(x => x[0] === v.stufe) ? v.stufe : 'mittel'; };
+  function mmDiffHTML(k) {
+    const cur = mmStufe(C.K.T, k.code), info = MM_DIFF.find(x => x[0] === cur);
+    return '<div class="ku-diff"><span class="ku-diff-l">' + ic('gear') + ' Schwierigkeit</span><div class="ku-seg" role="group" aria-label="Schwierigkeit für ' + esc(k.name) + '">'
+      + MM_DIFF.map(([id, n]) => '<button type="button" data-ku-diff="' + id + '" aria-pressed="' + (id === cur) + '"' + (id === cur ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>'
+      + '<p class="ku-hint">' + esc(info[2]) + ' Nur für ' + esc(k.name) + ', für das Kind nicht sichtbar.</p></div>';
+  }
+  function kachel(s, k, frei, d) {
+    const T = C.K.T, abw = kindAbw(T, k.code)[s.id] !== undefined, pausiert = !s.aktiv;
+    const kopf = '<div class="ku-k"><span class="ku-sym" aria-hidden="true">' + s.symbol + '</span><div class="ku-t"><b>' + esc(s.kurz) + '</b><span>' + esc(s.zweck) + '</span></div>'
+      + (frei ? '<span class="dbtag ok">' + ic('unlock') + ' frei</span>' : '<span class="ku-lock" title="gesperrt">' + ic('lock') + '</span>') + '</div>';
+    let body;
+    if (!frei) body = '<div class="ku-zu">' + ic('lock') + '<b>Gesperrt</b><span>' + esc(k.name) + ' sieht dieses Spiel nicht.</span></div>';
+    else if (!d) body = '<div class="ku-leer">' + ic('hourglass') + ' Lade Spielstand …</div>';
+    else if (d.fehler) body = '<div class="ku-leer">⚠️ Spielstand nicht erreichbar.</div>';
+    else { let r = null; try { r = (STAND[s.id] || (x => standAllgemein(x, s.id)))(d); } catch (e) { r = null; }
+      let lz = ''; try { const A = window.Lernstand && r ? window.Lernstand.analyse(s.id, d) : null; if (A && A.lernerfolg) lz = '<div class="ku-lern"><span>' + ic('light-bulb') + ' Lernerfolg</span><b>' + esc(A.lernerfolg.wert) + '</b>' + (A.ueben && A.ueben.length ? '<em>' + A.ueben.length + '× üben</em>' : '') + '</div>'; } catch (e) { lz = ''; }
+      body = r ? r.html + lz + '<div class="ku-f">' + ic('calendar') + (r.zuletzt ? ' zuletzt gespielt ' + fmtWann(r.zuletzt) : ' noch keine Runde gemeldet') + '</div>'
+        : '<div class="ku-leer">' + ic('play') + ' Noch nicht gespielt</div>'; }
+    const aktion = '<div class="ku-a">' + (pausiert ? '<span class="dbtag warn">in der Verwaltung pausiert</span>' : '')
+      + (abw ? '<span class="ku-abw" title="Weicht von der Freigabe der Klasse ab">nur für ' + esc(k.name) + '</span>' : '')
+      + '<button class="dblink" data-ku-frei="' + esc(s.id) + '">' + (frei ? 'Sperren' : 'Freischalten') + '</button>'
+      + (frei && d && !d.fehler && window.Lernstand ? '<button class="dblink ku-ls" data-ku-ls="' + esc(s.id) + '">Lernstand ›</button>' : '') + '</div>';
+    return '<section class="ku-card' + (frei ? '' : ' zu') + '">' + kopf + '<div class="ku-b">' + body + '</div>' + (frei && s.id === 'mudi-arena' ? mmDiffHTML(k) : '') + aktion + '</section>';
+  }
+  /* Lernstand eines Kindes in einem Spiel (Detail im Pop-up) – Spielfortschritt und Lernerfolg getrennt */
+  function lernstandHTML(k, s, d) {
+    const kopf = '<div class="ku-head"><button class="ku-x" data-ku-zurueck aria-label="Zurück zur Übersicht">' + ic('chevron-right', 'flip') + '</button><span class="ku-sym" aria-hidden="true">' + s.symbol + '</span><div><h2>' + esc(s.kurz) + ' · Lernstand</h2><p>' + esc(k.name) + ' · ' + esc(C.fmtCode(k.code)) + '</p></div><button class="ku-x" data-m="close" aria-label="Schließen">' + ic('x') + '</button></div>';
+    if (!d) return kopf + '<div class="ku-leer">' + ic('hourglass') + ' Lade …</div>';
+    let A = null; try { A = window.Lernstand.analyse(s.id, d); } catch (e) { A = { fehler: true }; }
+    if (!A) return kopf + '<div class="ls-leer">' + ic('play') + '<b>Noch nicht gespielt</b><span>Sobald ' + esc(k.name) + ' Runden spielt, erscheint hier der Lernstand.</span></div>';
+    if (A.fehler) return kopf + '<div class="ls-leer">⚠️ Die Daten konnten nicht ausgewertet werden.</div>';
+    const box = (cls, icon, titel, o, unten) => !o ? '' : '<section class="ls-box ' + cls + '"><h3>' + ic(icon) + ' ' + titel + '</h3><b class="ls-wert">' + esc(o.wert) + '</b>'
+      + (o.anteil != null ? balken(o.anteil, 1) : '') + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + (unten || '') + '</section>';
+    const liste = (titel, xs, leer) => xs && xs.length ? '<div class="ls-abs"><span>' + titel + '</span><ul>' + xs.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : (leer ? '<div class="ls-abs"><span>' + titel + '</span><p>' + leer + '</p></div>' : '');
+    const f = A.fortschritt;
+    const fUnten = f ? (f.aktuell ? '<p class="ls-akt">' + ic('location') + ' Gerade: ' + esc(f.aktuell) + '</p>' : '') + liste('Abgeschlossen', f.abgeschlossen, 'noch nichts') + liste('Noch offen', f.offen) : '';
+    const spalte = (cls, titel, xs, leer) => '<div class="ls-sp ' + cls + '"><h4>' + titel + ' <small>' + (xs.length || '') + '</small></h4>' + (xs.length ? '<ul>' + xs.map(x => '<li' + (x.typ ? ' class="typ"' : x.aufg ? ' class="aufg"' : '') + '><b>' + esc(x.t) + '</b><span>' + esc(x.s) + '</span></li>').join('') + '</ul>' : '<p>' + leer + '</p>') + '</div>';
+    const V = A.verlauf, maxR = V ? Math.max(1, ...V.wochen.map(w => w.runden)) : 1;
+    const verlaufHTML = V && !V.leer ? '<section class="ls-verlauf"><h3>' + ic('graph') + ' Verlauf der letzten 8 Wochen</h3><div class="ls-bars" role="img" aria-label="Trefferquote je Woche">'
+      + V.wochen.map((w, i) => '<div class="ls-bw" title="' + (i === V.wochen.length - 1 ? 'Diese Woche' : 'Vor ' + (V.wochen.length - 1 - i) + (V.wochen.length - 1 - i === 1 ? ' Woche' : ' Wochen')) + ': ' + w.runden + ' Runden' + (w.quote != null ? ', ' + Math.round(w.quote * 100) + ' % richtig' : w.runden ? ', zu wenige Antworten für eine Quote' : '') + '">'
+        + '<div class="ls-bq">' + (w.quote != null ? '<i style="height:' + Math.max(4, Math.round(w.quote * 100)) + '%"></i><em>' + Math.round(w.quote * 100) + '</em>' : w.runden ? '<i class="wenig" style="height:4%"></i>' : '') + '</div>'
+        + '<span class="ls-br" style="opacity:' + (w.runden ? .45 + .55 * w.runden / maxR : .25) + '">' + (w.runden || '·') + '</span></div>').join('')
+      + '</div><p class="ls-vlegende">Balken: Trefferquote in % (ab ' + window.Lernstand.MIN_WOCHE + ' Antworten pro Woche) · Zahl darunter: Runden</p>' + (V.satz ? '<p class="ls-satz">' + esc(V.satz) + '</p>' : '') + '</section>' : '';
+    if (A.ohne) return kopf + '<div class="ls-leer">' + ic('info') + '<span>' + esc(A.ohne) + '</span></div>' + verlaufHTML;
+    const inArbeit = A.inArbeit && A.inArbeit.length ? '<p class="ls-arbeit"><b>In Arbeit:</b> ' + A.inArbeit.map(x => '<span title="' + esc(x.s) + '">' + esc(x.t) + '</span>').join(', ') + ' <small>(teilweise sicher – Details beim Antippen)</small></p>' : '';
+    return kopf
+      + '<div class="ls-zwei">' + box('spiel', 'rocket', 'Spielfortschritt', f, fUnten) + box('lern', 'light-bulb', 'Lernerfolg', A.lernerfolg, '') + '</div>'
+      + (A.hinweis ? '<p class="ls-hinweis">' + ic('alert') + ' ' + esc(A.hinweis) + '</p>' : '')
+      + '<div class="ls-drei">' + spalte('gut', 'Stärken', A.staerken, 'Noch keine – dafür braucht es mehr sicher gelöste Aufgaben.') + spalte('ueben', 'Weiter üben', A.ueben, 'Nichts Auffälliges.') + spalte('offen', 'Noch offen', A.offen, 'Alles schon bearbeitet.') + '</div>'
+      + inArbeit + verlaufHTML
+      + '<p class="ls-grund">' + ic('info') + ' ' + esc([A.grundlage ? 'Grundlage: ' + A.grundlage : '', A.legende, A.quelle].filter(Boolean).join(' · ')) + '</p>'
+      + (s.auswertung ? '<div class="ls-fuss"><button class="tbtn" data-ku-aus="' + esc(s.id) + '">' + ic('link-external') + '<span>Ausführliche Auswertung im Spiel</span></button></div>' : '');
+  }
+  function kindUebersicht(k) {
+    if (!k || !k.code) return;
+    let d = null;
+    const inhalt = () => {
+      const T = C.K.T, frei = freigeschaltetFuer(T, k.code), alle = spiele().filter(s => s.bereit), n = alle.filter(s => frei.includes(s.id)).length;
+      const zul = d && !d.fehler ? alle.map(s => { try { const r = frei.includes(s.id) && (STAND[s.id] || (x => standAllgemein(x, s.id)))(d); return r ? r.zuletzt || 0 : 0; } catch (e) { return 0; } }).reduce((a, b) => Math.max(a, b), 0) : 0;
+      return '<div class="ku-head"><span class="cl-av" aria-hidden="true">' + initials(k.name) + '</span><div><h2>' + esc(k.name) + '</h2><p>' + esc(C.fmtCode(k.code)) + ' · ' + n + ' von ' + alle.length + ' Spielen frei' + (zul ? ' · zuletzt aktiv ' + fmtWann(zul) : '') + '</p></div><button class="tbtn" data-ku-druck title="Anmeldekarte drucken">' + ic('file') + '<span>Code drucken</span></button><button class="ku-x" data-m="close" aria-label="Schließen">' + ic('x') + '</button></div>'
+        + '<div class="ku-grid">' + alle.map(s => kachel(s, k, frei.includes(s.id), d)).join('') + '</div>';
+    };
+    let detail = null;
+    const ansicht = () => detail ? lernstandHTML(k, spiel(detail), d) : inhalt();
+    const m = modal('<div class="ku" id="ku">' + ansicht() + '</div>');
+    m.el.querySelector('.modal').classList.add('ku-modal');
+    const neu = () => { const box = m.el.querySelector('#ku'); if (box) { box.innerHTML = ansicht(); const mo = m.el.querySelector('.modal'); if (mo) mo.scrollTop = 0; } };
+    m.el.addEventListener('click', async e => {
+      if (e.target.closest('[data-ku-druck]')) { m.close(); codesDrucken(k.code); return; }
+      const lsb = e.target.closest('[data-ku-ls]'); if (lsb) { detail = lsb.dataset.kuLs; neu(); return; }
+      if (e.target.closest('[data-ku-zurueck]')) { detail = null; neu(); return; }
+      const df = e.target.closest('[data-ku-diff]');
+      if (df) {
+        const stufe = df.dataset.kuDiff; if (stufe === mmStufe(C.K.T, k.code)) return;
+        m.el.querySelectorAll('[data-ku-diff]').forEach(b => { b.disabled = true; });
+        let soll = null;
+        try {
+          await C.updateClass(T => {
+            const P = C.plat(T); P.vorgaben = P.vorgaben && typeof P.vorgaben === 'object' ? P.vorgaben : {};
+            const V = P.vorgaben['mudi-arena'] = P.vorgaben['mudi-arena'] || {}; V.kinder = V.kinder && typeof V.kinder === 'object' ? V.kinder : {};
+            if (stufe === 'mittel' && !V.klasse) delete V.kinder[k.code]; else V.kinder[k.code] = { stufe, t: Date.now() };   // Mittel = Standard → kein Eintrag nötig
+            soll = V.kinder[k.code] || V.klasse || null;
+            C.protokollRein(T, [{ art: 'info', code: k.code, text: 'Mathemonster-Schwierigkeit für ' + k.name + ': ' + MM_DIFF.find(x => x[0] === stufe)[1] }]);
+          });
+          let ok = true; try { await C.sendVorgabe(k.code, 'mudi-arena', soll); } catch (err) { ok = false; }
+          neu(); toast(ok ? '✔ Schwierigkeit für ' + k.name + ': ' + MM_DIFF.find(x => x[0] === stufe)[1] : '⚠️ Gespeichert – wird übertragen, sobald die Verbindung klappt.');
+        } catch (err) { toast('⚠️ ' + err.message); neu(); }
+        return;
+      }
+      const f = e.target.closest('[data-ku-frei]'), a = e.target.closest('[data-ku-aus]');
+      if (a) { const s = spiel(a.dataset.kuAus); if (!s) return; m.close(); location.href = s.auswertungKind ? s.auswertungKind + encodeURIComponent(k.code) : s.auswertung; return; }
+      if (!f) return;
+      const id = f.dataset.kuFrei, jetzt = freigeschaltetFuer(C.K.T, k.code).includes(id); f.disabled = true;
+      try {
+        await C.updateClass(T => {
+          const P = C.plat(T); P.kindSpiele = P.kindSpiele && typeof P.kindSpiele === 'object' ? P.kindSpiele : {};
+          const a2 = P.kindSpiele[k.code] = P.kindSpiele[k.code] || {};
+          if (freigeschaltet(T).includes(id) === !jetzt) delete a2[id]; else a2[id] = !jetzt;   // gleich wie Klasse → keine Abweichung
+          if (!Object.keys(a2).length) delete P.kindSpiele[k.code];
+          C.protokollRein(T, [{ art: 'info', code: k.code, text: (spiel(id) || {}).kurz + ' für ' + k.name + (jetzt ? ' gesperrt' : ' freigeschaltet') }]);
+        });
+        let ok = true; try { await C.sendPlatform(k.code, pfFuer(C.K.T, k.code)); } catch (err) { ok = false; }
+        neu(); toast(ok ? '✔ ' + (spiel(id) || {}).kurz + (jetzt ? ' gesperrt' : ' freigeschaltet') + ' für ' + k.name : '⚠️ Gespeichert – wird übertragen, sobald die Verbindung klappt.');
+      } catch (err) { toast('⚠️ ' + err.message); neu(); }
+    });
+    kindDaten(k).then(x => { d = x; neu(); }, () => { d = { fehler: true }; neu(); });
+  }
+
+  /* ----- Anmelde-Codes drucken -----
+     Eigene Druckansicht (A4 hoch): 10 Karten je Seite (2 × 5, je 95 × 55 mm) mit gestrichelten Schnittlinien.
+     Jede Karte: Klasse, Name, Code groß, zwei kurze Schritte, QR-Code (öffnet die Plattform und meldet direkt an).
+     Es werden nur vorhandene Codes gezeigt – nichts wird neu erzeugt oder gespeichert. */
+  const PRO_SEITE = 10;
+  const plattformAdresse = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+  const adresseKurz = () => plattformAdresse().replace(/^https?:\/\//, '').replace(/\/$/, '');
+  function qrSvg(text) {
+    if (typeof window.qrcode !== 'function') return '';
+    try {
+      const q = window.qrcode(0, 'M'); q.addData(text); q.make();
+      const n = q.getModuleCount(); let d = '';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+      return '<svg viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges" aria-hidden="true"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path d="' + d + '" fill="#151927"/></svg>';
+    } catch (e) { return ''; }
+  }
+  function codeKarte(k, mitQr) {
+    const T = C.K.T, code = k.code, adr = adresseKurz();
+    const logo = LOGO.replace(/<defs>.*?<\/defs>/, '').replace('url(#pflg)', '#5a48d6');   // einfarbig: Verlauf wäre im Druck unsichtbar
+    const lang = String(k.name).length > 16 ? ' lang' : String(k.name).length > 11 ? ' mittel' : '';
+    return '<div class="pd-karte"><div class="pd-k-kopf"><span class="pd-logo">' + logo + '</span><span>Lernplattform</span><em>Klasse ' + esc(T.className) + '</em></div>'
+      + '<div class="pd-k-mitte"><div class="pd-k-links"><b class="pd-name' + lang + '">' + esc(k.name) + '</b>'
+      + '<div class="pd-code" aria-label="Code ' + esc(C.fmtCode(code)) + '"><span>' + esc(code.slice(0, 4)) + '</span><i>–</i><span>' + esc(code.slice(4)) + '</span></div>'
+      + '<ol class="pd-schritte"><li>Öffne <b>' + esc(adr) + '</b></li><li>Tippe deinen Code ein' + (mitQr ? ' – oder scanne den QR-Code' : '') + '.</li></ol></div>'
+      + (mitQr ? '<div class="pd-qr">' + qrSvg(plattformAdresse() + '#/code/' + code) + '<span>Scannen und loslegen</span></div>' : '') + '</div>'
+      + '<div class="pd-k-fuss">Bewahre deinen Code gut auf. Er gehört nur dir.</div></div>';
+  }
+  function codesDrucken(nurCode) {
+    const alle = kinder().filter(k => k.code);
+    if (!alle.length) { toast('Noch kein Kind mit Code.'); return; }
+    const alt = document.getElementById('druckansicht'); if (alt) alt.remove();
+    const box = document.createElement('div'); box.id = 'druckansicht'; box.className = 'pd';
+    let wer = nurCode && alle.some(k => k.code === nurCode) ? nurCode : 'alle', mitQr = lsGet('pf_druck_qr', true) !== false;
+    const seiten = () => {
+      const liste = wer === 'alle' ? alle : alle.filter(k => k.code === wer), blaetter = [];
+      for (let i = 0; i < liste.length; i += PRO_SEITE) blaetter.push(liste.slice(i, i + PRO_SEITE));
+      return blaetter.map((b, i) => '<section class="pd-blatt" aria-label="Seite ' + (i + 1) + '"><div class="pd-raster">' + b.map(k => codeKarte(k, mitQr)).join('') + '</div><div class="pd-seitenfuss">✂ Entlang der gestrichelten Linien ausschneiden · Seite ' + (i + 1) + ' von ' + blaetter.length + '</div></section>').join('');
+    };
+    const anzahl = () => wer === 'alle' ? alle.length : 1;
+    box.innerHTML = '<div class="pd-leiste" role="toolbar" aria-label="Druckansicht"><div class="pd-titel"><b>Anmelde-Codes drucken</b><span id="pdInfo"></span></div>'
+      + '<label class="pd-feld">Kinder <select id="pdWer" class="tinput"><option value="alle">Alle Kinder (' + alle.length + ')</option>' + alle.map(k => '<option value="' + esc(k.code) + '"' + (k.code === wer ? ' selected' : '') + '>' + esc(k.name) + '</option>').join('') + '</select></label>'
+      + '<label class="pd-feld pd-check"><input type="checkbox" id="pdQr"' + (mitQr ? ' checked' : '') + '> QR-Code</label>'
+      + '<button class="tbtn primary" id="pdDruck">' + ic('file') + '<span>Drucken</span></button><button class="tbtn" id="pdZu">' + ic('x') + '<span>Schließen</span></button></div>'
+      + '<div class="pd-vorschau"><div class="pd-seiten" id="pdSeiten"></div></div>';
+    document.body.appendChild(box); document.body.classList.add('pd-an');
+    const passen = () => { const v = box.querySelector('.pd-vorschau'), sp = box.querySelector('#pdSeiten'); if (!v || !sp) return; const w = 210 * 96 / 25.4 + 32; sp.style.zoom = String(Math.min(1, (v.clientWidth - 8) / w)); };
+    const zeigen = () => { box.querySelector('#pdSeiten').innerHTML = seiten(); const n = anzahl(), s2 = Math.ceil(n / PRO_SEITE); box.querySelector('#pdInfo').textContent = n + (n === 1 ? ' Karte' : ' Karten') + ' · ' + s2 + (s2 === 1 ? ' Seite' : ' Seiten') + ' A4'; passen(); };
+    const zu = () => { box.remove(); document.body.classList.remove('pd-an'); window.removeEventListener('resize', passen); document.removeEventListener('keydown', esc2); };
+    const esc2 = e => { if (e.key === 'Escape') zu(); };
+    box.querySelector('#pdWer').addEventListener('change', e => { wer = e.target.value; zeigen(); });
+    box.querySelector('#pdQr').addEventListener('change', e => { mitQr = e.target.checked; lsSet('pf_druck_qr', mitQr); zeigen(); });
+    box.querySelector('#pdDruck').addEventListener('click', () => { const z = box.querySelector('#pdSeiten'); const alt2 = z.style.zoom; z.style.zoom = ''; setTimeout(() => { window.print(); z.style.zoom = alt2; }, 30); });
+    box.querySelector('#pdZu').addEventListener('click', zu);
+    window.addEventListener('resize', passen); document.addEventListener('keydown', esc2);
+    zeigen();
+  }
+
+  /* Abgleich mit den Spielen: Stand, Fehler je Kind, Protokoll */
+  function syncPanel(ks, S) {
+    const P = C.plat(C.K.T), prot = Array.isArray(P.protokoll) ? P.protokoll.slice(0, 15) : [];
+    const kopf = L.syncLaeuft ? ic('sync') + ' Abgleich läuft …'
+      : !S ? 'Noch nicht abgeglichen.'
+      : S.fehler < 0 ? '⚠️ Abgleich nicht möglich: ' + esc(S.text || '')
+      : 'Stand ' + new Date(S.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr · ' + (S.anzahl - S.fehler) + ' von ' + S.anzahl + ' Kindern ohne Fehler' + (S.wartet ? ' · ' + S.wartet + ' warten auf das Mathemonster' : '') + (S.bruecke ? ' · Mathemonster: ' + esc(S.bruecke) : '');
+    const fehlerListe = S && S.kinder ? ks.filter(k => k.code && S.kinder[k.code] && S.kinder[k.code].probleme.length).map(k => '<li><b>' + esc(k.name) + '</b> (' + esc(C.fmtCode(k.code)) + '): ' + S.kinder[k.code].probleme.map(esc).join(' · ') + '</li>').join('') : '';
+    const ohne = ks.filter(k => !k.code);
+    const warten = S && S.kinder ? ks.filter(k => k.code && S.kinder[k.code] && S.kinder[k.code].status === 'wartet') : [];
+    return panel(ic('sync') + ' Abgleich mit den Spielen', kopf,
+      '<p class="dbmuted">Die Plattform ist die zentrale Stelle für die Kinder. Neue Kinder können sich sofort mit ihrem Code anmelden und stehen gleich auch in der Klassenliste des Mathemonsters. Namen, Freigaben, Auftrag und Vorgaben gleicht die Plattform bei jeder Anmeldung ab und repariert, was fehlt.</p>'
+      + (fehlerListe ? '<h3 class="pf-h3">' + ic('alert') + ' Fehler</h3><ul class="pf-list">' + fehlerListe + '</ul>' : '')
+      + (warten.length ? '<p>' + ic('hourglass') + ' <b>Mathemonster folgt:</b> ' + warten.map(k => esc(k.name)).join(', ') + ' – noch nicht in der Klassenliste des Mathemonsters. „Jetzt abgleichen“ versucht es erneut; sonst einmal die <button class="dblink" data-oeffnen="mudi-arena">Mathemonster-Auswertung öffnen</button>.</p>' : '')
+      + (ohne.length ? '<p>' + ic('alert') + ' <b>Ohne Code:</b> ' + ohne.map(k => esc(k.name)).join(', ') + ' – diese Kinder stammen aus einer alten Monster-Klassenliste und können sich nicht anmelden.</p>' : '')
+      + '<div class="tbtnrow"><button class="tbtn" id="abgleich"' + (L.syncLaeuft ? ' disabled' : '') + '>' + ic('sync') + '<span>Jetzt abgleichen</span></button></div>'
+      + (prot.length ? '<details class="pf-prot"><summary>Protokoll (' + prot.length + ' neueste Einträge)</summary><ul class="pf-list">' + prot.map(e => '<li class="' + esc(e.art) + '"><span class="dbmuted">' + new Date(e.t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</span> ' + (e.art === 'fehler' ? '⚠️ ' : e.art === 'ok' ? '✔ ' : '') + esc(e.text) + '</li>').join('') + '</ul></details>' : ''));
   }
   function kindNach(key) { return kinder().find(k => k.key === key); }
   function bindKinder() {
     $('#neuKinder').addEventListener('click', kinderNeuModal);
-    const dr = $('#drucken'); if (dr) dr.addEventListener('click', () => window.print());
+    const ab = $('#abgleich'); if (ab) ab.addEventListener('click', () => abgleichen(false, { bruecke: true }));
+    const dr = $('#drucken'); if (dr) dr.addEventListener('click', () => codesDrucken());
+    $$('[data-kind]').forEach(b => b.addEventListener('click', () => kindUebersicht(kindNach(b.dataset.kind))));
     $$('[data-umben]').forEach(b => b.addEventListener('click', () => umbenennen(kindNach(b.dataset.umben))));
     $$('[data-weg]').forEach(b => b.addEventListener('click', () => entfernen(kindNach(b.dataset.weg))));
   }
   function kinderNeuModal() {
-    modal('<h2>Kinder hinzufügen</h2><p>Ein Name pro Zeile (Vorname oder Spitzname, höchstens 16 Zeichen). Jedes Kind bekommt einen 8-stelligen Code.</p><textarea id="namen" class="tinput" rows="6" placeholder="Mia&#10;Ben&#10;Lena"></textarea><h3 style="margin:14px 0 4px;font-size:1rem">Kinder, die schon einen Code haben</h3><p>Hat ein Kind schon einen 8-stelligen Code (z. B. weil es das Mathemonster schon spielt), trage hier den Code ein – einen pro Zeile. Der Spielstand bleibt erhalten.</p><textarea id="codes" class="tinput" rows="3" placeholder="K7M2-QX4P" autocapitalize="characters" spellcheck="false"></textarea><div class="pf-err" id="nfehler"></div><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">Anlegen</button></div>',
+    modal('<h2>Kinder hinzufügen</h2><p>Ein Name pro Zeile (Vorname oder Spitzname, höchstens 16 Zeichen). Jedes Kind bekommt einen 8-stelligen Code.</p><textarea id="namen" class="tinput" rows="6" placeholder="Mia&#10;Ben&#10;Lena"></textarea><h3 style="margin:14px 0 4px;font-size:1rem">Kinder, die schon einen Code haben</h3><p>Hat ein Kind schon einen 8-stelligen Code (z. B. weil es das Mathemonster schon spielt), trage hier den Code ein – einen pro Zeile. Der Spielstand bleibt erhalten.</p><textarea id="codes" class="tinput" rows="3" placeholder="K7M2-QX4P" autocapitalize="characters" spellcheck="false"></textarea><label class="pf-switch" style="margin-top:10px"><input type="checkbox" id="gleich"> Auch anlegen, wenn es ein Kind mit diesem Namen schon gibt</label><div class="pf-err" id="nfehler"></div><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">Anlegen</button></div>',
       { ok: async m => {
         const namen = m.el.querySelector('#namen').value.split(/\n+/).map(C.trimName).filter(Boolean);
         const roh = m.el.querySelector('#codes').value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean), codes = roh.map(C.normCode);
@@ -411,35 +767,57 @@
         if (falsch.length) { m.el.querySelector('#nfehler').textContent = 'Kein gültiger Code: ' + falsch.join(', ') + ' – ein Code hat 8 Zeichen aus Buchstaben und Ziffern.'; return; }
         if (!namen.length && !codes.length) { m.el.querySelector('#nfehler').textContent = 'Bitte mindestens einen Namen oder Code eingeben.'; return; }
         const btn = m.el.querySelector('[data-m="ok"]'); btn.disabled = true; btn.textContent = 'Bitte warten …';
-        try { const neu = await kinderAnlegen(namen, codes); m.close(); L.daten = null; lkZeigen(); if (neu.length) codesZeigen(neu); else toast('✔ Keine neuen Kinder – alle sind schon in der Klasse.'); if (L.tab === 'kinder' || L.tab === 'uebersicht') datenLaden(); }
+        try {
+          const r = await kinderAnlegen(namen, codes, m.el.querySelector('#gleich').checked); m.close(); L.daten = null; lkZeigen();
+          if (r.liste.length) codesZeigen(r.liste, r.doppelt); else toast('✔ Keine neuen Kinder – ' + (r.doppelt.length ? 'schon in der Klasse: ' + r.doppelt.join(', ') : 'alle sind schon in der Klasse.'));
+          if (L.tab === 'kinder' || L.tab === 'uebersicht') datenLaden();
+          abgleichen(true, { bruecke: true });
+        }
         catch (e) { m.el.querySelector('#nfehler').textContent = e.message; btn.disabled = false; btn.textContent = 'Anlegen'; }
       } });
   }
-  async function kinderAnlegen(namen, codes) {
-    const vergeben = new Set(kinder().map(k => k.code).filter(Boolean)), neu = [], alt = [], fremd = [];
-    // vorhandene Codes: nur übernehmen, wenn es den Code wirklich gibt (Spielstand oder Nachricht)
+  /* Kinder anlegen – die Plattform ist die maßgebliche Stelle.
+     Ablauf je neuem Kind: freien Code suchen → cmds/<Code> mit Namen schreiben (damit ist der Code in der Cloud
+     belegt und das Kind kann sich sofort anmelden) → erst dann in die Klassendaten. So gibt es kein Kind in der
+     Klasse, dessen Code in der Cloud fehlt. Doppelte Namen und Codes werden nicht angelegt. */
+  async function kinderAnlegen(namen, codes, gleichnamigOk) {
+    const vorher = kinder(), vergeben = new Set(vorher.map(k => k.code).filter(Boolean)), namenDa = new Set(vorher.map(k => C.nameKey(k.name)));
+    const neu = [], alt = [], fremd = [], doppelt = [], log = [];
     for (const c of Array.from(new Set(codes || []))) {
-      if (vergeben.has(c)) continue;
+      if (vergeben.has(c)) { doppelt.push(C.fmtCode(c) + ' (Code schon in der Klasse)'); continue; }
       if (await C.readMoved(c)) { fremd.push(C.fmtCode(c) + ' (wurde geändert)'); continue; }
       const [cmd, nm] = await Promise.all([C.readCmd(c), C.readSaveName(c)]);
       if (!cmd && !nm) { fremd.push(C.fmtCode(c)); continue; }
       vergeben.add(c); alt.push({ name: C.trimName(nm || (cmd && cmd.name) || '') || 'Kind ' + c.slice(0, 4), code: c, created: Date.now(), vorhanden: true });
     }
     if (fremd.length) throw new Error('Diese Codes kenne ich nicht: ' + fremd.join(', ') + '. Bitte prüfen – es wurde noch nichts gespeichert.');
-    for (const n of namen) { const c = await C.freeCode(vergeben); vergeben.add(c); neu.push({ name: n, code: c, created: Date.now() }); }
-    if (!neu.length && !alt.length) return [];
-    await C.updateClass(T => { const P = C.plat(T); neu.concat(alt).forEach(k => { P.kinder[k.code] = k; }); });
-    if (C.K.acl) { const r = await C.linkKids(neu.concat(alt).map(k => k.code)); if (r.foreign.length) toast('⚠️ Nicht alle Kinder konnten der Schule zugeordnet werden.'); }
-    const pf0 = pfFuer(C.K.T); for (const k of alt) { try { await C.sendPlatform(k.code, pf0); } catch (e) { /* Freigaben folgen beim nächsten Senden */ } }
-    await C.updateClass(T => { const P = C.plat(T); neu.forEach(k => { P.kinder[k.code] = k; }); });
-    if (C.K.acl) { const r = await C.linkKids(neu.map(k => k.code)); if (r.foreign.length) toast('⚠️ Nicht alle Kinder konnten der Schule zugeordnet werden.'); }
+    const gesehen = new Set(), anlegen = [];
+    for (const n of namen) {
+      const key = C.nameKey(n);
+      if (gesehen.has(key) || (!gleichnamigOk && namenDa.has(key))) { doppelt.push(n); continue; }
+      gesehen.add(key); anlegen.push(n);
+    }
     const pf = pfFuer(C.K.T); let fehler = 0;
-    for (const k of neu) { try { await C.sendCmd(k.code, { name: k.name, pf }); } catch (e) { fehler++; } }
-    if (fehler) toast('⚠️ ' + fehler + ' Namen konnten nicht übertragen werden. Bitte Internet prüfen.');
-    return neu.concat(alt);
+    for (const n of anlegen) {
+      try {
+        const c = await C.freeCode(vergeben); vergeben.add(c);
+        await C.sendCmd(c, { name: n, pf });
+        neu.push({ name: n, code: c, created: Date.now() });
+      } catch (e) { fehler++; log.push({ art: 'fehler', text: 'Kind „' + n + '“ konnte nicht angelegt werden: ' + C.fehlerText(e) }); }
+    }
+    if (neu.length) log.push({ art: 'ok', text: neu.length + (neu.length === 1 ? ' Kind' : ' Kinder') + ' angelegt: ' + neu.map(k => k.name + ' (' + C.fmtCode(k.code) + ')').join(', ') });
+    if (alt.length) log.push({ art: 'ok', text: 'Vorhandene Codes übernommen: ' + alt.map(k => k.name + ' (' + C.fmtCode(k.code) + ')').join(', ') });
+    if (doppelt.length) log.push({ art: 'info', text: 'Nicht doppelt angelegt: ' + doppelt.join(', ') });
+    if (neu.length || alt.length || log.length) {
+      await C.updateClass(T => { const P = C.plat(T); neu.concat(alt).forEach(k => { if (!P.kinder[k.code]) P.kinder[k.code] = k; }); C.protokollRein(T, log); });
+    }
+    if (C.K.acl && (neu.length || alt.length)) { const r = await C.linkKids(neu.concat(alt).map(k => k.code)); if (r.foreign.length) toast('⚠️ Nicht alle Kinder konnten der Schule zugeordnet werden.'); }
+    for (const k of alt) { try { await C.sendPlatform(k.code, pfFuer(C.K.T, k.code)); } catch (e) { /* holt der Abgleich nach */ } }
+    if (fehler) toast('⚠️ ' + fehler + (fehler === 1 ? ' Kind konnte' : ' Kinder konnten') + ' nicht angelegt werden. Bitte Internet prüfen – Details im Protokoll.');
+    return { liste: neu.concat(alt), doppelt };
   }
-  function codesZeigen(list) {
-    modal('<h2>Neue Kinder</h2><p>Gib jedem Kind seinen Code. Unter „Anmelde-Codes drucken“ bekommst du Kärtchen mit den Codes.</p><div class="tablewrap"><table class="ttable"><tbody>' + list.map(k => '<tr><td>' + esc(k.name) + '</td><td><b style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em">' + esc(C.fmtCode(k.code)) + '</b></td></tr>').join('') + '</tbody></table></div><div class="mbtns"><button class="btn" data-m="close">Fertig</button></div>');
+  function codesZeigen(list, doppelt) {
+    modal('<h2>Neue Kinder</h2><p>Gib jedem Kind seinen Code. Unter „Anmelde-Codes drucken“ bekommst du Kärtchen mit den Codes. Die Kinder sind sofort im Mathemonster, im Kontospiel und im Zehnerübergang angemeldet.</p>' + (doppelt && doppelt.length ? '<p class="pf-err">Nicht doppelt angelegt: ' + doppelt.map(esc).join(', ') + '</p>' : '') + '<div class="tablewrap"><table class="ttable"><tbody>' + list.map(k => '<tr><td>' + esc(k.name) + '</td><td><b style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em">' + esc(C.fmtCode(k.code)) + '</b></td></tr>').join('') + '</tbody></table></div><div class="mbtns"><button class="btn" data-m="close">Fertig</button></div>');
   }
   function umbenennen(k) {
     if (!k) return;
@@ -449,11 +827,12 @@
         const btn = m.el.querySelector('[data-m="ok"]'); btn.disabled = true;
         try {
           await C.updateClass(T => {
-            if (k.quelle === 'monster') { const st = T.students[k.id]; if (st) { st.name = n; if (st.code) st.pendingName = n; } }   // wie im Monster
-            else { const P = C.plat(T); if (P.kinder[k.code]) P.kinder[k.code].name = n; }
+            (k.ids || [k.id]).forEach(id => { const st = id && T.students[id]; if (st) { st.name = n; if (st.code) st.pendingName = n; } });   // wie im Monster
+            const P = C.plat(T); if (k.code && P.kinder[k.code]) P.kinder[k.code].name = n;
+            C.protokollRein(T, [{ art: 'info', code: k.code, text: 'Name geändert: ' + k.name + ' → ' + n }]);
           });
-          if (k.code) await C.sendCmd(k.code, { name: n });
-          m.close(); lkZeigen(); toast('✔ Neuer Name für ' + n + ' gesendet');
+          let gesendet = true; if (k.code) { try { await C.sendCmd(k.code, { name: n }); } catch (e) { gesendet = false; } }
+          m.close(); lkZeigen(); toast(gesendet ? '✔ Neuer Name für ' + n + ' gesendet' : '⚠️ Name gespeichert – er wird an das Kind übertragen, sobald die Verbindung klappt (Abgleich).');
         } catch (e) { m.el.querySelector('#nfehler').textContent = e.message; btn.disabled = false; }
       } });
   }
@@ -465,18 +844,19 @@
         await C.updateClass(T => {
           if (k.quelle === 'monster') { delete T.students[k.id]; if (T.open && T.open.scans) delete T.open.scans[k.id]; }   // wie im Monster
           if (k.code) { delete C.plat(T).kinder[k.code]; Object.keys(T.students || {}).forEach(id => { if (T.students[id].code === k.code) { delete T.students[id]; if (T.open && T.open.scans) delete T.open.scans[id]; } }); }
+          C.protokollRein(T, [{ art: 'info', code: k.code || undefined, text: k.name + (k.code ? ' (' + C.fmtCode(k.code) + ')' : '') + ' aus der Klasse entfernt' }]);
         });
+        if (L.sync && k.code) delete L.sync.kinder[k.code];
         lkZeigen(); toast('✔ ' + k.name + ' entfernt');
       } catch (e) { toast('⚠️ ' + e.message); }
     }, true);
   }
 
   /* ----- Spiele: freischalten, Auftrag ----- */
-  function pfFuer(T) { const P = C.plat(T); return { spiele: freigeschaltet(T), auftrag: P.auftrag || null, pt: Date.now() }; }
+  function pfFuer(T, code) { const P = C.plat(T), sp = freigeschaltetFuer(T, code); return { spiele: sp, auftrag: P.auftrag && sp.includes(P.auftrag.spiel) ? P.auftrag : null, pt: Date.now() }; }
   async function anKinderSenden() {
-    const pf = pfFuer(C.K.T), ks = kinder().filter(k => k.code); let fehler = 0;
-    for (const k of ks) { try { await C.sendPlatform(k.code, pf); } catch (e) { fehler++; } }
-    return { n: ks.length, fehler };
+    const r = await abgleichen(true, { pfGewollt: true });
+    return { n: (r && r.anzahl) || 0, fehler: r && r.fehler > 0 ? r.fehler : 0 };
   }
   function tabSpiele() {
     const T = C.K.T, P = C.plat(T), frei = freigeschaltet(T), alle = spiele(), a = P.auftrag;
@@ -500,7 +880,7 @@
         <div class="tbtnrow"><button class="tbtn primary">${ic('megaphone')}<span>Auftrag speichern und senden</span></button>${a ? '<button type="button" class="tbtn ghost" id="aweg">' + ic('trash') + '<span>Auftrag entfernen</span></button>' : ''}</div>
       </form>` : '<p class="dbmuted">Schalte zuerst ein Spiel frei.</p>';
     return '<div class="dash">'
-      + '<div class="dbhead"><div><h2>Spiele und Auftrag</h2><p class="dbsub">Kinder sehen auf ihrer Startseite nur freigeschaltete Spiele. Einstellungen eines Spiels (z. B. Welten, Rundenzeit, Wochen-Boss) findest du in seiner Auswertung.</p></div></div>'
+      + '<div class="dbhead"><div><h2>Spiele und Auftrag</h2><p class="dbsub">Kinder sehen auf ihrer Startseite nur freigeschaltete Spiele. Einstellungen eines Spiels (z. B. Welten, Rundenzeit, Wochen-Boss) findest du in seiner Auswertung.' + (Object.keys(P.kindSpiele || {}).length ? ' ' + Object.keys(P.kindSpiele).length + (Object.keys(P.kindSpiele).length === 1 ? ' Kind hat' : ' Kinder haben') + ' eigene Freigaben (unter „Kinder“ → Name antippen).' : '') + '</p></div></div>'
       + '<div class="dbgrid g2"><div style="display:flex;flex-direction:column;gap:12px">' + karten + '</div>'
       + panel(ic('megaphone') + ' Auftrag für heute', a ? 'Aktuell: ' + esc(a.text) : 'Erscheint groß auf der Startseite der Kinder.', form) + '</div></div>';
   }

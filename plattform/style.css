@@ -247,3 +247,205 @@ body.ds .tgate .pf-err{text-align:left}
 }
 @media print{ body.ds .ds-side, body.ds .ds-top{display:none!important} body.ds .ds-app{display:block} }
 body.ds a.tbtn{text-decoration:none}
+
+/* Abgleich mit den Spielen (ab Plattform 1.27.0) */
+body.ds .pill .ic{width:13px;height:13px;vertical-align:-2px}
+body.ds .pf-h3{margin:12px 0 4px;font-size:.95rem;display:flex;gap:6px;align-items:center;color:var(--bad)}
+body.ds .pf-list{margin:4px 0 10px;padding-left:18px;font-size:.9rem;line-height:1.45}
+body.ds .pf-list li.fehler{color:var(--bad)}
+body.ds .pf-prot{margin-top:12px}
+body.ds .pf-prot summary{cursor:pointer;font-weight:600}
+
+/* Spielübersicht eines Kindes (Pop-up, ab Plattform 1.28.0) */
+body.ds .pf-kidbtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;cursor:pointer;border-radius:10px;padding:4px 6px;margin:-4px -6px;min-width:0}
+body.ds .pf-kidbtn:hover{background:var(--hover)}
+body.ds .pf-kidbtn:focus-visible{outline:none;box-shadow:var(--ring)}
+body.ds .pf-kidbtn:hover b{color:var(--acc-ink);text-decoration:underline;text-underline-offset:3px}
+body.ds .pf-kidbtn[disabled]{cursor:default;background:none}
+body.ds .modal.ku-modal{max-width:860px;padding:18px 18px 16px}
+body.ds .ku-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+body.ds .ku-head>div{flex:1;min-width:0}
+body.ds .ku-head h2{margin:0;font-size:19px}
+body.ds .ku-head p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+body.ds .ku-head .cl-av{width:40px;height:40px;font-size:15px}
+body.ds .ku-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+body.ds .ku-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px;min-height:200px}
+body.ds .ku-card.zu{background:var(--surface2);border-style:dashed}
+body.ds .ku-card.zu .ku-sym,body.ds .ku-card.zu .ku-t{opacity:.55;filter:grayscale(1)}
+body.ds .ku-k{display:flex;align-items:center;gap:9px}
+body.ds .ku-sym{font-size:20px;line-height:1}
+body.ds .ku-t{flex:1;min-width:0;display:flex;flex-direction:column}
+body.ds .ku-t b{font-size:15px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.ds .ku-t span{font-size:12px;color:var(--ink3)}
+body.ds .ku-k .dbtag{align-self:center}
+body.ds .ku-k .dbtag .ic{width:12px;height:12px}
+body.ds .ku-lock{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--bad-soft);color:var(--bad)}
+body.ds .ku-lock .ic{width:17px;height:17px}
+body.ds .ku-b{flex:1;margin:10px 0 6px;display:flex;flex-direction:column;gap:5px}
+body.ds .ku-ort{display:flex;flex-direction:column;margin-bottom:4px}
+body.ds .ku-ort span{font-size:12px;color:var(--ink3);display:flex;align-items:center;gap:6px}
+body.ds .ku-ort b{font-size:17px;line-height:1.25;color:var(--ink)}
+body.ds .ku-ort em{font-style:normal;font-size:13px;color:var(--ink2)}
+body.ds .ku-z{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink2)}
+body.ds .ku-z b{color:var(--ink);font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+body.ds .ku-bar{display:block;height:6px;border-radius:99px;background:var(--line2);overflow:hidden;margin:-1px 0 2px}
+body.ds .ku-bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+body.ds .ku-dots{display:inline-flex;gap:3px}
+body.ds .ku-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+body.ds .ku-dots i.ok{background:var(--ok)}
+body.ds .ku-dots i.on{background:var(--acc)}
+body.ds .ku-hint,body.ds .modal p.ku-hint{margin:0;font-size:12px;font-weight:400;color:var(--ink3);line-height:1.4}
+body.ds .ku-hint.ok,body.ds .modal p.ku-hint.ok{color:var(--ok);font-weight:600}
+body.ds .ku-hint .ic{width:13px;height:13px;vertical-align:-2px}
+body.ds .ku-f{margin-top:auto;padding-top:6px;font-size:12px;color:var(--ink3)}
+body.ds .ku-f .ic{width:13px;height:13px;vertical-align:-2px}
+body.ds .ku-leer,body.ds .ku-zu{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;color:var(--ink3);font-size:13px;padding:8px 0}
+body.ds .ku-leer{flex-direction:row}
+body.ds .ku-leer .ic{width:15px;height:15px}
+body.ds .ku-zu .ic{width:26px;height:26px;color:var(--bad)}
+body.ds .ku-zu b{color:var(--ink);font-size:14px}
+body.ds .ku-a{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;border-top:1px solid var(--line2);padding-top:8px;font-size:13px}
+body.ds .ku-a .dblink{margin-left:0}
+body.ds .ku-a .dblink:last-child{margin-left:auto}
+body.ds .ku-a .dblink .ic{width:12px;height:12px;vertical-align:-1px}
+body.ds .ku-abw{font-size:11.5px;color:var(--warn);font-weight:650}
+/* Mathemonster: Schwierigkeit je Kind (Pop-up) */
+body.ds .ku-diff{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line2);padding:8px 0 10px}
+body.ds .ku-diff-l{font-size:12px;font-weight:650;color:var(--ink2);display:flex;align-items:center;gap:5px}
+body.ds .ku-diff-l .ic{width:13px;height:13px}
+body.ds .ku-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--surface2)}
+body.ds .ku-seg button{min-height:34px;border:0;border-radius:8px;background:transparent;color:var(--ink2);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+body.ds .ku-seg button:hover:not(.on){background:var(--hover);color:var(--ink)}
+body.ds .ku-seg button.on{background:var(--acc);color:#fff}
+body.ds .ku-seg button:focus-visible{outline:none;box-shadow:var(--ring)}
+body.ds .ku-seg button:disabled{cursor:default;opacity:.7}
+@media (max-width:560px){body.ds .ku-grid{grid-template-columns:1fr}body.ds .ku-card{min-height:0}}
+body.ds .ku-x{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:transparent;color:var(--ink2);cursor:pointer;border:0}
+body.ds .ku-x:hover{background:var(--hover);color:var(--ink)}
+body.ds .ku-x .ic{width:18px;height:18px}
+
+/* ===== Anmelde-Codes drucken (ab Plattform 1.29.0) ===================== */
+.pd{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--bg,#eef0f5);font-family:var(--font)}
+.pd-leiste{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 18px;background:var(--surface,#fff);border-bottom:1px solid var(--line,#e2e5ee)}
+.pd-titel{display:flex;flex-direction:column;margin-right:auto;min-width:180px}
+.pd-titel b{font-size:16px;color:var(--ink,#151927)}
+.pd-titel span{font-size:12.5px;color:var(--ink2,#555c6f)}
+.pd-feld{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink2,#555c6f);margin:0}
+.pd-feld select{min-height:36px;width:auto;max-width:220px}
+.pd-check input{accent-color:var(--acc,#5a48d6);width:16px;height:16px;margin:0}
+.pd-vorschau{flex:1;overflow:auto;padding:20px 16px 40px}
+.pd-seiten{width:max-content;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+/* Blatt: auf dem Bildschirm als A4 (210 × 297 mm), im Druck nur der Inhalt (Ränder kommen aus @page) */
+.pd-blatt{width:210mm;height:297mm;box-sizing:border-box;padding:10mm;background:#fff;color:#151927;box-shadow:0 6px 24px rgba(16,20,40,.16);border-radius:2px;display:flex;flex-direction:column}
+.pd-raster{display:grid;grid-template-columns:repeat(2,95mm);grid-auto-rows:54mm;border-top:.3mm dashed #9aa3b5;border-left:.3mm dashed #9aa3b5;width:max-content}
+.pd-karte{box-sizing:border-box;border-right:.3mm dashed #9aa3b5;border-bottom:.3mm dashed #9aa3b5;padding:4mm 5mm 3.2mm;display:flex;flex-direction:column;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+.pd-k-kopf{display:flex;align-items:center;gap:1.6mm;font-size:7.5pt;font-weight:700;color:#555c6f;letter-spacing:.02em}
+.pd-logo svg{width:4.2mm;height:4.2mm;display:block}
+.pd-k-kopf em{margin-left:auto;font-style:normal;font-weight:600;color:#8a90a2}
+.pd-k-mitte{flex:1;display:flex;align-items:center;gap:4mm;min-height:0}
+.pd-k-links{flex:1;min-width:0;display:flex;flex-direction:column;gap:1.6mm}
+.pd-name{font-size:15pt;line-height:1.1;font-weight:800;color:#151927;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd-code{align-self:flex-start;display:flex;align-items:center;gap:1.2mm;background:#efedfd;border:.35mm solid #d6d1fa;border-radius:2.5mm;padding:1.2mm 2.8mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pd-code span{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace;font-size:18pt;font-weight:800;letter-spacing:.9mm;color:#2c2190;line-height:1.15}
+.pd-code i{font-style:normal;font-size:14pt;color:#8a84c9;font-weight:700}
+.pd-schritte{margin:0;padding:0;list-style:none;counter-reset:s;font-size:7.6pt;line-height:1.35;color:#3b4152}
+.pd-schritte li{counter-increment:s;display:flex;gap:1.4mm;align-items:flex-start}
+.pd-schritte li::before{content:counter(s);flex:none;width:3.4mm;height:3.4mm;border-radius:50%;background:#5a48d6;color:#fff;font-size:6.2pt;font-weight:800;display:grid;place-items:center;margin-top:.2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pd-schritte b{font-weight:700;color:#151927;word-break:break-all}
+.pd-qr{flex:none;width:23mm;display:flex;flex-direction:column;align-items:center;gap:.8mm}
+.pd-qr svg{width:23mm;height:23mm;display:block}
+.pd-qr span{font-size:6.3pt;color:#8a90a2;text-align:center;line-height:1.2}
+.pd-k-fuss{font-size:6.4pt;color:#8a90a2;margin-top:1mm}
+.pd-seitenfuss{margin-top:auto;padding-top:2mm;font-size:7pt;color:#8a90a2;text-align:center}
+@media (max-width:640px){.pd-leiste{padding:10px 12px}.pd-titel{width:100%}}
+@page{size:A4 portrait;margin:10mm}
+@media print{
+  body.pd-an{background:#fff!important}
+  body.pd-an>*:not(#druckansicht){display:none!important}
+  body.pd-an .pd{position:static;display:block;background:#fff}
+  body.pd-an .pd-leiste{display:none!important}
+  body.pd-an .pd-vorschau{overflow:visible;padding:0}
+  body.pd-an .pd-seiten{display:block;width:auto;zoom:1!important}
+  body.pd-an .pd-blatt{width:190mm;height:277mm;padding:0;box-shadow:none;border-radius:0;break-after:page;page-break-after:always}
+  body.pd-an .pd-blatt:last-child{break-after:auto;page-break-after:auto}
+}
+.pd-name.mittel{font-size:12.5pt}
+.pd-name.lang{font-size:10.5pt;white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* ===== Lernstand eines Kindes (ab Plattform 1.30.0) ===================== */
+body.ds .ic.flip{transform:rotate(180deg)}
+body.ds .ku-lern{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:4px;padding-top:6px;border-top:1px dashed var(--line2);font-size:13px;color:var(--ink2)}
+body.ds .ku-lern span{display:inline-flex;align-items:center;gap:4px}
+body.ds .ku-lern .ic{width:13px;height:13px;color:var(--acc)}
+body.ds .ku-lern b{color:var(--ink);font-weight:650;margin-left:auto}
+body.ds .ku-lern em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--warn);background:var(--warn-soft);border-radius:99px;padding:1px 7px}
+body.ds .ku-a .ku-ls{font-weight:700}
+body.ds .ls-zwei{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+body.ds .ls-box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface)}
+body.ds .ls-box.lern{background:var(--acc-soft);border-color:transparent}
+body.ds .ls-box h3{margin:0 0 4px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);display:flex;align-items:center;gap:6px}
+body.ds .ls-box h3 .ic{width:14px;height:14px}
+body.ds .ls-wert{display:block;font-size:18px;line-height:1.25;color:var(--ink);margin-bottom:6px}
+body.ds .modal .ls-box p{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--ink2)}
+body.ds .modal .ls-box p.ls-akt{color:var(--ink)}
+body.ds .ls-akt .ic{width:13px;height:13px;vertical-align:-2px;color:var(--acc)}
+body.ds .ls-box.lern .ku-bar{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+body.ds .ls-abs{margin-top:8px;font-size:12.5px}
+body.ds .ls-abs>span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3)}
+body.ds .ls-abs ul{margin:3px 0 0;padding-left:16px}
+body.ds .modal .ls-abs li,body.ds .modal .ls-abs p{font-size:12.5px;line-height:1.45;margin:0;color:var(--ink2)}
+body.ds .modal .ls-hinweis{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:13px;font-weight:600}
+body.ds .ls-hinweis .ic{width:14px;height:14px;vertical-align:-2px}
+body.ds .ls-drei{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+body.ds .ls-sp{border-radius:12px;padding:10px 12px;border:1px solid var(--line)}
+body.ds .ls-sp h4{margin:0 0 6px;font-size:13px;font-weight:750;display:flex;align-items:center;gap:6px}
+body.ds .ls-sp h4::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ink3)}
+body.ds .ls-sp.gut h4::before{background:var(--ok)}
+body.ds .ls-sp.ueben h4::before{background:var(--warn-line)}
+body.ds .ls-sp h4 small{margin-left:auto;font-size:12px;color:var(--ink3);font-weight:650}
+body.ds .ls-sp.gut{background:var(--ok-soft);border-color:transparent}
+body.ds .ls-sp.ueben{background:var(--warn-soft);border-color:transparent}
+body.ds .ls-sp ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+body.ds .modal .ls-sp li{display:flex;flex-direction:column;font-size:13px;line-height:1.3;margin:0}
+body.ds .ls-sp li b{color:var(--ink);font-weight:650}
+body.ds .ls-sp li span{font-size:11.5px;color:var(--ink2)}
+body.ds .ls-sp li.typ b::before{content:"Fehlerart · ";font-weight:600;color:var(--ink3);font-size:11px}
+body.ds .modal .ls-sp p{margin:0;font-size:12.5px;color:var(--ink3)}
+body.ds .modal .ls-arbeit{margin:10px 2px 0;font-size:12.5px;color:var(--ink2)}
+body.ds .ls-arbeit span{color:var(--ink3)}
+body.ds .ls-verlauf{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+body.ds .ls-verlauf h3{margin:0 0 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);display:flex;align-items:center;gap:6px}
+body.ds .ls-verlauf h3 .ic{width:14px;height:14px}
+body.ds .ls-bars{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;align-items:end}
+body.ds .ls-bw{display:flex;flex-direction:column;align-items:center;gap:3px}
+body.ds .ls-bq{position:relative;width:100%;max-width:34px;height:78px;padding-top:16px;box-sizing:border-box;border-radius:6px;background:var(--line2);display:flex;align-items:flex-end;overflow:hidden}
+body.ds .ls-bq i{display:block;width:100%;background:var(--acc);border-radius:6px 6px 0 0}
+body.ds .ls-bq i.wenig{background:var(--ink3);opacity:.4}
+body.ds .ls-bq em{position:absolute;top:2px;left:0;right:0;text-align:center;font-style:normal;font-size:10.5px;font-weight:750;color:var(--ink2)}
+body.ds .ls-arbeit span[title]{cursor:help;border-bottom:1px dotted var(--ink3);color:var(--ink)}
+body.ds .ls-arbeit small{color:var(--ink3);font-size:11.5px}
+body.ds .ls-br{font-size:11.5px;font-weight:700;color:var(--ink)}
+body.ds .modal .ls-vlegende{margin:6px 0 0;font-size:11px;color:var(--ink3)}
+body.ds .modal .ls-satz{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--ink)}
+body.ds .modal .ls-grund{margin:10px 2px 0;font-size:11.5px;line-height:1.45;color:var(--ink3)}
+body.ds .ls-grund .ic{width:12px;height:12px;vertical-align:-2px}
+body.ds .ls-fuss{display:flex;justify-content:flex-end;margin-top:10px}
+body.ds .ls-leer{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:30px 10px;color:var(--ink2)}
+body.ds .ls-leer .ic{width:24px;height:24px;color:var(--ink3)}
+@media (max-width:640px){body.ds .ls-zwei,body.ds .ls-drei{grid-template-columns:1fr}body.ds .ls-bars{gap:4px}}
+body.ds .ls-sp li.aufg span{font-size:13px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+body.ds .ls-sp li.aufg b{font-size:11px;font-weight:600;color:var(--ink3)}
+
+/* „So wird gerechnet“ in den Auswertungen der Spiele (wie im Mathemonster) */
+body.ds .fa-how{padding:12px 16px}
+body.ds .fa-how summary{cursor:pointer}
+body.ds .fa-how ul{margin:8px 0 0 18px;padding:0;font-size:13.5px;color:var(--db-ink2);line-height:1.5}
+@media print{body.ds .fa-how{display:none}}
+
+/* Monster des Kindes auf der Startseite (kern/monster.js) */
+.kind-monster{display:flex;align-items:center;gap:20px;margin:8px 0 22px;padding:14px;border-radius:24px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.km-buehne{width:150px;height:150px;flex:none}
+.km-buehne .mstage{width:100%;height:100%;border-radius:20px;font-size:12px}
+.km-text{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+@media (max-width:480px){.kind-monster{gap:14px}.km-buehne{width:112px;height:112px}}
+.km-rang{font-weight:800;font-size:14px;padding:4px 10px;border-radius:999px;background:#fff4d6}
