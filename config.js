@@ -9,7 +9,7 @@ window.MUDI_CONFIG = {
 
   // Web-API-Schlüssel: Firebase-Konsole → Zahnrad → Projekteinstellungen → Allgemein → "Web-API-Schlüssel"
   // Beginnt meist mit "AIza". Zwischen die Anführungszeichen einfügen.
-  apiKey: ''
+  apiKey: 'AIzaSyDfLu6LSt_emQsjgW6h_kZ0gb8xnSzcOSI'
 
 };
 // Der API-Schlüssel ist bei Firebase kein Geheimnis – geschützt wird alles durch die Datenbankregeln.
