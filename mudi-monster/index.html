@@ -183,7 +183,7 @@ h1,h2,h3{margin:0}
 .hp.gold i{background:linear-gradient(90deg,#ffc400,#fff3a0)}
 .hp span{position:relative;z-index:1;display:flex;height:100%;align-items:center;justify-content:center;font-weight:900;font-size:14px;text-shadow:0 1px 2px #000}
 .bossstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}
-.boss{font-size:clamp(64px,17vh,170px);line-height:1;animation:idle 2s ease-in-out infinite;filter:drop-shadow(0 12px 18px rgba(0,0,0,.45))}
+.boss{font-size:clamp(56px,min(19vh,24vw),190px);line-height:1;animation:idle 2s ease-in-out infinite;filter:drop-shadow(0 12px 18px rgba(0,0,0,.45))}
 .boss.hit{animation:hit .25s}
 .boss.dead{animation:die .8s forwards}
 .bonuschest{width:clamp(96px,19vh,180px);animation:idle 1.6s ease-in-out infinite}
@@ -218,7 +218,7 @@ h1,h2,h3{margin:0}
   .pad{align-self:center}
   .key{height:clamp(58px,14vh,100px)}
 }
-@media (orientation:landscape) and (max-height:520px){.boss{font-size:60px}.bname{font-size:14px}}
+@media (orientation:landscape) and (max-height:520px){.boss{font-size:60px}.mymon{width:68px;height:68px}.bname{font-size:14px}}
 .countdown{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,5,30,.6);z-index:20}
 .countdown span{font-size:170px;font-weight:900;color:var(--yellow);text-shadow:0 9px 0 rgba(0,0,0,.3);animation:cd .6s ease-out}
 .countdown span.go{color:var(--green);font-size:130px}
@@ -1985,7 +1985,7 @@ html.has-platform .noplat{display:none!important}
 .res-mon .mstage{width:100%;height:100%;border-radius:18px;font-size:10px;border:2px solid rgba(255,255,255,.18)}
 @media (max-width:420px){.res-mon{width:80px;height:80px}}
 .bossstage{position:relative}
-.mymon{position:absolute;left:2%;bottom:0;width:clamp(54px,14vh,124px);height:clamp(54px,14vh,124px);pointer-events:none;z-index:2;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.mymon{position:static;flex:none;align-self:flex-end;margin-right:clamp(10px,5vw,70px);width:clamp(60px,min(20vh,26vw),200px);height:clamp(60px,min(20vh,26vw),200px);pointer-events:none;z-index:2;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
 .mymon svg{width:100%;height:100%}
 .mymon.hop{animation:monhop .35s ease-out}
 @keyframes monhop{0%{transform:translateY(0)}40%{transform:translateY(-12%)}100%{transform:translateY(0)}}
@@ -2562,7 +2562,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '1.34.0', APP_BUILD = '06.12.2026';
+const APP_VERSION = '1.35.0', APP_BUILD = '06.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'mm_player_v1', TKEY = 'mm_teacher_v1', PRKEY = 'mm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -3476,7 +3476,7 @@ function topbarHTML(){
   const cl = passClaimable();
   return '<header class="topbar">' + (COS[P.eq.title].k !== 'none' ? '<div class="toptitle">🏷️ ' + esc(COS[P.eq.title].n) + '</div>' : '') + '<button class="avatar" data-action="monster" aria-label="Mein Monster">' + myMonster('', {blink:true}) + '<span class="lv">' + li.level + '</span>' + (P.newCos.length ? '<span class="newdot"></span>' : '') + '</button>'
    + '<div class="pinfo"><div class="pname">' + esc(P.name) + '</div><div class="ptitle">' + esc(COS[P.eq.title].n) + '</div><div class="xp"><i style="width:' + Math.round(li.into / li.need * 100) + '%"></i></div></div>' + mission
-   + '<div class="tbtns"><a class="ibtn platbtn" href="' + PLATFORM_URL + '#/kind" aria-label="Zur Lernplattform" title="Zur Lernplattform">🏠</a>' + (() => { const n = dailyOpenCount(); return '<button class="ibtn dailybtn ' + (n ? 'ready' : '') + '" data-action="daily" aria-label="Tagesaufgaben' + (n ? ' – eine Belohnung wartet' : '') + '" title="Tagesmission und Tages-Wiederholung">🎯' + (n ? '<b>🎁</b>' : '') + '</button>'; })() + '<button class="ibtn coinbtn" data-action="shop" aria-label="Shop">🪙<b class="soft">' + P.coins + '</b></button><button class="ibtn passbtn ' + (cl ? 'ready' : '') + '" data-action="pass" aria-label="Monster-Pass">🎫' + (cl ? '<b>' + cl + '</b>' : '') + '</button><button class="ibtn" data-action="album" aria-label="Sammelalbum">🃏<b class="soft">' + P.cards.length + '</b></button>' + (() => { const nw = achNew().length; return '<button class="ibtn achbtn" data-action="achs" aria-label="Meine Erfolge' + (nw ? ' – ' + nw + ' neu' : '') + '" title="Meine Erfolge">🏆' + (nw ? '<b>' + nw + '</b>' : '') + '</button>'; })() + '<button class="ibtn" data-action="settings" aria-label="Einstellungen">⚙️</button></div></header>';
+   + '<div class="tbtns">' + (() => { const n = dailyOpenCount(); return '<button class="ibtn dailybtn ' + (n ? 'ready' : '') + '" data-action="daily" aria-label="Tagesaufgaben' + (n ? ' – eine Belohnung wartet' : '') + '" title="Tagesmission und Tages-Wiederholung">🎯' + (n ? '<b>🎁</b>' : '') + '</button>'; })() + '<button class="ibtn coinbtn" data-action="shop" aria-label="Shop">🪙<b class="soft">' + P.coins + '</b></button><button class="ibtn passbtn ' + (cl ? 'ready' : '') + '" data-action="pass" aria-label="Monster-Pass">🎫' + (cl ? '<b>' + cl + '</b>' : '') + '</button><button class="ibtn" data-action="album" aria-label="Sammelalbum">🃏<b class="soft">' + P.cards.length + '</b></button>' + (() => { const nw = achNew().length; return '<button class="ibtn achbtn" data-action="achs" aria-label="Meine Erfolge' + (nw ? ' – ' + nw + ' neu' : '') + '" title="Meine Erfolge">🏆' + (nw ? '<b>' + nw + '</b>' : '') + '</button>'; })() + '<button class="ibtn" data-action="settings" aria-label="Einstellungen">⚙️</button></div></header>';
 }
 // ================= Welt-Szenen in 2.5D (Prototyp: Dschungelwelt) =================
 // Die Inselkarte bleibt technisch dieselbe (Knöpfe .node mit data-action="island", gleiche Freischalt- und Sternelogik).
@@ -4861,7 +4861,6 @@ function wbgBar(slot){ return ''; }   // Kulisse gilt für das Monster, nicht me
 function renderWardrobe(){
   const li = levelInfo(P.xp), L = li.level, st = curStage(P), slot = ui.slot;
   const nextStage = st < STAGE_LEVELS.length - 1 && STAGE_LEVELS[st + 1] > L ? ' · Ab Level ' + STAGE_LEVELS[st + 1] + ' verwandelt es sich!' : '';
-  const acc = P.totalAnswered ? Math.round(P.totalCorrect / P.totalAnswered * 100) + ' %' : '–';
   const tabs = SLOTS.map(S => { const ids = slotItems(S.k), o = ids.filter(owns).length, nw = ids.some(i => P.newCos.includes(i)); return '<button class="slottab ' + (S.k === slot ? 'on' : '') + '" data-action="slot" data-s="' + S.k + '"><span class="si">' + S.i + '</span><span class="sn">' + S.n + '</span><span class="sc">' + o + '/' + ids.length + '</span>' + (nw ? '<span class="dot"></span>' : '') + '</button>'; }).join('');
   const formTab = '<button class="slottab ' + (slot === 'form' ? 'on' : '') + '" data-action="slot" data-s="form"><span class="si">🧬</span><span class="sn">Form</span><span class="sc">' + P.forms.length + '/' + FORM_ORDER.length + '</span></button>';
   const merkTab = '<button class="slottab ' + (slot === 'merk' ? 'on' : '') + '" data-action="slot" data-s="merk"><span class="si">🌟</span><span class="sn">Merkmale</span><span class="sc">' + WORLD_MERK.filter(m => merkOpen(P, m.k, m.v)).length + '/' + WORLD_MERK.length + '</span></button>';
@@ -4877,11 +4876,9 @@ function renderWardrobe(){
     return '<button class="item r' + c.r + (own ? '' : ' locked') + (on ? ' on' : '') + '" data-action="equip" data-i="' + i + '">' + (slot === 'bg' ? '<span class="prevbtn" data-action="bgPreview" data-i="' + i + '" role="button" aria-label="Vorschau">🔍</span>' : '') + (nw ? '<span class="newtag">NEU</span>' : '') + (own ? '' : '<span class="lock">🔒</span>') + '<span class="iv">' + itemVisual(i) + '</span><span class="in">' + esc(c.n) + '</span>' + (own ? '' : '<span class="ih">' + esc(itemHint(i)) + '</span>') + '</button>'; }).join('');
   const achs = ACHS.map(a => { const v = a.v(P), done = P.ach.includes(a.k), pct = Math.min(100, Math.round(v / a.goal * 100)); return '<div class="ach ' + (done ? 'done' : '') + '"><b>' + (done ? '🏅 ' : '') + a.n + '</b><span>' + a.d + '</span><div class="abar"><i style="width:' + pct + '%"></i></div><small>' + Math.min(v, a.goal) + ' / ' + a.goal + ' · ' + achItems(a.k).map(i => COS[i].n).join(', ') + '</small></div>'; }).join('');
   app.innerHTML = '<div class="screen page">' + pageHead('Mein Monster', '<span style="flex:1"></span><button class="ibtn" data-action="randomLook" aria-label="Zufälliges Outfit">🎲</button>') + '<div class="wardrobe"><div class="wcol">' + stageHTML()
-    + '<h2 class="mname">' + esc(P.name) + '</h2><div class="mlevel">Level ' + L + ' · ' + STAGE_NAMES[st] + '</div><div class="xp wide"><i style="width:' + Math.round(li.into / li.need * 100) + '%"></i></div><p class="hint center">' + (L >= LEVEL_MAX ? (li.need - li.into) + ' XP bis zum nächsten Meisterstern' + (li.stars ? ' · ⭐ ' + li.stars + (li.stars === 1 ? ' Meisterstern' : ' Meistersterne') : '') : (li.need - li.into) + ' XP bis Level ' + (L + 1) + nextStage) + '</p><p class="hint center mrank">' + (() => { const r = mmRank(P); return (r ? MM_RANKS[r - 1].e + ' Mathemonster-Rang <b>' + MM_RANKS[r - 1].n + '</b>' : '🏅 Noch kein Mathemonster-Rang') + (r < MM_RANKS.length ? ' · Nächster: ' + MM_RANKS[r].n + ' – ' + MM_RANKS[r].d : ''); })() + '</p><p class="hint center">👗 Garderobe: <b>' + P.own.length + ' / ' + NCOS + '</b> Teile</p></div>'
+    + '<h2 class="mname">' + esc(P.name) + '</h2><div class="mlevel">Level ' + L + ' · ' + STAGE_NAMES[st] + '</div><div class="xp wide"><i style="width:' + Math.round(li.into / li.need * 100) + '%"></i></div><p class="hint center">' + (L >= LEVEL_MAX ? (li.need - li.into) + ' XP bis zum nächsten Meisterstern' + (li.stars ? ' · ⭐ ' + li.stars + (li.stars === 1 ? ' Meisterstern' : ' Meistersterne') : '') : (li.need - li.into) + ' XP bis Level ' + (L + 1) + nextStage) + '</p><p class="hint center">👗 Garderobe: <b>' + P.own.length + ' / ' + NCOS + '</b> Teile</p></div>'
     + '<div class="wcol2"><nav class="slottabs" id="slottabs">' + formTab + merkTab + tabs + '</nav><div class="items" id="items">' + wbgBar(slot) + formTiles + merkTiles + animTiles + tiles + '</div>'
-    + '<h3>🏅 Meine Reihen</h3><div class="myrows">' + myRowsHTML() + '</div>'
-    + '<h3>🏆 Erfolge</h3><button class="btn ghost achlink" data-action="achs">🏆 Meine Erfolge ansehen · ' + P.ach.filter(k => ACH_BY[k]).length + ' / ' + ACHS.length + '</button>'
-    + '<h3>Statistik</h3><div class="mstats"><div><b>' + P.rounds + '</b><span>Runden</span></div><div><b>' + P.totalCorrect + '</b><span>Treffer</span></div><div><b>' + acc + '</b><span>richtig</span></div><div><b>' + starsCount(P) + ' / ' + (NI * 3) + '</b><span>Sterne</span></div><div><b>' + masteredCount(P) + ' / ' + NP + '</b><span>sichere Aufgaben</span></div><div><b>' + P.stats.maxCombo + '</b><span>beste Combo</span></div></div></div></div></div>';
+    + '</div></div></div>';
   const tb = $('.slottab.on'); if (tb) tb.scrollIntoView({inline:'center', block:'nearest'});
   const before = P.newCos.length; P.newCos = P.newCos.filter(i => COS[i].s !== slot); if (P.newCos.length !== before) savePlayer();
 }
@@ -7116,12 +7113,24 @@ async function aAct(label, target, fn){
 }
 // ---- Ansichten ----
 function aGate(inner){ return '<div class="tgate"><div class="tcard narrow"><div class="tlogo big">' + DS_LOGO + 'Plattform-Konto <span>MuDi-Monster</span></div>' + inner + '</div></div>'; }
+function aQrSvg(text){
+  if (typeof qrcode !== 'function'){
+    if (!window.__aQrLoad){ window.__aQrLoad = 1; const sc = document.createElement('script'); sc.src = '../plattform/qrcode.js'; sc.onload = () => { if (ADM && ADM.enroll) renderAdmin(); }; document.head.appendChild(sc); }
+    return '';
+  }
+  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag(4, 4); } catch(e){ return ''; }
+}
 function aMfaEnrollHTML(){
   const en = ADM && ADM.enroll;
-  if (ADM && (ADM.mfa || (ADM.me && ADM.me.mfa))) return '<p>🔐 <b>Zwei-Faktor-Anmeldung ist aktiv.</b> Bei jeder Anmeldung brauchst du zusätzlich den Code aus deiner Authenticator-App.</p>';
+  if (ADM && (ADM.mfa || (ADM.me && ADM.me.mfa))) return '<p>🔐 <b>Zwei-Faktor-Anmeldung ist aktiv.</b> Bei jeder Anmeldung brauchst du zusätzlich den Code aus deiner Authenticator-App.</p>'
+    + '<p class="small">Neues Handy, verlorener Schlüssel oder die App zeigt keinen Eintrag mehr? Dann richte den zweiten Faktor neu ein. Du bekommst einen neuen Schlüssel und QR-Code; der alte Eintrag in der App gilt danach nicht mehr.</p>'
+    + (ADM.mfa ? '<div class="tbtnrow"><button class="tbtn ghost" data-a="mfaReset">🔄 Zwei-Faktor neu einrichten</button></div>' : '<p class="small">Zum Neu-Einrichten bitte einmal ab- und mit Code wieder anmelden.</p>');
   if (!en) return '<p>Mit einer Authenticator-App (z. B. Google Authenticator, Microsoft Authenticator, 2FAS) brauchst du bei der Anmeldung zusätzlich einen 6-stelligen Code.</p><div class="tbtnrow"><button class="tbtn primary" data-a="mfaStart">🔐 Zwei-Faktor einrichten</button></div>';
-  const uri = 'otpauth://totp/' + encodeURIComponent('MuDi:' + ADM.email) + '?secret=' + encodeURIComponent(en.secret) + '&issuer=MuDi&algorithm=' + encodeURIComponent(en.alg) + '&digits=' + en.digits + '&period=' + en.period;
-  return '<p><b>1.</b> Lege in deiner Authenticator-App einen neuen Eintrag an und gib diesen Schlüssel von Hand ein (Typ „zeitbasiert“): <code style="word-break:break-all">' + esc(en.secret) + '</code></p><p class="small">Auf dem Handy kannst du stattdessen diesen Link antippen: <a href="' + esc(uri) + '">In Authenticator-App öffnen</a></p>'
+  const uri = 'otpauth://totp/' + encodeURIComponent('Zahlorama:' + ADM.email) + '?secret=' + encodeURIComponent(en.secret) + '&issuer=Zahlorama&algorithm=' + encodeURIComponent(en.alg) + '&digits=' + en.digits + '&period=' + en.period;
+  const qr = aQrSvg(uri);
+  return '<p><b>1.</b> Scanne diesen QR-Code mit deiner Authenticator-App („+“ → QR-Code scannen):</p>' + (qr ? '<div style="background:#fff;display:inline-block;padding:6px;border-radius:8px;line-height:0">' + qr + '</div>' : '<p class="small">QR-Code wird geladen …</p>')
+    + '<p>Oder gib diesen Schlüssel von Hand ein (Typ „zeitbasiert“): <code style="word-break:break-all">' + esc(en.secret) + '</code></p>'
+    + '<p class="small">⚠️ <b>Schreib dir den Schlüssel jetzt auf</b> und bewahre ihn sicher auf. Er wird nur dieses eine Mal angezeigt. Mit ihm kannst du den Eintrag auf einem neuen Handy wieder anlegen.</p><p class="small">Auf dem Handy kannst du stattdessen diesen Link antippen: <a href="' + esc(uri) + '">In Authenticator-App öffnen</a></p>'
     + '<p><b>2.</b> Gib den Code ein, den die App jetzt anzeigt:</p><input id="aEnrollCode" class="tinput" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"><div class="tbtnrow"><button class="tbtn primary" data-a="mfaConfirm">Bestätigen</button><button class="tbtn ghost" data-a="mfaCancel">Abbrechen</button></div>';
 }
 function aTabs(){
@@ -8593,6 +8602,20 @@ async function adminAction(t, el){
     case 'mfaStart': try { aTouch(); await aFresh(); const r = await authPost('accounts/mfaEnrollment:start', {idToken:ADM.idToken, totpEnrollmentInfo:{}}, 'v2'), s = r.totpSessionInfo || {};
       ADM.enroll = {secret:s.sharedSecretKey, session:s.sessionInfo, digits:s.verificationCodeLength || 6, period:s.periodSec || 30, alg:s.hashingAlgorithm || 'SHA1'}; renderAdmin(); } catch(e){ toast(authErr(e.message)); } break;
     case 'mfaCancel': if (ADM) ADM.enroll = null; renderAdmin(); break;
+    case 'mfaReset': aConfirm('Zwei-Faktor neu einrichten?', 'Der bisherige Eintrag in deiner Authenticator-App funktioniert danach nicht mehr. Du bekommst sofort einen neuen QR-Code und Schlüssel. Bitte schließe die Einrichtung direkt ab und lösche danach den alten Eintrag in der App.', 'Neu einrichten', async () => {
+      try {
+        aTouch(); await aFresh();
+        const lk = await authPost('accounts:lookup', {idToken:ADM.idToken});
+        const mi = ((lk.users && lk.users[0] && lk.users[0].mfaInfo) || []).find(x => x.totpInfo) || ((lk.users && lk.users[0] && lk.users[0].mfaInfo) || [])[0];
+        if (!mi){ toast('Kein zweiter Faktor gefunden. Du kannst ihn direkt neu einrichten.'); }
+        await aLog('Zwei-Faktor neu eingerichtet (alter Faktor entfernt)');
+        try { await aDb('DELETE', 'members/' + ADM.uid + '/mfa'); } catch(e){}
+        if (mi){ const w = await authPost('accounts/mfaEnrollment:withdraw', {idToken:ADM.idToken, mfaEnrollmentId:mi.mfaEnrollmentId}, 'v2'); if (w.idToken) aSetTokens(w.idToken, w.refreshToken); }
+        if (ADM.me) ADM.me.mfa = false; ADM.mfa = false;
+        const r = await authPost('accounts/mfaEnrollment:start', {idToken:ADM.idToken, totpEnrollmentInfo:{}}, 'v2'), s2 = r.totpSessionInfo || {};
+        ADM.enroll = {secret:s2.sharedSecretKey, session:s2.sessionInfo, digits:s2.verificationCodeLength || 6, period:s2.periodSec || 30, alg:s2.hashingAlgorithm || 'SHA1'}; renderAdmin();
+      } catch(e){ const m = String(e.message || ''); toast(/RECENT|TOO_OLD|LOGIN_AGAIN/.test(m) ? 'Aus Sicherheitsgründen bitte kurz ab- und wieder anmelden und es direkt danach noch einmal versuchen.' : authErr(m)); }
+    }); break;
     case 'mfaConfirm': { const c = ($('#aEnrollCode').value || '').replace(/\D/g, ''); if (c.length < 6){ toast('Bitte den Code aus der App eingeben.'); return; }
       try { await authPost('accounts/mfaEnrollment:finalize', {idToken:ADM.idToken, displayName:'Authenticator-App', totpVerificationInfo:{sessionInfo:ADM.enroll.session, verificationCode:c}}, 'v2'); }
       catch(e){ toast(authErr(e.message)); return; }
