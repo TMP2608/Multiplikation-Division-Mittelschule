@@ -3,16 +3,16 @@
 // und nimmt nur ohne Internet die zuletzt gespeicherte Fassung.
 // Anfragen an Firebase (andere Adresse) werden NIE zwischengespeichert.
 // Ordner: jedes Spiel in einem eigenen Ordner neben plattform.html, App-Icons im Unterordner icons/.
-const CACHE = 'mudi-1.26.0';
+const CACHE = 'mudi-1.34.0';
 const CORE = ['./', './index.html', './config.js',
   // Lernplattform
   './plattform.html', './plattform/kern.js', './plattform/katalog.js', './plattform/app.js', './plattform/ds.css', './plattform/style.css',
-  './plattform/icons.js', './plattform/einstellungen.js',
+  './plattform/icons.js', './plattform/einstellungen.js', './plattform/qrcode.js', './plattform/lernstand.js',
   // Monster-Bausteine (gemeinsam für alle Monster-Spiele)
   './kern/monster-teile.js', './kern/monster.js',
   // MuDi-Monster
   './mudi-monster/index.html', './mudi-monster/manifest.webmanifest',
-  './mudi-monster/icons/icon-192.png', './mudi-monster/icons/icon-512.png', './mudi-monster/icons/icon-maskable-512.png',
+  './mudi-monster/icons/icon-192.png', './mudi-monster/icons/icon-512.png', './mudi-monster/icons/icon-maskable-512.png', './mudi-monster/icons/apple-touch-icon-180.png',
   // Kontospiel
   './kontospiel/index.html', './kontospiel/lehrkraft.html', './kontospiel/icons/icon-192.png', './kontospiel/icons/apple-touch-icon-180.png',
   // Übung Zehnerübergang
