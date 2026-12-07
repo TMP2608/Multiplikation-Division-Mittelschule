@@ -153,7 +153,9 @@
 
   /* ---------- Daten ---------- */
   const S = { tage: lsGet('ks_lk_tage', 7), laden: false, daten: null, fehler: 0 };
+  // gemeinsame Kinderliste der Lernplattform (Kern.kinderListe): Plattform + Mathemonster, je Code einmal
   function kinder() {
+    if (C.kinderListe) return C.kinderListe(C.K.T).filter(k => k.code).map(k => ({ name: k.name || '–', code: k.code }));
     const T = C.K.T, P = C.plat(T), list = [], codes = new Set();
     Object.values(T.students || {}).forEach(st => { if (st.code && !codes.has(st.code)) { codes.add(st.code); list.push({ name: st.name || '–', code: st.code }); } });
     Object.values(P.kinder || {}).forEach(k => { if (k.code && !codes.has(k.code)) { codes.add(k.code); list.push({ name: k.name || '–', code: k.code }); } });
@@ -193,6 +195,15 @@
     S.daten = { at: Date.now(), kinder: res }; S.laden = false; zeichne();
   }
   const datenVon = code => S.daten && S.daten.kinder[code];
+  // „So wird gerechnet“ – wie im Mathemonster (einheitlich in allen Auswertungen)
+  const SO_GERECHNET = '<details class="dbp fa-how noprint"><summary><b>So wird gerechnet</b></summary><ul>'
+    + '<li><b>Grundlage</b> sind die Partien im gewählten Zeitraum. Jede Partie meldet ihre Aufgaben. Bei abgebrochenen Partien zählen die schon gelösten Aufgaben mit, für Bestwerte nur beendete Partien.</li>'
+    + '<li><b>Ohne Fehler</b> heißt: beim ersten Versuch richtig und ohne Hilfe (Tipp, Karten zeigen).</li>'
+    + '<li><b>Aufgabentypen</b> richten sich nach Rechenzeichen und Vorzeichen der Zahl: + (+), + (−), − (+), − (−).</li>'
+    + '<li><b>Stufen:</b> Ab ' + BEREIT + ' von 10 Sternen empfiehlt das Spiel die nächste Stufe. Empfohlene Stufe = eine über der höchsten Stufe mit mindestens ' + BEREIT + ' Sternen.</li>'
+    + '<li><b>Förderhinweis</b> bei einem Aufgabentyp ab 2 Fehlern, die mindestens 30 % der Aufgaben dieses Typs ausmachen; bei Rechen- und Kartenfehlern ab 2-mal. „Förderbedarf“ zeigt je Kind den wichtigsten Hinweis.</li>'
+    + '<li>Einzelne Fehler sind normal. Hinweise erscheinen erst, wenn sich ein Fehler wiederholt.</li></ul></details>';
+  const mitErklaerung = b => b.replace(/<\/div>$/, SO_GERECHNET + '</div>');
   const hoechste = a => { const s = Object.keys(a.stufen).map(Number); return s.length ? Math.max(...s) : 0; };
   // Empfehlung wie im Spiel: eine Stufe über der höchsten mit mindestens 7 Sternen
   const empfohlen = a => { let hi = 0; Object.entries(a.best).forEach(([s, n]) => { if (n >= BEREIT) hi = Math.max(hi, +s); }); return Math.min(hi + 1, 4); };
@@ -283,7 +294,7 @@
       + panel(ic('alert') + ' Typische Fehler', 'Wie die Kinder sich vertun', D ? fehlerArtenHTML(sum) : '<p class="dbmuted">…</p>')
       + (nie.length ? panel(ic('people') + ' Noch nicht gespielt', zeitText(), '<p>' + nie.map(k => esc(k.name)).join(', ') + '</p>') : '')
       + '</div></div>';
-    return shell({ active: 'klasse', title: 'Klasse', body });
+    return shell({ active: 'klasse', title: 'Klasse', body: mitErklaerung(body) });
   }
 
   function seiteKinder() {
@@ -345,7 +356,7 @@
         + A.partien.map(r => { const z = r.z || {}, st = +z.stufe || +r.l || 0; return '<tr><td>' + fmtDT(r.t) + '</td><td>' + (st ? st + ' · ' + esc(STUFEN[st]) : '–') + '</td><td>' + (z.gespielt || r.n || '–') + '</td><td>' + (r.c || 0) + '</td><td>' + (z.sterne != null ? z.sterne : r.s != null ? r.s : '–') + ' ★</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') : '') + (!z.liste ? tag('off', 'ohne Aufgaben (ältere Version)') : '') + '</td></tr>'; }).join('')
         + '</tbody></table></div>' : '<p class="dbmuted">…</p>');
     body += '</div>';
-    return shell({ active: 'kinder', title: esc(k.name), body });
+    return shell({ active: 'kinder', title: esc(k.name), body: mitErklaerung(body) });
   }
 
   function zeichne() {
