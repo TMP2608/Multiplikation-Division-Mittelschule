@@ -148,7 +148,9 @@
 
   /* ---------- Daten ---------- */
   const S = { tage: lsGet('uez_lk_tage', 7), laden: false, daten: null, fehler: 0 };
+  // gemeinsame Kinderliste der Lernplattform (Kern.kinderListe): Plattform + Mathemonster, je Code einmal
   function kinder() {
+    if (C.kinderListe) return C.kinderListe(C.K.T).filter(k => k.code).map(k => ({ name: k.name || '–', code: k.code }));
     const T = C.K.T, P = C.plat(T), list = [], codes = new Set();
     Object.values(T.students || {}).forEach(st => { if (st.code && !codes.has(st.code)) { codes.add(st.code); list.push({ name: st.name || '–', code: st.code }); } });
     Object.values(P.kinder || {}).forEach(k => { if (k.code && !codes.has(k.code)) { codes.add(k.code); list.push({ name: k.name || '–', code: k.code }); } });
@@ -183,6 +185,14 @@
     S.daten = { at: Date.now(), kinder: res }; S.laden = false; zeichne();
   }
   const datenVon = code => S.daten && S.daten.kinder[code];
+  // „So wird gerechnet“ – wie im Mathemonster (einheitlich in allen Auswertungen)
+  const SO_GERECHNET = '<details class="dbp fa-how noprint"><summary><b>So wird gerechnet</b></summary><ul>'
+    + '<li><b>Grundlage</b> sind die Runden im gewählten Zeitraum. Die Einführungsrunde zählt nicht. Wird eine Runde beendet, zählen die schon gelösten Aufgaben mit.</li>'
+    + '<li><b>Ohne Fehler</b> heißt: ohne falsche Eingabe gelöst. Hilfe (🔊/Tipp) wird getrennt gezählt.</li>'
+    + '<li><b>Strategieschritte:</b> Bei jeder falschen Eingabe merkt sich das Spiel, in welchem Schritt sie passiert ist. Gezählt werden Aufgaben mit Fehler in diesem Schritt.</li>'
+    + '<li><b>Förderhinweis</b> bei einem Strategieschritt ab 2 Aufgaben und mindestens 20 % aller Aufgaben; typische Fehler (an der falschen Eingabe erkannt) ab 2-mal. „Förderbedarf“ zeigt je Kind den wichtigsten Hinweis.</li>'
+    + '<li>Über 90 % ohne Fehler: nächster Schritt (Version „Frei“, größerer Zahlenraum oder gemischte Aufgaben).</li></ul></details>';
+  const mitErklaerung = b => b.replace(/<\/div>$/, SO_GERECHNET + '</div>');
 
   // Förderhinweise: Schritte/Fehler, die bei mindestens 2 Aufgaben und mindestens 20 % der Aufgaben auftreten
   function hinweise(a) {
@@ -264,7 +274,7 @@
       + '</div>'
       + (nie.length ? panel('Noch nicht geübt', zeitText(), '<p>' + nie.map(k => esc(k.name)).join(', ') + '</p>') : '')
       + '</div>';
-    return shell({ active: 'klasse', title: 'Klasse', body });
+    return shell({ active: 'klasse', title: 'Klasse', body: mitErklaerung(body) });
   }
 
   function seiteKinder() {
@@ -325,7 +335,7 @@
         + A.runden.map(r => { const z = r.z || {}; return '<tr><td>' + fmtDT(r.t) + '</td><td>' + ver(z) + ' · ' + art(z) + ' · bis ' + (z.zahlenraum || '–') + (z.aufgaben === 'gemischt' ? ' · gemischt' : '') + '</td><td>' + (z.gespielt || 0) + (z.anzahl && z.anzahl !== z.gespielt ? ' von ' + z.anzahl : '') + '</td><td>' + (r.c || 0) + '</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') + ' ' : '') + (z.wiederholung ? tag('off', 'Fehleraufgaben wiederholt') : '') + '</td></tr>'; }).join('')
         + '</tbody></table></div>' : '<p class="dbmuted">…</p>');
     body += '</div>';
-    return shell({ active: 'kinder', title: esc(k.name), body });
+    return shell({ active: 'kinder', title: esc(k.name), body: mitErklaerung(body) });
   }
 
   /* ---------- Vorgaben der Lehrkraft (Stufe 3b) ----------
