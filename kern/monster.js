@@ -1,19 +1,27 @@
 // Monster-Baustein: zeichnet das Monster eines Kindes
 // Gemeinsame Datei für alle Monster-Spiele der Lernplattform. Braucht vorher kern/monster-teile.js.
-// Herausgelöst aus „Multiplikations- und Divisionsmonster.html“ (Version 1.24.2), Zeichnung unverändert.
 //
-// Benutzung:  monsterSVG({look, level, cls})  →  SVG-Text des Monsters
+// Benutzung:  monsterSVG({look, level, form, expr, blink, cls})  →  SVG-Text des Monsters
 //   look  = ausgerüstete Gegenstände je Platz, z. B. {color: 0, eyes: 40, head: 55} (Nummern aus COS)
-//   level = Level des Kindes (bestimmt die Stufe: Hörnchen ab 5, Flügel ab 10, Leuchten ab 15)
+//   level = Level des Kindes (bestimmt die Stufe, siehe STAGE_LEVELS)   stage = Stufe direkt (überschreibt level, z. B. gesicherte Stufe)
+//   form  = Grundform: rund (Standard), flausch, birne, stachel, glibber, stern (Pass-Finale) – siehe FORM_BODY
+//   expr  = Gesichtsausdruck: freude, strahlen, nachdenken, anstrengen, jubel, aufmuntern, staunen, blinzeln – siehe EXPR
+//   blink = true: Augen blinzeln ab und zu (CSS-Animation, aus im ruhigen Modus)
 //   cls   = zusätzliche CSS-Klasse
-// Weitere: petArtSVG(art), swatchBg(farbe), lookItem(look, platz), stageFor(level), STAGE_NAMES, STAGE_TEXT
+//   Ohne form und expr sieht das Monster genau so aus wie bisher.
+// monsterStage({...wie oben, size, deko, stageCls})  →  Monster vor seiner Kulisse (HTML)
+// Weitere: petArtSVG(art), swatchBg(farbe), lookItem(look, platz), kulisseCSS(gegenstand), stageFor(level), STAGE_NAMES, STAGE_TEXT
 
 // Stufen des Monsters je nach Level
-const STAGE_NAMES = ['Baby-Monster','Hörnchen-Monster','Flügel-Monster','Legenden-Monster'];
-const STAGE_TEXT = ['', 'Es hat jetzt Hörner!', 'Es hat jetzt Flügel!', 'Es ist jetzt ein leuchtendes Legenden-Monster!'];
-const stageFor = L => L >= 15 ? 3 : L >= 10 ? 2 : L >= 5 ? 1 : 0;
+// Stufen (ab 1.32): Baby 1 · Hörnchen 8 · Flügel 16 · Glanz 25 · Legende 35 · Mythos 50
+const STAGE_LEVELS = [1, 8, 16, 25, 35, 50];
+const STAGE_NAMES = ['Baby-Monster', 'Hörnchen-Monster', 'Flügel-Monster', 'Glanz-Monster', 'Legenden-Monster', 'Mythos-Monster'];
+const STAGE_TEXT = ['', 'Es hat jetzt Hörner!', 'Es hat jetzt Flügel!', 'Es schimmert jetzt!', 'Es ist jetzt ein leuchtendes Legenden-Monster!', 'Es ist jetzt ein Mythos-Monster!'];
+const stageFor = L => STAGE_LEVELS.reduce((s, v, i) => (L || 1) >= v ? i : s, 0);
+// Lieblingsanimation (ab 1.34): wird mit dem Level freigeschaltet und läuft, wenn das Monster in Ruhe gezeigt wird (Klasse manim-<k>)
+const ANIMS = [{k:'', n:'Keine', lv:1}, {k:'huepfer', n:'Hüpfer', lv:20}, {k:'tanz', n:'Freudentanz', lv:30}, {k:'schweben', n:'Schweben', lv:50}];
 
-const {monsterSVG, petArtSVG, swatchBg, lookItem, colorFill} = (() => {
+const {monsterSVG, petArtSVG, swatchBg, lookItem, colorFill, monsterStage, kulisseCSS, FORM_BODY, FORM_ORDER, EXPR} = (() => {
 let svgUid = 0;   // eigener Zähler für eindeutige SVG-Kennungen (m1, m2, …)
 function shade(hex, f){ const n = parseInt(hex.slice(1), 16); return '#' + [(n>>16)&255, (n>>8)&255, n&255].map(v => Math.round(v * f).toString(16).padStart(2,'0')).join(''); }
 // ---------- Zeichnen ----------
@@ -118,6 +126,44 @@ Object.assign(BODIES, {
   pharaoshirt:TSHIRT('#e0a400', '#3a2a00', '🏺'), piratenshirt:TSHIRT('#1b1b24', '#ffffff', '☠️'), aztekenshirt:TSHIRT('#b5651d', '#ffe9b0', '🗿')
 });
 const BODY_BEHIND = {umhang:'umhangB', heldenumhang:'heldenumhangB'};
+// ---------- Neu ab 1.30: Zeichnungen für die Pass-Kapitel Dschungel, Eis, Vulkan ----------
+{
+  const flower = (x, y, col) => [0, 72, 144, 216, 288].map(a => '<circle cx="' + (x + 6 * Math.cos(a * Math.PI / 180)).toFixed(1) + '" cy="' + (y + 6 * Math.sin(a * Math.PI / 180)).toFixed(1) + '" r="5" fill="' + col + '"/>').join('') + '<circle cx="' + x + '" cy="' + y + '" r="3.6" fill="#ffd23f"/>';
+  const flake = (x, y, r) => '<path d="M' + x + ' ' + (y - r) + ' V' + (y + r) + ' M' + (x - r * .87) + ' ' + (y - r / 2) + ' L' + (x + r * .87) + ' ' + (y + r / 2) + ' M' + (x - r * .87) + ' ' + (y + r / 2) + ' L' + (x + r * .87) + ' ' + (y - r / 2) + '"/>';
+  Object.assign(HEADS, {
+    bluetenkranz:() => '<path d="M50 70 Q100 36 150 70" fill="none" stroke="#2f8a3a" stroke-width="5" stroke-linecap="round"/>'
+      + [[66,58,-20],[134,58,20],[84,48,-10],[116,48,10]].map(([x, y, r]) => '<ellipse cx="' + x + '" cy="' + y + '" rx="9" ry="4.5" fill="#5fcf5a" transform="rotate(' + r + ' ' + x + ' ' + y + ')"/>').join('')
+      + flower(56, 66, '#ff7ab6') + flower(76, 52, '#ffffff') + flower(100, 46, '#ff5d73') + flower(124, 52, '#b48cff') + flower(144, 66, '#ff9f43'),
+    pudelmuetze:() => '<path d="M56 66 Q58 18 100 16 Q142 18 144 66 Z" fill="#e5484d"/><path d="M62 44 H138 M58 56 H142" stroke="#fff" stroke-width="4" opacity=".55"/><rect x="50" y="58" width="100" height="16" rx="8" fill="#f4f4f8" stroke="#c9ccd6" stroke-width="2"/><circle cx="100" cy="12" r="12" fill="#fff"/><circle cx="96" cy="8" r="4" fill="#e9edf5"/>',
+    ohrenschuetzer:() => '<path d="M42 104 Q38 34 100 30 Q162 34 158 104" fill="none" stroke="#7a5cff" stroke-width="8" stroke-linecap="round"/><circle cx="38" cy="108" r="17" fill="#ff9ad5" stroke="#d9529a" stroke-width="3"/><circle cx="162" cy="108" r="17" fill="#ff9ad5" stroke="#d9529a" stroke-width="3"/><circle cx="33" cy="103" r="5" fill="#fff" opacity=".6"/><circle cx="157" cy="103" r="5" fill="#fff" opacity=".6"/>',
+    vulkanhelm:() => '<path d="M58 64 Q60 22 100 20 Q140 22 142 64 Z" fill="#ff8a00" stroke="#b35a00" stroke-width="3"/><path d="M100 20 V62" stroke="#ffb347" stroke-width="6"/><ellipse cx="100" cy="64" rx="54" ry="9" fill="#e67600" stroke="#b35a00" stroke-width="3"/><circle cx="100" cy="42" r="9" fill="#fff6a8" stroke="#b35a00" stroke-width="2.5"/><circle cx="97" cy="39" r="3" fill="#fff"/>',
+    drachenhoerner:c => '<path d="M72 62 C60 44 52 28 40 10 C62 18 80 34 88 54 Z" fill="#f2e6c9" stroke="' + c.dk + '" stroke-width="3" stroke-linejoin="round"/><path d="M128 62 C140 44 148 28 160 10 C138 18 120 34 112 54 Z" fill="#f2e6c9" stroke="' + c.dk + '" stroke-width="3" stroke-linejoin="round"/><path d="M58 40 L70 36 M52 28 L62 24 M142 40 L130 36 M148 28 L138 24" stroke="#c9b48a" stroke-width="3" stroke-linecap="round"/>'
+  });
+  Object.assign(EYES, {
+    frost:() => W(76,106,19) + W(124,106,19) + '<circle cx="78" cy="109" r="11" fill="#6fd3ff"/><circle cx="126" cy="109" r="11" fill="#6fd3ff"/>' + Pp(78,109,5.5) + Pp(126,109,5.5) + SH(82,104) + SH(130,104)
+      + '<g stroke="#bfefff" stroke-width="2" stroke-linecap="round">' + flake(52, 86, 6) + flake(148, 86, 6) + '</g>',
+    glut:() => W(76,106,19) + W(124,106,19) + '<circle cx="78" cy="109" r="11" fill="#ff7a00"/><circle cx="126" cy="109" r="11" fill="#ff7a00"/><circle cx="78" cy="109" r="7" fill="#ffd23f" opacity=".7"/><circle cx="126" cy="109" r="7" fill="#ffd23f" opacity=".7"/><ellipse cx="78" cy="109" rx="2.6" ry="8" fill="#1b1340"/><ellipse cx="126" cy="109" rx="2.6" ry="8" fill="#1b1340"/>' + SH(82,103) + SH(130,103)
+  });
+  Object.assign(MOUTHS, {
+    feuerspucker:() => '<ellipse cx="98" cy="148" rx="10" ry="12" fill="' + MOUTH + '"/><path d="M106 146 C126 132 150 140 176 128 C166 142 178 150 186 156 C164 156 150 166 126 160 C118 158 110 154 106 150 Z" fill="#ff7a00"/><path d="M108 148 C124 140 142 146 160 140 C154 148 160 152 166 156 C150 156 138 160 122 156 Z" fill="#ffd23f"/>'
+  });
+  Object.assign(FACES, {
+    schneebrille:() => '<path d="M30 106 H170" stroke="#2b2b3a" stroke-width="7"/><rect x="48" y="88" width="104" height="36" rx="18" fill="#2b2b3a"/><rect x="53" y="92" width="94" height="28" rx="14" fill="#ffb347"/><rect x="53" y="92" width="94" height="14" rx="7" fill="#ff7ab6" opacity=".55"/><path d="M62 98 L74 98" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/>'
+  });
+  Object.assign(PATTERNS, {
+    schneeflocken:() => '<g stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".55">' + [[58,76,8],[144,72,9],[44,140,7],[156,148,8],[100,184,8],[122,58,6],[72,176,6]].map(([x, y, r]) => flake(x, y, r)).join('') + '</g>',
+    magma:() => [[56,80,16,10],[146,96,18,11],[54,160,14,16],[150,164,16,10],[106,66,10,7],[100,186,14,7]].map(([x, y, rx, ry]) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="#ff7a00" opacity=".55"/><ellipse cx="' + x + '" cy="' + y + '" rx="' + (rx * .5) + '" ry="' + (ry * .5) + '" fill="#ffd23f" opacity=".6"/>').join('')
+      + '<path d="M40 112 L58 120 L52 134 M160 116 L144 126 L150 140 M90 172 L100 180 L112 174" fill="none" stroke="#2a0a0a" stroke-width="3" stroke-linecap="round" opacity=".45"/>'
+  });
+  const CL = (inner) => c => '<g clip-path="url(#' + c.id + 'c)">' + inner + '</g>';
+  Object.assign(BODIES, {
+    forscherweste:CL('<path d="M0 152 H84 L90 222 H0 Z M200 152 H116 L110 222 H200 Z" fill="#c9a86a"/><path d="M84 152 L90 222 M116 152 L110 222" stroke="#8a6a35" stroke-width="3"/><rect x="40" y="170" width="26" height="20" rx="3" fill="#b8955a" stroke="#8a6a35" stroke-width="2"/><rect x="134" y="170" width="26" height="20" rx="3" fill="#b8955a" stroke="#8a6a35" stroke-width="2"/><path d="M40 176 H66 M134 176 H160" stroke="#8a6a35" stroke-width="2"/><circle cx="53" cy="181" r="2" fill="#5a4320"/><circle cx="147" cy="181" r="2" fill="#5a4320"/>'),
+    winterjacke:c => CL('<rect x="0" y="150" width="200" height="72" fill="#2f6fe8"/><path d="M100 152 V222" stroke="#c9d6ee" stroke-width="3"/><path d="M96 160 H104 M96 172 H104 M96 184 H104 M96 196 H104" stroke="#c9d6ee" stroke-width="2"/><rect x="36" y="178" width="30" height="12" rx="4" fill="#2456b8"/><rect x="134" y="178" width="30" height="12" rx="4" fill="#2456b8"/>')(c)
+      + '<path d="M46 156 Q100 176 154 156 Q156 146 146 146 Q100 162 54 146 Q44 146 46 156 Z" fill="#f4f4f8" stroke="#d6dbe6" stroke-width="2"/>',
+    hitzeanzug:CL('<rect x="0" y="150" width="200" height="72" fill="#c9ccd6"/><path d="M0 166 H200 M0 200 H200" stroke="#ffd23f" stroke-width="7"/><path d="M0 166 H200 M0 200 H200" stroke="#a8acb8" stroke-width="1.5" stroke-dasharray="6 6"/><rect x="84" y="176" width="32" height="16" rx="4" fill="#8a8f9c"/><circle cx="100" cy="184" r="4" fill="#ff7a00"/><path d="M24 154 L40 222 M176 154 L160 222" stroke="#fff" stroke-width="3" opacity=".5"/>')
+  });
+}
+
 function colorFill(c, id){
   if (c.galaxy) return '<radialGradient id="' + id + '" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#7a6bff"/><stop offset=".6" stop-color="#2f1d7a"/><stop offset="1" stop-color="#140a38"/></radialGradient>';
   if (c.stops) return '<linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1">' + c.stops.map((s, i) => '<stop offset="' + (i / (c.stops.length - 1)).toFixed(2) + '" stop-color="' + s + '"/>').join('') + '</linearGradient>';
@@ -126,38 +172,148 @@ function colorFill(c, id){
 function lookItem(look, slot){ const i = look ? look[slot] : undefined; return (i != null && COS[i] && COS[i].s === slot) ? COS[i] : COS[DEFAULT_EQ[slot]]; }
 function swatchBg(c){ return c.galaxy ? 'radial-gradient(circle at 40% 35%,#8a7bff,#140a38)' : c.stops ? 'linear-gradient(135deg,' + c.stops.join(',') + ')' : 'linear-gradient(135deg,' + c.a + ',' + c.b + ')'; }
 
+// ---------- Grundformen ----------
+// Alle Formen haben Kopf oben bei y≈46, Augen bei (76|106) und (124|106), Mund um y 140–160 und Füße bei y 192–203.
+// Dadurch passt jeder Ausrüstungsgegenstand auf jede Form. Kleidung und Muster werden auf den Umriss (d) zugeschnitten.
+//   d      = Körperumriss          behind = hinter dem Körper    inner = im Körper (zugeschnitten)
+//   front  = vor dem Körper        horns  = eigene Hörnchen ab Level 5 (statt der Standard-Hörnchen)
+const FORM_BODY = (() => {
+  const cx = 100, cy = 124, rx = 72;
+  const pt = t => [cx + rx * Math.cos(t), cy + (Math.sin(t) < 0 ? 78 : 70) * Math.sin(t)];
+  const N = 16; let fluff = '';
+  for (let k = 0; k < N; k++){
+    const a = -Math.PI / 2 + k * 2 * Math.PI / N, b = a + 2 * Math.PI / N, m = (a + b) / 2;
+    const p = pt(a), q = pt(b), c = pt(m), ox = c[0] + 11 * Math.cos(m), oy = c[1] + 11 * Math.sin(m);
+    fluff += (k ? '' : 'M' + p[0].toFixed(1) + ' ' + p[1].toFixed(1)) + ' Q' + ox.toFixed(1) + ' ' + oy.toFixed(1) + ' ' + q[0].toFixed(1) + ' ' + q[1].toFixed(1);
+  }
+  const EAR_ITEMS = {katzenohren:1, hasenohren:1};
+  const horn = (dk, d1, d2) => '<path d="' + d1 + '" fill="#fff3c4" stroke="' + dk + '" stroke-width="3" stroke-linejoin="round"/><path d="' + d2 + '" fill="#fff3c4" stroke="' + dk + '" stroke-width="3" stroke-linejoin="round"/>';
+  return {
+    rund:{n:'Kugeli', d:BODY_D},
+    flausch:{n:'Flauschi', d:fluff + ' Z'},
+    birne:{n:'Öhrchen', d:'M100 50 C134 50 148 78 152 104 C158 134 178 150 176 172 C174 192 140 198 100 198 C60 198 26 192 24 172 C22 150 42 134 48 104 C52 78 66 50 100 50 Z',
+      behind:c => EAR_ITEMS[c.hd.k] ? '' : '<circle cx="58" cy="68" r="17" fill="' + c.fill + '" stroke="' + c.dk + '" stroke-width="3"/><circle cx="58" cy="68" r="8" fill="#ff9ac0" opacity=".8"/><circle cx="142" cy="68" r="17" fill="' + c.fill + '" stroke="' + c.dk + '" stroke-width="3"/><circle cx="142" cy="68" r="8" fill="#ff9ac0" opacity=".8"/>',
+      horns:c => horn(c.dk, 'M82 56 L76 20 L98 50 Z', 'M118 56 L124 20 L102 50 Z')},
+    stachel:{n:'Stachli', d:BODY_D,
+      behind:c => '<path d="M36 86 L12 92 L32 106 L8 118 L30 128 L8 144 L32 150 L16 168 L40 166 M164 86 L188 92 L168 106 L192 118 L170 128 L192 144 L168 150 L184 168 L160 166" fill="#fff3c4" stroke="' + c.dk + '" stroke-width="3" stroke-linejoin="round"/>'},
+    glibber:{n:'Glibbi', d:'M100 46 C152 46 174 88 172 130 C172 160 174 180 168 190 Q160 204 150 194 Q143 186 136 196 Q128 206 120 196 Q112 188 100 193 Q88 198 80 194 Q72 188 64 196 Q54 206 46 194 Q26 184 28 130 C26 88 48 46 100 46 Z',
+      front:() => '<ellipse cx="66" cy="76" rx="13" ry="8" fill="#fff" opacity=".45" transform="rotate(-30 66 76)"/><circle cx="84" cy="64" r="4" fill="#fff" opacity=".45"/><path d="M176 172 q5 9 0 12 q-5 -3 0 -12 Z" fill="#fff" opacity=".5"/>'},
+    // Besondere Form: nur im Finale des Mathemonster-Passes
+    stern:{n:'Sternli', d:BODY_D, special:true,
+      behind:() => '<path d="M6 150 A94 26 -12 0 1 194 110" fill="none" stroke="#ffd98a" stroke-width="9" stroke-linecap="round" opacity=".9"/><path d="M6 150 A94 26 -12 0 1 194 110" fill="none" stroke="#fff6d0" stroke-width="3" stroke-linecap="round"/>',
+      inner:() => { let s = ''; for (let k = 0; k < 18; k++){ const x = (k * 47) % 140 + 30, y = (k * 61) % 140 + 52; s += '<circle cx="' + x + '" cy="' + y + '" r="' + (k % 3 ? 1.4 : 2.4) + '" fill="#fff" opacity=".8"/>'; } return s; },
+      front:() => '<path d="M194 110 A94 26 -12 0 1 6 150" fill="none" stroke="#ffd98a" stroke-width="9" stroke-linecap="round" opacity=".95"/><path d="M194 110 A94 26 -12 0 1 6 150" fill="none" stroke="#fff6d0" stroke-width="3" stroke-linecap="round"/>'
+        + '<path d="' + starPath(24, 70, 9, 3.5) + starPath(178, 62, 7, 3) + starPath(186, 176, 6, 2.5) + '" fill="#ffe066"/>'}
+  };
+})();
+const FORM_ORDER = ['rund', 'flausch', 'birne', 'stachel', 'glibber', 'stern'];
+
+// ---------- Gesichtsausdrücke ----------
+// Ein Ausdruck ersetzt kurz die ausgerüsteten Augen und den Mund. Ohne Ausdruck gilt die Ausrüstung.
+const EXPR = {
+  freude:{eyes:() => EYES.froh(), mouth:() => '<path d="M76 136 Q100 170 124 136 Z" fill="' + MOUTH + '" stroke="' + MOUTH + '" stroke-width="4" stroke-linejoin="round"/><rect x="89" y="136" width="9" height="8" rx="1.5" fill="#fff"/><rect x="102" y="136" width="9" height="8" rx="1.5" fill="#fff"/>'},
+  strahlen:{eyes:() => EYES.stern(), mouth:() => MOUTHS.breit(),
+    extra:() => '<path d="' + starPath(30, 74, 8, 3) + starPath(172, 66, 7, 3) + '" fill="#ffe066"/>'},
+  nachdenken:{eyes:c => W(76,106,19) + W(124,106,19) + Pp(71,99,9) + Pp(119,99,9) + SH(74,96) + SH(122,96) + '<path d="M60 80 Q76 70 92 78" fill="none" stroke="' + c.dk + '" stroke-width="5" stroke-linecap="round"/>',
+    mouth:() => '<path d="M84 150 Q92 144 100 150 T116 148" fill="none" stroke="' + MOUTH + '" stroke-width="5" stroke-linecap="round"/>',
+    extra:() => '<circle cx="152" cy="64" r="5" fill="#fff" opacity=".85"/><circle cx="164" cy="48" r="7" fill="#fff" opacity=".85"/><circle cx="178" cy="30" r="9" fill="#fff" opacity=".85"/>'},
+  anstrengen:{eyes:c => EYES.normal() + '<path d="M58 84 L92 94 M142 84 L108 94" stroke="' + c.dk + '" stroke-width="6" stroke-linecap="round"/>',
+    mouth:() => '<rect x="80" y="140" width="40" height="15" rx="5" fill="#fff" stroke="' + MOUTH + '" stroke-width="3"/><path d="M80 147.5 H120 M90 140 V155 M100 140 V155 M110 140 V155" stroke="' + MOUTH + '" stroke-width="1.6"/>',
+    extra:() => '<path d="M156 66 Q149 80 156 84 Q163 80 156 66 Z" fill="#8fdcff" stroke="#3a9fd6" stroke-width="1.5"/>'},
+  jubel:{eyes:() => EYES.froh(), mouth:() => '<path d="M70 134 Q100 184 130 134 Z" fill="' + MOUTH + '" stroke="' + MOUTH + '" stroke-width="4" stroke-linejoin="round"/><ellipse cx="100" cy="162" rx="13" ry="8" fill="#ff6b8b"/><rect x="88" y="134" width="10" height="8" rx="1.5" fill="#fff"/><rect x="102" y="134" width="10" height="8" rx="1.5" fill="#fff"/>',
+    extra:() => '<path d="' + starPath(26, 64, 10, 4) + starPath(176, 56, 9, 3.5) + starPath(16, 118, 6, 2.5) + starPath(186, 112, 6, 2.5) + '" fill="#ffe066"/>'},
+  aufmuntern:{eyes:c => EYES.normal() + '<path d="M60 84 Q76 76 92 84 M108 84 Q124 76 140 84" fill="none" stroke="' + c.dk + '" stroke-width="5" stroke-linecap="round"/>', mouth:() => MOUTHS.laecheln(),
+    extra:() => '<path d="' + heartPath(166, 70, 8) + '" fill="#ff7aa8"/>'},
+  staunen:{eyes:() => W(76,104,22) + W(124,104,22) + Pp(76,106,9) + Pp(124,106,9) + SH(80,101) + SH(128,101), mouth:() => MOUTHS.o()},
+  blinzeln:{eyes:() => '<path d="M58 108 Q76 116 94 108 M106 108 Q124 116 142 108" fill="none" stroke="' + DARK + '" stroke-width="5" stroke-linecap="round"/>'}
+};
+
+// ---------- Entwicklungsstufen und Weltmerkmale (ab 1.33) ----------
+// Glanz (Stufe 3): sanfter Schimmer, Glitzer in den Augen · Legende (4): Leuchten · Mythos (5): schwebende Lichtteilchen
+// Weltmerkmale (o.merk): Flügelart fl ('blatt' Dschungel, 'stern' Weltraum), Hörnchenart ho ('kristall' Eis), Leuchten au ('glut' Vulkan)
+const WINGS = {
+  std:(c) => '<path d="M52 110 C14 66 0 112 12 146 C22 132 34 134 44 142 C40 128 44 120 56 124 Z" fill="' + c.dk + '"/><path d="M148 110 C186 66 200 112 188 146 C178 132 166 134 156 142 C160 128 156 120 144 124 Z" fill="' + c.dk + '"/>',
+  blatt:() => [-1, 1].map(m => { const T = x => 100 + m * (x - 100);
+      return [[54, 112, 14, 70, -40], [50, 120, 6, 108, -70], [52, 128, 14, 146, -100]].map(([x1, y1, x2, y2]) => '<path d="M' + T(x1) + ' ' + y1 + ' Q' + T((x1 + x2) / 2 - 14) + ' ' + ((y1 + y2) / 2 - 12) + ' ' + T(x2) + ' ' + y2 + ' Q' + T((x1 + x2) / 2 + 6) + ' ' + ((y1 + y2) / 2 + 12) + ' ' + T(x1) + ' ' + y1 + ' Z" fill="#4fbf4a" stroke="#1f6b25" stroke-width="2.5"/><path d="M' + T(x1) + ' ' + y1 + ' L' + T(x2) + ' ' + y2 + '" stroke="#1f6b25" stroke-width="1.5" opacity=".7"/>').join(''); }).join(''),
+  stern:() => '<path d="M52 110 C14 66 0 112 12 146 C22 132 34 134 44 142 C40 128 44 120 56 124 Z" fill="#26206b" stroke="#8fa8ff" stroke-width="2"/><path d="M148 110 C186 66 200 112 188 146 C178 132 166 134 156 142 C160 128 156 120 144 124 Z" fill="#26206b" stroke="#8fa8ff" stroke-width="2"/>'
+    + [[26,104],[18,126],[36,120],[174,104],[182,126],[164,120]].map(([x, y], k) => '<path d="' + starPath(x, y, k % 3 ? 3.2 : 4.6, 1.5) + '" fill="#fff6a8"/>').join('')
+};
+const HORNS = {
+  std:c => '<path d="M66 64 L54 22 L88 54 Z" fill="#fff3c4" stroke="' + c.dk + '" stroke-width="3" stroke-linejoin="round"/><path d="M134 64 L146 22 L112 54 Z" fill="#fff3c4" stroke="' + c.dk + '" stroke-width="3" stroke-linejoin="round"/>',
+  kristall:() => '<path d="M68 62 L58 30 L64 34 L60 14 L76 36 L72 32 L88 54 Z" fill="#cdefff" stroke="#3a9fd6" stroke-width="2.5" stroke-linejoin="round"/><path d="M132 62 L142 30 L136 34 L140 14 L124 36 L128 32 L112 54 Z" fill="#cdefff" stroke="#3a9fd6" stroke-width="2.5" stroke-linejoin="round"/><path d="M64 40 L72 52 M136 40 L128 52" stroke="#fff" stroke-width="2" opacity=".8"/>'
+};
+const AURA = {std:['#fff6a8', '#fff6a8'], glut:['#ffb347', '#ff5a1a']};
 function monsterSVG(o){
-  o = o || {}; const look = o.look || {}; const id = 'm' + (++svgUid); const st = stageFor(o.level || 1);
+  o = o || {}; const look = o.look || {}; const id = 'm' + (++svgUid); const st = o.stage != null ? o.stage : stageFor(o.level || 1);
+  const F = FORM_BODY[o.form] || FORM_BODY.rund, BD = F.d, X = (o.expr && EXPR[o.expr]) || null, MK = o.merk || {}, AU = AURA[MK.au] || AURA.std;
   const c = lookItem(look, 'color'), pat = lookItem(look, 'pattern'), ey = lookItem(look, 'eyes'), mo = lookItem(look, 'mouth'), hd = lookItem(look, 'head'),
     fc = lookItem(look, 'face'), bd = lookItem(look, 'body'), hn = lookItem(look, 'hand'), pt = lookItem(look, 'pet');
-  const dk = c.galaxy ? '#0b0626' : shade(c.b, .62), fill = 'url(#' + id + ')', ctx = {id, fill, dk, c};
+  const dk = c.galaxy ? '#0b0626' : shade(c.b, .62), fill = 'url(#' + id + ')', ctx = {id, fill, dk, c, hd};
   let s = '<svg class="monster ' + (o.cls || '') + '" viewBox="' + (pt.e || pt.art ? '-60 -14 260 224' : '0 -14 200 224') + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>' + colorFill(c, id)
-    + '<radialGradient id="' + id + 'a"><stop offset="0" stop-color="#fff6a8" stop-opacity=".85"/><stop offset="1" stop-color="#fff6a8" stop-opacity="0"/></radialGradient><clipPath id="' + id + 'c"><path d="' + BODY_D + '"/></clipPath></defs>';
-  if (st >= 3) s += '<circle cx="100" cy="120" r="98" fill="url(#' + id + 'a)"/>';
+    + '<radialGradient id="' + id + 'a"><stop offset="0" stop-color="' + AU[0] + '" stop-opacity=".85"/><stop offset="1" stop-color="' + AU[1] + '" stop-opacity="0"/></radialGradient><clipPath id="' + id + 'c"><path d="' + BD + '"/></clipPath></defs>';
+  if (st >= 4) s += '<circle cx="100" cy="120" r="98" fill="url(#' + id + 'a)"/>';   // Legenden-Leuchten
+  else if (st === 3) s += '<circle cx="100" cy="122" r="86" fill="url(#' + id + 'a)" opacity=".45"/>';   // Glanz: sanfter Schimmer
+  else if (MK.au === 'glut') s += '<circle cx="100" cy="124" r="84" fill="url(#' + id + 'a)" opacity=".35"/>';   // Glut-Leuchten schon vor der Legenden-Stufe
+  if (F.behind) s += F.behind(ctx);
   if (BODY_BEHIND[bd.k]) s += BODIES[BODY_BEHIND[bd.k]](ctx);
   if (hd.behind && HEADS[hd.k]) s += HEADS[hd.k](ctx);
-  if (st >= 2) s += '<path d="M52 110 C14 66 0 112 12 146 C22 132 34 134 44 142 C40 128 44 120 56 124 Z" fill="' + dk + '"/><path d="M148 110 C186 66 200 112 188 146 C178 132 166 134 156 142 C160 128 156 120 144 124 Z" fill="' + dk + '"/>';
+  if (st >= 2) s += (WINGS[MK.fl] || WINGS.std)(ctx);
   s += '<ellipse cx="72" cy="192" rx="21" ry="11" fill="' + dk + '"/><ellipse cx="128" cy="192" rx="21" ry="11" fill="' + dk + '"/>';
   s += '<ellipse cx="34" cy="140" rx="12" ry="18" fill="' + fill + '" stroke="' + dk + '" stroke-width="3" transform="rotate(25 34 140)"/><ellipse cx="166" cy="140" rx="12" ry="18" fill="' + fill + '" stroke="' + dk + '" stroke-width="3" transform="rotate(-25 166 140)"/>';
-  if (st >= 1 && !hd.behind) s += '<path d="M66 64 L54 22 L88 54 Z" fill="#fff3c4" stroke="' + dk + '" stroke-width="3" stroke-linejoin="round"/><path d="M134 64 L146 22 L112 54 Z" fill="#fff3c4" stroke="' + dk + '" stroke-width="3" stroke-linejoin="round"/>';
-  s += '<path d="' + BODY_D + '" fill="' + fill + '" stroke="' + dk + '" stroke-width="3"/>';
+  if (st >= 1 && !hd.behind) s += MK.ho && HORNS[MK.ho] ? HORNS[MK.ho](ctx) : F.horns ? F.horns(ctx) : HORNS.std(ctx);
+  s += '<path d="' + BD + '" fill="' + fill + '" stroke="' + dk + '" stroke-width="3"/>';
   [72, 128].forEach(fx => { s += '<ellipse cx="' + fx + '" cy="197" rx="15" ry="8.5" fill="' + fill + '" stroke="' + dk + '" stroke-width="3"/>' + [-8, 0, 8].map(t => '<circle cx="' + (fx + t) + '" cy="' + (203 + (t ? 0 : 1.5)) + '" r="3.6" fill="' + fill + '" stroke="' + dk + '" stroke-width="2"/>').join(''); });
-  s += '<g clip-path="url(#' + id + 'c)">' + (PATTERNS[pat.k] || PATTERNS.none)(ctx);
+  s += '<g clip-path="url(#' + id + 'c)">' + (PATTERNS[pat.k] || PATTERNS.none)(ctx) + (F.inner ? F.inner(ctx) : '');
   if (c.galaxy || c.sparkle) s += '<circle cx="62" cy="80" r="2" fill="#fff"/><circle cx="140" cy="76" r="1.6" fill="#fff"/><circle cx="150" cy="150" r="2" fill="#fff"/><circle cx="52" cy="160" r="1.5" fill="#fff"/><circle cx="104" cy="176" r="1.8" fill="#fff"/><circle cx="120" cy="60" r="1.4" fill="#fff"/>';
-  s += '</g><ellipse cx="100" cy="152" rx="42" ry="30" fill="#fff" opacity=".2"/>';
+  s += '</g>' + (F.front ? F.front(ctx) : '') + '<ellipse cx="100" cy="152" rx="42" ry="30" fill="#fff" opacity=".2"/>';
   s += '<ellipse cx="57" cy="134" rx="9" ry="6" fill="#ff7aa8" opacity=".5"/><ellipse cx="143" cy="134" rx="9" ry="6" fill="#ff7aa8" opacity=".5"/>';
   if (fc.under && FACES[fc.k]) s += FACES[fc.k](ctx);
-  s += (EYES[ey.k] || EYES.normal)(ctx);
-  s += (MOUTHS[mo.k] || MOUTHS.zaehne)(ctx);
+  const eyes = X && X.eyes ? X.eyes(ctx) : (EYES[ey.k] || EYES.normal)(ctx);
+  s += o.blink ? '<g class="meyes">' + eyes + '</g>' : eyes;
+  if (st >= 3 && !X) s += '<path d="' + starPath(70, 100, 4.2, 1.4) + starPath(118, 100, 4.2, 1.4) + '" fill="#fff"/>';   // Glitzer in den Augen ab Glanz
+  s += X && X.mouth ? X.mouth(ctx) : (MOUTHS[mo.k] || MOUTHS.zaehne)(ctx);
   if (!fc.under && FACES[fc.k]) s += FACES[fc.k](ctx);
   if (BODIES[bd.k]) s += BODIES[bd.k](ctx);
-  if (st >= 3) s += '<text x="22" y="54" font-size="22" fill="#fff6a8">✦</text><text x="160" y="42" font-size="17" fill="#fff6a8">✦</text><text x="172" y="98" font-size="13" fill="#fff6a8">✦</text>';
+  if (st === 3) s += '<path d="' + starPath(30, 70, 5, 1.8) + starPath(172, 64, 4, 1.5) + starPath(178, 150, 3.5, 1.3) + '" fill="' + AU[0] + '" opacity=".9"/>';
+  if (st >= 5) s += '<circle cx="100" cy="118" r="94" fill="none" stroke="' + AU[0] + '" stroke-width="2.5" stroke-dasharray="1 9" stroke-linecap="round" opacity=".8"/><circle cx="100" cy="118" r="84" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="1 13" stroke-linecap="round" opacity=".6"/>';   // Mythos: Sternenkranz
+  if (st >= 5) s += '<g class="mpart">' + [[16,90,4],[30,40,3.2],[60,14,2.6],[140,12,3.4],[172,36,3],[188,84,4],[192,140,2.8],[10,150,3.2],[100,4,2.6],[48,190,2.4],[156,192,2.6]].map(([x, y, r], k) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (k % 2 ? AU[0] : '#fff') + '" opacity=".9" style="animation-delay:-' + (k * .7).toFixed(1) + 's"/>').join('') + '</g>';   // Mythos: schwebende Lichtteilchen
+  if (st >= 4) s += '<text x="22" y="54" font-size="22" fill="#fff6a8">✦</text><text x="160" y="42" font-size="17" fill="#fff6a8">✦</text><text x="172" y="98" font-size="13" fill="#fff6a8">✦</text>';
   if (hd.e) s += '<text x="100" y="' + (st >= 1 ? 56 : 60) + '" font-size="52" text-anchor="middle">' + hd.e + '</text>';
   else if (!hd.behind && HEADS[hd.k]) s += HEADS[hd.k](ctx);
   if (hn.e) s += '<text x="172" y="162" font-size="40" text-anchor="middle">' + hn.e + '</text>';
   if (pt.art) s += '<g class="petx" transform="translate(-56 132) scale(.94)">' + PET_ART[pt.art]() + '</g>';
   else if (pt.e) s += '<text class="petx" x="-14" y="204" font-size="88" text-anchor="middle">' + pt.e + '</text>';
+  if (X && X.extra) s += X.extra(ctx);
   return s + '</svg>';
+}
+
+// ---------- Kulisse ----------
+// Die Kulisse (früher „Hintergrund“) erscheint nur hinter dem Monster, nicht hinter der Spielwelt.
+// monsterStage(o) nimmt dieselben Angaben wie monsterSVG und zusätzlich:
+//   size = Anteil des Monsters an der Kulisse in Prozent (Standard 78)   deko = Anzahl Deko-Zeichen (Standard 7)
+//   cls  = CSS-Klasse der Kulisse (die Größe legt das Spiel fest)
+const KULISSE_STANDARD = 'linear-gradient(135deg,#1f7a62,#b4471f 55%,#4231b0)';
+const KULISSE_DEKO = [[8,12],[78,8],[40,26],[88,34],[15,48],[62,52],[30,70],[85,66],[50,86],[10,90],[70,92],[22,30],[55,10],[92,82]];
+function kulisseCSS(it){ return 'background:' + ((it && it.g) || KULISSE_STANDARD) + (it && it.sz ? ';background-size:' + it.sz + ';background-position:' + it.ps + ';background-repeat:no-repeat' : ''); }
+function monsterStage(o){
+  o = o || {}; const it = lookItem(o.look || {}, 'bg'), n = o.deko == null ? 7 : o.deko, sz = o.size || 78;
+  const deko = it && it.d ? KULISSE_DEKO.slice(0, n).map(([x, y], k) => '<i style="position:absolute;left:' + x + '%;top:' + y + '%;font-size:' + (0.9 + (k * 7 % 22) / 22).toFixed(2) + 'em;opacity:.45;font-style:normal;pointer-events:none">' + String(it.d[k % it.d.length]).replace(/[<&]/g, '') + '</i>').join('') : '';
+  return '<div class="mstage ' + (o.stageCls || '') + '" style="position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;' + kulisseCSS(it) + '">' + deko
+    + '<div class="mstage-m" style="position:relative;z-index:1;width:' + sz + '%;height:' + sz + '%">' + monsterSVG(o) + '</div></div>';
+}
+if (typeof document !== 'undefined' && !document.getElementById('mstage-css')){
+  const st = document.createElement('style'); st.id = 'mstage-css';
+  st.textContent = '.mstage-m>svg{width:100%;height:100%;display:block}'
+    + '.meyes{transform-box:view-box;transform-origin:100px 106px;animation:mblink 5.5s infinite}'
+    + '@keyframes mblink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}'
+    + 'body.quiet .meyes{animation:none}@media (prefers-reduced-motion:reduce){.meyes{animation:none}}'
+    + '.mpart circle{animation:mpart 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes mpart{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(-6px);opacity:.4}}'
+    + 'body.quiet .mpart circle{animation:none}@media (prefers-reduced-motion:reduce){.mpart circle{animation:none}}'
+    + 'svg.manim-huepfer{animation:mhuepf 2.6s ease-in-out infinite;transform-origin:50% 100%}@keyframes mhuepf{0%,60%,100%{transform:translateY(0) scale(1,1)}70%{transform:translateY(0) scale(1.06,.92)}80%{transform:translateY(-10%) scale(.96,1.05)}90%{transform:translateY(0) scale(1.04,.95)}}'
+    + 'svg.manim-tanz{animation:mtanz 3s ease-in-out infinite;transform-origin:50% 90%}@keyframes mtanz{0%,50%,100%{transform:rotate(0)}60%{transform:rotate(-8deg)}70%{transform:rotate(8deg)}80%{transform:rotate(-6deg)}90%{transform:rotate(5deg)}}'
+    + 'svg.manim-schweben{animation:mschweb 3.4s ease-in-out infinite}@keyframes mschweb{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%)}}'
+    + 'body.quiet svg[class*=manim-]{animation:none}@media (prefers-reduced-motion:reduce){svg[class*=manim-]{animation:none}}';
+  (document.head || document.documentElement).appendChild(st);
 }
 const PET_ART = (() => {
   const E = (x, y, rx, ry, f, ex) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + f + '"' + (ex || '') + '/>';
@@ -180,6 +336,16 @@ const PET_ART = (() => {
   return {
     dog:() => quad({c:'#c98b4a', d:'#8a5a2b', b:'#f3dcb7', ear:'fl', tail:'curl', tongue:true}),
     cat:() => quad({c:'#f0a35e', d:'#b86b2a', b:'#ffe3c2', ear:'pt', tail:'long', st:true, nose:'#ff7a9a'}),
+    seal:() => shadow + '<path d="M16 60 L2 50 L5 63 L1 74 Z" fill="#76849a"/>' + E(46, 60, 34, 15, '#8d9bb0') + E(50, 66, 24, 8, '#c9d3e0', ' opacity=".85"')
+      + E(66, 72, 10, 4, '#76849a', ' transform="rotate(-20 66 72)"') + E(30, 73, 8, 3.5, '#76849a') + C(78, 42, 16, '#8d9bb0') + E(87, 48, 9, 6.5, '#d4dce7')
+      + C(93, 45, 2.6, '#2b1b1b') + C(73, 37, 3.6, '#1b1b24') + C(74.2, 35.8, 1.2, '#fff') + C(84, 36, 3.2, '#1b1b24') + C(85, 35, 1.1, '#fff')
+      + '<path d="M90 50 L102 48 M90 52 L102 54 M84 50 L74 50" stroke="#3a3a48" stroke-width="1" stroke-linecap="round" opacity=".6"/>' + E(70, 46, 3, 2, '#ff8fb0', ' opacity=".5"'),
+    salamander:() => shadow + '<path d="M24 62 C8 62 2 50 10 42 C12 40 16 42 14 46 C10 52 16 56 26 56" fill="#262626"/>'
+      + ['M32 64 L24 74','M40 64 L44 74','M60 64 L54 74','M68 63 L74 73'].map(d => '<path d="' + d + '" stroke="#262626" stroke-width="5" stroke-linecap="round"/>').join('')
+      + E(48, 60, 26, 8.5, '#262626') + E(78, 56, 13, 10, '#262626')
+      + [[30,58,3],[42,55,3.4],[54,61,3],[62,55,2.8],[74,51,2.6],[16,46,2.2]].map(([x, y, r]) => C(x, y, r, '#ffc61a')).join('')
+      + C(82, 50, 3.6, '#ffc61a') + C(83, 50, 1.8, '#1b1b1b') + C(83.6, 49.2, .7, '#fff') + '<path d="M84 60 q5 2 8 -1" stroke="#ffc61a" stroke-width="1.2" fill="none"/>',
+    polarbear:() => quad({c:'#f3f6fb', d:'#c9d3e3', b:'#ffffff', ear:'rd', tail:'short', nose:'#1f1f2a', sn:'#e9eef6'}),
     tiger:() => quad({c:'#ff9a2e', d:'#3b2410', b:'#fff1d6', ear:'rd', tail:'long', st:true}),
     jaguar:() => quad({c:'#e9b44c', d:'#4a3010', b:'#fff0c8', ear:'rd', tail:'long', sp:true}),
     sphinx:() => quad({c:'#e6c079', d:'#9b7a35', b:'#fff0c8', ear:'pt', tail:'long', mane:'#2f6fe8'}),
@@ -195,5 +361,5 @@ const PET_ART = (() => {
   };
 })();
 const petArtSVG = k => '<svg class="petart" viewBox="-4 -6 108 90" aria-hidden="true">' + PET_ART[k]() + '</svg>';
-return {monsterSVG, petArtSVG, swatchBg, lookItem, colorFill};
+return {monsterSVG, petArtSVG, swatchBg, lookItem, colorFill, monsterStage, kulisseCSS, FORM_BODY, FORM_ORDER, EXPR};
 })();

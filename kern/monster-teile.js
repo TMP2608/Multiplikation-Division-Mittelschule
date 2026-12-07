@@ -1,13 +1,12 @@
 // Monster-Bausteine: Teile und Gegenstände
 // Gemeinsame Datei für alle Monster-Spiele der Lernplattform. Nur Daten, keine Spiellogik.
-// Herausgelöst aus „Multiplikations- und Divisionsmonster.html“ (Version 1.24.2), Inhalt unverändert.
 // WICHTIG: Die Reihenfolge in COS ist Teil der Spielstand-Codes. Neue Gegenstände nur ganz hinten anhängen,
 // nie etwas löschen oder umsortieren.
 
 const SLOTS = [
   {k:'color', n:'Farbe', i:'🎨'}, {k:'pattern', n:'Muster', i:'🔶'}, {k:'eyes', n:'Augen', i:'👀'}, {k:'mouth', n:'Mund', i:'👄'},
   {k:'head', n:'Kopf', i:'🎩'}, {k:'face', n:'Gesicht', i:'🕶️'}, {k:'body', n:'Kleidung', i:'🧣'}, {k:'hand', n:'Hand', i:'✋'},
-  {k:'pet', n:'Haustier', i:'🐾'}, {k:'bg', n:'Hintergrund', i:'🖼️'}, {k:'fx', n:'Treffer-Effekt', i:'✨'}, {k:'title', n:'Titel', i:'🏷️'}
+  {k:'pet', n:'Haustier', i:'🐾'}, {k:'bg', n:'Kulisse', i:'🖼️'}, {k:'fx', n:'Treffer-Effekt', i:'✨'}, {k:'title', n:'Titel', i:'🏷️'}
 ];
 const SLOT_NAME = {}; SLOTS.forEach(s => { SLOT_NAME[s.k] = s.n; });
 // src: 'S' = Start, Zahl = Level, 'C' = Kisten, 'A:key' = Erfolg, 'P1'..'P3' = Monster-Pass
@@ -80,8 +79,8 @@ I('pet','schmetterling','Schmetterling',1,'C',{e:'🦋'}); I('pet','pinguin','Pi
 I('pet','roboter','Roboter',2,'C',{e:'🤖'}); I('pet','sternchen','Sternchen',1,25,{e:'⭐'}); I('pet','einhorn','Einhorn',2,'A:album',{e:'🦄'}); I('pet','eule','Eule',2,'A:sure210',{e:'🦉'});
 I('pet','affe','Äffchen',1,'P1',{e:'🐒'}); I('pet','papagei','Papagei',1,'P1',{e:'🦜'}); I('pet','tiger','Tigerbaby',2,'P1',{e:'🐯'}); I('pet','ufo','UFO',1,'P2',{e:'🛸'});
 I('pet','alien','Alien',2,'P2',{e:'👽'}); I('pet','disco','Discokugel',1,'P3',{e:'🪩'});
-// Hintergründe (light = helle Hintergründe bekommen im Spiel eine Abdunklung)
-I('bg','welt','Welt-Farben',0,'S',{g:null});
+// Kulissen (früher „Hintergründe“): erscheinen nur hinter dem Monster. Die Kennung bleibt 'bg'.
+I('bg','welt','Standard',0,'S',{g:null});
 I('bg','nacht','Nachthimmel',0,'S',{g:'radial-gradient(120% 90% at 50% 0%,#2b2a6e,#0b0a26 70%)', d:['✨','⭐']});
 I('bg','sonnenuntergang','Sonnenuntergang',0,14,{g:'linear-gradient(180deg,#ffb65a 0%,#ff5e7e 45%,#5a2a8c 100%)', d:['✨','☁️']});
 I('bg','ozean','Ozean',0,'C',{g:'linear-gradient(180deg,#38c6f4 0%,#1565c0 55%,#0a2a5e 100%)', d:['🐠','🫧','🐟']});
@@ -169,7 +168,30 @@ I('body','hawaiishirt','Hawaii-T-Shirt',1,'P4'); I('body','surfshirt','Surfer-T-
 I('pet','delfin','Delfin',2,'P4',{e:'🐬'}); I('pet','meeresschildkroete','Meeresschildkröte',1,'P4',{e:'🐢'}); I('pet','krabbe','Krabbe',1,'P4',{e:'🦀'}); I('pet','clownfisch','Clownfisch',1,'P4',{e:'🐠'});
 I('hand','sonnenschirm','Sonnenschirm',0,'P4',{e:'⛱️'}); I('hand','kokosdrink','Kokos-Drink',1,'P4',{e:'🍹'}); I('color','lagune','Lagune',1,'P4',{a:'#8ff5e6',b:'#0aa89a'}); I('color','korall','Korallenrot',0,'P4',{a:'#ffb199',b:'#ff6f61'});
 I('title','inselhuepfer','Inselhüpfer',1,'P4'); I('title','meeresforscher','Meeresforscher',1,'P4'); I('title','malediven','Malediven-König',2,'P4'); I('fx','wellen','Wellen',1,'P4',{e:['💧','🌊']});
+// ---- Neu ab 1.30: Gegenstände für die Pass-Kapitel Dschungel, Eis, Vulkan (nur hinten anhängen!) ----
+// Herkunft wird beim Aufbau des Passes gesetzt (Kapitel 1–4 = 'P1'–'P4').
+// Dschungel
+I('head','bluetenkranz','Blütenkranz',1,'P1'); I('body','forscherweste','Forscherweste',1,'P1'); I('hand','lupe','Lupe',0,'P1',{e:'🔍'});
+// Eis
+I('bg','gletscher','Gletscher',1,'P2',{g:'linear-gradient(180deg,#e6f8ff 0%,#a9dcf6 40%,#5a9fd4 68%,#dff3ff 69%,#f4fbff 100%)', d:['🧊','❄️','🏔️'], light:true});
+I('pattern','schneeflocken','Schneeflocken',1,'P2'); I('head','pudelmuetze','Pudelmütze',0,'P2'); I('head','ohrenschuetzer','Ohrenschützer',0,'P2');
+I('eyes','frost','Frostaugen',1,'P2'); I('face','schneebrille','Schneebrille',1,'P2'); I('body','winterjacke','Winterjacke',1,'P2');
+I('hand','schlittschuh','Schlittschuh',0,'P2',{e:'⛸️'}); I('hand','eishockey','Eishockeyschläger',1,'P2',{e:'🏒'});
+I('pet','eisbaer','Eisbär',2,'P2',{e:'🐻‍❄️'}); I('pet','robbe','Robbe',1,'P2',{e:'🦭'});
+I('title','eisforscher','Eisforscher',1,'P2'); I('title','gletscherlegende','Gletscher-Legende',2,'P2');
+// Vulkan
+I('bg','lavasee','Lavasee',2,'P3',{g:'radial-gradient(90% 38% at 50% 100%,#ffd23f 0%,#ff7a00 35%,rgba(255,90,0,0) 72%),linear-gradient(180deg,#1e0710 0%,#4a0e14 50%,#8a1a0c 78%,#ff6a00 100%)', d:['🌋','🔥','✨']});
+I('color','obsidian','Obsidian',1,'P3',{stops:['#6a5a8e','#241838','#0c0714'], b:'#241838', sparkle:true});
+I('pattern','magma','Magma',1,'P3'); I('head','vulkanhelm','Vulkanforscher-Helm',1,'P3'); I('head','drachenhoerner','Drachenhörner',2,'P3',{behind:true});
+I('eyes','glut','Glutaugen',1,'P3'); I('mouth','feuerspucker','Feuerspucker',2,'P3'); I('body','hitzeanzug','Hitzeschutzanzug',1,'P3');
+I('pet','salamander','Salamander',1,'P3',{e:'🦎'}); I('fx','glut','Glut',1,'P3',{e:['🔥','✨']});
+I('title','vulkanbaendiger','Vulkanbändiger',1,'P3'); I('title','feuerherz','Feuerherz',2,'P3');
+// ---- Neu ab 1.34: Titel der Meisterschaftsränge im Mathemonster (Herkunft 'R:mm<Rang>') ----
+I('title','mmbronze','Einmaleins-Bronze',0,'R:mm1'); I('title','mmsilber','Einmaleins-Silber',1,'R:mm2'); I('title','mmgold','Einmaleins-Gold',1,'R:mm3');
+I('title','mmdiamant','Einmaleins-Diamant',2,'R:mm4'); I('title','mmmeister','Einmaleins-Meister',2,'R:mm5');
 }
+// Level-Gegenstände (Zahl = ab Level): ab 1.32 auf die Kurve bis Level 50 verteilt (bisheriges Level × 5/3)
+COS.forEach(c => { if (typeof c.src === 'number') c.src = Math.min(50, Math.max(2, Math.round(c.src * 5 / 3))); });
 const NCOS = COS.length;
 const COS_IDX = {}; COS.forEach((c, i) => { COS_IDX[c.s + ':' + c.k] = i; });
 const ci = key => COS_IDX[key];
@@ -180,6 +202,6 @@ const STARTER_COLORS = STARTER.filter(i => COS[i].s === 'color');
 
 // Haustiere, die als eigene Zeichnung (PET_ART in monster.js) statt als Emoji erscheinen
 {
-  const ART = {hund:'dog', katze:'cat', tiger:'tiger', jaguar:'jaguar', einhorn:'unicorn', frosch:'frog', roboter:'robot', alien:'alien', sphinx:'sphinx'};
+  const ART = {hund:'dog', katze:'cat', tiger:'tiger', jaguar:'jaguar', einhorn:'unicorn', frosch:'frog', roboter:'robot', alien:'alien', sphinx:'sphinx', eisbaer:'polarbear', robbe:'seal', salamander:'salamander'};
   Object.keys(ART).forEach(k => { const i = ci('pet:' + k); if (i != null) COS[i].art = ART[k]; });
 }
