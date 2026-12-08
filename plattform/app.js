@@ -1268,12 +1268,15 @@
     const leitung = !!(C.K.acl && C.K.acl.owner), drin = new Set(team.map(x => x.uid));
     const frei = Object.keys(kol).filter(uid => kol[uid].status === 'active' && !drin.has(uid)).map(uid => Object.assign({ uid }, kol[uid])).sort((x, y) => String(x.name).localeCompare(String(y.name), 'de'));
     box.innerHTML = team.map(x => '<div class="pf-team"><span class="cl-av" aria-hidden="true">' + initials(x.name) + '</span><span class="cl-nm"><b>' + esc(x.name) + (x.ich ? ' <span class="dbmuted">(du)</span>' : '') + '</b><em>' + (x.leitung ? 'Klassenleitung' : 'Mitlehrkraft') + (x.email ? ' · ' + esc(x.email) : '') + '</em></span>'
-        + (leitung && !x.leitung ? '<button class="tbtn icon ghost" data-tweg="' + esc(x.uid) + '" title="Aus dem Team entfernen" aria-label="' + esc(x.name) + ' aus dem Team entfernen">' + ic('trash') + '</button>' : '') + '</div>').join('')
+        + (leitung && !x.leitung ? '<button class="tbtn icon ghost" data-tleit="' + esc(x.uid) + '" title="Klassenleitung übergeben" aria-label="Klassenleitung an ' + esc(x.name) + ' übergeben">' + ic('arrow-switch') + '</button><button class="tbtn icon ghost" data-tweg="' + esc(x.uid) + '" title="Aus dem Team entfernen" aria-label="' + esc(x.name) + ' aus dem Team entfernen">' + ic('trash') + '</button>' : '') + '</div>').join('')
       + (leitung ? (frei.length ? '<div class="pf-teamneu"><label for="tNeu">Lehrkraft hinzufügen</label><div class="rw-pw"><select id="tNeu" class="tinput"><option value="">aus dem Kollegium wählen</option>' + frei.map(x => '<option value="' + esc(x.uid) + '">' + esc(x.name) + (x.email ? ' (' + esc(x.email) + ')' : '') + '</option>').join('') + '</select><button class="tbtn" id="tAdd">' + ic('person-add') + '<span>Hinzufügen</span></button></div></div>'
         : '<p class="dbmuted">Im Kollegium deiner Schule gibt es keine weitere freigeschaltete Lehrkraft.</p>') : '');
     const add = $('#tAdd');
     if (add) add.addEventListener('click', async () => { const uid = $('#tNeu').value; if (!uid) { toast('Bitte eine Lehrkraft wählen.'); return; } busy(add, true);
       try { await C.teamHinzu(uid); toast('✔ ' + (kol[uid].name || 'Lehrkraft') + ' ist jetzt im Team'); teamZeigen(); } catch (e) { toast('⚠️ ' + e.message); busy(add, false); } });
+    $$('[data-tleit]').forEach(b => b.addEventListener('click', () => { const x = team.find(t => t.uid === b.dataset.tleit);
+      confirmBox('Klassenleitung an ' + esc(x.name) + ' übergeben?', esc(x.name) + ' wird Klassenleitung und kann das Team ändern und die Klasse auflösen. Du bleibst als Mitlehrkraft in der Klasse.', 'Übergeben', async () => {
+        try { await C.leitungUebergeben(x.uid); KW.liste = null; toast('✔ ' + x.name + ' ist jetzt Klassenleitung'); lkZeigen(); } catch (e) { toast('⚠️ ' + e.message); } }); }));
     $$('[data-tweg]').forEach(b => b.addEventListener('click', () => { const x = team.find(t => t.uid === b.dataset.tweg);
       confirmBox(esc(x.name) + ' aus dem Team entfernen?', 'Die Lehrkraft verliert den Zugang zu dieser Klasse.', 'Entfernen', async () => { try { await C.teamEntfernen(x.uid); toast('✔ ' + x.name + ' entfernt'); teamZeigen(); } catch (e) { toast('⚠️ ' + e.message); } }, true); }));
   }

@@ -420,6 +420,20 @@
     await cPut('classAcl/' + K.id + '/' + uid, null);
     await audit('Mitlehrkraft entfernt', K.name + ' · ' + uid).catch(() => {});
   }
+  /* Klassenleitung an eine Mitlehrkraft der Klasse übergeben; man selbst bleibt als Mitlehrkraft im Team. */
+  async function leitungUebergeben(uid) {
+    if (!K || !K.acl || !K.acl.owner) throw Object.assign(new Error('Nur die Klassenleitung kann die Klassenleitung übergeben.'), { denied: true });
+    const ziel = await cTry('classAcl/' + K.id + '/' + uid);
+    if (!ziel) throw new Error('Diese Lehrkraft ist noch nicht im Team. Füge sie zuerst als Mitlehrkraft hinzu.');
+    try {
+      await cPut('classAcl/' + K.id + '/' + uid, { perms: CLASS_OWNER_PERMS, owner: true, name: K.name, at: TS, by: ADM.uid });
+      await cPut('classAcl/' + K.id + '/' + ADM.uid, { perms: MIT_PERMS, name: K.name, at: TS, by: ADM.uid, nach: uid });
+    } catch (e) { throw new Error(e.denied ? 'Übergabe nicht möglich: Die Lehrkraft muss freigeschaltet und an dieser Schule sein.' : 'Übergabe hat nicht geklappt. Bitte Internet prüfen.'); }
+    const p = K.sid ? ((await cTry('schoolTeachers/' + K.sid + '/' + uid)) || {}) : {};
+    if (K.sid) await cPatch('schoolClasses/' + K.sid + '/' + K.id, { leitung: String(p.name || 'Lehrkraft').slice(0, 60) }).catch(() => {});
+    await audit('Klassenleitung übergeben', K.name + ' · an ' + uid).catch(() => {});
+    await loadAcl();
+  }
   async function klasseVerlassen() {
     if (!K || !K.acl || K.acl.owner) throw new Error('Die Klassenleitung kann die Klasse nicht verlassen.');
     await cPut('members/' + ADM.uid + '/classes/' + K.id, null);
@@ -704,7 +718,7 @@
     accountsOn, login, loginMfa, restore, logout, can, get ADM() { return ADM; }, loadMe, kontoPruefen, neuPruefen, bestaetigungSenden, passwortLink,
     istSchulVerwaltung, istAdmin, anzeigeName, schulVerzeichnis, registrieren, profilAbschliessen, meineSchulen, kollegium, lkSetzen, audit, emailKey,
     meineKlassen, klasseOeffnen, klasseAnlegen, schuljahrJetzt, klassenName, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
-    tPerm, loadAcl, linkKids, unlinkKid, team, teamHinzu, teamEntfernen, klasseVerlassen, schulKlasseEintragen,
+    tPerm, loadAcl, linkKids, unlinkKid, team, teamHinzu, teamEntfernen, leitungUebergeben, klasseVerlassen, schulKlasseEintragen,
     schulKinder, schulKlassen, schulEintrag, schulEintragName, schulEintragWeg, abgeben, holen, schulAbgleich, altUebernehmen,
     sendCmd, sendPlatform, readCmd, readSync, readMoved, readActs, readSaveName, readPlatform, cTry,
     rundenSchluessel, rundeMelden, sendVorgabe,
