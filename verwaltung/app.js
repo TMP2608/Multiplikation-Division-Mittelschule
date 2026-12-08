@@ -10,7 +10,7 @@
    ========================================================================= */
 (function () {
   'use strict';
-  const VERSION = '1.1.0', APP_TAG = 'VW 1.1.0';
+  const VERSION = '1.1.1', APP_TAG = 'VW 1.1.1';
   const CFG = window.MUDI_CONFIG || {};
   const DB_BUILTIN = 'https://mudi-monster-default-rtdb.europe-west1.firebasedatabase.app';
   const DB = (u => /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/.test(u) ? u : DB_BUILTIN)(String(CFG.databaseURL || '').trim().replace(/\/+$/, ''));
@@ -672,6 +672,7 @@
     const m = D.members[uid]; if (!m) return;
     const acc = D.access[uid] || { role: '', grants: {} }, g = acc.grants || {}, me = uid === ADM.uid, isAdm = acc.role === ADMIN_ROLE;
     const canR = can('roles_assign') && !me && !m.owner, canU = can('users_edit') && !me && !m.owner && (!isAdm || can('roles_assign'));
+    const canS = canU || (me && can('schools_manage'));   // sich selbst einer Schule zuordnen (z. B. für eigene Klassen)
     const st = A_STATUS[m.status] || [m.status, 'off'];
     const groups = {}; PERMS.forEach(p => { (groups[p[2]] = groups[p[2]] || []).push(p); });
     const permRows = Object.entries(groups).map(([gn, ps]) => '<tr><th colspan="2" style="text-align:left">' + esc(gn) + '</th></tr>' + ps.map(([p, t]) => '<tr><td>' + esc(t) + '</td><td><select class="tinput" data-perm="' + p + '"' + (canR ? '' : ' disabled') + ' style="margin:0;min-height:32px"><option value="">laut Rolle</option><option value="1"' + (g[p] === true ? ' selected' : '') + '>zusätzlich</option><option value="0"' + (g[p] === false ? ' selected' : '') + '>entziehen</option></select></td></tr>').join('')).join('');
@@ -684,13 +685,23 @@
     const adminish = isAdm || Object.keys(effPerms(acc, ADM.roles)).some(p => p !== 'classes_own');
     const info = [tag(st[1], st[0]), adminish ? (m.mfa ? tag('ok', ic('shield-check') + '2FA') : tag('off', 'ohne 2FA')) : '', inactiveLong(m) ? tag('off', 'seit über 12 Monaten nicht angemeldet') : '', m.owner ? tag('', 'Inhaber') : ''].join(' ');
     const md = modal('<h2>' + esc(m.name || m.email) + '</h2><p class="small" style="margin:0 0 8px">' + esc(m.email) + (m.created ? ' · Konto seit ' + fmtD(m.created) : '') + '</p><p>' + info + '</p>'
-      + (me ? note('Das ist dein eigenes Konto. Deine Rolle kann nur jemand anderes ändern.') : m.owner ? note('Inhaber-Konten lassen sich nur in der Firebase-Konsole ändern.') : '')
+      + (me ? note('Das ist dein eigenes Konto. Deine Rolle kann nur jemand anderes ändern.' + (canS ? ' Deine Schulen kannst du selbst wählen – dort kannst du Klassen anlegen.' : '')) : m.owner ? note('Inhaber-Konten lassen sich nur in der Firebase-Konsole ändern.') : '')
       + '<label>Rolle<select id="rRole" class="tinput"' + (canR ? '' : ' disabled') + '>' + roleOptions(acc.role) + '</select></label>'
-      + '<label style="margin-bottom:4px">Schule(n)</label>' + schoolPicker('rSchools', Object.keys(m.schools || {}), true, !canU)
+      + '<label style="margin-bottom:4px">Schule(n)</label>' + schoolPicker('rSchools', Object.keys(m.schools || {}), true, !canS)
       + '<details><summary>Einzelrechte (selten nötig)</summary><p class="small">Gelten zusätzlich zur Rolle oder heben ein Recht der Rolle auf.</p><div class="tablewrap" style="max-height:280px;overflow:auto"><table class="ttable"><tbody>' + permRows + '</tbody></table></div></details>'
       + (acts ? '<div class="vw-mbtns">' + acts + '</div>' : '')
-      + '<div class="mbtns"><button class="btn ghost" data-m="close">Schließen</button>' + (canR || canU ? '<button class="btn" data-m="save">Speichern</button>' : '') + '</div>', {
+      + '<div class="mbtns"><button class="btn ghost" data-m="close">Schließen</button>' + (canR || canS ? '<button class="btn" data-m="save">Speichern</button>' : '') + '</div>', {
       save: async x => {
+        if (me && !canR && !canU) {   // eigenes Konto: nur Schulen, einzeln schreiben (die Regeln erlauben es je Schule)
+          const neu = {}; pickVal($('#rSchools', x.el)).forEach(sid => { neu[sid] = true; }); const alt = Object.keys(m.schools || {});
+          x.close();
+          await act('Eigene Schulen geändert', m.email + ' · ' + (Object.keys(neu).map(sid => (D.schools[sid] || {}).name || sid).join(', ') || 'keine'), async () => {
+            for (const sid of Object.keys(neu).filter(s2 => !alt.includes(s2))) await db('PUT', 'members/' + uid + '/schools/' + sid, true);
+            for (const sid of alt.filter(s2 => !neu[s2])) { await db('DELETE', 'members/' + uid + '/schools/' + sid); try { await db('DELETE', 'schoolTeachers/' + sid + '/' + uid); } catch (e) { /* */ } }
+            m.schools = neu; await stSync(uid, {});
+          });
+          return;
+        }
         const role = $('#rRole', x.el).value, grants = {}; $$('[data-perm]', x.el).forEach(s => { if (s.value !== '') grants[s.dataset.perm] = s.value === '1'; });
         const sch = {}; pickVal($('#rSchools', x.el)).forEach(sid => { sch[sid] = true; });
         x.close();
@@ -711,7 +722,7 @@
       strip: x => { x.close(); confirmBox('Alle Rechte entziehen?', esc(m.email) + ' verliert Rolle und Einzelrechte und hat danach keinen Zugriff mehr auf Verwaltungs- oder Lehrkraft-Funktionen.', 'Rechte entziehen', () => act('Alle Rechte entzogen', m.email, () => db('DELETE', 'access/' + uid)), true); }
     });
     wirePicker($('#rSchools', md.el));
-    if (!canR && !canU) $$('select,input', md.el).forEach(e => { e.disabled = true; });
+    if (!canR && !canU) $$('select,input', md.el).forEach(e => { if (!(canS && e.closest('#rSchools'))) e.disabled = true; });
   }
   async function approve(uid) {
     const m = D.members[uid]; if (!m) return;
