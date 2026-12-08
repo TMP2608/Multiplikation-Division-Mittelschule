@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f5f9">
+<title>Verwaltung · Zahlorama</title>
+<link rel="stylesheet" href="../plattform/ds.css">
+<link rel="stylesheet" href="../plattform/style.css">
+<link rel="stylesheet" href="verwaltung.css">
+<script>
+  // Farbschema sofort setzen (kein Aufblitzen): dieselbe Einstellung wie Lernplattform und Mathemonster
+  (function(){ try { var t = JSON.parse(localStorage.getItem('mm_ds_theme') || '"auto"'); if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-ds-theme', t); } catch (e) {} })();
+</script>
+</head>
+<body class="ds teacher">
+<div id="app"></div>
+<script src="../config.js"></script>
+<script src="../plattform/icons.js"></script>
+<script src="../plattform/qrcode.js"></script>
+<script src="../plattform/katalog.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

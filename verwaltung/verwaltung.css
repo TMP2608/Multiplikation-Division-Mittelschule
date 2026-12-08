@@ -1,0 +1,137 @@
+/* =========================================================================
+   Verwaltung – Ergänzungen zum Designsystem (plattform/ds.css)
+   Nur Variablen aus ds.css: hell und dunkel sehen gleich aufgebaut aus.
+   ========================================================================= */
+.vw-wrap{display:flex;flex-direction:column;gap:16px;max-width:1120px}
+.vw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.vw-2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:960px){.vw-2{grid-template-columns:1fr}}
+.vw-sub{color:var(--ink3);font-size:13px}
+.vw-muted{color:var(--ink3)}
+.vw-right{margin-left:auto}
+
+/* Kopfzeile eines Abschnitts mit Aktion rechts */
+.vw-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.vw-head h3{margin:0!important}
+.vw-head .tbtn{margin-left:auto}
+
+/* Aufgabenliste der Übersicht */
+.vw-tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.vw-task{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line2)}
+.vw-task:last-child{border-bottom:0}
+.vw-task .vw-ti{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--acc-soft);color:var(--acc-ink)}
+.vw-task.warn .vw-ti{background:var(--warn-soft);color:var(--warn)}
+.vw-task.bad .vw-ti{background:var(--bad-soft);color:var(--bad)}
+.vw-task.ok .vw-ti{background:var(--ok-soft);color:var(--ok)}
+.vw-task .vw-tt{flex:1;min-width:0}
+.vw-task .vw-tt b{display:block;font-weight:600;color:var(--ink)}
+.vw-task .vw-tt span{font-size:13px;color:var(--ink3)}
+.vw-task .tbtn{min-height:32px;font-size:13px;padding:0 12px}
+
+/* Kennzahl-Kacheln (schlicht) */
+.vw-kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px;text-align:left;color:var(--ink);font:inherit}
+button.vw-kpi{cursor:pointer}
+button.vw-kpi:hover{border-color:var(--acc);box-shadow:var(--shadow-h)}
+.vw-kpi .l{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2);font-weight:550}
+.vw-kpi .l .ic{color:var(--ink3)}
+.vw-kpi b{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.vw-kpi small{font-size:12.5px;color:var(--ink3)}
+
+/* Statusliste (System) */
+.vw-stat{list-style:none;margin:0;padding:0}
+.vw-stat li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:14px}
+.vw-stat li:last-child{border-bottom:0}
+.vw-stat li .vw-right{text-align:right}
+.vw-dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--ok)}
+.vw-dot.warn{background:var(--warn-line)}.vw-dot.bad{background:var(--bad)}.vw-dot.off{background:var(--ink3)}
+
+/* Unternavigation (Segmente) */
+.vw-seg{display:inline-flex;gap:2px;background:var(--surface2);border:1px solid var(--line);border-radius:var(--rs);padding:3px;flex-wrap:wrap}
+.vw-seg button{min-height:32px;padding:0 14px;border-radius:6px;font-size:13.5px;font-weight:600;color:var(--ink2);background:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.vw-seg button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.vw-seg button i{font-style:normal;font-size:11px;font-weight:700;background:var(--acc);color:#fff;border-radius:999px;padding:0 6px;min-width:18px;line-height:18px}
+
+/* Suche / Filterzeile */
+.vw-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.vw-tools .tinput{margin:0!important;max-width:260px;min-height:38px}
+.vw-tools select.tinput{max-width:220px}
+
+/* Tabellen */
+body.ds .vw-table td .vw-sub{display:block;margin-top:1px}
+body.ds .vw-table td.r{text-align:right;white-space:nowrap}
+.vw-empty{padding:26px 10px;text-align:center;color:var(--ink3)}
+
+/* Schalter (aktiv / pausiert) */
+.vw-sw{position:relative;width:42px;height:24px;border-radius:999px;background:var(--line);border:0;cursor:pointer;flex:none;transition:background .15s}
+.vw-sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+.vw-sw.on{background:var(--ok)}
+.vw-sw.on::after{left:21px}
+.vw-sw:disabled{opacity:.5;cursor:not-allowed}
+.vw-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line2)}
+.vw-row:last-child{border-bottom:0}
+.vw-row .vw-rt{flex:1;min-width:0}
+.vw-row .vw-rt b{display:block;color:var(--ink);font-weight:600}
+.vw-row .vw-rt span{font-size:13px;color:var(--ink3)}
+.vw-row img{width:36px;height:36px;border-radius:9px;flex:none}
+
+/* Formular-Raster */
+.vw-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 16px}
+body.ds .vw-form label{margin:8px 0}
+.vw-check{display:flex!important;align-items:center;gap:6px;font-weight:550!important;color:var(--ink)!important}
+body.ds .modal .vw-form label{display:block;margin:8px 0}
+body.ds .modal .tinput{width:100%;margin-top:4px}
+body.ds .modal details{margin-top:12px;border:1px solid var(--line);border-radius:var(--rs);padding:8px 12px}
+body.ds .modal details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--ink)}
+.vw-checks{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow:auto;padding:4px 0}
+.vw-checks label{display:flex!important;align-items:center;gap:6px;font-weight:550!important;margin:0!important;color:var(--ink)!important}
+.vw-mbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+body.ds .modal .tbtn{min-height:34px;font-size:13.5px}
+body.ds .modal{max-width:640px;width:calc(100vw - 32px);max-height:calc(100dvh - 40px);overflow:auto}
+
+/* Code-Anzeige */
+.vw-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;letter-spacing:.06em}
+.vw-copy{display:flex;gap:8px;align-items:stretch;margin-top:8px}
+.vw-copy input{flex:1;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+
+/* Anmelde-Seiten */
+body.ds .tgate .tcard{max-width:440px;width:100%}
+body.ds .tgate label{display:block;margin:12px 0}
+body.ds .tgate .tinput{width:100%;margin-top:4px}
+.vw-gate-links{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:6px}
+body.ds .vw-gate-links .tbtn{width:auto!important;min-height:32px;font-size:13px;padding:0 6px;border:0;background:none;box-shadow:none;color:var(--acc-ink)}
+.vw-theme-gate{display:flex;justify-content:center;margin-top:16px}
+.vw-theme-gate .ds-theme{width:220px}
+
+/* Hinweisbox */
+.vw-note{display:flex;gap:10px;align-items:flex-start;background:var(--surface2);border:1px solid var(--line);border-radius:var(--rs);padding:10px 12px;font-size:13.5px;color:var(--ink2);margin:10px 0}
+.vw-note .ic{color:var(--ink3);margin-top:2px}
+.vw-note.warn{background:var(--warn-soft);border-color:var(--warn-line);color:var(--ink)}
+.vw-note.warn .ic{color:var(--warn)}
+.vw-qr{background:#fff;display:inline-block;padding:8px;border-radius:10px;line-height:0}
+.vw-qr svg{width:180px;height:180px}
+body.ds a.ds-ni{text-decoration:none}
+body.ds .vw-kpi{text-decoration:none}
+body.ds .ttable tr.click td .ic{color:var(--ink3)}
+.vw-row .dbtag,.vw-head .dbtag{align-self:center}
+@media (max-width:520px){.vw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vw-kpi b{font-size:22px}.vw-task{flex-wrap:wrap}.vw-task .tbtn{margin-left:46px}}
+
+/* Formular: ganze Zeile */
+.vw-form .vw-span{grid-column:1/-1}
+.vw-form #sfRegionWrap{display:contents}
+
+/* Schulauswahl mit Vorschlägen */
+.vw-pick{position:relative;margin:4px 0 8px}
+.vw-chips{display:flex;flex-wrap:wrap;gap:6px}
+.vw-chips:not(:empty){margin-bottom:8px}
+.vw-chip{display:inline-flex;align-items:center;gap:6px;background:var(--acc-soft);color:var(--acc-ink);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 10px;font-size:13.5px;font-weight:600}
+.vw-chip small{font-weight:500;color:var(--ink3)}
+.vw-chip button{border:0;background:none;color:inherit;cursor:pointer;display:inline-flex;padding:2px;border-radius:50%}
+.vw-chip button:hover{background:var(--surface)}
+.vw-chip .ic{width:15px;height:15px}
+.vw-pick-in{position:relative}
+body.ds .vw-pick .tinput{width:100%;margin:0}
+.vw-sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:var(--rs);box-shadow:var(--shadow-h);padding:4px;max-height:280px;overflow:auto}
+.vw-sugg button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px;cursor:pointer;color:var(--ink);font:inherit}
+.vw-sugg button small{color:var(--ink3);font-size:12.5px}
+.vw-sugg button.on,.vw-sugg button:hover{background:var(--acc-soft)}
+.vw-sugg-none{padding:10px;color:var(--ink3);font-size:13.5px}
