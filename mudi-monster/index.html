@@ -2562,7 +2562,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '1.35.0', APP_BUILD = '06.12.2026';
+const APP_VERSION = '1.37.0', APP_BUILD = '07.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'mm_player_v1', TKEY = 'mm_teacher_v1', PRKEY = 'mm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -2932,9 +2932,11 @@ async function deriveKey(pw, salt){
   return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:150000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt', 'decrypt']);
 }
 let tAuth = null, tPushTimer = null, tPushBusy = false, tScreen = 'login', tAutoFailed = false, tLoggingIn = false;
-const getCred = () => { try { return JSON.parse(sessionStorage.getItem('mm_tcred') || 'null'); } catch(e){ return null; } };
-const setCred = (n, p) => { try { sessionStorage.setItem('mm_tcred', JSON.stringify({name:n, pw:p})); } catch(e){} };
-const clearCred = () => { try { sessionStorage.removeItem('mm_tcred'); } catch(e){} };
+// Ab 1.37.0 (Etappe 2): Klassen ohne Klassenpasswort. Zugang über das Konto (classAcl), Klassendaten unter klassen/<ID> als JSON-Text.
+// Die geöffnete Klasse teilen sich Lernplattform, Mathemonster und die anderen Spiele über sessionStorage „pf_klasse“.
+const getCred = () => { try { const c = JSON.parse(sessionStorage.getItem('pf_klasse') || 'null'); return typeof c === 'string' && /^[0-9a-f]{64}$/.test(c) ? c : null; } catch(e){ return null; } };
+const setCred = cid => { try { sessionStorage.setItem('pf_klasse', JSON.stringify(cid)); } catch(e){} };
+const clearCred = () => { try { sessionStorage.removeItem('pf_klasse'); } catch(e){} };
 const defaultT = () => ({v:2, className:'', classSize:25, level:'leicht', pin:'', students:{}, sessions:[], open:null});
 function fixTeacher(T0){ Object.keys(T0.students).forEach(id => { const st = T0.students[id]; if (!st.latest || !st.latest.fl || st.latest.fl.length !== NP) delete T0.students[id]; }); return dedupeByCode(T0); }
 // Ein Code = ein Kind: stehen mehrere Einträge mit demselben Code in der Klassenliste (z. B. weil Lehrkraft und Kind
@@ -2957,41 +2959,30 @@ function teacherPush(){ if (!cloudOn() || !tAuth) return; tDirty = true; clearTi
 async function teacherPushNow(){
   if (!T || !tAuth) return; if (tPushBusy){ teacherPush(); return; } tPushBusy = true;
   try {
-    if (tAuth.lastT && !tAuth.force){ const rt = await cGet('classes/' + tAuth.id + '/t'); if (rt && rt !== tAuth.lastT){ tPushBusy = false; conflictModal(); return; } }
-    const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, tAuth.key, tEnc.encode(JSON.stringify(T))), t = Date.now();
-    await cPut('classes/' + tAuth.id, {s:toB64(tAuth.salt), iv:toB64(iv), d:toB64(ct), t, v:2});
+    if (tAuth.lastT && !tAuth.force){ const rt = await cGet('klassen/' + tAuth.id + '/t'); if (rt && rt !== tAuth.lastT){ tPushBusy = false; conflictModal(); return; } }
+    const t = Date.now();
+    await cPut('klassen/' + tAuth.id, {t, d:JSON.stringify(T)});
     tAuth.lastT = t; tAuth.force = false; tDirty = false; setTcloud('☁️ gesichert');
-  } catch(e){ setTcloud('⚠️ nicht gesichert'); reportEvent(/401/.test(e.message) ? 'denied' : 'teacher_sync_fail', 'Klassendaten', /401/.test(e.message) ? 'Klasse abgesichert, ohne Recht gespeichert' : e.message); toast(/401/.test(e.message) ? '🔒 Diese Klasse ist abgesichert. Änderungen speichern nur Lehrkräfte mit Konto und Klassenrecht – bitte mit deinem Lehrkraft-Konto anmelden.' : '⚠️ Cloud-Speichern hat nicht geklappt. Bitte Internet prüfen.'); }
+  } catch(e){ setTcloud('⚠️ nicht gesichert'); reportEvent(/401/.test(e.message) ? 'denied' : 'teacher_sync_fail', 'Klassendaten', /401/.test(e.message) ? 'ohne Klassenrecht gespeichert' : e.message); toast(/401/.test(e.message) ? '🔒 Dir fehlt das Recht, diese Klasse zu ändern. Änderungen speichern nur Lehrkräfte mit Konto und Klassenrecht – bitte mit deinem Lehrkraft-Konto anmelden.' : '⚠️ Cloud-Speichern hat nicht geklappt. Bitte Internet prüfen.'); }
   tPushBusy = false;
 }
 function conflictModal(){
   if (BRIDGE) return;
   setTcloud('⚠️ Konflikt');
   showModal('<h2>Daten wurden woanders geändert</h2><p>Diese Klasse wurde auf einem anderen Gerät verändert. Wenn du jetzt speicherst, gehen diese Änderungen verloren. Neu laden ist sicherer.</p><div class="mbtns"><button class="btn" data-m="reload">Neu laden</button><button class="btn ghost" data-m="force">Meine Version behalten</button></div>',
-    {on:{reload:m => { m.close(); const c = getCred(); T = null; tAuth = null; if (c) teacherLogin(c.name, c.pw); else renderTeacher(); }, force:m => { m.close(); tAuth.force = true; teacherPushNow(); }}});
+    {on:{reload:m => { m.close(); const c = getCred(); T = null; tAuth = null; if (c) teacherLogin(c); else renderTeacher(); }, force:m => { m.close(); tAuth.force = true; teacherPushNow(); }}});
 }
-async function teacherLogin(name, pw, silent){
+async function teacherLogin(cid, silent){
   try {
-    const id = await classId(name), doc = await cGet('classes/' + id);
-    if (!doc || !doc.d){ if (!silent) toast('Diese Klasse gibt es nicht. Prüfe den Namen oder lege die Klasse neu an.'); return false; }
-    const salt = fromB64(doc.s), key = await deriveKey(pw, salt); let obj;
-    try { obj = JSON.parse(tDec.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:fromB64(doc.iv)}, key, fromB64(doc.d)))); }
-    catch(e){ if (!silent) toast('Falsches Passwort.'); reportEvent('teacher_login_fail', 'Klassen-Anmeldung', 'falsches Klassenpasswort'); clearCred(); return false; }
-    dedupeHits = 0; tAuth = {id, salt, key, lastT:doc.t, force:false}; T = fixTeacher(Object.assign(defaultT(), obj)); setCred(name, pw); tAutoFailed = false; await acctLoadAcl(); let posNeu = 0; Object.values(T.students).forEach(st => { if (!st.pos && st.latest){ const ps = posFor(st.latest.stars, st.latest.unlock); if (ps){ st.pos = ps; posNeu++; } } if (!st.ls && st.latest){ const ls = lsSummary(st.latest); if (ls){ st.ls = ls; posNeu++; } } }); if (dedupeHits || posNeu){ dedupeHits = 0; saveTeacher(); } renderTeacher(); tImportP = importPlatformKids(); if (kidLinkCode) tImportP.then(() => applyKidLink()); return true;
+    if (!ADM || !ADM.me){ if (!silent) toast('Bitte zuerst mit deinem Konto anmelden.'); return false; }
+    let doc; try { doc = await cGet('klassen/' + cid); } catch(e){ if (/401/.test(e.message)){ if (!silent) toast('Du hast keinen Zugang zu dieser Klasse.'); clearCred(); return false; } throw e; }
+    if (!doc || !doc.d){ if (!silent) toast('Diese Klasse ist noch nicht umgezogen oder wurde aufgelöst. Öffne sie einmal in der Lernplattform.'); clearCred(); return false; }
+    let obj; try { obj = JSON.parse(doc.d); } catch(e){ if (!silent) toast('Die Klassendaten sind beschädigt.'); return false; }
+    dedupeHits = 0; tAuth = {id:cid, lastT:doc.t, force:false}; T = fixTeacher(Object.assign(defaultT(), obj)); if (!BRIDGE) setCred(cid); tAutoFailed = false; await acctLoadAcl(); let posNeu = 0; Object.values(T.students).forEach(st => { if (!st.pos && st.latest){ const ps = posFor(st.latest.stars, st.latest.unlock); if (ps){ st.pos = ps; posNeu++; } } if (!st.ls && st.latest){ const ls = lsSummary(st.latest); if (ls){ st.ls = ls; posNeu++; } } }); if (dedupeHits || posNeu){ dedupeHits = 0; saveTeacher(); } renderTeacher(); tImportP = importPlatformKids(); if (kidLinkCode) tImportP.then(() => applyKidLink()); return true;
   } catch(e){ if (!silent) toast('Keine Verbindung zur Cloud. Bitte Internet prüfen.'); return false; }
 }
-async function teacherCreate(name, pw, size, level, takeLocal){
-  try {
-    const id = await classId(name), ex = await cGet('classes/' + id);
-    if (ex){ toast('Diese Klasse gibt es schon. Bitte melde dich an oder wähle einen anderen Namen.'); return; }
-    const salt = crypto.getRandomValues(new Uint8Array(16)), key = await deriveKey(pw, salt);
-    T = takeLocal ? fixTeacher(Object.assign(defaultT(), store.get(TKEY, {}), {className:name})) : Object.assign(defaultT(), {className:name, classSize:size, level});
-    tAuth = {id, salt, key, lastT:0, force:false}; await teacherPushNow();
-    if (!tAuth.lastT){ T = null; tAuth = null; return; }
-    setCred(name, pw); renderTeacher(); toast('Klasse angelegt ✔ – merk dir das Passwort gut!');
-  } catch(e){ toast('Keine Verbindung zur Cloud. Bitte Internet prüfen.'); }
-}
-async function wipeTeacher(){ try { if (cloudOn() && tAuth) await cPut('classes/' + tAuth.id, null); } catch(e){} store.del(TKEY); clearCred(); T = null; tAuth = null; tResultId = null; tTab = 'scan'; tScreen = 'login'; renderTeacher(); }
+// Neue Klassen legst du in der Lernplattform an (eine Stelle für alle Spiele).
+async function wipeTeacher(){ store.del(TKEY); clearCred(); T = null; tAuth = null; tResultId = null; tTab = 'scan'; tScreen = 'login'; renderTeacher(); }
 function registerSnap(s){
   let st = T.students[s.id];
   if (!st && s.code){   // derselbe Code steht schon unter einer anderen Kennung → kein zweites Kind anlegen, sondern ersetzen
@@ -3043,16 +3034,16 @@ async function importPlatformKids(){
   return n;
 }
 // Unsichtbarer Abgleich für die Lernplattform (#abgleich, in einem versteckten Rahmen derselben Seite):
-// Klasse mit der Anmeldung der Plattform laden (mm_tcred, ggf. Konto mm_adm), neue Plattform-Kinder übernehmen,
+// Klasse mit der Anmeldung der Plattform laden (Konto mm_adm, geöffnete Klasse pf_klasse), neue Plattform-Kinder übernehmen,
 // sofort speichern und das Ergebnis per postMessage an die Plattform melden. Keine Oberfläche, kein Spiel.
 let BRIDGE = false;
-async function bridgeSync(){
+async function bridgeSync(cidArg){
   BRIDGE = true; document.body.className = ''; app.innerHTML = '';
   const reply = m => { try { if (window.parent && window.parent !== window) window.parent.postMessage(Object.assign({type:'mm-abgleich', v:APP_VERSION}, m), location.origin); } catch(e){} };
   try {
-    const c = getCred(); if (!c || !cloudOn()) return reply({ok:false, msg:'keine Klassen-Anmeldung'});
-    if (adminOn()) await aRestore(true).catch(() => false);
-    if (!(await teacherLogin(c.name, c.pw, true))) return reply({ok:false, msg:'Klasse konnte nicht geladen werden'});
+    const c = /^[0-9a-f]{64}$/.test(cidArg || '') ? cidArg : getCred(); if (!c || !cloudOn()) return reply({ok:false, msg:'keine Klasse geöffnet'});
+    if (!adminOn() || !(await aRestore(true).catch(() => false))) return reply({ok:false, msg:'keine Konto-Anmeldung'});
+    if (!(await teacherLogin(c, true))) return reply({ok:false, msg:'Klasse konnte nicht geladen werden'});
     const n = (await tImportP) || 0;
     clearTimeout(tPushTimer); if (tDirty) await teacherPushNow();
     reply(tDirty ? {ok:false, n, msg:'Klassenliste konnte nicht gespeichert werden'} : {ok:true, n, students:Object.keys(T.students).length});
@@ -3073,8 +3064,8 @@ let tSilentBusy = false;
 async function teacherRefreshSilent(){
   if (!cloudOn() || !tAuth || !T || tSilentBusy || tPushBusy || tDirty) return; tSilentBusy = true;
   try {
-    const rt = await cGet('classes/' + tAuth.id + '/t').catch(() => undefined);
-    if (rt && rt !== tAuth.lastT){ const c = getCred(); if (c) await teacherLogin(c.name, c.pw, true); }
+    const rt = await cGet('klassen/' + tAuth.id + '/t').catch(() => undefined);
+    if (rt && rt !== tAuth.lastT){ const c = getCred(); if (c) await teacherLogin(c, true); }
     else await importPlatformKids();
   } finally { tSilentBusy = false; }
 }
@@ -3094,20 +3085,28 @@ function addCodesModal(){
   showModal('<h2>Codes eintragen</h2><p class="small">Ein Code pro Zeile oder durch Leerzeichen getrennt. Beispiel: K7M2-QX4P</p><textarea id="codesIn" class="tinput" rows="6" placeholder="K7M2-QX4P&#10;R5TN-8WLA"></textarea><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">Laden</button></div>',
     {on:{ok:m => { const c = parseCodesText($('#codesIn', m.el).value); if (!c.length){ toast('Ich finde keinen gültigen Code.'); return; } m.close(); toast('⏳ Lade …'); fetchKids(c, 'geladen'); }}});
 }
-function renderTeacherLoading(){ app.innerHTML = '<div class="tgate"><div class="tcard narrow"><h2>⏳ Anmelden …</h2><p>Die Klassendaten werden geladen und entschlüsselt.</p></div></div>'; }
+function renderTeacherLoading(){ app.innerHTML = '<div class="tgate"><div class="tcard narrow"><h2>⏳ Anmelden …</h2><p>Die Klassendaten werden geladen.</p></div></div>'; }
+let tKlassen = null, tKlassenLaedt = false, tRestoring = false;
 function renderTeacherLogin(){
-  const mk = tScreen === 'create', hasLocal = !!(store.get(TKEY, null) || {}).className;
-  app.innerHTML = '<div class="tgate"><div class="tcard narrow"><div class="tlogo big">' + DS_LOGO + 'Multiplikations- und Divisionsmonster <span>Lehrkraft-Ansicht</span></div>'
-    + (mk ? '<h2>Neue Klasse anlegen</h2><label>Klassenname<input id="liClass" class="tinput" placeholder="z. B. 6a" autocomplete="off"></label>'
-      + '<label>Passwort (mindestens 8 Zeichen)<input id="liPw" type="password" class="tinput" autocomplete="new-password"></label><label>Passwort wiederholen<input id="liPw2" type="password" class="tinput" autocomplete="new-password"></label>'
-      + '<label>Anzahl Kinder in der Klasse<input id="suSize" class="tinput" type="number" value="25" min="1" max="60"></label>'
-      + '<label>Schwierigkeit des Wochen-Bosses</label><div class="lvpick" id="suLevel">' + Object.keys(LEVELS).map(k => '<button class="tbtn ' + (k === 'leicht' ? 'primary' : '') + '" data-t="suLevel" data-l="' + k + '">' + LEVELS[k].n + ' · ' + LEVELS[k].per + '</button>').join('') + '</div>'
-      + (hasLocal ? '<label style="font-weight:700"><input type="checkbox" id="takeLocal" checked style="display:inline;width:auto;margin-right:8px">Klassendaten von diesem Gerät übernehmen</label>' : '')
-      + '<p class="small">Das Passwort kann nicht zurückgesetzt werden. Ohne Passwort sind die Klassendaten nicht lesbar.</p><button class="tbtn primary big" data-t="createDo">Klasse anlegen</button><button class="tbtn ghost" data-t="showLogin">Ich habe schon eine Klasse</button>'
-      : '<h2>Lehrkraft anmelden</h2><label>Klassenname<input id="liClass" class="tinput" placeholder="z. B. 6a" autocomplete="off"></label><label>Passwort<input id="liPw" type="password" class="tinput" autocomplete="current-password"></label>'
-      + '<button class="tbtn primary big" data-t="loginDo">Anmelden</button><div class="obsep" style="color:#6b6391"><span>oder</span></div><button class="tbtn" data-t="showCreate">Neue Klasse anlegen</button>')
-    + '<button class="tbtn ghost" data-t="toKids">Zur Spiel-Ansicht</button><button class="tbtn ghost small" data-t="toAdmin">Plattform-Verwaltung</button>' + acctBoxHTML() + '</div></div>';
-  const pw = $('#liPw'); if (pw) pw.addEventListener('keydown', e => { if (e.key === 'Enter') teacherAction(mk ? 'createDo' : 'loginDo'); });
+  const head = '<div class="tlogo big">' + DS_LOGO + 'Multiplikations- und Divisionsmonster <span>Lehrkraft-Ansicht</span></div>';
+  const foot = '<button class="tbtn ghost" data-t="toKids">Zur Spiel-Ansicht</button>';
+  if (!adminOn() || !ADM || !ADM.me){
+    app.innerHTML = '<div class="tgate"><div class="tcard narrow">' + head + '<h2>Lehrkraft anmelden</h2><p class="small">Melde dich mit deinem Lehrkraft-Konto an. Deine Klassen öffnest du danach ohne Klassenpasswort.</p>'
+      + '<button class="tbtn primary big" data-t="acctLogin">🔑 Mit Konto anmelden</button><a class="tbtn ghost" style="text-decoration:none" href="' + PLATFORM_URL + '#/lehrkraft">Zur Lernplattform</a>' + foot + '</div></div>';
+    return;
+  }
+  if (!tKlassen && !tKlassenLaedt){ tKlassenLaedt = true; teacherLoadClasses().finally(() => { tKlassenLaedt = false; if (teacherMode && !T) renderTeacher(); }); }
+  const list = tKlassen || [];
+  app.innerHTML = '<div class="tgate"><div class="tcard narrow">' + head + '<p class="small">🔑 Angemeldet als <b>' + esc(ADM.email) + '</b></p><h2>Klasse öffnen</h2>'
+    + (!tKlassen ? '<p>⏳ Deine Klassen werden geladen …</p>' : list.length ? '<div class="tbtnrow">' + list.map(k => '<button class="tbtn' + (k.ok ? '' : ' ghost') + '" data-t="pickClass" data-n="' + esc(k.id) + '"' + (k.ok ? '' : ' title="Bitte einmal in der Lernplattform umziehen"') + '>' + esc(k.name) + (k.ok ? '' : ' 🔑') + '</button>').join('') + '</div>' : '<p class="small">Du hast noch keine Klasse. Lege sie in der Lernplattform an.</p>')
+    + (list.some(k => !k.ok) ? '<p class="small">🔑 Alte Klassen ziehst du einmalig in der Lernplattform um (mit dem alten Klassenpasswort).</p>' : '')
+    + '<a class="tbtn" style="text-decoration:none" href="' + PLATFORM_URL + '#/lehrkraft">Neue Klasse in der Lernplattform anlegen</a>' + foot + '<button class="tbtn ghost small" data-t="acctLogout">Abmelden</button></div></div>';
+}
+async function teacherLoadClasses(){
+  try { await aLoadMe(); } catch(e){}
+  const m = (ADM && ADM.me && ADM.me.classes) || {};
+  const out = await Promise.all(Object.keys(m).map(async cid => { const meta = await aTry('GET', 'classMeta/' + cid).catch(() => null); if (meta && meta.aufgeloest) return null; const t = await aTry('GET', 'klassen/' + cid + '/t').catch(() => null); return {id:cid, name:(meta && meta.name) || m[cid], ok:!!t, sj:(meta && meta.schuljahr) || ''}; }));
+  tKlassen = out.filter(Boolean).sort((a, b) => String(b.sj).localeCompare(String(a.sj)) || a.name.localeCompare(b.name, 'de', {numeric:true}));
 }
 
 // ----- Nachrichten der Lehrkraft (Freischalten, Anpassungen, Namen) über die Cloud -----
@@ -5076,7 +5075,7 @@ function kidAction(a, el){
     case 'back': case 'toMap': go('map'); break;
     case 'again': { const id = +el.dataset.id; if (id === -2 ? PRACTICE && PRACTICE.facts.length : id < 0 ? reviewFacts().length >= 4 : islandUnlocked(id)) startRound(id); else go('map'); break; }
     case 'resNext': { const id = +el.dataset.id; if (id >= 0 && islandUnlocked(id)) startRound(id); else if (id === -1 && reviewFacts().length >= 4) startRound(-1); else go('map'); break; }
-    case 'previewClose': try { window.close(); } catch(e){} setTimeout(() => { location.hash = '#admin'; }, 200); break;
+    case 'previewClose': try { window.close(); } catch(e){} setTimeout(() => { location.hash = '#inhalte'; }, 200); break;
     case 'practiceWrong': if (ui.res && ui.res.wrongList && ui.res.wrongList.length) startPractice(ui.res); break;
     case 'quitRound': quitRound(); break;
     case 'openChest': if (ui.res) revealChest(); break;
@@ -5859,7 +5858,8 @@ function renderTeacher(){
   if (cloudOn()){
     if (!T){
       const c = getCred();
-      if (c && !tAutoFailed){ if (!tLoggingIn){ tLoggingIn = true; teacherLogin(c.name, c.pw, true).then(ok => { tLoggingIn = false; if (!ok){ tAutoFailed = true; renderTeacher(); } }); } return renderTeacherLoading(); }
+      if (tRestoring) return renderTeacherLoading();
+      if (c && !tAutoFailed && ADM && ADM.me){ if (!tLoggingIn){ tLoggingIn = true; teacherLogin(c, true).then(ok => { tLoggingIn = false; if (!ok){ tAutoFailed = true; renderTeacher(); } }); } return renderTeacherLoading(); }
       return renderTeacherLogin();
     }
   } else {
@@ -6861,9 +6861,8 @@ async function teacherAction(t, el){
     case 'tdSec': tdSecToggle(el.dataset.sec); break;
     case 'dbKids': { const d = $('#tdkids details'); if (d){ d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); } break; }
     case 'showLogin': tScreen = 'login'; renderTeacher(); break;
-    case 'loginDo': { const n = $('#liClass').value.trim(), p = $('#liPw').value; if (!n || !p){ toast('Bitte Klassenname und Passwort eingeben.'); return; } toast('⏳ Anmelden …'); teacherLogin(n, p); break; }
-    case 'createDo': { const n = $('#liClass').value.trim(), p = $('#liPw').value, p2 = $('#liPw2').value; if (!n){ toast('Bitte einen Klassennamen eingeben.'); return; } if (p.length < 8){ toast('Das Passwort braucht mindestens 8 Zeichen.'); return; } if (p !== p2){ toast('Die Passwörter sind nicht gleich.'); return; } const lb = $('#suLevel .tbtn.primary'); toast('⏳ Lege Klasse an …'); teacherCreate(n, p, clamp(parseInt($('#suSize').value, 10) || 25, 1, 60), lb ? lb.dataset.l : 'leicht', !!($('#takeLocal') && $('#takeLocal').checked)); break; }
-    case 'tLogout': clearCred(); T = null; tAuth = null; tScreen = 'login'; tAutoFailed = false; renderTeacher(); break;
+
+    case 'tLogout': clearCred(); T = null; tAuth = null; tScreen = 'login'; tAutoFailed = false; tKlassen = null; renderTeacher(); break;
     case 'addCodes': case 'createKids':   // Kinder werden zentral in der Lernplattform verwaltet (maßgebliche Stelle)
       if (document.documentElement.classList.contains('has-platform')){ location.href = PLATFORM_URL + '#/lehrkraft/kinder'; break; }
       if (t === 'addCodes') addCodesModal(); else createKidsModal(); break;
@@ -6873,10 +6872,10 @@ async function teacherAction(t, el){
     case 'refreshAll': { const c = studentsList().filter(s => s.code).map(s => s.code); if (!c.length){ toast('Noch kein Kind mit Code. Trage Codes ein oder lies Kinder einmal per Scan ein.'); return; } toast('⏳ Aktualisiere …'); fetchKids(c, 'aktualisiert').then(() => importPlatformKids()); break; }
     case 'tab': tTab = el.dataset.tab; renderTeacher(); break;
     case 'toKids': location.hash = ''; break;
-    case 'toAdmin': location.hash = '#admin'; break;
-    case 'acctLogin': try { sessionStorage.setItem('mm_adm_ret', '#lehrer'); } catch(e){} location.hash = '#admin'; break;
-    case 'acctLogout': if (ADM && ADM.me) await aLog('Abmeldung'); aEnd(); renderTeacher(); break;
-    case 'pickClass': { const i = $('#liClass'); if (i){ i.value = el.dataset.n; const pw = $('#liPw'); if (pw) pw.focus(); } break; }
+    case 'toAdmin': location.href = VERWALTUNG_URL; break;
+    case 'acctLogin': location.href = VERWALTUNG_URL + '?ret=lehrer'; break;
+    case 'acctLogout': if (ADM && ADM.me) await aLog('Abmeldung'); aEnd(); clearCred(); T = null; tAuth = null; tKlassen = null; renderTeacher(); break;
+    case 'pickClass': { const k = (tKlassen || []).find(x => x.id === el.dataset.n); if (k && !k.ok){ location.href = PLATFORM_URL + '#/lehrkraft'; break; } renderTeacherLoading(); if (!(await teacherLogin(el.dataset.n))) renderTeacher(); break; }
     case 'secureClass': confirmModal('Klasse absichern?', 'Die Klasse wird mit deinem Konto und deiner Schule verbunden. Danach können nur noch berechtigte Lehrkräfte sie ändern, Kinder zuordnen oder Freischaltungen senden. Das Klassenpasswort bleibt für die Verschlüsselung nötig.', 'Absichern', () => acctSecureClass()); break;
     case 'suLevel': $$('#suLevel .tbtn').forEach(b => b.classList.toggle('primary', b === el)); break;
     case 'setLevel': T.level = el.dataset.l; saveTeacher(); renderTeacher(); toast('Stufe: ' + LEVELS[T.level].n); break;
@@ -7010,7 +7009,7 @@ function aStartTimers(){
 async function aPing(force){ if (!ADM || (!force && Date.now() - aLastPing < 60000)) return; aLastPing = Date.now(); try { await aDb('PUT', 'members/' + ADM.uid + '/lastActive', TS); } catch(e){} }
 async function aLog(action, target, result, kind){ if (!ADM) return; try { await aDb('POST', 'auditLog', {at:TS, by:ADM.uid, email:ADM.email, action:scrub(action).slice(0, 200), target:scrub(target || '').slice(0, 160), result:result || 'ok', kind:kind || aKind(action)}); } catch(e){} }
 function aEnd(msg){
-  aAutoChecked = false; bkList = null; rsState = null; secEvents = null; secScan = null; logMore = null;
+  bkList = null; rsState = null; secEvents = null; secScan = null; logMore = null;
   ADM = null; aMfaPending = null; aData = null; aSave(); clearInterval(aIdleTimer); aScreen = 'login';
   if (adminMode){ renderAdmin(); if (msg) toast(esc(msg)); }
   else if (teacherMode && typeof renderTeacher === 'function' && !T){ renderTeacher(); if (msg) toast(esc(msg)); }
@@ -7040,7 +7039,8 @@ async function aMfaFinish(code){
 }
 // Profil, Rolle und Rechte serverseitig lesen (auch nach dem Neuladen). quiet = ohne Bildschirmwechsel (Lehrkraft-Ansicht).
 async function aLoadMe(){
-  const [me, acc, roles, settings] = await Promise.all([aDb('GET', 'members/' + ADM.uid), aDb('GET', 'access/' + ADM.uid), aDb('GET', 'roles'), aDb('GET', 'settings')]);
+  // Rollen und Einstellungen dürfen Lehrkräfte ggf. nicht lesen – dann ohne sie weiter (wie in der Lernplattform)
+  const [me, acc, roles, settings] = await Promise.all([aDb('GET', 'members/' + ADM.uid), aTry('GET', 'access/' + ADM.uid), aTry('GET', 'roles'), aTry('GET', 'settings')]);
   ADM.me = me; ADM.acc = acc; ADM.settings = settings || {}; ADM.roles = roles || {}; ADM.perms = effPerms(acc, ADM.roles); ADM.reqMfa = !!(settings && settings.requireMfa) && acc && acc.role === ADMIN_ROLE;
   return me;
 }
@@ -7075,17 +7075,16 @@ async function aAfterLogin(){
   if (ADM.mfa && !me.mfa){ try { await aDb('PUT', 'members/' + ADM.uid + '/mfa', true); ADM.me.mfa = true; } catch(e){} }
   aStartTimers(); aLastPing = 0; aPing(true);
   if (!ADM.restored) aLog('Anmeldung');
-  let ret = null; try { ret = sessionStorage.getItem('mm_adm_ret'); sessionStorage.removeItem('mm_adm_ret'); } catch(e){}
-  if (ret && adminMode){ location.hash = ret; return; }
-  aScreen = 'home'; aTab = aTabs()[0][0];
+  aScreen = 'home'; aTab = (aTabs()[0] || ['worlds'])[0];
   if (adminMode){ renderAdmin(); aLoadData(); }
 }
 async function aRestore(quiet){
   let s = null; try { s = JSON.parse(sessionStorage.getItem('mm_adm') || 'null'); } catch(e){}
   if (!s || !s.idToken) return false;
   if (Date.now() - (s.last || 0) > ADM_IDLE_MS){ try { sessionStorage.removeItem('mm_adm'); } catch(e){} if (!quiet) toast('Du warst länger nicht aktiv und wurdest abgemeldet.'); return false; }
-  aSetTokens(s.idToken, s.refreshToken); aLastAct = s.last || Date.now(); ADM.restored = true;
-  if (quiet){ try { const me = await aLoadMe(); if (!me || me.active !== true){ ADM = null; aSave(); return false; } aStartTimers(); return true; } catch(e){ ADM = null; aSave(); return false; } }
+  aLastAct = s.last || Date.now(); aSetTokens(s.idToken, s.refreshToken); ADM.restored = true;   // erst die Zeit, sonst speichert aSetTokens „last: 0“
+  // still (Lehrkraft-Ansicht, Abgleich): bei Fehlern die gemeinsame Sitzung der Lernplattform nicht löschen
+  if (quiet){ try { const me = await aLoadMe(); if (!me || me.active !== true){ ADM = null; return false; } aStartTimers(); return true; } catch(e){ ADM = null; return false; } }
   aScreen = 'loading'; renderAdmin(); await aAfterLogin(); if (ADM) ADM.restored = false; return true;
 }
 // ---- Verwaltungsdaten: jeder Bereich nur mit dem passenden Recht (sonst verweigert der Server ohnehin) ----
@@ -7094,18 +7093,11 @@ async function aLoadData(){
   try {
     await aLoadMe();
     if (!ADM.me || ADM.me.active !== true) throw Object.assign(new Error('x'), {denied:true});
-    const [members, access, invites, schools, acl, log, games, meta, links] = await Promise.all([
-      can('users_view') ? aDb('GET', 'members') : null, can('users_view') ? aDb('GET', 'access') : null, can('users_view') ? aDb('GET', 'invites') : null,
-      can('schools_manage') || can('users_view') ? aDb('GET', 'schools') : aOwnSchools(), can('classes_manage') ? aDb('GET', 'classAcl') : null,
-      can('audit_view') ? aDb('GET', 'auditLog', undefined, 'orderBy=' + encodeURIComponent('"$key"') + '&limitToLast=80') : null, aDb('GET', 'platform'),
-      can('classes_manage') ? aDb('GET', 'classMeta') : null, can('kids_manage') ? aDb('GET', 'kidLinks') : null]);
-    aData = {members:members || {}, access:access || {}, invites:invites || {}, schools:schools || {}, acl:acl || {}, log:log || {}, plat:games || {}, games:(games && games.games) || {}, meta:meta || {}, links:links || {}};
+    const plat = await aDb('GET', 'platform');
+    aData = {plat:plat || {}, games:(plat && plat.games) || {}, members:{}, access:{}, invites:{}, schools:{}, acl:{}, log:{}, meta:{}, links:{}};
   } catch(e){ aBusy = false; aDenied(e); return; }
-  aBusy = false; if (ADM && aScreen === 'home'){ if (!aTabs().some(t => t[0] === aTab)) aTab = aTabs()[0][0]; renderAdmin(); }
-  if (ADM && can('backups_manage') && !bkRunning && !aAutoChecked){ aAutoChecked = true; bkAutoCheck(); }
+  aBusy = false; if (ADM && aScreen === 'home'){ if (!aTabs().some(t => t[0] === aTab) && aTabs().length) aTab = aTabs()[0][0]; renderAdmin(); }
 }
-let aAutoChecked = false;
-function aKidRefresh(c){ const i = $('#aKidCode'); if (i){ i.value = fmtCode(c); adminAction('kidFind'); } }
 async function aAct(label, target, fn){
   if (!ADM) return; aTouch();
   try { await fn(); } catch(e){ await aLog(label, target, e && e.denied ? 'denied' : 'fail'); aDenied(e); return; }
@@ -7134,152 +7126,38 @@ function aMfaEnrollHTML(){
     + '<p><b>2.</b> Gib den Code ein, den die App jetzt anzeigt:</p><input id="aEnrollCode" class="tinput" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"><div class="tbtnrow"><button class="tbtn primary" data-a="mfaConfirm">Bestätigen</button><button class="tbtn ghost" data-a="mfaCancel">Abbrechen</button></div>';
 }
 function aTabs(){
+  // Nur Spielinhalte des Mathemonsters. Konten, Schulen, Sicherungen, Protokoll usw. liegen in der Verwaltung (verwaltung/).
   const t = [], any = l => l.some(can);
-  if (Object.keys(ADM.perms || {}).some(k => k !== 'classes_own')) t.push(['dash', '📊 Übersicht']);
-  if (can('users_view')) t.push(['users', '👥 Nutzer']);
-  if (can('users_view') || can('roles_manage')) t.push(['roles', '🛡️ Rollen und Rechte']);
-  if (can('schools_manage') || can('classes_manage')) t.push(['schools', '🏫 Schulen und Klassen']);
-  if (any(['universes_manage', 'games_manage'])) t.push(['worlds', '🌌 Universen und Spiele']);
+  if (any(['universes_manage', 'games_manage'])) t.push(['worlds', '🌌 Universen und Welten']);
   if (any(['seasons_edit', 'seasons_publish'])) t.push(['pass', '🎫 Monster-Pass']);
   if (can('rewards_edit')) t.push(['rewards', '🎁 Belohnungen']);
   if (can('missions_edit')) t.push(['missions', '🎯 Missionen']);
   if (can('points_edit')) t.push(['points', '⭐ Punkte und Limits']);
-  if (any(['settings_global', 'data_export'])) t.push(['system', '⚙️ Einstellungen']);
-  if (any(['backups_manage', 'backups_restore'])) t.push(['backup', '🛟 Sicherungen']);
-  if (can('audit_view')) t.push(['security', '🚨 Sicherheit und Fehler']);
-  if (can('audit_view')) t.push(['log', '📜 Protokoll']);
-  t.push(['account', '🔐 Mein Konto']);
   return t;
 }
 function renderAdmin(){
   document.body.className = 'teacher'; dsOn(true);
-  if (!adminOn()){ app.innerHTML = aGate('<h2>Noch nicht eingerichtet</h2><p>Für die Anmeldung mit Konto fehlt in dieser Datei der Firebase-Web-API-Schlüssel (<code>FB_API_KEY</code>). Die Einrichtung ist in der Anleitung beschrieben.</p><button class="tbtn ghost" data-a="toKids">Zur Spiel-Ansicht</button>'); return; }
-  const back = '<button class="tbtn ghost" data-a="showLogin">Zurück zur Anmeldung</button>';
+  if (!adminOn()){ app.innerHTML = aGate('<h2>Noch nicht eingerichtet</h2><p>Für die Anmeldung fehlt in config.js der Firebase-Web-API-Schlüssel.</p><button class="tbtn ghost" data-a="toKids">Zur Spiel-Ansicht</button>'); return; }
   if (aScreen === 'loading'){ app.innerHTML = aGate('<h2>⏳ Prüfe Berechtigung …</h2>'); return; }
-  if (aScreen === 'mfa'){ app.innerHTML = aGate('<h2>Zweiter Faktor</h2><p>Gib den 6-stelligen Code aus deiner Authenticator-App ein.</p><input id="aCode" class="tinput" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><button class="tbtn primary big" data-a="mfaDo">Bestätigen</button>' + back); aEnter('#aCode', 'mfaDo'); return; }
-  if (aScreen === 'reset'){ app.innerHTML = aGate('<h2>Passwort zurücksetzen</h2><p class="small">Du bekommst eine E-Mail mit einem Link. Darüber legst du auf einer gesicherten Seite von Firebase ein neues Passwort fest. Danach sind alle bisherigen Sitzungen ungültig.</p><label>E-Mail-Adresse<input id="aEmail" type="email" class="tinput" autocomplete="username"></label><button class="tbtn primary big" data-a="resetDo">Link senden</button>' + back); aEnter('#aEmail', 'resetDo'); return; }
-  if (aScreen === 'register'){ app.innerHTML = aGate('<h2>Einladung annehmen</h2><p class="small">Nur mit einer Einladung: Verwende genau die E-Mail-Adresse, an die die Einladung ging. Nach der Bestätigung deiner E-Mail meldest du dich an; danach wird dein Konto freigeschaltet.</p><label>E-Mail-Adresse<input id="aEmail" type="email" class="tinput" autocomplete="username"></label><label>Passwort (mindestens 12 Zeichen)<input id="aPw" type="password" class="tinput" autocomplete="new-password"></label><label>Passwort wiederholen<input id="aPw2" type="password" class="tinput" autocomplete="new-password"></label><button class="tbtn primary big" data-a="registerDo">Konto erstellen</button>' + back); return; }
-  if (aScreen === 'verify'){ app.innerHTML = aGate('<h2>E-Mail bestätigen</h2><p>Wir haben an <b>' + esc(ADM ? ADM.email : '') + '</b> einen Bestätigungslink geschickt. Öffne ihn und melde dich danach neu an.</p><div class="tbtnrow"><button class="tbtn" data-a="resendVerify">Link erneut senden</button></div>' + back); return; }
-  if (aScreen === 'mfaSetup'){ app.innerHTML = aGate('<h2>Zwei-Faktor ist Pflicht</h2><p class="small">Für Plattformadministratoren ist die Zwei-Faktor-Anmeldung vorgeschrieben. Richte sie jetzt ein; danach meldest du dich neu an.</p>' + aMfaEnrollHTML() + '<button class="tbtn ghost" data-a="logout">Abmelden</button>'); return; }
-  if (aScreen !== 'home' || !ADM){
-    app.innerHTML = aGate('<h2>Anmelden</h2><p class="small">Für Plattformadministratoren und Lehrkräfte mit Konto. Kinder melden sich im Spiel mit ihrem Code an.</p><label>E-Mail-Adresse<input id="aEmail" type="email" class="tinput" autocomplete="username"></label><label>Passwort<input id="aPw" type="password" class="tinput" autocomplete="current-password"></label><button class="tbtn primary big" data-a="loginDo">Anmelden</button>'
-      + '<div class="tbtnrow"><button class="tbtn ghost" data-a="showReset">Passwort vergessen?</button><button class="tbtn ghost" data-a="showRegister">Einladung annehmen</button></div><button class="tbtn ghost" data-a="toKids">Zur Spiel-Ansicht</button>');
-    aEnter('#aPw', 'loginDo'); return;
-  }
-  const tabs = aTabs(); if (!tabs.some(t => t[0] === aTab)) aTab = tabs[0][0];
-  const pend = aData ? Object.values(aData.members || {}).filter(m => m.status === 'pending').length : 0;
-  const nav = ADS_GROUPS.map(([g, keys]) => ({group:g, items:tabs.filter(t => keys.includes(t[0])).map(t => [t[0], dsLabel(t[1]), ADS_ICON[t[0]] || 'dot', t[0] === 'users' && pend ? pend : ''])}));
-  const body = {dash:aDashHTML, users:aUsersHTML, roles:aRolesHTML, schools:aSchoolsHTML, worlds:aWorldsHTML, pass:aPassHTML, rewards:aRewardsHTML, missions:aMissionsHTML, points:aPointsHTML, system:aSystemHTML, backup:aBackupHTML, security:aSecurityHTML, log:aLogHTML, account:aAccountHTML}[aTab]();
-  const who = esc(roleTitle(ADM.acc && ADM.acc.role, ADM.roles)) + (ADM.me && ADM.me.owner ? ' · Inhaber' : '');
-  app.innerHTML = dsShell({attr:'a', sub:'Plattform-Verwaltung', nav, active:aTab, title:esc(dsLabel(tabs.find(t => t[0] === aTab)[1])), ctx:'<span class="ds-chip">' + ic('person') + esc(ADM.email) + '</span><span class="ds-chip">' + who + '</span>',
+  // Anmeldung, Zwei-Faktor und Konto liegen in der Verwaltung; danach kommt man hierher zurück.
+  if (aScreen !== 'home' || !ADM){ app.innerHTML = aGate('<h2>Weiter zur Anmeldung …</h2>'); location.replace(VERWALTUNG_URL + '?ret=inhalte'); return; }
+  const tabs = aTabs();
+  if (!tabs.length){ app.innerHTML = aGate('<h2>Keine Inhalte-Rechte</h2><p class="small">Dein Konto darf die Inhalte des Mathemonsters nicht bearbeiten.</p><button class="tbtn primary" data-a="toVerwaltung">Zur Verwaltung</button><button class="tbtn ghost" data-a="toTeacher">Zur Lehrkraft-Ansicht</button>'); return; }
+  if (!tabs.some(t => t[0] === aTab)) aTab = tabs[0][0];
+  const nav = ADS_GROUPS.map(([g, keys]) => ({group:g, items:tabs.filter(t => keys.includes(t[0])).map(t => [t[0], dsLabel(t[1]), ADS_ICON[t[0]] || 'dot', ''])}));
+  const body = {worlds:aWorldsHTML, pass:aPassHTML, rewards:aRewardsHTML, missions:aMissionsHTML, points:aPointsHTML}[aTab]();
+  app.innerHTML = dsShell({attr:'a', sub:'Inhalte des Mathemonsters', nav, active:aTab, title:esc(dsLabel(tabs.find(t => t[0] === aTab)[1])), ctx:'<span class="ds-chip">' + ic('person') + esc(ADM.email) + '</span>',
     actions:'<button class="tbtn" data-a="preview" title="Öffnet das Spiel in einem neuen Tab – so, wie Kinder es sehen. Es wird nichts gespeichert.">' + ic('eye') + '<span>Spiel-Vorschau</span></button><button class="tbtn icon" data-a="refresh" title="Daten neu laden" aria-label="Daten neu laden">' + ic('sync') + '</button>',
-    foot:platSideLink('lehrkraft') + dsSideBtn('a', 'logout', 'sign-out', 'Abmelden'), body});
+    foot:dsSideBtn('a', 'toVerwaltung', 'shield-lock', 'Zur Verwaltung') + dsSideBtn('a', 'logout', 'sign-out', 'Abmelden'), body});
 }
 // Navigation der Verwaltung: Gruppen und Icons (neue Bereiche einfach hier ergänzen)
-const ADS_GROUPS = [['', ['dash']], ['Organisation', ['users', 'roles', 'schools']], ['Inhalte', ['worlds', 'pass', 'rewards', 'missions', 'points']], ['System', ['system', 'backup', 'security', 'log']], ['Konto', ['account']]];
+const ADS_GROUPS = [['Inhalte', ['worlds', 'pass', 'rewards', 'missions', 'points']]];
+const VERWALTUNG_URL = '../verwaltung/';   // Plattform-Verwaltung (Konten, Schulen, Sicherungen, Protokoll) – eigene Seite
 const ADS_ICON = {dash:'home', users:'people', roles:'shield-lock', schools:'organization', worlds:'globe', pass:'tag', rewards:'gift', missions:'goal', points:'star', system:'gear', backup:'database', security:'alert', log:'log', account:'key'};
 const dsLabel = t => String(t).replace(DS_EMO_RE, '').trim();
 function aEnter(sel, act){ const i = $(sel); if (i){ i.focus(); i.addEventListener('keydown', e => { if (e.key === 'Enter') adminAction(act); }); } }
 const A_STATUS = {active:['aktiv', 'ok'], pending:['wartet auf Freischaltung', 'miss'], disabled:['deaktiviert', 'off']};
 const aLoading = () => '<section class="tcard"><p>⏳ Lade …</p></section>';
-function aRoleOptions(sel){ const r = Object.keys(ADM.roles || {}).map(k => [k, roleTitle(k, ADM.roles)]); if (can('roles_assign')) r.unshift([ADMIN_ROLE, ADMIN_TITLE]); return r.map(([k, t]) => '<option value="' + esc(k) + '"' + (k === sel ? ' selected' : '') + '>' + esc(t) + '</option>').join(''); }
-function aUsersHTML(){
-  if (!aData) return aLoading();
-  const list = Object.entries(aData.members).map(([uid, m]) => Object.assign({uid, acc:aData.access[uid] || null}, m)).sort((x, y) => (x.status === 'pending' ? -1 : 0) - (y.status === 'pending' ? -1 : 0) || String(x.email).localeCompare(String(y.email)));
-  const rows = list.map(m => {
-    const me = m.uid === ADM.uid, st = A_STATUS[m.status] || [m.status, ''], isAdm = m.acc && m.acc.role === ADMIN_ROLE, btn = (act, t, cls) => '<button class="tbtn ' + (cls || '') + '" data-a="' + act + '" data-uid="' + esc(m.uid) + '">' + t + '</button>';
-    const mayEdit = !me && !m.owner && can('users_edit') && (!isAdm || can('roles_assign'));
-    let acts = me ? '<span class="small">du selbst</span>' : m.owner ? '<span class="small">Inhaber – nur in der Firebase-Konsole änderbar</span>' : '';
-    if (mayEdit) acts += (m.status === 'pending' ? btn('approve', '✔ Freischalten', 'primary') : m.status === 'active' ? btn('disable', 'Deaktivieren') : btn('enable', 'Aktivieren')) + btn('revoke', 'Sitzungen beenden');
-    if (!me && !m.owner && (can('roles_assign') || can('users_edit'))) acts += btn('rights', 'Rolle und Rechte');
-    if (!me && !m.owner && can('roles_assign') && m.acc) acts += btn('strip', 'Alle Rechte entziehen', 'danger');
-    const ex = m.acc && m.acc.grants ? Object.keys(m.acc.grants).length : 0, sch = Object.keys(m.schools || {}).map(s => aData.schools[s] ? aData.schools[s].name : s).join(', ');
-    return '<tr><td><b>' + esc(m.name || '–') + '</b><br><span class="small">' + esc(m.email) + '</span></td><td>' + esc(roleTitle(m.acc && m.acc.role, ADM.roles)) + (ex ? ' <span class="pill">' + ex + ' Einzelrecht' + (ex === 1 ? '' : 'e') + '</span>' : '') + (sch ? '<br><span class="small">' + esc(sch) + '</span>' : '') + '</td><td><span class="pill ' + st[1] + '">' + st[0] + '</span></td><td>' + (m.mfa ? '🔐' : '–') + '</td><td class="small">' + fmtDT(m.lastActive || 0) + '</td><td><div class="tbtnrow" style="margin:0">' + acts + '</div></td></tr>';
-  }).join('');
-  const inv = Object.entries(aData.invites).sort((x, y) => (y[1].at || 0) - (x[1].at || 0)), now = Date.now();
-  return '<section class="tcard"><h3>Nutzer (' + list.length + ')</h3><p class="small">Ein deaktiviertes Konto kann sich nicht mehr anmelden und keine geschützten Daten lesen – auch offene Sitzungen verlieren sofort den Zugriff. Neue Konten erhalten nur die Rechte ihrer Rolle.</p>'
-    + '<div class="tablewrap"><table class="ttable"><thead><tr><th>Name</th><th>Rolle</th><th>Status</th><th>2FA</th><th>Zuletzt aktiv</th><th>Aktionen</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>'
-    + (can('users_create') ? '<section class="tcard"><h3>Nutzer einladen</h3><p class="small">Die Einladung gilt ' + ADM_INVITE_DAYS + ' Tage. Schicke der Person danach selbst den Link zu dieser Seite (' + esc(location.href.split('#')[0]) + '#admin). Sie wählt „Einladung annehmen“, bestätigt ihre E-Mail und meldet sich an. Anschließend schaltest du sie frei.</p>'
-      + '<label>Name<input id="aInvName" class="tinput" maxlength="60" autocomplete="off"></label><label>E-Mail-Adresse<input id="aInvEmail" type="email" class="tinput" autocomplete="off"></label><label>Rolle<select id="aInvRole" class="tinput">' + aRoleOptions('teacher') + '</select></label><div class="tbtnrow"><button class="tbtn primary" data-a="invite">✉️ Einladung anlegen</button></div>'
-      + (inv.length ? '<h4>Offene Einladungen</h4><div class="tablewrap"><table class="ttable"><thead><tr><th>Name</th><th>E-Mail</th><th>Rolle</th><th>Gültig bis</th><th></th></tr></thead><tbody>' + inv.map(([k, v]) => '<tr><td>' + esc(v.name || '–') + '</td><td>' + esc(v.email) + '</td><td>' + esc(roleTitle(v.role, ADM.roles)) + '</td><td>' + (v.expires < now ? '<span class="pill off">abgelaufen</span>' : fmtDT(v.expires)) + '</td><td><button class="tbtn" data-a="uninvite" data-key="' + esc(k) + '">Zurückziehen</button></td></tr>').join('') + '</tbody></table></div>' : '') + '</section>' : '');
-}
-function aRightsModal(uid){
-  const m = aData.members[uid], acc = aData.access[uid] || {role:'', grants:{}}, g = acc.grants || {}, canR = can('roles_assign'), canU = can('users_edit');
-  const groups = {}; PERMS.forEach(p => { (groups[p[2]] = groups[p[2]] || []).push(p); });
-  const base = r => r === ADMIN_ROLE ? null : ((ADM.roles[r] || {}).perms || {});
-  const permRows = Object.entries(groups).map(([gname, ps]) => '<tr><th colspan="2" style="text-align:left">' + esc(gname) + '</th></tr>' + ps.map(([p, t]) => '<tr><td>' + esc(t) + '</td><td><select class="tinput" data-perm="' + p + '"' + (canR ? '' : ' disabled') + '><option value="">laut Rolle</option><option value="1"' + (g[p] === true ? ' selected' : '') + '>zusätzlich erlauben</option><option value="0"' + (g[p] === false ? ' selected' : '') + '>entziehen</option></select></td></tr>').join('')).join('');
-  const schools = Object.entries(aData.schools).map(([sid, s]) => '<label style="font-weight:600"><input type="checkbox" data-school="' + esc(sid) + '"' + (m.schools && m.schools[sid] ? ' checked' : '') + (canU ? '' : ' disabled') + ' style="display:inline;width:auto;margin-right:8px">' + esc(s.name) + '</label>').join('');
-  showModal('<h2>Rolle und Rechte</h2><p class="small"><b>' + esc(m.name || m.email) + '</b> · ' + esc(m.email) + '</p>'
-    + '<label>Rolle<select id="rRole" class="tinput"' + (canR ? '' : ' disabled') + '>' + aRoleOptions(acc.role) + '</select></label>'
-    + '<p class="small">Einzelrechte gelten zusätzlich zur Rolle („zusätzlich erlauben“) oder heben ein Recht der Rolle auf („entziehen“). Plattformadministratoren haben immer alle Rechte.</p>'
-    + '<div class="tablewrap" style="max-height:320px;overflow:auto"><table class="ttable"><tbody>' + permRows + '</tbody></table></div>'
-    + (schools ? '<h4>Schulen</h4>' + schools : '')
-    + '<div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="save">Speichern</button></div>',
-    {dismissable:true, on:{save:mm => {
-      const role = $('#rRole', mm.el).value, grants = {}; $$('[data-perm]', mm.el).forEach(s => { if (s.value !== '') grants[s.dataset.perm] = s.value === '1'; });
-      const sch = {}; $$('[data-school]', mm.el).forEach(c => { if (c.checked) sch[c.dataset.school] = true; });
-      mm.close();
-      aAct('Rolle und Rechte geändert: ' + roleTitle(role, ADM.roles), m.email, async () => {
-        if (canR) await aDb('PUT', 'access/' + uid, Object.keys(grants).length ? {role, grants} : {role});
-        if (canU) await aDb('PUT', 'members/' + uid + '/schools', Object.keys(sch).length ? sch : null);
-      });
-    }}});
-}
-function aRolesHTML(){
-  const roles = ADM.roles || {}, ids = Object.keys(roles), edit = can('roles_manage');
-  const head = '<tr><th>Recht</th><th>' + ADMIN_TITLE + '</th>' + ids.map(r => '<th>' + esc(roleTitle(r, roles)) + '</th>').join('') + '</tr>';
-  let last = '';
-  const rows = PERMS.map(([p, t, gname]) => { const hd = gname !== last ? '<tr><th colspan="' + (ids.length + 2) + '" style="text-align:left">' + esc(gname) + '</th></tr>' : ''; last = gname;
-    return hd + '<tr><td>' + esc(t) + ' <span class="small"><code>' + p + '</code></span></td><td>✓</td>' + ids.map(r => '<td>' + (edit ? '<input type="checkbox" data-rp="' + esc(r) + '|' + p + '"' + (roles[r].perms && roles[r].perms[p] ? ' checked' : '') + ' style="width:auto">' : (roles[r].perms && roles[r].perms[p] ? '✓' : '–')) + '</td>').join('') + '</tr>'; }).join('');
-  return '<section class="tcard"><h3>Rollen und ihre Rechte</h3><p class="small">Rechte sind getrennt von den Rollen gespeichert. Eine Rolle bündelt Rechte; einzelnen Nutzern kannst du zusätzlich Rechte geben oder entziehen. Neue Konten bekommen ausschließlich die Rechte ihrer Rolle. Die Rolle „' + ADMIN_TITLE + '“ ist fest eingebaut und hat immer alle Rechte.</p>'
-    + '<div class="tablewrap"><table class="ttable">' + head + rows + '</table></div>' + (edit ? '<div class="tbtnrow"><button class="tbtn primary" data-a="rolesSave">Rollen speichern</button></div>' : '') + '</section>'
-    + '<section class="tcard"><h3>Klassenrechte einer Lehrkraft</h3><p class="small">Diese Rechte gelten nur für eine bestimmte Klasse. Wer eine Klasse absichert, bekommt alle vier. Weitere Lehrkräfte erhalten nur die Rechte, die ihnen für diese Klasse gegeben werden.</p><ul class="tlist">' + CLASS_PERM_LIST.map(([p, t]) => '<li><b>' + esc(t) + '</b> <span class="small"><code>' + p + '</code></span></li>').join('') + '</ul></section>'
-    + (edit ? '<section class="tcard"><h3>Neue Rolle</h3><label>Kennung (z. B. schulleitung)<input id="aRoleId" class="tinput" maxlength="30" autocomplete="off"></label><label>Bezeichnung<input id="aRoleTitle" class="tinput" maxlength="60" autocomplete="off"></label><div class="tbtnrow"><button class="tbtn" data-a="roleNew">Rolle anlegen</button></div><p class="small">Eine neue Rolle hat zunächst keine Rechte.</p></section>' : '');
-}
-function aSchoolsHTML(){
-  if (!aData) return aLoading();
-  const D = aData, sch = Object.entries(D.schools), who = uid => D.members[uid] ? (D.members[uid].name || D.members[uid].email) : uid;
-  const classesOf = sid => Object.entries(D.meta).filter(([c, m]) => m.school === sid), kidsOf = sid => Object.values(D.links).filter(l => l.school === sid).length;
-  const kidsIn = cid => Object.values(D.links).filter(l => l.classes && l.classes[cid]).length;
-  const aclList = cid => Object.entries(D.acl[cid] || {}).map(([uid, e]) => '<li><b>' + esc(who(uid)) + '</b>' + (e.owner ? ' <span class="pill">Eigentümer</span>' : '') + ' ' + Object.keys(e.perms || {}).filter(p => e.perms[p]).map(p => '<span class="pill ok">' + esc((CLASS_PERM_LIST.find(x => x[0] === p) || [p, p])[1]) + '</span>').join(' ') + (can('classes_manage') ? ' <button class="tbtn" data-a="aclDel" data-cid="' + esc(cid) + '" data-uid="' + esc(uid) + '">Entfernen</button>' : '') + '</li>').join('');
-  const aclAdd = (cid, sid) => { const k = cid.slice(0, 12), t = Object.entries(D.members).filter(([u, m]) => m.status === 'active' && m.schools && m.schools[sid] && !(D.acl[cid] || {})[u]);
-    return t.length ? '<div class="tbtnrow"><select class="tinput" style="max-width:240px" id="aclU_' + esc(k) + '">' + t.map(([u, m]) => '<option value="' + esc(u) + '">' + esc(m.name || m.email) + '</option>').join('') + '</select>' + CLASS_PERM_LIST.map(([p, tt]) => '<label class="small" style="font-weight:600"><input type="checkbox" data-aclp="' + esc(k) + '|' + p + '"' + (p === 'class_view' ? ' checked' : '') + ' style="display:inline;width:auto">' + esc(tt) + '</label>').join('') + '<button class="tbtn" data-a="aclAdd" data-cid="' + esc(cid) + '">Lehrkraft hinzufügen</button></div>' : '<p class="small">Weitere Lehrkräfte dieser Schule gibt es nicht.</p>'; };
-  let h = '<section class="tcard"><h3>Schulen (' + sch.length + ')</h3><p class="small">Jede Schule hat eine eindeutige ID. Lehrkräfte gehören zu Schulen (Tab „Nutzer“ → „Rolle und Rechte“), Klassen und Kinder genau zu einer Schule. Lehrkräfte sehen und ändern nur Klassen und Kinder ihrer eigenen Schulen – das prüft der Server.</p>'
-    + (can('schools_manage') ? '<div class="tbtnrow"><input id="aSchool" class="tinput" style="max-width:320px" maxlength="80" autocomplete="off" placeholder="Name der neuen Schule"><button class="tbtn primary" data-a="schoolNew">Schule anlegen</button></div>' : '') + '</section>';
-  sch.forEach(([sid, sc]) => {
-    const t = Object.values(D.members).filter(m => m.schools && m.schools[sid]), cl = classesOf(sid);
-    h += '<section class="tcard"><h3>🏫 ' + esc(sc.name) + ' <span class="small"><code>' + esc(sid) + '</code></span></h3><div class="syncstats"><div><b>' + t.length + '</b><span>Lehrkräfte</span></div><div><b>' + cl.length + '</b><span>Klassen</span></div><div><b>' + (can('kids_manage') ? kidsOf(sid) : '–') + '</b><span>Kinder</span></div></div>'
-      + (t.length ? '<p class="small">Lehrkräfte: ' + t.map(m => esc(m.name || m.email)).join(', ') + '</p>' : '')
-      + cl.map(([cid, m]) => '<div class="tcard" style="box-shadow:none;border:1px solid #e6e1f7"><h4>' + esc(m.name || cid.slice(0, 8)) + ' <span class="small">' + (can('kids_manage') ? kidsIn(cid) + ' Kinder · ' : '') + '<code>' + esc(cid.slice(0, 10)) + '…</code></span></h4><ul class="tlist">' + aclList(cid) + '</ul>' + (can('classes_manage') ? aclAdd(cid, sid) : '') + '</div>').join('')
-      + (can('schools_manage') && !t.length && !cl.length ? '<div class="tbtnrow"><button class="tbtn" data-a="schoolDel" data-sid="' + esc(sid) + '">Schule entfernen</button></div>' : '') + '</section>';
-  });
-  if (can('classes_manage')){
-    const open = Object.keys(D.acl).filter(cid => !D.meta[cid]);
-    if (open.length) h += '<section class="tcard warn"><h3>Klassen ohne Schule (' + open.length + ')</h3><p class="small">Abgesichert vor Version 1.6.0. Bitte einer Schule zuordnen.</p>' + open.map(cid => { const name = (Object.values(D.acl[cid]).find(e => e.name) || {}).name || cid.slice(0, 8);
-      return '<div class="tbtnrow"><b>' + esc(name) + '</b><select class="tinput" style="max-width:260px" id="cs_' + esc(cid.slice(0, 12)) + '">' + sch.map(([sid, sc]) => '<option value="' + esc(sid) + '">' + esc(sc.name) + '</option>').join('') + '</select><button class="tbtn" data-a="classSchool" data-cid="' + esc(cid) + '" data-n="' + esc(name) + '">Zuordnen</button></div>'; }).join('') + '</section>';
-  }
-  if (can('kids_manage')) h += '<section class="tcard"><h3>Kind zuordnen oder wechseln</h3><p class="small">Kinder werden nur über ihren Code gefunden – Namen und Lernstände sieht die Verwaltung nicht. Spielstand und Fortschritt hängen am Kind und bleiben bei jedem Wechsel erhalten.</p><div class="tbtnrow"><input id="aKidCode" class="tinput" style="max-width:200px" maxlength="9" placeholder="K7M2-QX4P" autocomplete="off"><button class="tbtn" data-a="kidFind">Anzeigen</button></div><div id="aKid"></div></section>';
-  return h;
-}
-function aKidHTML(code){
-  const D = aData, l = D.links[code], sch = Object.entries(D.schools);
-  if (!l) return '<p class="small">Dieses Kind ist noch keiner Schule zugeordnet.</p><div class="tbtnrow"><select class="tinput" style="max-width:260px" id="kSchool">' + sch.map(([sid, sc]) => '<option value="' + esc(sid) + '">' + esc(sc.name) + '</option>').join('') + '</select><button class="tbtn" data-a="kidSchool" data-code="' + code + '">Schule zuordnen</button></div>';
-  const cls = Object.entries(l.classes || {}), avail = Object.entries(D.meta).filter(([c, m]) => m.school === l.school && !(l.classes || {})[c]);
-  return '<p>Schule: <b>' + esc((D.schools[l.school] || {}).name || l.school) + '</b></p><ul class="tlist">' + (cls.length ? cls.map(([cid, v]) => '<li>Klasse <b>' + esc((D.meta[cid] || {}).name || cid.slice(0, 8)) + '</b> <span class="small">seit ' + fmtDate(new Date(v.since)) + '</span> <button class="tbtn" data-a="kidDelClass" data-code="' + code + '" data-cid="' + esc(cid) + '">Aus Klasse nehmen</button></li>').join('') : '<li class="small">keiner Klasse zugeordnet</li>') + '</ul>'
-    + (avail.length ? '<div class="tbtnrow"><select class="tinput" style="max-width:260px" id="kClass">' + avail.map(([c, m]) => '<option value="' + esc(c) + '">' + esc(m.name || c.slice(0, 8)) + '</option>').join('') + '</select><button class="tbtn" data-a="kidAddClass" data-code="' + code + '">In Klasse aufnehmen</button></div>' : '')
-    + '<h4>Schule wechseln</h4><p class="small">Beim Schulwechsel bekommt das Kind einen neuen Code. Der alte Code wird gesperrt, damit die bisherige Schule keinen Zugriff mehr hat. Spielstand und Fortschritt werden mitgenommen; die Klassenzuordnungen der alten Schule entfallen.</p><div class="tbtnrow"><select class="tinput" style="max-width:260px" id="kNewSchool">' + sch.filter(([sid]) => sid !== l.school).map(([sid, sc]) => '<option value="' + esc(sid) + '">' + esc(sc.name) + '</option>').join('') + '</select><button class="tbtn danger" data-a="kidMove" data-code="' + code + '">Wechsel durchführen</button></div>';
-}
-async function aKidMove(code, newSchool){
-  // 1. neuen Code reservieren 2. Spielstand, Runden und Kurzprofil kopieren 3. Zuordnung zur neuen Schule 4. alten Code sperren und löschen
-  let nc = null; for (let k = 0; k < 6 && !nc; k++){ const c = newCode(); if ((await aDb('GET', 'saves/' + c)) === null) nc = c; }
-  if (!nc) throw new Error('Kein freier Code');
-  const [sv, act, sy] = await Promise.all(['saves', 'act', 'sync'].map(p => aDb('GET', p + '/' + code)));
-  if (sv) await aDb('PUT', 'saves/' + nc, sv); if (act) await aDb('PUT', 'act/' + nc, act); if (sy) await aDb('PUT', 'sync/' + nc, sy);
-  await aDb('PUT', 'kidLinks/' + nc, {school:newSchool});
-  await aDb('PUT', 'moved/' + code, true);
-  await Promise.all(['saves', 'act', 'sync', 'cmds', 'kidLinks'].map(p => aDb('DELETE', p + '/' + code)));
-  return nc;
-}
 // ================= Plattform-Inhalte verwalten (Universen, Spiele, Monster-Pass, Belohnungen, Missionen, Punkte, System) =================
 // Alles liegt in der Cloud unter platform/* (für Spiele lesbar). Ändern darf nur, wer das jeweilige Recht hat – das prüfen die Regeln.
 // Schutz der Spielstände: Saisons stehen in einer festen Reihenfolge (platform/passSeries, nur anhängbar); veröffentlichte Saisons
@@ -7733,203 +7611,6 @@ function tdHeadHTML(M){
     + (D.busy ? '⏳ Lade Daten <span id="tdprog">' + esc(D.prog) + '</span>' : D.at ? 'Stand ' + new Date(D.at).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) + ' Uhr' : 'noch nicht geladen') + '</p></div>' + dbRangeBar(D.st, 't', D.busy) + '</div>';
 }
 
-// ================= Administrator-Dashboard =================
-let AD = null;
-const adState = () => AD || (AD = {st:{r:'30'}, busy:false, prog:'', at:0, from:Infinity, sync:null, saves:null, events:null, rounds:{}, first:{}, ping:null, err:''});
-async function adLoad(force){
-  if (!ADM || !aData) return; const D = adState(); if (D.busy) return;
-  const R0 = dbRange(D.st);
-  if (!force && D.at && D.from <= R0.from && Date.now() - D.at < 5 * 60000) return;
-  D.busy = true; D.err = ''; D.prog = ''; adRefreshView();
-  const q = (extra) => 'orderBy=' + encodeURIComponent('"$key"') + extra;
-  try {
-    const t0 = performance.now();
-    if (can('stats_view')){
-      const [sync, saves] = await Promise.all([aDb('GET', 'sync'), aDb('GET', 'saves', undefined, 'shallow=true')]);
-      D.ping = Math.round(performance.now() - t0); D.sync = sync || {}; D.saves = Object.keys(saves || {}).length;
-    } else { await aDb('GET', 'platform/config').catch(() => null); D.ping = Math.round(performance.now() - t0); }
-    if (can('audit_view')) D.events = (await aDb('GET', 'events', undefined, q('&limitToLast=300')).catch(() => null)) || {};
-    if (can('backups_manage') && !bkList) await bkListLoad().catch(() => {});
-    if (D.sync){
-      // Nur Kinder, die seit Beginn des Zeitraums etwas übertragen haben, können Runden in diesem Zeitraum haben
-      const codes = Object.keys(D.sync).filter(c => (+(D.sync[c] || {}).t || 0) >= R0.from), queue = codes.slice(), rounds = {}, first = {}; let done = 0;
-      const start = Math.floor(R0.from).toString(36).padStart(9, '0');
-      D.prog = '0 / ' + codes.length; adRefreshView();
-      const worker = async () => { while (queue.length){ const c = queue.shift();
-        try {
-          const [acts, f] = await Promise.all([aDb('GET', 'act/' + c, undefined, q('&startAt=' + encodeURIComponent('"' + start + '"'))), aDb('GET', 'act/' + c, undefined, q('&limitToFirst=1'))]);
-          rounds[c] = dbRounds(acts).filter(r => r.t >= R0.from); const fk = parseActKey(Object.keys(f || {})[0]); if (fk) first[c] = fk.t;
-        } catch(e){ if (e && e.denied) throw e; }
-        done++; D.prog = done + ' / ' + codes.length; const b = $('#adprog'); if (b) b.textContent = D.prog; } };
-      await Promise.all(Array.from({length:6}, worker));
-      D.rounds = rounds; D.first = first;
-    }
-    D.at = Date.now(); D.from = R0.from;
-  } catch(e){ D.err = e && e.denied ? 'Für einen Teil der Daten fehlt die Berechtigung.' : 'Die Nutzungsdaten konnten nicht vollständig geladen werden (' + esc(String(e && e.message || e)) + ').'; D.at = D.at || Date.now(); }
-  finally { D.busy = false; }
-  adRefreshView();
-}
-function adRefreshView(){ if (ADM && aScreen === 'home' && aTab === 'dash' && $('.dash')) renderAdmin(); }
-const adVer = v => String(v || '0').split('.').map(x => +x || 0);
-const adOlder = (a, b) => { const x = adVer(a), y = adVer(b); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
-const adSchoolT = sid => { const m = /^s([0-9a-z]+)[0-9a-z]{4}$/.exec(sid || ''); const t = m ? parseInt(m[1], 36) : 0; return t > 1.6e12 && t <= Date.now() ? t : 0; };
-function adModel(){
-  const D = adState(), R0 = dbRange(D.st), A = aData, now = Date.now(), inR = t => t >= R0.from && t <= R0.to;
-  const mem = Object.entries(A.members || {}), role = uid => ((A.access || {})[uid] || {}).role;
-  const teachers = mem.filter(([u, m]) => role(u) === 'teacher' && m.status !== 'disabled'), admins = mem.filter(([u]) => role(u) === ADMIN_ROLE);
-  const accNew = mem.filter(([u, m]) => +m.created > 1 && inR(+m.created)).length, accActive = mem.filter(([u, m]) => inR(+m.lastActive || 0)).length;
-  const sch = Object.keys(A.schools || {}), schNew = sch.filter(s => inR(adSchoolT(s))).length;
-  const codes = Object.keys(D.rounds || {}), activeCodes = codes.filter(c => D.rounds[c].some(r => inR(r.t)));
-  const all = codes.flatMap(c => D.rounds[c]), a = dbAgg(all, R0.from, R0.to), newKids = Object.keys(D.first || {}).filter(c => inR(D.first[c])).length;
-  let activeClasses = null; if (can('kids_manage') && can('classes_manage') && D.sync){ const cl = new Set(); activeCodes.forEach(c => Object.keys(((A.links || {})[c] || {}).classes || {}).forEach(cid => { if ((A.meta || {})[cid]) cl.add(cid); })); activeClasses = cl.size; }
-  const syncs = Object.values(D.sync || {}).filter(v => v && typeof v === 'object');
-  const games = syncs.map(s => (s.games || {})[ARENA]).filter(g => g && typeof g === 'object'), sure = games.length ? games.reduce((x, g) => x + clamp(+g.sure || 0, 0, NP), 0) / (games.length * NP) : null;
-  return {D, R0, A, teachers, admins, accNew, accActive, sch, schNew, activeCodes, all, a, newKids, activeClasses, syncs, games, sure, inR, now};
-}
-function adTasks(M){
-  const A = M.A, out = [], now = M.now, cfg = aCfg();
-  const pend = Object.values(A.members || {}).filter(m => m.status === 'pending').length;
-  if (pend) out.push(['warn', pend + (pend === 1 ? ' Konto wartet' : ' Konten warten') + ' auf Freischaltung', 'Neue Lehrkräfte können erst nach der Freischaltung arbeiten.', 'data-a="tab" data-tab="users"']);
-  const exp = Object.values(A.invites || {}).filter(v => v.expires && v.expires < now).length;
-  if (exp) out.push(['info', exp + (exp === 1 ? ' Einladung ist' : ' Einladungen sind') + ' abgelaufen', 'Zurückziehen oder neu einladen.', 'data-a="tab" data-tab="users"']);
-  if (!aSeeded() && can('universes_manage')) out.push(['warn', 'Standardinhalte noch nicht in der Cloud', 'Einmal übernehmen, dann ist alles hier verwaltbar.', 'data-a="seed"']);
-  if (cfg.system.paused) out.push(['bad', 'Die Plattform ist pausiert', 'Kinder können gerade nicht spielen.', 'data-a="tab" data-tab="system"']);
-  if (can('backups_manage') && bkList){ const c = bkCfg(), list = bkSorted(), last = list.find(([k, v]) => v.status === 'complete'), fail = list[0] && list[0][1].status === 'failed';
-    if (fail) out.push(['bad', 'Letzte Datensicherung fehlgeschlagen', 'Bitte erneut sichern und das Protokoll prüfen.', 'data-a="tab" data-tab="backup"']);
-    else if (!last || now - last[1].at > c.everyHours * 3600000) out.push(['warn', last ? 'Datensicherung ist fällig' : 'Noch keine Datensicherung', last ? 'Letzte geprüfte Sicherung: ' + fmtDT(last[1].at) : 'Lege jetzt eine erste Sicherung an.', 'data-a="tab" data-tab="backup"']); }
-  if (can('classes_manage')){ const open = Object.keys(A.acl || {}).filter(cid => !(A.meta || {})[cid]).length; if (open) out.push(['warn', open + (open === 1 ? ' Klasse ohne Schule' : ' Klassen ohne Schule'), 'Bitte einer Schule zuordnen.', 'data-a="tab" data-tab="schools"']); }
-  const ser = seriesIds(), docs = seasonDocs(), live = ser.map(id => docs[id]).filter(d => d && d.status === 'published');
-  const cur = live.find(d => (!d.start || d.start <= now) && !(d.end && d.end <= now)), next = live.find(d => d.start && d.start > now);
-  if (can('seasons_edit') || can('seasons_publish')){
-    if (!cur && aSeeded()) out.push(['warn', 'Keine laufende Monster-Pass-Saison', 'Kinder sammeln gerade nur Bonus-Stufen.', 'data-a="tab" data-tab="pass"']);
-    else if (cur && cur.end && cur.end - now < 14 * DAY_MS && !next) out.push(['info', 'Saison „' + esc(cur.title) + '“ endet am ' + fmtDate(new Date(cur.end)), 'Es ist noch keine Folgesaison veröffentlicht.', 'data-a="tab" data-tab="pass"']);
-  }
-  return out;
-}
-function adSystemHTML(M){
-  const D = M.D, ev = Object.values(D.events || {}).filter(e => e && +e.at > M.now - 7 * DAY_MS), by = t => ev.filter(e => t.includes(e.type)).length;
-  const syncF = by(['sync_fail', 'act_fail', 'save_fail', 'teacher_sync_fail']), sec = by(['denied', 'login_fail', 'lockout', 'mfa_fail', 'teacher_login_fail']), bkF = by(['backup_fail', 'restore_fail']);
-  const out = [];
-  out.push(D.ping == null ? dbStatus('off', 'Datenbank', 'noch nicht geprüft') : dbStatus(D.err ? 'warn' : D.ping > 2500 ? 'warn' : 'ok', 'Datenbank', D.err ? 'teilweise nicht erreichbar' : 'antwortet · ' + D.ping + ' ms'));
-  out.push(dbStatus('ok', 'Anmeldung (Firebase Auth)', 'Sitzung gültig' + (ADM.mfa ? ' · Zwei-Faktor aktiv' : '')));
-  if (can('backups_manage')){ const last = bkSorted().find(([k, v]) => v.status === 'complete'), c = bkCfg(), due = !last || M.now - last[1].at > c.everyHours * 3600000;
-    out.push(dbStatus(bkList ? (bkF ? 'bad' : due ? 'warn' : 'ok') : 'off', 'Datensicherung', bkList ? (last ? 'letzte geprüfte Sicherung ' + fmtDT(last[1].at) : 'noch keine') + (bkF ? ' · ' + bkF + ' Fehler (7 Tage)' : '') : 'nicht geladen', 'data-a="tab" data-tab="backup"')); }
-  if (can('audit_view')){
-    out.push(dbStatus(syncF ? (syncF > 10 ? 'bad' : 'warn') : 'ok', 'Synchronisation der Geräte', syncF ? syncF + ' fehlgeschlagene Übertragungen in 7 Tagen' : 'keine Fehler in 7 Tagen', 'data-a="tab" data-tab="security"'));
-    out.push(dbStatus(sec ? 'warn' : 'ok', 'Zugriffsschutz', sec ? sec + ' abgewiesene oder fehlgeschlagene Anmeldungen in 7 Tagen' : 'keine auffälligen Zugriffe in 7 Tagen', 'data-a="tab" data-tab="security"'));
-  }
-  if (D.sync){ const pend = M.syncs.filter(s => +s.pend > 0), old = M.syncs.filter(s => +s.t > M.now - 30 * DAY_MS && s.app && adOlder(s.app, APP_VERSION));
-    out.push(dbStatus(pend.length ? 'warn' : 'ok', 'Wartende Runden auf Geräten', pend.length ? pend.length + (pend.length === 1 ? ' Kind hat' : ' Kinder haben') + ' noch nicht übertragene Runden (zusammen ' + dbN(pend.reduce((s, x) => s + (+x.pend || 0), 0)) + ')' : 'alle Runden übertragen'));
-    out.push(dbStatus(old.length ? 'info' : 'ok', 'App-Versionen', old.length ? old.length + ' aktive Geräte nutzen eine ältere Version als ' + APP_VERSION + ' (aktualisiert sich beim nächsten Öffnen)' : 'alle aktiven Geräte auf ' + APP_VERSION));
-  }
-  return '<div class="dbstlist">' + out.join('') + '</div>';
-}
-function adUniverseHTML(M){
-  const U = aUnivs(), G = aGames(), ids = Object.keys(U).sort((a, b) => (U[a].order || 0) - (U[b].order || 0)), stats = !!M.D.sync, R0 = M.R0;
-  const card = (uid) => {
-    const u = U[uid], UD = UNIVERSE_DEFS[uid] || {}, gs = Object.entries(G).filter(([g, x]) => x.universe === uid), live = gs.filter(([g, x]) => x.status !== 'planned' && x.active !== false);
-    const on = u.active !== false && (UD.playable || live.length) && live.length;
-    const head = '<div class="dbu-h"><span class="dbu-e">' + uniBadge(uid, u.title || UD.name, true) + '</span><div><b>' + esc(u.title || UD.name || uid) + '</b><span class="dbmuted">' + esc(u.math || UD.math || '') + '</span></div><span class="dbtag ' + (u.active === false ? 'bad' : on ? 'ok' : 'off') + '">' + (u.active === false ? 'deaktiviert' : on ? 'aktiv' : 'geplant') + '</span></div>';
-    if (!on) return '<button class="dbu off" data-a="tab" data-tab="worlds">' + head + '<p class="dbmuted">' + (u.active === false ? 'Für Kinder pausiert.' : 'Noch nicht entwickelt oder freigeschaltet.') + ' Es werden keine Nutzungsdaten angezeigt.</p></button>';
-    if (!stats) return '<button class="dbu" data-a="tab" data-tab="worlds">' + head + '<p class="dbmuted">Nutzungszahlen brauchen das Recht „Plattform-Statistik ansehen“.</p></button>';
-    const rs = M.all.filter(r => r.u === uid && M.inR(r.t)), kids = M.activeCodes.filter(c => M.D.rounds[c].some(r => r.u === uid && M.inR(r.t))).length, tasks = rs.reduce((s, r) => s + r.c + r.f, 0), ns = rs.reduce((s, r) => s + r.n, 0);
-    const ws = Object.entries(u.worlds || {}).sort((a, b) => (a[1].order || 0) - (b[1].order || 0)).map(([wid, w]) => { const th = WORLD_THEMES[w.theme || ((UD.worlds || []).find(x => x.id === wid) || {}).theme] || {}; return {l:esc((th.emoji || '🌍') + ' ' + (w.name || th.name || w.title || wid)), v:rs.filter(r => r.w === wid).length}; });
-    return '<button class="dbu" data-a="tab" data-tab="worlds">' + head + '<div class="dbu-k"><div><b>' + dbN(kids) + '</b><span>aktive Kinder</span></div><div><b>' + dbN(rs.length) + '</b><span>Lernrunden</span></div><div><b>' + dbN(tasks) + '</b><span>Aufgaben</span></div><div class="learn"><b>' + dbN(ns) + '</b><span>neu gemeistert</span></div></div>'
-      + (ws.length ? '<h4>Runden je Welt</h4>' + dbHBars(ws, {unit:'Runden'}) : '') + '</button>';
-  };
-  const solo = Object.entries(G).filter(([g, x]) => !x.universe || !U[x.universe]);
-  const soloLive = solo.filter(([g, x]) => x.status !== 'planned' && x.active !== false);
-  const soloCard = '<button class="dbu' + (soloLive.length ? '' : ' off') + '" data-a="tab" data-tab="worlds"><div class="dbu-h"><span class="dbu-e"><span class="ds-uni big" style="--u:#7c8295">' + ic('apps') + '</span></span><div><b>Eigenständige Lernspiele</b><span class="dbmuted">ohne Universum</span></div><span class="dbtag ' + (soloLive.length ? 'ok' : 'off') + '">' + (soloLive.length ? soloLive.length + ' aktiv' : solo.length ? 'geplant' : 'keine') + '</span></div>'
-    + (!solo.length ? '<p class="dbmuted">Noch keine eigenständigen Lernspiele angelegt.</p>' : !soloLive.length ? '<p class="dbmuted">' + solo.length + ' angelegt, noch keines freigeschaltet – keine Nutzungsdaten.</p>'
-      : stats ? dbHBars(soloLive.map(([g, x]) => ({l:esc(x.title || g), v:M.all.filter(r => r.g === g && M.inR(r.t)).length})), {unit:'Runden'}) : '<p class="dbmuted">Nutzungszahlen brauchen das Recht „Plattform-Statistik ansehen“.</p>') + '</button>';
-  return '<div class="dbgrid u4">' + ids.map(card).join('') + soloCard + '</div>';
-}
-function adEngageHTML(M){
-  const D = M.D, now = M.now, ser = seriesIds(), docs = seasonDocs();
-  let cur = ser.map(id => [id, docs[id]]).find(([id, d]) => d && d.status === 'published' && (!d.start || d.start <= now) && !(d.end && d.end <= now));
-  if (!cur && !aSeeded()){ const S = SEASONS.find(x => !seasonEnded(x) && (!x.start || x.start <= now)); if (S) cur = [S.id, {title:S.n, emoji:S.e, start:S.start, end:S.end, tierCount:S.tiers.length}]; }   // noch eingebaute Saisons
-  let pass;
-  if (!cur) pass = '<p class="dbmuted">Gerade läuft keine Saison.</p>';
-  else { const [sid, d] = cur, nT = d.tierCount || (d.tiers || []).length || 1, withPs = M.syncs.filter(s => s.ps && typeof s.ps === 'object'), inS = withPs.filter(s => String(s.ps.sid) === String(sid));
-    const avg = inS.length ? inS.reduce((s, x) => s + Math.min(nT, Math.floor((+x.ps.pts || 0) / PASS_PTS)), 0) / inS.length : null, done = inS.filter(x => Math.floor((+x.ps.pts || 0) / PASS_PTS) >= nT).length;
-    pass = '<div class="dbmini"><b>' + esc(d.emoji || '🎫') + ' ' + esc(d.title) + '</b><span>' + (d.start ? fmtDate(new Date(d.start)) : 'seit Start') + ' – ' + (d.end ? fmtDate(new Date(d.end)) : 'offen') + ' · ' + nT + ' Stufen</span>'
-      + (!D.sync ? '<em>Nutzung braucht das Recht „Plattform-Statistik ansehen“</em>' : !withPs.length ? '<em>Noch keine Pass-Daten – sie kommen ab App-Version 1.12 mit der nächsten Übertragung.</em>'
-        : dbMeter(avg / nT, 'pass') + '<em><b>' + inS.length + '</b> Kinder in dieser Saison · Ø Stufe ' + (Math.round(avg * 10) / 10).toLocaleString('de-DE') + ' · ' + done + ' haben alle Stufen</em><em class="dbmuted">Grundlage: ' + withPs.length + ' von ' + M.syncs.length + ' Kindern mit Pass-Daten (ab 1.12)</em>') + '</div>'; }
-  const mk = M.activeCodes.filter(c => D.rounds[c].some(r => r.m && M.inR(r.t))).length;
-  const mis = '<div class="dbmini"><b>' + (D.sync ? dbN(M.a.missions) : '–') + '</b><span>Tagesmissionen erfüllt</span><em>' + (D.sync ? mk + ' von ' + M.activeCodes.length + ' aktiven Kindern' : 'braucht „Plattform-Statistik ansehen“') + '</em></div>';
-  let wb = '<div class="dbmini"><b>–</b><span>Wochen-Bosse</span><em>braucht das Recht „Klassen verwalten“</em></div>';
-  if (can('classes_manage')){ const list = []; Object.values(M.A.meta || {}).forEach(m => Object.values((m && m.wb) || {}).forEach(w => { if (w && M.inR(+w.at)) list.push(w); }));
-    const cls = Object.values(M.A.meta || {}).filter(m => m && Object.values(m.wb || {}).some(w => w && M.inR(+w.at))).length;
-    wb = '<div class="dbmini"><b>' + (list.length ? dbN(list.length) : '–') + '</b><span>Wochen-Bosse abgeschlossen</span><em>' + (list.length ? list.filter(w => w.won).length + ' besiegt · ' + cls + (cls === 1 ? ' Klasse' : ' Klassen') + ' · ' + dbN(list.reduce((s, w) => s + (+w.n || 0), 0)) + ' Kinder-Teilnahmen' : 'noch keine Meldungen im Zeitraum') + '</em><em class="dbmuted">Gemeldet von abgesicherten Klassen ab App-Version 1.12</em></div>'; }
-  return [dbPanel('🎫 Monster-Pass', 'Aktuelle Saison', pass, {act:can('seasons_edit') || can('seasons_publish') ? 'data-a="tab" data-tab="pass"' : '', actText:'Verwalten'}),
-    dbPanel('🎯 Tagesmissionen und Wochen-Bosse', M.R0.label, '<div class="dbsplit">' + mis + wb + '</div>', {act:can('missions_edit') ? 'data-a="tab" data-tab="missions"' : '', actText:'Missionen'})].join('');
-}
-function adItemsHTML(M){
-  if (!M.D.sync) return '';
-  const withIt = M.syncs.filter(s => s.it && typeof s.it === 'object'), cnt = {};
-  withIt.forEach(s => (Array.isArray(s.it.eq) ? s.it.eq : Object.values(s.it.eq || {})).forEach(i => { i = +i; if (i >= 0 && i < NCOS && COS[i].src !== 'S') cnt[i] = (cnt[i] || 0) + 1; }));
-  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5), own = withIt.reduce((s, x) => s + (+x.it.own || 0), 0);
-  const inner = !withIt.length ? '<p class="dbmuted">Noch keine Gegenstandsdaten – sie kommen ab App-Version 1.12 mit der nächsten Übertragung der Kinder.</p>'
-    : '<div class="dbsplit"><div class="dbmini"><b>' + dbN(own) + '</b><span>freigeschaltete Gegenstände</span><em>Ø ' + (Math.round(own / withIt.length * 10) / 10).toLocaleString('de-DE') + ' je Kind · ' + NCOS + ' gibt es insgesamt</em></div><div class="dbmini"><b>' + dbN(Object.keys(cnt).length) + '</b><span>verschiedene Gegenstände angelegt</span><em>ohne Startausstattung</em></div></div>'
-      + (top.length ? '<h4>Am häufigsten angelegt</h4>' + dbHBars(top.map(([i, v]) => ({l:esc((SLOTS.find(s => s.k === COS[i].s) || {}).i || '') + ' ' + esc(COS[i].n), v})), {unit:'Kinder', color:'var(--db-s2)'}) : '')
-      + '<p class="dbmuted">Grundlage: ' + withIt.length + ' von ' + M.syncs.length + ' Kindern (ab App-Version 1.12)</p>';
-  return dbPanel('🎁 Gegenstände', 'Aktueller Stand', inner, {act:can('rewards_edit') ? 'data-a="tab" data-tab="rewards"' : '', actText:'Belohnungen'});
-}
-function aDashHTML(){
-  if (!aData) return aLoading();
-  const D = adState(); if (!D.at && !D.busy) setTimeout(() => adLoad(), 0);
-  const M = adModel(), A = M.A, stats = can('stats_view'), wait = stats && !D.sync, W = v => wait ? dbNA(D.busy ? 'lädt …' : '–') : v;
-  const tasks = adTasks(M);
-  let h = '<div class="dash">' + '<div class="dbhead"><div><h2>Plattform-Übersicht</h2><p class="dbsub">' + M.R0.label + ' · ' + (D.busy ? '⏳ Lade Nutzungsdaten <span id="adprog">' + esc(D.prog) + '</span>' : D.at ? 'Stand ' + new Date(D.at).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) + ' Uhr' : '') + ' · App ' + APP_VERSION + '</p></div>' + dbRangeBar(D.st, 'a', D.busy) + '</div>';
-  const q = []; if (can('users_create')) q.push(dsBtn('a', 'tab', 'person-add', 'Nutzer einladen', '', ' data-tab="users"')); if (can('schools_manage') || can('classes_manage')) q.push(dsBtn('a', 'tab', 'organization', 'Schulen und Klassen', '', ' data-tab="schools"'));
-  if (can('seasons_edit')) q.push(dsBtn('a', 'tab', 'tag', 'Saison bearbeiten', '', ' data-tab="pass"')); if (can('universes_manage') || can('games_manage')) q.push(dsBtn('a', 'tab', 'globe', 'Universen und Spiele', '', ' data-tab="worlds"'));
-  if (can('backups_manage')) q.push(dsBtn('a', 'bkNow', 'database', 'Jetzt sichern')); if (can('audit_view')) q.push(dsBtn('a', 'tab', 'log', 'Protokoll', '', ' data-tab="log"'));
-  if (q.length) h += '<div class="dbquick" aria-label="Schnellzugriff">' + q.join('') + '</div>';
-  if (D.err) h += dbStatus('warn', 'Nicht alle Daten geladen', D.err);
-  // 1. Was jetzt wichtig ist
-  h += dbPanel('📌 Anstehende Aufgaben', tasks.length ? '' : 'Gerade ist nichts zu erledigen.', tasks.length ? '<div class="dbstlist">' + tasks.map(t => dbStatus(t[0], t[1], t[2], t[3])).join('') + '</div>' : dbStatus('ok', 'Alles erledigt', 'Keine offenen Freischaltungen, Sicherungen oder Hinweise.'), {cls:'tasks'});
-  // 2. Nutzer und Organisation
-  const k = [];
-  if (stats) k.push(dbKpi({icon:'👧', label:'Kinder', value:W(dbN(D.saves)), sub:wait ? '' : dbN(M.syncs.length) + ' mit aktueller App' + (can('kids_manage') ? ' · ' + dbN(Object.keys(A.links || {}).length) + ' einer Schule zugeordnet' : ''), act:can('schools_manage') || can('classes_manage') ? 'data-a="tab" data-tab="schools"' : ''}));
-  if (can('users_view')) k.push(dbKpi({icon:'🧑‍🏫', label:'Lehrkräfte', value:dbN(M.teachers.length), sub:dbN(Object.keys(A.members).length) + ' Konten gesamt · ' + M.admins.length + ' Administrator' + (M.admins.length === 1 ? '' : 'en'), act:'data-a="tab" data-tab="users"'}));
-  k.push(dbKpi({icon:'🏫', label:'Schulen', value:dbN(M.sch.length), sub:can('classes_manage') ? dbN(Object.keys(A.meta || {}).length) + ' abgesicherte Klassen' : '', act:can('schools_manage') || can('classes_manage') ? 'data-a="tab" data-tab="schools"' : ''}));
-  if (stats) k.push(dbKpi({icon:'⚡', label:'Aktive Nutzer', value:W(dbN(M.activeCodes.length + (can('users_view') ? M.accActive : 0))), sub:wait ? '' : dbN(M.activeCodes.length) + ' Kinder mit Runden' + (can('users_view') ? ' · ' + dbN(M.accActive) + ' Konten angemeldet' : ''), tip:'Im gewählten Zeitraum'}));
-  if (M.activeClasses != null || can('classes_manage')) k.push(dbKpi({icon:'👥', label:'Aktive Klassen', value:M.activeClasses == null ? dbNA(wait ? (D.busy ? 'lädt …' : '–') : 'kein Recht') : dbN(M.activeClasses), sub:M.activeClasses == null ? 'braucht „Kinder verwalten“ und „Plattform-Statistik“' : 'mit mindestens einem aktiven Kind · von ' + dbN(Object.keys(A.meta || {}).length), act:'data-a="tab" data-tab="schools"'}));
-  const nw = []; if (can('users_view')) nw.push(dbN(M.accNew) + ' Konten'); nw.push(dbN(M.schNew) + ' Schulen'); if (stats && !wait) nw.push(dbN(M.newKids) + ' Kinder (erste Runde)');
-  k.push(dbKpi({icon:'🆕', label:'Neu im Zeitraum', value:can('users_view') ? dbN(M.accNew) + '<small> ' + (M.accNew === 1 ? 'Konto' : 'Konten') + '</small>' : dbN(M.schNew) + '<small> ' + (M.schNew === 1 ? 'Schule' : 'Schulen') + '</small>', sub:nw.join(' · '), act:can('users_view') ? 'data-a="tab" data-tab="users"' : ''}));
-  h += '<h3 class="dbgroup">Nutzer und Organisation</h3><div class="dbgrid k6">' + k.join('') + '</div>';
-  // 3. Aktivität und Lernerfolg
-  if (stats){
-    const a = M.a, B = dbBuckets(M.R0.from, M.R0.to), rB = B.list.map(() => 0), kB = B.list.map(() => new Set()), sB = B.list.map(() => 0), nB = B.list.map(() => 0);
-    Object.keys(D.rounds || {}).forEach(c => D.rounds[c].forEach(r => { const i = dbIdx(B, r.t); if (i >= 0){ rB[i]++; kB[i].add(c); sB[i] += r.n; } }));
-    Object.keys(D.first || {}).forEach(c => { const i = dbIdx(B, D.first[c]); if (i >= 0) nB[i]++; });
-    h += '<h3 class="dbgroup">Aktivität <span>Was auf der Plattform gespielt wurde</span></h3><div class="dbgrid k4">'
-      + dbKpi({icon:'🎮', label:'Lernrunden', value:W(dbN(a.rounds)), sub:wait ? '' : M.activeCodes.length ? 'Ø ' + (Math.round(a.rounds / M.activeCodes.length * 10) / 10).toLocaleString('de-DE') + ' je aktivem Kind' : 'im Zeitraum'})
-      + dbKpi({icon:'✏️', label:'Bearbeitete Aufgaben', value:W(dbN(a.tasks)), sub:wait ? '' : 'im Zeitraum'})
-      + dbKpi({icon:'📅', label:'Spieltage', value:W(dbN(new Set(M.all.filter(r => M.inR(r.t)).map(r => dbDay(r.t))).size)), sub:wait ? '' : 'Tage mit mindestens einer Runde'})
-      + dbKpi({icon:'🆕', label:'Neue Kinder', value:W(dbN(M.newKids)), sub:wait ? '' : 'erste Runde im Zeitraum'}) + '</div>'
-      + '<h3 class="dbgroup learn">Lernerfolg <span>Was die Kinder sicher können</span></h3><div class="dbgrid k3">'
-      + dbKpi({icon:'✨', label:'Neu gemeistert', value:W(dbN(a.newSure)), sub:wait ? '' : 'Aufgaben im Zeitraum neu sicher gelernt', tone:'learn'})
-      + dbKpi({icon:'🎯', label:'Trefferquote', value:W(a.tasks ? dbPct(a.correct / a.tasks) : '–'), sub:wait ? '' : a.tasks ? dbN(a.correct) + ' von ' + dbN(a.tasks) + ' richtig' : 'keine Aufgaben im Zeitraum', tone:'learn'})
-      + dbKpi({icon:'🏅', label:'Sicher beherrscht', value:W(M.sure == null ? dbNA() : dbPct(M.sure)), meter:M.sure, mtone:'good', sub:wait ? '' : 'Ø Anteil der ' + NP + ' MuDi-Aufgaben · ' + dbN(M.games.length) + ' Kinder', tone:'learn'}) + '</div>'
-      + '<div class="dbgrid g2">'
-      + dbPanel('Lernrunden', (B.weekly ? 'je Woche' : 'je Tag') + ' · ' + M.R0.label, wait ? '<div class="dbskel"></div>' : dbBars(B, rB, {unit:'Runden', col:'Lernrunden', aria:'Lernrunden der Plattform'}))
-      + dbPanel('Aktive Kinder', (B.weekly ? 'je Woche' : 'je Tag'), wait ? '<div class="dbskel"></div>' : dbBars(B, kB.map(s => s.size), {unit:'Kinder', col:'Aktive Kinder', color:'var(--db-s2)', aria:'Aktive Kinder'}))
-      + dbPanel('Neu gemeisterte Aufgaben', 'Lernerfolg ' + (B.weekly ? 'je Woche' : 'je Tag'), wait ? '<div class="dbskel"></div>' : dbBars(B, sB, {unit:'Aufgaben', col:'Neu gemeistert', color:'var(--db-s3)', aria:'Neu gemeisterte Aufgaben', empty:'Keine neu gemeisterten Aufgaben'}))
-      + dbPanel('Neue Kinder', 'erste Runde ' + (B.weekly ? 'je Woche' : 'je Tag'), wait ? '<div class="dbskel"></div>' : dbBars(B, nB, {unit:'Kinder', col:'Neue Kinder', color:'var(--db-s4)', aria:'Neue Kinder', empty:'Keine neuen Kinder im Zeitraum'})) + '</div>';
-  }
-  // 4. Universen und Spiele
-  h += '<h3 class="dbgroup">Universen und Lernspiele <span>' + M.R0.label + '</span></h3>' + adUniverseHTML(M);
-  // 5. Saison, Missionen, Gegenstände, System
-  h += '<div class="dbgrid g2">' + adEngageHTML(M) + adItemsHTML(M) + dbPanel('🩺 Systemstatus', 'Cloud-Dienste und Synchronisation', adSystemHTML(M), {act:can('audit_view') ? 'data-a="tab" data-tab="security"' : '', actText:'Sicherheit und Fehler'}) + '</div>';
-  if (can('audit_view')){ const e = Object.values(A.log).sort((x, y) => (y.at || 0) - (x.at || 0)).slice(0, 6);
-    h += dbPanel('📜 Letzte Änderungen', '', e.length ? '<ul class="dblog">' + e.map(v => '<li><span class="dbmuted">' + fmtDT(v.at) + '</span><b>' + esc(v.action) + '</b>' + (v.target ? ' – ' + esc(v.target) : '') + ' <span class="dbmuted">(' + esc(v.email || v.by) + ')</span>' + (v.result && v.result !== 'ok' ? ' <span class="dbtag bad">' + esc(v.result) + '</span>' : '') + '</li>').join('') + '</ul>' : '<p class="dbmuted">Noch keine.</p>', {act:'data-a="tab" data-tab="log"', actText:'Protokoll'}); }
-  const hidden = []; if (!stats) hidden.push('Nutzung und Lernerfolg (Recht „Plattform-Statistik ansehen“)'); if (!can('users_view')) hidden.push('Konten (Recht „Nutzer ansehen“)'); if (!can('audit_view')) hidden.push('Systemmeldungen (Recht „Protokoll einsehen“)');
-  if (hidden.length) h += '<p class="dbmuted dbhidden">Für deine Rolle ausgeblendet: ' + hidden.join(' · ') + '</p>';
-  return h + '</div>';
-}
-
-// ---------- Universen, Welten, Spiele ----------
 function aWorldsHTML(){
   if (!aData) return aLoading();
   const U = aUnivs(), G = aGames(), eu = can('universes_manage'), eg = can('games_manage');
@@ -8068,17 +7749,6 @@ function aMissionsHTML(){
     + (rows ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Saison</th><th>Missionen</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="small">Noch keine Saison mit Missionen.</p>') + '</section>';
 }
 const any2 = l => l.some(can);
-function aSystemHTML(){
-  if (!aData) return aLoading();
-  const cfg = aCfg(), ed = can('settings_global');
-  let h = '<section class="tcard"><h3>Plattform-Einstellungen</h3><label>Hinweis für alle Kinder (erscheint auf der Karte, leer = keiner)<input class="tinput" id="sysNotice" maxlength="200" value="' + esc(cfg.system.notice) + '"' + (ed ? '' : ' disabled') + '></label>'
-    + '<label>Alle Spiele pausieren<select class="tinput" id="sysPaused"' + (ed ? '' : ' disabled') + '><option value="0"' + (cfg.system.paused ? '' : ' selected') + '>nein</option><option value="1"' + (cfg.system.paused ? ' selected' : '') + '>ja – Kinder können keine Runden starten</option></select></label>'
-    + (ed ? '<div class="tbtnrow"><button class="tbtn primary" data-a="sysSave">Speichern</button></div>' : '') + '</section>';
-  if (can('settings_global')) h += aReqMfaHTML();
-  if (can('data_export')) h += '<section class="tcard"><h3>Daten exportieren</h3><p class="small">Nutzer, Rollen, Rechte, Schulen und alle Plattform-Inhalte als JSON-Datei. Spielstände und Klassendaten sind nicht enthalten.</p><div class="tbtnrow"><button class="tbtn" data-a="export">⬇️ Export herunterladen</button></div></section>';
-  if (any2(['backups_manage', 'backups_restore'])) h += '<section class="tcard"><h3>Datensicherungen</h3><p class="small">Sicherungen, Aufbewahrung und Wiederherstellung findest du im Tab „🛟 Sicherungen“.</p></section>';
-  return h;
-}
 async function aCmsAction(t, el){
   const p = platOf();
   switch (t){
@@ -8139,16 +7809,8 @@ async function aCmsAction(t, el){
       const diff = Object.keys(v).filter(k => v[k] !== cur[k]).map(k => ((CFG_LABEL[g] || {})[k] || k) + ' ' + cur[k] + ' → ' + v[k]).join('; ');
       if (!diff){ toast('Keine Änderung.'); return true; }
       await aSavePlat('Einstellungen geändert (' + {pass:'Monster-Pass', points:'Punktevergabe', daily:'Tagesmission', rewards:'Belohnungen'}[g] + ')', diff, 'config/' + g, v, true); return true; }
-    case 'sysSave': { const v = {notice:$('#sysNotice').value.trim().slice(0, 200), paused:$('#sysPaused').value === '1'}, cur = aCfg().system;
-      if (v.paused && !cur.paused){ aConfirm('Alle Spiele pausieren?', 'Kinder können dann keine Runden mehr starten, bis du die Pause aufhebst.', 'Pausieren', () => aSavePlat('Plattform pausiert', v.notice, 'config/system', v, true), true); return true; }
-      await aSavePlat('Systemeinstellungen geändert', (cur.paused !== v.paused ? (v.paused ? 'pausiert' : 'Pause aufgehoben') + '; ' : '') + 'Hinweis: „' + v.notice + '“', 'config/system', v, true); return true; }
     case 'itemFilter': aItemFilter = $('#aItemQ').value.trim(); renderAdmin(); return true;
     case 'itemChest': { const k = el.dataset.k, on = el.dataset.on === '1'; await aSavePlat(on ? 'Gegenstand wieder in Kisten' : 'Gegenstand aus Kisten genommen', COS[ci(k)].n + ' (' + k + ')', 'items/' + k, on ? null : {chest:false}); return true; }
-    case 'backupRestore': { const k = el.dataset.k; aConfirm('Einstellungen wiederherstellen?', 'Einstellungen, Universen, Spiele und Gegenstände werden auf den Stand dieser Sicherung gesetzt. Saisons bleiben unverändert. Vorher wird der jetzige Stand gesichert.', 'Wiederherstellen', async () => {
-      await aAct('Einstellungen aus Sicherung wiederhergestellt', k, async () => { const b = await aDb('GET', 'backups/' + k), d = JSON.parse(b.data || '{}'), pl = d.platform || {}; await aAutoBackup('vor Wiederherstellung ' + k);
-        for (const g of ['pass', 'points', 'daily', 'rewards', 'system']) if (pl.config && pl.config[g]) await aTry('PUT', 'platform/config/' + g, pl.config[g]);
-        for (const n of ['universes', 'games', 'items']) for (const [id, v] of Object.entries(pl[n] || {})) await aTry('PUT', 'platform/' + n + '/' + id, v); });
-      try { await loadPlatform(); } catch(e){} }, true); return true; }
   }
   return false;
 }
@@ -8254,375 +7916,20 @@ async function bkLoadArea(bid, area){   // liefert {Pfad: Daten} – mit Prüfsu
 async function bkListLoad(){ bkList = (await aDb('GET', 'backups')) || {}; return bkList; }
 const bkSorted = () => Object.entries(bkList || {}).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
 // Aufbewahrung: abgelaufene Sicherungen löschen, die jüngsten keepMin vollständigen bleiben immer
-async function bkCleanup(){
-  const c = bkCfg(), all = bkSorted(), keep = new Set(all.filter(([k, v]) => v.status === 'complete').slice(0, c.keepMin).map(([k]) => k)); let n = 0;
-  for (const [k, v] of all){
-    const old = (v.at || 0) < Date.now() - c.keepDays * 86400000, broken = v.status !== 'complete' && (v.at || 0) < Date.now() - 3600000;
-    if (keep.has(k) || !(old || broken)) continue;
-    try { await aDb('DELETE', 'backupData/' + k); await aDb('DELETE', 'backups/' + k); n++; } catch(e){}
-  }
-  if (can('audit_view')){   // alte Geräte-Ereignisse
-    try { const lim = (Date.now() - c.eventDays * 86400000).toString(36).padStart(9, '0'), ev = (await aDb('GET', 'events', undefined, 'orderBy=' + encodeURIComponent('"$key"') + '&endAt=' + encodeURIComponent('"' + lim + '"') + '&limitToFirst=200')) || {};
-      for (const k of Object.keys(ev)) await aTry('DELETE', 'events/' + k); } catch(e){}
-  }
-  if (n) await aLog('Abgelaufene Sicherungen gelöscht', n + ' Sicherung(en)', 'ok', 'backup');
-  return n;
-}
-// Automatische Sicherung: läuft, sobald jemand mit Sicherungsrecht den Verwaltungsbereich öffnet und die letzte zu alt ist
-async function bkAutoCheck(){
-  if (bkRunning || !ADM || !can('backups_manage')) return;
-  try {
-    await bkListLoad();
-    const last = bkSorted().find(([k, v]) => v.status === 'complete' && (v.kind === 'auto' || v.kind === 'manual'));
-    if (last && Date.now() - last[1].at < bkCfg().everyHours * 3600000){ await bkCleanup(); return; }
-    bkRunning = true; toast('🛟 Automatische Datensicherung läuft …');
-    const r = await bkCreate('auto', bkAreasOn(), 'regelmäßige Sicherung');
-    await aLog('Datensicherung erstellt (automatisch)', r.bid + ' · ' + Object.keys(r.areas).length + ' Bereiche · geprüft', 'ok', 'backup');
-    toast('🛟 Automatische Datensicherung erstellt und geprüft ✔'); await bkListLoad(); await bkCleanup();
-  } catch(e){ if (ADM) aLog('Datensicherung erstellt (automatisch)', scrub(e.message), e.denied ? 'denied' : 'fail', 'backup'); }
-  finally { bkRunning = false; if (ADM && aScreen === 'home' && (aTab === 'backup' || aTab === 'dash')) renderAdmin(); }
-}
-// Kleine Sicherung der Plattform-Inhalte vor jeder Inhalts-/Einstellungsänderung
 async function aAutoBackup(reason){ if (!can('backups_manage')) return; try { await bkCreate('pre', ['platform'], reason); } catch(e){} }
 // ---------- Wiederherstellung: Vorschau ----------
-function bkUnits(path, obj){   // {Schlüssel relativ zu path: Wert} in der Tiefe, die als Einheit wiederhergestellt wird
-  const d = BK_DEPTH[path] || 1, out = {};
-  const walk = (o, pre, lv) => { if (!o || typeof o !== 'object') return; Object.keys(o).forEach(k => { const key = pre ? pre + '/' + k : k; if (lv < d && o[k] && typeof o[k] === 'object' && !Array.isArray(o[k])) walk(o[k], key, lv + 1); else out[key] = o[k]; }); };
-  walk(obj, '', 1); return out;
-}
-const tsOf = v => v && typeof v === 'object' ? Math.max(+v.t || 0, +v.at || 0, +v.updated || 0, +v.lastActive || 0, +v.approvedAt || 0) : 0;
-function rsSchoolsOf(ctx, path, key, val){
-  const kid = c => ((ctx.kidLinks[c] || {}).school), cls = c => ((ctx.classMeta[c] || {}).school), top = key.split('/')[0];
-  switch (path){
-    case 'schools': return [top];
-    case 'classMeta': return [(val || {}).school || cls(top)];
-    case 'classAcl': case 'classes': return [cls(top)];
-    case 'kidLinks': return [(val || {}).school || kid(top)];
-    case 'saves': case 'sync': case 'act': case 'cmds': case 'moved': return [kid(top)];
-    case 'members': return Object.keys(((val || ctx.members[top] || {}).schools) || {});
-    case 'access': return Object.keys((ctx.members[top] || {}).schools || {});
-    default: return null;   // global (Rollen, Einladungen, Plattform, Einstellungen)
-  }
-}
-const KID_PATHS = ['saves', 'sync', 'act', 'cmds', 'moved', 'kidLinks'];
-async function rsPreview(bid, area, scope, mode){
-  const bk = await bkLoadArea(bid, area), A = BK_AREAS.find(x => x.id === area), meta = (bkList || {})[bid] || {};
-  const cur = {}; for (const p of A.paths) cur[p] = await aDb('GET', p);
-  const both = n => Object.assign({}, (bk && bk[n]) || {}, cur[n] || {});
-  const ctx = {kidLinks:Object.assign({}, both('kidLinks'), cur.kidLinks || {}), classMeta:Object.assign({}, both('classMeta')), members:Object.assign({}, both('members'))};
-  if (!A.paths.includes('kidLinks')) Object.assign(ctx.kidLinks, (await aTry('GET', 'kidLinks')) || {});
-  if (!A.paths.includes('classMeta')) Object.assign(ctx.classMeta, (await aTry('GET', 'classMeta')) || {});
-  if (!A.paths.includes('members')) Object.assign(ctx.members, (await aTry('GET', 'members')) || {});
-  const P2 = {}, writes = [], schools = {};
-  for (const p of A.paths){
-    const b = bkUnits(p, bk ? bk[p] : null), c = bkUnits(p, cur[p]), r = {missing:0, same:0, differ:0, newer:0, prot:0, skip:0, out:0, onlyCur:0, list:[]};
-    for (const [k, v] of Object.entries(b)){
-      const top = k.split('/')[0], sch = rsSchoolsOf(ctx, p, k, v);
-      if (scope.type === 'kid' && !(KID_PATHS.includes(p) && top === scope.id)){ r.out++; continue; }
-      if (scope.type === 'school' && !(sch && sch.includes(scope.id))){ r.out++; continue; }
-      if ((p === 'members' || p === 'access') && top === ADM.uid){ r.skip++; continue; }   // eigenes Konto nie überschreiben
-      if (p === 'settings' && (top === 'requireMfa' || top === 'backup')){ r.skip++; continue; }
-      const has = Object.prototype.hasOwnProperty.call(c, k) && c[k] !== null, same = has && canon(c[k]) === canon(p === 'saves' ? stripR(v, c[k]) : v);
-      if (same){ r.same++; continue; }
-      const prot = has && p === 'platform' && /^(seasons|passSeries)\//.test(k);   // veröffentlichte Saisons/Reihenfolge nie überschreiben
-      if (prot){ r.prot++; continue; }
-      const newer = has && tsOf(c[k]) > (meta.at || 0);
-      if (has && mode !== 'overwrite'){ r.differ++; if (newer) r.newer++; continue; }
-      if (has){ r.differ++; if (newer) r.newer++; } else r.missing++;
-      writes.push({p, k, v, newer, has}); (sch || ['(plattformweit)']).forEach(s => { schools[s || '(ohne Schule)'] = (schools[s || '(ohne Schule)'] || 0) + 1; });
-      if (r.list.length < 12) r.list.push({k, has, newer});
-    }
-    Object.keys(c).forEach(k => { if (!Object.prototype.hasOwnProperty.call(b, k)) r.onlyCur++; });
-    P2[p] = r;
-  }
-  return {bid, area, scope, mode, paths:P2, writes, schools, newer:writes.filter(w => w.newer).length, at:meta.at, bk};
-}
-const stripR = (v, c) => { if (!v || typeof v !== 'object') return v; const o = Object.assign({}, v); if (c && c.r) o.r = c.r; else delete o.r; return o; };
-// ---------- Wiederherstellung: Ausführen ----------
-async function rsExecute(pv){
-  const A = BK_AREAS.find(x => x.id === pv.area), label = A.title + ' · ' + (pv.scope.type === 'all' ? 'alles' : pv.scope.type === 'school' ? 'Schule ' + ((aData.schools[pv.scope.id] || {}).name || pv.scope.id) : 'Kind ' + fmtCode(pv.scope.id)) + ' · ' + (pv.mode === 'overwrite' ? 'überschreiben' : 'nur ergänzen');
-  if (!pv.writes.length){ toast('Es gibt nichts wiederherzustellen.'); return; }
-  let audit = null, pre = null, written = 0;
-  try {
-    // 1. Sicherheitsnetz: aktuellen Stand dieses Bereichs sichern
-    pre = await bkCreate('prerestore', [pv.area], 'vor Wiederherstellung aus ' + pv.bid);
-    // 2. Protokolleintrag (die Regeln verlangen ihn für das Wiederherstellungs-Fenster), 3. Fenster öffnen
-    audit = (await aDb('POST', 'auditLog', {at:TS, by:ADM.uid, email:ADM.email, action:'Wiederherstellung gestartet', target:scrub(label + ' · Sicherung ' + pv.bid + ' · ' + pv.writes.length + ' Einträge · Vorab-Sicherung ' + pre.bid).slice(0, 160), result:'ok', kind:'restore'})).name;
-    await aDb('PUT', 'restoreLock', {by:ADM.uid, until:Date.now() + 15 * 60000, audit, scope:label.slice(0, 120)});
-    // 4. Schreiben – Spielstände bekommen den Merker r, damit Geräte mit älterem Stand ihn nicht überschreiben
-    const rid = Date.now(), byPath = {};
-    pv.writes.forEach(w => { const v = w.p === 'saves' && w.v && typeof w.v === 'object' ? Object.assign({}, w.v, {r:rid}) : w.v; w.final = v; (byPath[w.p] = byPath[w.p] || []).push(w); });
-    for (const [p, list] of Object.entries(byPath)){
-      for (let i = 0; i < list.length; i += 100){ const body = {}; list.slice(i, i + 100).forEach(w => { body[w.k] = w.final; }); await aDb('PATCH', p, body); written += Object.keys(body).length; }
-    }
-    const kids = (byPath.saves || []).map(w => w.k);
-    for (const c of kids){ const cm = (await aTry('GET', 'cmds/' + c)) || {}; await aDb('PUT', 'cmds/' + c, Object.assign({}, cm, {restore:rid, t:Date.now()})); }
-    // 5. Prüfen: alles wieder lesen und mit der Sicherung vergleichen
-    let bad = 0;
-    for (const [p, list] of Object.entries(byPath)){ const now = bkUnits(p, await aDb('GET', p)); list.forEach(w => { if (canon(now[w.k]) !== canon(w.final)) bad++; }); }
-    await aTry('DELETE', 'restoreLock');
-    await aLog('Wiederherstellung abgeschlossen', label + ' · ' + written + ' geschrieben · Prüfung: ' + (bad ? bad + ' Abweichungen' : 'alles gleich'), bad ? 'fail' : 'ok', 'restore');
-    if (bad) reportEvent('restore_fail', 'Prüfung', bad + ' Einträge weichen ab', bad);
-    rsState = {done:{written, bad, kids:kids.length, pre:pre.bid, label}};
-  } catch(e){
-    if (audit) await aTry('DELETE', 'restoreLock').catch(() => {});
-    await aLog('Wiederherstellung fehlgeschlagen', label + ' · ' + written + ' geschrieben · ' + scrub(e.message) + (pre ? ' · Vorab-Sicherung ' + pre.bid : ''), e.denied ? 'denied' : 'fail', 'restore');
-    reportEvent('restore_fail', A.id, e.message);
-    rsState = {done:{error:e.denied ? 'Keine Berechtigung (oder eine andere Wiederherstellung läuft gerade).' : e.message, written, pre:pre && pre.bid, label}};
-  }
-  await bkListLoad().catch(() => {}); renderAdmin();
-}
-// ---------- Ansichten ----------
-function aBackupHTML(){
-  if (!aData) return aLoading();
-  const c = bkCfg(), list = bkList ? bkSorted() : null;
-  if (!list){ bkListLoad().then(() => { if (aTab === 'backup') renderAdmin(); }).catch(aDenied); return aLoading(); }
-  if (rsState) return aRestoreHTML();
-  const last = list.find(([k, v]) => v.status === 'complete'), due = !last || Date.now() - last[1].at > c.everyHours * 3600000;
-  let h = '<section class="tcard' + (due ? ' warn' : '') + '"><h3>Stand</h3><p>' + (last ? 'Letzte geprüfte Sicherung: <b>' + fmtDT(last[1].at) + '</b> (' + (KIND_LABEL[last[1].kind] || '') + ')' : 'Es gibt noch keine Sicherung.') + (due ? ' · ⚠️ Eine neue Sicherung ist fällig.' : '') + '</p>'
-    + '<p class="small">Automatisch alle <b>' + c.everyHours + ' Stunden</b>, sobald jemand mit Sicherungsrecht den Verwaltungsbereich öffnet. Aufbewahrung <b>' + c.keepDays + ' Tage</b>, die jüngsten <b>' + c.keepMin + '</b> bleiben immer. Jede Sicherung wird nach dem Schreiben vollständig wieder gelesen und mit der Prüfsumme verglichen.</p>'
-    + '<div class="tbtnrow"><button class="tbtn primary" data-a="bkNow"' + (bkRunning ? ' disabled' : '') + '>' + (bkRunning ? '⏳ Sicherung läuft …' : '🛟 Jetzt vollständig sichern') + '</button></div></section>';
-  h += '<section class="tcard"><h3>Einstellungen</h3><div class="cfggrid"><label>Abstand automatischer Sicherungen (Stunden, 6–168)<input class="tinput" type="number" id="bkEvery" min="6" max="168" value="' + c.everyHours + '"></label>'
-    + '<label>Aufbewahrung (Tage, 7–3650)<input class="tinput" type="number" id="bkKeep" min="7" max="3650" value="' + c.keepDays + '"></label><label>Immer behalten: jüngste Sicherungen (3–100)<input class="tinput" type="number" id="bkMin" min="3" max="100" value="' + c.keepMin + '"></label>'
-    + '<label>Geräte-Ereignisse aufbewahren (Tage, 30–3650)<input class="tinput" type="number" id="bkEvt" min="30" max="3650" value="' + c.eventDays + '"></label></div>'
-    + '<p class="small"><b>Gesicherte Bereiche:</b></p><div class="cfggrid">' + BK_AREAS.map(A => '<label style="flex-direction:row;align-items:center;font-weight:600"><input type="checkbox" data-bka="' + A.id + '"' + (bkAreasOn().includes(A.id) ? ' checked' : '') + ' style="width:auto"> ' + esc(A.title) + '</label>').join('') + '</div>'
-    + '<div class="tbtnrow"><button class="tbtn" data-a="bkCfgSave">Speichern</button></div></section>';
-  h += '<section class="tcard"><h3>Sicherungen (' + list.length + ')</h3><div class="tablewrap"><table class="ttable"><thead><tr><th>Zeitpunkt</th><th>Art</th><th>Bereiche</th><th>Größe</th><th>Status</th><th></th></tr></thead><tbody>'
-    + list.map(([k, v]) => { const ar = v.areas ? Object.keys(v.areas) : v.data ? ['platform'] : [], size = v.areas ? Object.values(v.areas).reduce((s, a) => s + (a.bytes || 0), 0) : (v.data || '').length;
-      return '<tr><td>' + fmtDT(v.at) + '<br><span class="small">' + esc(v.email || v.by || '') + '</span></td><td>' + esc(KIND_LABEL[v.kind] || (v.data ? 'alt (bis 1.7)' : '–')) + (v.reason ? '<br><span class="small">' + esc(v.reason) + '</span>' : '') + '</td><td class="small" style="white-space:normal;max-width:260px">' + ar.map(a => esc((BK_AREAS.find(x => x.id === a) || {title:a}).title)).join(', ') + '</td><td>' + fmtBytes(size) + '</td>'
-        + '<td><span class="pill ' + (v.status === 'complete' || v.data ? 'ok' : v.status === 'writing' ? 'miss' : 'off') + '">' + (v.status === 'complete' ? (v.verified ? '✓ geprüft' : 'fertig') : v.data ? 'alt' : v.status === 'writing' ? 'wird geschrieben' : 'fehlgeschlagen') + '</span></td>'
-        + '<td>' + (v.status === 'complete' || v.data ? '<div class="tbtnrow" style="margin:0"><button class="tbtn" data-a="bkOpen" data-k="' + esc(k) + '">Ansehen / wiederherstellen</button></div>' : esc(v.error || '')) + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
-  return h;
-}
-function aRestoreHTML(){
-  const S = rsState;
-  if (S.done){ const d = S.done; return '<section class="tcard ' + (d.error || d.bad ? 'warn' : '') + '"><h3>' + (d.error ? '⚠️ Wiederherstellung fehlgeschlagen' : d.bad ? '⚠️ Wiederhergestellt – mit Abweichungen' : '✅ Wiederherstellung abgeschlossen') + '</h3><p>' + esc(d.label) + '</p>'
-    + (d.error ? '<p>' + esc(d.error) + '</p>' : '<p><b>' + d.written + '</b> Einträge geschrieben. Prüfung nach dem Schreiben: ' + (d.bad ? '<b>' + d.bad + ' Einträge weichen ab</b>' : '<b>alle Einträge stimmen mit der Sicherung überein</b>') + '.</p>')
-    + (d.kids ? '<p class="small">' + d.kids + ' Spielstände wurden markiert. Die Geräte dieser Kinder laden den wiederhergestellten Stand beim nächsten Start bzw. innerhalb weniger Minuten.</p>' : '')
-    + (d.pre ? '<p class="small">Der Stand <b>vor</b> der Wiederherstellung liegt in der Sicherung <code>' + esc(d.pre) + '</code> – damit lässt sich alles rückgängig machen.</p>' : '')
-    + '<div class="tbtnrow"><button class="tbtn" data-a="rsClose">Zurück zu den Sicherungen</button></div></section>'; }
-  const v = (bkList || {})[S.bid] || {}, ar = v.areas ? Object.keys(v.areas) : ['platform'];
-  let h = '<section class="tcard"><h3>Sicherung vom ' + fmtDT(v.at) + '</h3><p class="small">' + esc(KIND_LABEL[v.kind] || 'alt') + (v.reason ? ' · ' + esc(v.reason) : '') + ' · erstellt von ' + esc(v.email || v.by || '') + ' · Version ' + esc(v.app || '–') + '</p>'
-    + '<div class="tablewrap"><table class="ttable"><thead><tr><th>Bereich</th><th>Inhalt</th><th>Größe</th></tr></thead><tbody>' + ar.map(a => { const x = (v.areas || {})[a] || {}; return '<tr><td>' + esc((BK_AREAS.find(y => y.id === a) || {title:a}).title) + '</td><td class="small">' + Object.entries(x.counts || {}).map(([p, n]) => esc(p) + ': ' + n).join(' · ') + '</td><td>' + fmtBytes(x.bytes || 0) + '</td></tr>'; }).join('') + '</tbody></table></div>'
-    + '<div class="tbtnrow"><button class="tbtn" data-a="bkCheck">🔍 Probe-Wiederherstellung (nur prüfen)</button><button class="tbtn ghost" data-a="bkDownload">⬇️ Herunterladen</button><button class="tbtn ghost" data-a="rsClose">Zurück</button></div><div id="bkCheckOut">' + (S.check ? S.check : '') + '</div></section>';
-  if (!can('backups_restore')) return h + '<section class="tcard"><p class="small">Zum Wiederherstellen fehlt dir das Recht „Datensicherungen wiederherstellen“.</p></section>';
-  const rest = ar.filter(a => !(BK_AREAS.find(y => y.id === a) || {}).noRestore);
-  h += '<section class="tcard"><h3>Wiederherstellen</h3><div class="cfggrid"><label>Bereich<select class="tinput" id="rsArea">' + rest.map(a => '<option value="' + a + '"' + (S.area === a ? ' selected' : '') + '>' + esc((BK_AREAS.find(y => y.id === a) || {title:a}).title) + '</option>').join('') + '</select></label>'
-    + '<label>Umfang<select class="tinput" id="rsScope"><option value="all">alles in diesem Bereich</option>' + Object.entries(aData.schools).map(([sid, x]) => '<option value="school:' + esc(sid) + '"' + (S.scopeV === 'school:' + sid ? ' selected' : '') + '>nur Schule ' + esc(x.name) + '</option>').join('') + '<option value="kid"' + (S.scopeV === 'kid' ? ' selected' : '') + '>nur ein Kind (Code)</option></select></label>'
-    + '<label>Kind-Code (nur bei „ein Kind“)<input class="tinput" id="rsKid" maxlength="9" placeholder="ABCD-EFGH" value="' + esc(S.kid ? fmtCode(S.kid) : '') + '"></label>'
-    + '<label>Art<select class="tinput" id="rsMode"><option value="missing">nur fehlende Einträge ergänzen (sicher)</option><option value="overwrite"' + (S.mode === 'overwrite' ? ' selected' : '') + '>abweichende Einträge mit der Sicherung überschreiben</option></select></label></div>'
-    + '<p class="small">Eine Wiederherstellung löscht nie etwas: Einträge, die es nur im aktuellen Stand gibt, bleiben. Dein eigenes Konto, die Zwei-Faktor-Pflicht, die Sicherungs-Einstellungen sowie veröffentlichte Saisons und ihre Reihenfolge werden nie überschrieben.</p>'
-    + '<div class="tbtnrow"><button class="tbtn primary" data-a="rsPreview">Vorschau berechnen</button></div></section>';
-  if (S.pv) h += aPreviewHTML(S.pv);
-  return h;
-}
-function aPreviewHTML(pv){
-  const rows = Object.entries(pv.paths).map(([p, r]) => '<tr><td><code>' + esc(p) + '</code></td><td>' + r.missing + '</td><td>' + r.differ + (r.newer ? ' <span class="pill off">' + r.newer + ' neuer</span>' : '') + '</td><td>' + r.same + '</td><td>' + r.onlyCur + '</td><td>' + (r.prot + r.skip) + '</td><td>' + r.out + '</td></tr>').join('');
-  const samples = Object.entries(pv.paths).flatMap(([p, r]) => r.list.map(x => '<li><code>' + esc(p + '/' + x.k) + '</code> – ' + (x.has ? (x.newer ? '⚠️ wird überschrieben, aktueller Stand ist <b>neuer</b> als die Sicherung' : 'wird überschrieben') : 'fehlt aktuell, wird ergänzt') + '</li>')).slice(0, 25);
-  const sch = Object.entries(pv.schools).map(([s, n]) => esc((aData.schools[s] || {}).name || s) + ': ' + n).join(' · ');
-  return '<section class="tcard ' + (pv.newer ? 'warn' : '') + '"><h3>Vorschau</h3><p>Es würden <b>' + pv.writes.length + '</b> Einträge geschrieben' + (pv.mode === 'overwrite' ? '' : ' (nur fehlende)') + '. Betroffen: ' + (sch || '–') + '</p>'
-    + '<div class="tablewrap"><table class="ttable"><thead><tr><th>Pfad</th><th>fehlt aktuell</th><th>abweichend</th><th>gleich</th><th>nur aktuell (bleibt)</th><th>geschützt</th><th>außerhalb Umfang</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-    + (samples.length ? '<ul class="small">' + samples.join('') + '</ul>' : '')
-    + (pv.newer ? '<p><b>⚠️ ' + pv.newer + ' Einträge wurden nach dieser Sicherung geändert.</b> Diese neueren Daten gehen beim Überschreiben verloren (sie bleiben aber in der automatischen Vorab-Sicherung erhalten). Zum Bestätigen tippe <b>ÜBERSCHREIBEN</b>:</p><input class="tinput" id="rsConfirm" placeholder="ÜBERSCHREIBEN" style="max-width:260px">' : '')
-    + (pv.writes.length ? '<div class="tbtnrow"><button class="tbtn ' + (pv.newer || pv.mode === 'overwrite' ? 'danger' : 'primary') + '" data-a="rsGo">Jetzt wiederherstellen</button></div><p class="small">Vorher wird der aktuelle Stand dieses Bereichs automatisch gesichert. Danach werden alle geschriebenen Einträge erneut gelesen und mit der Sicherung verglichen.</p>' : '<p class="small">Nichts zu tun – der aktuelle Stand enthält bereits alles aus der Sicherung.</p>') + '</section>';
-}
-function aSecurityHTML(){
-  if (!aData) return aLoading();
-  if (!secEvents){ aDb('GET', 'events', undefined, 'orderBy=' + encodeURIComponent('"$key"') + '&limitToLast=300').then(v => { secEvents = v || {}; if (aTab === 'security') renderAdmin(); }).catch(aDenied); return aLoading(); }
-  const ev = Object.values(secEvents).sort((a, b) => (b.at || 0) - (a.at || 0)), d30 = Date.now() - 30 * 86400000, recent = ev.filter(e => (e.at || 0) > d30);
-  const cnt = ts => recent.filter(e => ts.includes(e.type)).length, logBad = Object.values(aData.log).filter(v => v.result && v.result !== 'ok');
-  const t = (n, l, bad) => '<div class="' + (bad && n ? 'bad' : '') + '"><b>' + n + '</b><span>' + l + '</span></div>';
-  let h = '<section class="tcard"><h3>Letzte 30 Tage</h3><div class="syncstats">' + t(cnt(['sync_fail', 'act_fail', 'teacher_sync_fail']), 'fehlgeschlagene Synchronisationen', 1) + t(cnt(['save_fail']), 'Speicherfehler auf Geräten', 1)
-    + t(cnt(['backup_fail', 'restore_fail']) + logBad.filter(v => v.kind === 'backup' || v.kind === 'restore').length, 'fehlgeschlagene Sicherungen / Wiederherstellungen', 1)
-    + t(cnt(['login_fail', 'mfa_fail', 'teacher_login_fail']), 'fehlgeschlagene Anmeldungen', 1) + t(cnt(['denied', 'lockout']) + logBad.filter(v => v.result === 'denied').length, 'verweigerte Zugriffe / Sperren', 1) + '</div>'
-    + '<p class="small">Geräte melden Fehler ohne Inhalte, Passwörter oder Namen; E-Mail-Adressen erscheinen nur gekürzt. Gleiche Meldungen eines Geräts werden höchstens alle 6 Stunden (Sicherheitsereignisse: jede Minute) erfasst.</p></section>';
-  if (can('backups_manage')) h += '<section class="tcard"><h3>Datenprüfung</h3><p class="small">Sucht nicht zuordenbare Lernaktivitäten, doppelte Übertragungen, Geräte mit lange wartenden Runden und Spielstände ohne Schule.</p><div class="tbtnrow"><button class="tbtn primary" data-a="secScan">🔍 Prüfung starten</button></div>' + (secScan ? secScanHTML(secScan) : '') + '</section>';
-  h += '<section class="tcard"><h3>Ereignisse von Geräten (' + ev.length + ')</h3>' + (ev.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Zeit</th><th>Ereignis</th><th>Quelle</th><th>Gerät</th><th>Details</th></tr></thead><tbody>' + ev.slice(0, 150).map(e => '<tr><td class="small">' + fmtDT(e.at) + '</td><td>' + (EVT_SECURITY.includes(e.type) ? '🔐 ' : '⚠️ ') + esc(EVT_LABEL[e.type] || e.type) + '</td><td>' + esc(e.src || '') + '</td><td class="small">' + esc(e.dev || '') + ' ' + esc(e.app || '') + '</td><td class="small" style="white-space:normal">' + esc(e.msg || '') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="small">Keine Ereignisse.</p>') + '</section>';
-  h += '<section class="tcard"><h3>Fehlgeschlagene oder verweigerte Verwaltungsaktionen (' + logBad.length + ')</h3>' + (logBad.length ? '<ul class="tlist">' + logBad.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40).map(v => '<li><span class="small">' + fmtDT(v.at) + '</span> · <b>' + esc(v.action) + '</b> – ' + esc(v.target || '') + ' <span class="pill off">' + (v.result === 'denied' ? 'verweigert' : 'fehlgeschlagen') + '</span> <span class="small">(' + esc(v.email || v.by) + ')</span></li>').join('') + '</ul>' : '<p class="small">Keine.</p>') + '</section>';
-  return h;
-}
-async function secRunScan(){
-  const [act, sync, saves, links, moved] = await Promise.all(['act', 'sync', 'saves', 'kidLinks', 'moved'].map(p => aDb('GET', p).then(v => v || {})));
-  const r = {orphan:[], badKeys:0, dups:[], pending:[], noSchool:[], at:Date.now()};
-  for (const [code, list] of Object.entries(act)){
-    if (!saves[code] || moved[code]) r.orphan.push({code, n:Object.keys(list || {}).length, why:moved[code] ? 'Code gesperrt (Schulwechsel)' : 'kein Spielstand zu diesem Code'});
-    const seen = {};
-    Object.keys(list || {}).forEach(k => { const p = parseActKey(k); if (!p){ r.badKeys++; return; } const id = p.dev + '/' + p.seq; (seen[id] = seen[id] || []).push(k); });
-    const d = Object.values(seen).filter(x => x.length > 1); if (d.length) r.dups.push({code, n:d.length});
-  }
-  for (const [code, s] of Object.entries(sync)) if ((s.pend || 0) > 0 && (s.t || 0) < Date.now() - 3 * 86400000) r.pending.push({code, n:s.pend, t:s.t});
-  for (const code of Object.keys(saves)) if (!links[code] && !moved[code]) r.noSchool.push(code);
-  await aLog('Datenprüfung durchgeführt', r.orphan.length + ' nicht zuordenbar · ' + r.dups.length + ' mit Doppelübertragungen · ' + r.pending.length + ' mit wartenden Runden', 'ok', 'security');
-  return r;
-}
-function secScanHTML(r){
-  const li = (a, f) => a.length ? '<ul class="small">' + a.slice(0, 30).map(f).join('') + '</ul>' + (a.length > 30 ? '<p class="small">… und ' + (a.length - 30) + ' weitere</p>' : '') : '<p class="small">✓ keine</p>';
-  return '<p class="small">Geprüft ' + fmtDT(r.at) + '</p><h4>Nicht zuordenbare Lernaktivitäten (' + r.orphan.length + (r.badKeys ? ', dazu ' + r.badKeys + ' mit ungültiger Kennung' : '') + ')</h4>' + li(r.orphan, x => '<li><code>' + fmtCode(x.code) + '</code>: ' + x.n + ' Runden – ' + esc(x.why) + '</li>')
-    + '<h4>Ungewöhnliche doppelte Übertragungen (' + r.dups.length + ')</h4>' + li(r.dups, x => '<li><code>' + fmtCode(x.code) + '</code>: ' + x.n + ' Runden mehrfach unter verschiedenen Schlüsseln (die Lehrkraft-Auswertung zählt sie nur einmal)</li>')
-    + '<h4>Geräte mit lange wartenden Runden (' + r.pending.length + ')</h4>' + li(r.pending, x => '<li><code>' + fmtCode(x.code) + '</code>: ' + x.n + ' Runden warten seit ' + fmtDT(x.t) + '</li>')
-    + '<h4>Spielstände ohne Schulzuordnung (' + r.noSchool.length + ')</h4>' + li(r.noSchool, c => '<li><code>' + fmtCode(c) + '</code></li>');
-}
-function aLogHTML(){
-  if (!aData) return aLoading();
-  const all = Object.assign({}, aData.log, logMore || {}), f = logFilter, q = f.q.toLowerCase();
-  const e = Object.entries(all).sort((x, y) => (y[1].at || 0) - (x[1].at || 0)).filter(([k, v]) => (!f.kind || (v.kind || aKind(v.action)) === f.kind) && (!f.result || (v.result || 'ok') === f.result) && (!q || ((v.action || '') + ' ' + (v.target || '') + ' ' + (v.email || '')).toLowerCase().includes(q)));
-  const res = r => '<span class="pill ' + (r === 'denied' || r === 'fail' ? 'off' : 'ok') + '">' + (r === 'denied' ? 'verweigert' : r === 'fail' ? 'fehlgeschlagen' : 'erfolgreich') + '</span>';
-  return '<section class="tcard"><h3>Änderungsprotokoll</h3><p class="small">Jeder Eintrag mit Serverzeit, ausführendem Konto, Art, betroffenem Objekt und Ergebnis. Einträge können von niemandem geändert oder gelöscht werden; Passwörter und Schlüssel werden nie protokolliert.</p>'
-    + '<div class="tbtnrow"><select class="tinput" id="lgKind" style="max-width:230px"><option value="">alle Bereiche</option>' + Object.entries(LOG_KIND).map(([k, t]) => '<option value="' + k + '"' + (f.kind === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>'
-    + '<select class="tinput" id="lgRes" style="max-width:190px"><option value="">alle Ergebnisse</option><option value="ok"' + (f.result === 'ok' ? ' selected' : '') + '>erfolgreich</option><option value="fail"' + (f.result === 'fail' ? ' selected' : '') + '>fehlgeschlagen</option><option value="denied"' + (f.result === 'denied' ? ' selected' : '') + '>verweigert</option></select>'
-    + '<input class="tinput" id="lgQ" style="max-width:220px" placeholder="Suchen" value="' + esc(f.q) + '"><button class="tbtn" data-a="logFilter">Filtern</button></div>'
-    + '<div class="tablewrap"><table class="ttable"><thead><tr><th>Zeit</th><th>Konto</th><th>Bereich</th><th>Aktion</th><th>Betrifft</th><th>Ergebnis</th></tr></thead><tbody>'
-    + e.map(([k, v]) => '<tr><td class="small">' + fmtDT(v.at) + '</td><td>' + esc(v.email || v.by) + '</td><td class="small">' + esc(LOG_KIND[v.kind || aKind(v.action)] || '') + '</td><td>' + esc(v.action) + '</td><td class="small" style="white-space:normal;max-width:340px">' + esc(v.target || '') + '</td><td>' + res(v.result || 'ok') + '</td></tr>').join('') + '</tbody></table></div>'
-    + '<div class="tbtnrow"><button class="tbtn ghost" data-a="logOlder">Ältere Einträge laden</button></div></section>';
-}
-async function aOpsAction(t, el){
-  switch (t){
-    case 'bkNow': if (bkRunning) return true; bkRunning = true; renderAdmin();
-      try { const r = await bkCreate('manual', bkAreasOn(), 'von Hand'); await aLog('Datensicherung erstellt (von Hand)', r.bid + ' · ' + Object.keys(r.areas).length + ' Bereiche · geprüft', 'ok', 'backup'); toast('🛟 Sicherung erstellt und geprüft ✔'); }
-      catch(e){ await aLog('Datensicherung erstellt (von Hand)', scrub(e.message), e.denied ? 'denied' : 'fail', 'backup'); toast('⚠️ Sicherung fehlgeschlagen: ' + esc(e.message)); }
-      bkRunning = false; await bkListLoad().catch(() => {}); renderAdmin(); return true;
-    case 'bkCfgSave': { const v = {everyHours:Math.round(+$('#bkEvery').value), keepDays:Math.round(+$('#bkKeep').value), keepMin:Math.round(+$('#bkMin').value), eventDays:Math.round(+$('#bkEvt').value), areas:{}};
-      if (!(v.everyHours >= 6 && v.everyHours <= 168 && v.keepDays >= 7 && v.keepDays <= 3650 && v.keepMin >= 3 && v.keepMin <= 100 && v.eventDays >= 30 && v.eventDays <= 3650)){ toast('Bitte die Grenzen beachten.'); return true; }
-      $$('[data-bka]').forEach(c => { v.areas[c.dataset.bka] = c.checked; });
-      const old = bkCfg(); await aAct('Sicherungs-Einstellungen geändert', 'alle ' + old.everyHours + ' → ' + v.everyHours + ' h · Aufbewahrung ' + old.keepDays + ' → ' + v.keepDays + ' Tage · mind. ' + v.keepMin + ' · Ereignisse ' + v.eventDays + ' Tage · Bereiche: ' + bkAreasOn().length + ' → ' + Object.values(v.areas).filter(Boolean).length, () => aDb('PUT', 'settings/backup', v));
-      if (ADM){ ADM.settings = ADM.settings || {}; ADM.settings.backup = v; renderAdmin(); } return true; }
-    case 'bkOpen': rsState = {bid:el.dataset.k}; renderAdmin(); return true;
-    case 'rsClose': rsState = null; renderAdmin(); return true;
-    case 'bkCheck': { const v = bkList[rsState.bid], out = []; let ok = true;
-      $('#bkCheckOut').innerHTML = '<p class="small">⏳ Prüfe …</p>';
-      for (const a of (v.areas ? Object.keys(v.areas) : ['platform'])){ try { const d = await bkLoadArea(rsState.bid, a), n = Object.entries(d || {}).map(([p, x]) => p + ': ' + (x && typeof x === 'object' ? Object.keys(x).length : 0)).join(' · '); const exp = (v.areas || {})[a]; const cntOk = !exp || Object.entries(exp.counts || {}).every(([p, c]) => ((d[p] && typeof d[p] === 'object') ? Object.keys(d[p]).length : 0) === c); if (!cntOk) ok = false; out.push('<li>' + (cntOk ? '✅ ' : '⚠️ ') + esc((BK_AREAS.find(y => y.id === a) || {title:a}).title) + ' – vollständig, Prüfsumme stimmt, lesbar (' + esc(n) + ')</li>'); } catch(e){ ok = false; out.push('<li>❌ ' + esc(a) + ': ' + esc(e.message) + '</li>'); } }
-      rsState.check = '<p><b>' + (ok ? '✅ Die Sicherung ist vollständig und wiederherstellbar.' : '⚠️ Die Sicherung ist nicht vollständig wiederherstellbar.') + '</b></p><ul class="small">' + out.join('') + '</ul>';
-      await aLog('Sicherung geprüft (Probe-Wiederherstellung)', rsState.bid, ok ? 'ok' : 'fail', 'backup'); if (!ok) reportEvent('backup_fail', 'Prüfung', rsState.bid);
-      renderAdmin(); return true; }
-    case 'bkDownload': { const v = bkList[rsState.bid], o = {meta:v, data:{}}; for (const a of (v.areas ? Object.keys(v.areas) : [])) o.data[a] = await bkLoadArea(rsState.bid, a); if (v.data) o.data.legacy = JSON.parse(v.data);
-      aDownload('MuDi-Sicherung_' + rsState.bid + '.json', o); await aLog('Datenexport: Sicherung heruntergeladen', rsState.bid, 'ok', 'export'); return true; }
-    case 'rsPreview': { const area = $('#rsArea').value, sv = $('#rsScope').value, mode = $('#rsMode').value, kid = normCode($('#rsKid').value);
-      if (sv === 'kid' && !validCode(kid)){ toast('Bitte einen gültigen Kind-Code eingeben.'); return true; }
-      const scope = sv === 'all' ? {type:'all'} : sv === 'kid' ? {type:'kid', id:kid} : {type:'school', id:sv.slice(7)};
-      Object.assign(rsState, {area, scopeV:sv, mode, kid, pv:null}); toast('⏳ Vorschau wird berechnet …');
-      try { rsState.pv = await rsPreview(rsState.bid, area, scope, mode); } catch(e){ toast('⚠️ ' + esc(e.denied ? 'Keine Berechtigung.' : e.message)); }
-      renderAdmin(); return true; }
-    case 'rsGo': { const pv = rsState && rsState.pv; if (!pv) return true;
-      if (pv.newer && (($('#rsConfirm') || {}).value || '').trim() !== 'ÜBERSCHREIBEN'){ toast('Bitte zum Bestätigen ÜBERSCHREIBEN eintippen.'); return true; }
-      aConfirm('Wirklich wiederherstellen?', '<b>' + pv.writes.length + '</b> Einträge werden aus der Sicherung vom ' + fmtDT(pv.at) + ' geschrieben' + (pv.newer ? ', davon <b>' + pv.newer + ' mit neueren Daten</b>' : '') + '. Vorher wird der aktuelle Stand gesichert.', 'Wiederherstellen', async () => { toast('⏳ Wiederherstellung läuft …'); await rsExecute(pv); }, !!pv.newer || pv.mode === 'overwrite'); return true; }
-    case 'secScan': toast('⏳ Prüfe Daten …'); try { secScan = await secRunScan(); } catch(e){ aDenied(e); } renderAdmin(); return true;
-    case 'secReload': secEvents = null; renderAdmin(); return true;
-    case 'logFilter': logFilter = {kind:$('#lgKind').value, result:$('#lgRes').value, q:$('#lgQ').value.trim()}; renderAdmin(); return true;
-    case 'logOlder': { const all = Object.keys(Object.assign({}, aData.log, logMore || {})).sort(), first = all[0]; if (!first) return true;
-      const v = (await aDb('GET', 'auditLog', undefined, 'orderBy=' + encodeURIComponent('"$key"') + '&endAt=' + encodeURIComponent('"' + first + '"') + '&limitToLast=200')) || {};
-      logMore = Object.assign(logMore || {}, v); if (Object.keys(v).length <= 1) toast('Keine älteren Einträge.'); renderAdmin(); return true; }
-  }
-  return false;
-}
-
-function aReqMfaHTML(){
-  const req = !!ADM.reqMfa || !!(ADM.settingsReq);
-  return '<section class="tcard"><h3>Zwei-Faktor für Plattformadministratoren</h3><p class="small">Bei „Pflicht“ lassen die Datenbankregeln Administratoren nur noch mit zweitem Faktor zu. Einschalten kannst du die Pflicht, wenn du selbst mit zweitem Faktor angemeldet bist.</p><div class="tbtnrow"><button class="tbtn" data-a="reqMfa" data-on="1"' + (ADM.mfa ? '' : ' disabled') + '>Pflicht einschalten</button><button class="tbtn ghost" data-a="reqMfa" data-on="0">Pflicht ausschalten</button></div></section>';
-}
-function aAccountHTML(){
-  const mine = Object.keys(ADM.perms || {}), cls = ADM.me && ADM.me.classes ? Object.values(ADM.me.classes) : [];
-  return '<section class="tcard"><h3>Mein Zugang</h3><p>Rolle: <b>' + esc(roleTitle(ADM.acc && ADM.acc.role, ADM.roles)) + '</b></p><p class="small">Plattformrechte: ' + (mine.length ? mine.map(p => '<span class="pill">' + esc((PERMS.find(x => x[0] === p) || [p, p])[1]) + '</span>').join(' ') : 'keine') + '</p>'
-    + (cls.length ? '<p class="small">Deine abgesicherten Klassen: <b>' + cls.map(esc).join(', ') + '</b></p>' : '') + '<div class="tbtnrow"><button class="tbtn" data-a="toTeacher">Zur Lehrkraft-Ansicht</button></div></section>'
-    + '<section class="tcard"><h3>Zwei-Faktor-Anmeldung</h3>' + aMfaEnrollHTML() + '</section>'
-    + '<section class="tcard"><h3>Passwort</h3><p class="small">Du bekommst einen Link per E-Mail und legst auf einer gesicherten Seite von Firebase ein neues Passwort fest. Das Passwort wird nie im Klartext gespeichert.</p><div class="tbtnrow"><button class="tbtn" data-a="pwMail">Link zum Ändern senden</button></div></section>'
-    + '<section class="tcard"><h3>Sitzungen</h3><p class="small">Nach 15 Minuten ohne Aktivität wirst du abgemeldet, spätestens nach 12 Stunden muss jede Sitzung neu angemeldet werden. Die 12 Stunden prüft auch der Server.</p><div class="tbtnrow"><button class="tbtn danger" data-a="logoutAll">Überall abmelden (alle Geräte)</button></div></section>';
-}
 function aConfirm(title, body, ok, fn, danger){ confirmModal(title, body, ok, fn, 'Abbrechen', danger); }
 function aDownload(name, obj){ const url = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], {type:'application/json'})); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
 async function adminAction(t, el){
-  if (ADM && aScreen === 'home' && t !== 'tab'){ aTouch(); try { if (await aCmsAction(t, el) || await aOpsAction(t, el)) return; } catch(e){ aDenied(e); return; } }
-  const uid = el && el.dataset.uid, who = uid && aData && aData.members[uid] ? aData.members[uid].email : uid;
+  if (ADM && aScreen === 'home' && t !== 'tab'){ aTouch(); try { if (await aCmsAction(t, el)) return; } catch(e){ aDenied(e); return; } }
   switch (t){
     case 'toKids': location.hash = ''; break;
     case 'toTeacher': location.hash = '#lehrer'; break;
+    case 'toVerwaltung': location.href = VERWALTUNG_URL; break;
     case 'preview': { const w = window.open(location.href.split('#')[0] + '#vorschau', '_blank'); if (!w) toast('Bitte Pop-ups für diese Seite erlauben, damit die Vorschau öffnen kann.'); break; }
-    case 'showLogin': aEnd(); break;
-    case 'showReset': aScreen = 'reset'; renderAdmin(); break;
-    case 'showRegister': aScreen = 'register'; renderAdmin(); break;
-    case 'loginDo': { const e = $('#aEmail').value.trim(), p = $('#aPw').value; if (!e || !p){ toast('Bitte E-Mail-Adresse und Passwort eingeben.'); return; } toast('⏳ Anmelden …'); await aLogin(e, p); break; }
-    case 'mfaDo': { const c = $('#aCode').value.replace(/\D/g, ''); if (c.length < 6){ toast('Bitte den 6-stelligen Code eingeben.'); return; } await aMfaFinish(c); break; }
-    case 'resetDo': { const e = $('#aEmail').value.trim(); if (!validEmail(e)){ toast('Bitte eine gültige E-Mail-Adresse eingeben.'); return; }
-      try { await authPost('accounts:sendOobCode', {requestType:'PASSWORD_RESET', email:e}); } catch(err){ if (/fetch|network/i.test(err.message)){ toast(authErr(err.message)); return; } }
-      aEnd('Falls es zu dieser Adresse ein Konto gibt, ist jetzt eine E-Mail mit dem Link unterwegs.'); break; }
-    case 'registerDo': { const e = $('#aEmail').value.trim().toLowerCase(), p = $('#aPw').value, p2 = $('#aPw2').value;
-      if (!validEmail(e)){ toast('Bitte eine gültige E-Mail-Adresse eingeben.'); return; } if (p.length < 12){ toast('Das Passwort braucht mindestens 12 Zeichen.'); return; } if (p !== p2){ toast('Die Passwörter sind nicht gleich.'); return; }
-      try { const r = await authPost('accounts:signUp', {email:e, password:p, returnSecureToken:true}); await authPost('accounts:sendOobCode', {requestType:'VERIFY_EMAIL', idToken:r.idToken}); }
-      catch(err){ toast(authErr(err.message)); return; }
-      aEnd('Konto erstellt. Bitte bestätige jetzt den Link in deiner E-Mail und melde dich dann an.'); break; }
-    case 'resendVerify': try { await authPost('accounts:sendOobCode', {requestType:'VERIFY_EMAIL', idToken:ADM.idToken}); toast('Link gesendet ✔'); } catch(err){ toast(authErr(err.message)); } break;
-    case 'logout': if (ADM && ADM.me) await aLog('Abmeldung'); aEnd('Abgemeldet.'); break;
-    case 'logoutAll': aConfirm('Überall abmelden?', 'Alle Sitzungen deines Kontos werden sofort ungültig – auf allen Geräten, auch auf diesem.', 'Überall abmelden', async () => {
-      try { await aLog('Alle eigenen Sitzungen beendet'); await aDb('PUT', 'members/' + ADM.uid + '/validAfter', TS); } catch(e){} aEnd('Alle Sitzungen wurden beendet. Bitte neu anmelden.'); }, true); break;
-    case 'refresh': aTouch(); await aLoadData(); if (aTab === 'dash') adLoad(true); break;
-    case 'dbRange': { const D = adState(); if (dbSetRange(D, el)) adLoad(); renderAdmin(); break; }
-    case 'dbCustom': { const D = adState(); if (dbSetCustom(D)){ renderAdmin(); adLoad(); } break; }
-    case 'dbRefresh': adLoad(true); break;
-    case 'tab': aTouch(); aTab = el.dataset.tab; if (aTab !== 'pass') aSeason = null; if (aTab === 'security') secEvents = null; if (aTab === 'backup'){ bkList = null; rsState = null; } if (aTab === 'log' || aTab === 'security'){ logMore = null; aLoadData(); } renderAdmin(); break;
-    case 'invite': { const n = $('#aInvName').value.trim(), e = $('#aInvEmail').value.trim().toLowerCase(), role = $('#aInvRole').value;
-      if (!validEmail(e)){ toast('Bitte eine gültige E-Mail-Adresse eingeben.'); return; }
-      if (Object.values(aData.members).some(a => a.email === e)){ toast('Für diese Adresse gibt es schon ein Konto.'); return; }
-      await aAct('Einladung angelegt (' + roleTitle(role, ADM.roles) + ')', e, () => aDb('PUT', 'invites/' + emailKey(e), {email:e, name:n.slice(0, 60), role, by:ADM.uid, at:TS, expires:Date.now() + ADM_INVITE_DAYS * 86400000})); break; }
-    case 'uninvite': { const k = el.dataset.key, v = aData.invites[k]; await aAct('Einladung zurückgezogen', v ? v.email : k, () => aDb('DELETE', 'invites/' + k)); break; }
-    case 'approve': await aAct('Konto freigeschaltet', who, () => aDb('PATCH', 'members/' + uid, {status:'active', active:true, approvedBy:ADM.uid, approvedAt:TS})); break;
-    case 'enable': await aAct('Konto aktiviert', who, () => aDb('PATCH', 'members/' + uid, {status:'active', active:true})); break;
-    case 'disable': aConfirm('Konto deaktivieren?', esc(who) + ' kann sich danach nicht mehr anmelden. Offene Sitzungen verlieren sofort den Zugriff.', 'Deaktivieren', () => aAct('Konto deaktiviert', who, () => aDb('PATCH', 'members/' + uid, {status:'disabled', active:false, validAfter:TS})), true); break;
-    case 'revoke': await aAct('Sitzungen beendet', who, () => aDb('PUT', 'members/' + uid + '/validAfter', TS)); break;
-    case 'rights': aRightsModal(uid); break;
-    case 'strip': aConfirm('Alle Rechte entziehen?', esc(who) + ' verliert Rolle und Einzelrechte und hat danach keinen Zugriff mehr auf Verwaltungs- oder Lehrkraft-Funktionen.', 'Rechte entziehen', () => aAct('Alle Rechte entzogen', who, () => aDb('DELETE', 'access/' + uid)), true); break;
-    case 'rolesSave': { const roles = JSON.parse(JSON.stringify(ADM.roles)); Object.keys(roles).forEach(r => { roles[r].perms = {}; });
-      $$('[data-rp]').forEach(c => { const [r, p] = c.dataset.rp.split('|'); if (c.checked) roles[r].perms[p] = true; });
-      await aAct('Rollen geändert', Object.keys(roles).join(', '), async () => { for (const r of Object.keys(roles)) await aDb('PUT', 'roles/' + r, {title:roles[r].title, builtin:!!roles[r].builtin, perms:Object.keys(roles[r].perms).length ? roles[r].perms : null}); }); break; }
-    case 'roleNew': { const id = $('#aRoleId').value.trim(), title = $('#aRoleTitle').value.trim();
-      if (!/^[a-z][a-zA-Z0-9]{1,30}$/.test(id) || id === ADMIN_ROLE || ADM.roles[id]){ toast('Bitte eine neue Kennung aus Buchstaben und Ziffern wählen (beginnt mit Kleinbuchstaben).'); return; } if (!title){ toast('Bitte eine Bezeichnung eingeben.'); return; }
-      await aAct('Rolle angelegt', title, () => aDb('PUT', 'roles/' + id, {title, builtin:false})); break; }
-    case 'schoolNew': { const n = $('#aSchool').value.trim(); if (!n){ toast('Bitte einen Namen eingeben.'); return; } const sid = 's' + Date.now().toString(36) + newCode().slice(0, 4).toLowerCase(); await aAct('Schule angelegt', n + ' (' + sid + ')', () => aDb('PUT', 'schools/' + sid, {name:n})); break; }
-    case 'classSchool': { const cid = el.dataset.cid, sid = $('#cs_' + cid.slice(0, 12)).value; await aAct('Klasse einer Schule zugeordnet', el.dataset.n + ' → ' + ((aData.schools[sid] || {}).name || sid), () => aDb('PUT', 'classMeta/' + cid, {school:sid, name:el.dataset.n.slice(0, 40), created:TS})); break; }
-    case 'kidFind': { const c = normCode($('#aKidCode').value); if (!validCode(c)){ toast('Der Code hat 8 Zeichen.'); return; } aTouch(); try { aData.links[c] = await aDb('GET', 'kidLinks/' + c) || undefined; if (!aData.links[c]) delete aData.links[c]; const ex = await aDb('GET', 'saves/' + c, undefined, 'shallow=true'); $('#aKid').innerHTML = ex ? aKidHTML(c) : '<p class="small">Zu diesem Code gibt es keinen Spielstand.</p>'; } catch(e){ aDenied(e); } break; }
-    case 'kidSchool': { const c = el.dataset.code, sid = $('#kSchool').value; await aAct('Kind einer Schule zugeordnet', fmtCode(c) + ' → ' + ((aData.schools[sid] || {}).name || sid), () => aDb('PUT', 'kidLinks/' + c, {school:sid})); aKidRefresh(c); break; }
-    case 'kidAddClass': { const c = el.dataset.code, cid = $('#kClass').value; await aAct('Kind in Klasse aufgenommen', fmtCode(c) + ' → ' + ((aData.meta[cid] || {}).name || cid), () => aDb('PUT', 'kidLinks/' + c + '/classes/' + cid, {since:TS})); aKidRefresh(c); break; }
-    case 'kidDelClass': { const c = el.dataset.code, cid = el.dataset.cid; await aAct('Kind aus Klasse genommen', fmtCode(c) + ' ← ' + ((aData.meta[cid] || {}).name || cid), () => aDb('DELETE', 'kidLinks/' + c + '/classes/' + cid)); aKidRefresh(c); break; }
-    case 'kidMove': { const c = el.dataset.code, sid = $('#kNewSchool').value; if (!sid){ toast('Keine andere Schule vorhanden.'); return; }
-      aConfirm('Schule wechseln?', 'Das Kind bekommt einen neuen Code für ' + esc((aData.schools[sid] || {}).name || sid) + '. Der alte Code ' + fmtCode(c) + ' wird gesperrt. Gib dem Kind und der neuen Lehrkraft den neuen Code.', 'Wechsel durchführen', async () => { let nc = null;
-        await aAct('Schulwechsel eines Kindes', fmtCode(c) + ' → ' + ((aData.schools[sid] || {}).name || sid), async () => { nc = await aKidMove(c, sid); });
-        if (nc) showModal('<h2>Neuer Code</h2><div class="pnum bigcode"><span>Neuer Spielstand-Code</span><b>' + fmtCode(nc) + '</b><small>Das Kind gibt ihn im Spiel unter „Neuen Code eingeben“ ein. Die neue Lehrkraft trägt ihn unter „Codes eintragen“ ein.</small></div><button class="btn big" data-m="close">Fertig</button>'); }, true); break; }
-    case 'schoolDel': { const sid = el.dataset.sid, n = aData.schools[sid] ? aData.schools[sid].name : sid; aConfirm('Schule entfernen?', esc(n) + ' wird aus der Liste entfernt.', 'Entfernen', () => aAct('Schule entfernt', n, () => aDb('DELETE', 'schools/' + sid)), true); break; }
-    case 'aclAdd': { const cid = el.dataset.cid, k = cid.slice(0, 12), sel = $('#aclU_' + k), u = sel && sel.value; if (!u){ toast('Keine Lehrkraft ausgewählt.'); return; }
-      const perms = {}; $$('[data-aclp^="' + k + '|"]').forEach(c => { if (c.checked) perms[c.dataset.aclp.split('|')[1]] = true; }); if (!Object.keys(perms).length){ toast('Bitte mindestens ein Recht wählen.'); return; }
-      const name = (Object.values(aData.acl[cid]).find(e => e.name) || {}).name || '';
-      await aAct('Lehrkraft zur Klasse hinzugefügt', (aData.members[u] || {}).email + ' → ' + name, async () => { await aDb('PUT', 'classAcl/' + cid + '/' + u, {perms, name, at:TS, by:ADM.uid}); if (name) await aTry('PUT', 'members/' + u + '/classes/' + cid, name); }); break; }
-    case 'aclDel': { const cid = el.dataset.cid; aConfirm('Lehrkraft aus der Klasse entfernen?', esc(who) + ' verliert alle Rechte an dieser Klasse.', 'Entfernen', () => aAct('Lehrkraft aus Klasse entfernt', who, async () => { await aDb('DELETE', 'classAcl/' + cid + '/' + uid); await aTry('DELETE', 'members/' + uid + '/classes/' + cid); }), true); break; }
-    case 'gameToggle': { const g = el.dataset.g, on = el.dataset.on === '1'; await aAct(on ? 'Spiel aktiviert' : 'Spiel deaktiviert', g, () => aDb('PUT', 'platform/games/' + g + '/active', on)); break; }
-    case 'stats': { aTouch(); const cnt = async p => Object.keys((await aDb('GET', p, undefined, 'shallow=true')) || {}).length;
-      try { const [c, k, s] = await Promise.all([cnt('classes'), cnt('saves'), cnt('sync')]); const b = $('#aStats'); if (b) b.innerHTML = '<div class="syncstats"><div><b>' + c + '</b><span>Klassen</span></div><div><b>' + k + '</b><span>Kinder-Spielstände</span></div><div><b>' + s + '</b><span>Kinder mit aktueller App</span></div><div><b>' + Object.keys(aData.members).length + '</b><span>Konten</span></div></div>'; } catch(e){ aDenied(e); } break; }
-    case 'export': { aTouch(); try { const [members, access, roles, schools, platform, settings] = await Promise.all(['members', 'access', 'roles', 'schools', 'platform', 'settings'].map(p => aDb('GET', p)));
-      aDownload('MuDi-Plattform_' + todayStr() + '.json', {exportedAt:new Date().toISOString(), by:ADM.email, members, access, roles, schools, platform, settings}); await aLog('Daten exportiert', 'Nutzer, Rollen, Schulen, Plattform'); } catch(e){ await aLog('Daten exportiert', '', e.denied ? 'denied' : 'fail'); aDenied(e); } break; }
-    case 'backupNew': await aAct('Datensicherung angelegt', '', async () => { const [roles, schools, platform, settings] = await Promise.all(['roles', 'schools', 'platform', 'settings'].map(p => aDb('GET', p))); await aDb('PUT', 'backups/b' + Date.now(), {at:TS, by:ADM.email, reason:'von Hand', data:JSON.stringify({roles, schools, platform, settings})}); }); break;
-    case 'backupList': { aTouch(); try { const b = (await aDb('GET', 'backups')) || {}, box = $('#aBackups'); if (box) box.innerHTML = Object.keys(b).length ? '<ul class="tlist">' + Object.entries(b).sort((x, y) => (y[1].at || 0) - (x[1].at || 0)).map(([k, v]) => '<li>' + fmtDT(v.at) + ' · ' + esc(v.by || '') + (v.reason ? ' · <span class="small">' + esc(v.reason) + '</span>' : '') + ' <button class="tbtn" data-a="backupGet" data-k="' + esc(k) + '">Herunterladen</button> <button class="tbtn ghost" data-a="backupRestore" data-k="' + esc(k) + '">Einstellungen wiederherstellen</button></li>').join('') + '</ul>' : '<p class="small">Noch keine Sicherung.</p>'; } catch(e){ aDenied(e); } break; }
-    case 'backupGet': try { const v = await aDb('GET', 'backups/' + el.dataset.k); aDownload('MuDi-Sicherung_' + el.dataset.k + '.json', v); } catch(e){ aDenied(e); } break;
-    case 'mfaStart': try { aTouch(); await aFresh(); const r = await authPost('accounts/mfaEnrollment:start', {idToken:ADM.idToken, totpEnrollmentInfo:{}}, 'v2'), s = r.totpSessionInfo || {};
-      ADM.enroll = {secret:s.sharedSecretKey, session:s.sessionInfo, digits:s.verificationCodeLength || 6, period:s.periodSec || 30, alg:s.hashingAlgorithm || 'SHA1'}; renderAdmin(); } catch(e){ toast(authErr(e.message)); } break;
-    case 'mfaCancel': if (ADM) ADM.enroll = null; renderAdmin(); break;
-    case 'mfaReset': aConfirm('Zwei-Faktor neu einrichten?', 'Der bisherige Eintrag in deiner Authenticator-App funktioniert danach nicht mehr. Du bekommst sofort einen neuen QR-Code und Schlüssel. Bitte schließe die Einrichtung direkt ab und lösche danach den alten Eintrag in der App.', 'Neu einrichten', async () => {
-      try {
-        aTouch(); await aFresh();
-        const lk = await authPost('accounts:lookup', {idToken:ADM.idToken});
-        const mi = ((lk.users && lk.users[0] && lk.users[0].mfaInfo) || []).find(x => x.totpInfo) || ((lk.users && lk.users[0] && lk.users[0].mfaInfo) || [])[0];
-        if (!mi){ toast('Kein zweiter Faktor gefunden. Du kannst ihn direkt neu einrichten.'); }
-        await aLog('Zwei-Faktor neu eingerichtet (alter Faktor entfernt)');
-        try { await aDb('DELETE', 'members/' + ADM.uid + '/mfa'); } catch(e){}
-        if (mi){ const w = await authPost('accounts/mfaEnrollment:withdraw', {idToken:ADM.idToken, mfaEnrollmentId:mi.mfaEnrollmentId}, 'v2'); if (w.idToken) aSetTokens(w.idToken, w.refreshToken); }
-        if (ADM.me) ADM.me.mfa = false; ADM.mfa = false;
-        const r = await authPost('accounts/mfaEnrollment:start', {idToken:ADM.idToken, totpEnrollmentInfo:{}}, 'v2'), s2 = r.totpSessionInfo || {};
-        ADM.enroll = {secret:s2.sharedSecretKey, session:s2.sessionInfo, digits:s2.verificationCodeLength || 6, period:s2.periodSec || 30, alg:s2.hashingAlgorithm || 'SHA1'}; renderAdmin();
-      } catch(e){ const m = String(e.message || ''); toast(/RECENT|TOO_OLD|LOGIN_AGAIN/.test(m) ? 'Aus Sicherheitsgründen bitte kurz ab- und wieder anmelden und es direkt danach noch einmal versuchen.' : authErr(m)); }
-    }); break;
-    case 'mfaConfirm': { const c = ($('#aEnrollCode').value || '').replace(/\D/g, ''); if (c.length < 6){ toast('Bitte den Code aus der App eingeben.'); return; }
-      try { await authPost('accounts/mfaEnrollment:finalize', {idToken:ADM.idToken, displayName:'Authenticator-App', totpVerificationInfo:{sessionInfo:ADM.enroll.session, verificationCode:c}}, 'v2'); }
-      catch(e){ toast(authErr(e.message)); return; }
-      if (aScreen === 'home') await aLog('Zwei-Faktor eingerichtet');
-      aEnd('Zwei-Faktor ist eingerichtet ✔ Bitte melde dich neu an – ab jetzt mit Code.'); break; }
-    case 'pwMail': try { await authPost('accounts:sendOobCode', {requestType:'PASSWORD_RESET', email:ADM.email}); await aLog('Passwort-Link angefordert'); toast('Link gesendet ✔ – schau in dein Postfach.'); } catch(e){ toast(authErr(e.message)); } break;
-    case 'reqMfa': { const on = el.dataset.on === '1'; await aAct(on ? 'Zwei-Faktor-Pflicht eingeschaltet' : 'Zwei-Faktor-Pflicht ausgeschaltet', '', () => aDb('PUT', 'settings/requireMfa', on)); break; }
+    case 'logout': if (ADM && ADM.me) await aLog('Abmeldung'); aEnd(); break;
+    case 'refresh': aTouch(); await aLoadData(); break;
+    case 'tab': aTouch(); aTab = el.dataset.tab; if (aTab !== 'pass') aSeason = null; renderAdmin(); break;
   }
 }
 document.addEventListener('pointerdown', () => { if (ADM && ADM.me) aTouch(); }, {capture:true, passive:true});
@@ -8652,8 +7959,7 @@ function acctBoxHTML(){
 }
 function acctChipHTML(){
   if (!adminOn() || !tAuth) return '';
-  if (tAuth.acl) return ' <span class="pill ok" title="Nur berechtigte Lehrkräfte können diese Klasse ändern">🔒 abgesichert' + (tAuth.schoolName ? ' · ' + esc(tAuth.schoolName) : '') + '</span>' + (tAuth.meta ? '' : ' <span class="pill miss">keine Schule zugeordnet</span>');
-  if (ADM && ADM.me && can('classes_own')) return ' <button class="tbtn" data-t="secureClass">🔒 Klasse absichern</button>';
+  if (tAuth.acl) return ' <span class="pill ok" title="Zugang über dein Konto">' + (tAuth.acl.owner ? 'Klassenleitung' : 'Mitlehrkraft') + (tAuth.schoolName ? ' · ' + esc(tAuth.schoolName) : '') + '</span>';
   return '';
 }
 // Kinder dieser Klasse zuordnen: Schule (falls noch keine) und Klasse mit Eintrittsdatum. Kinder anderer Schulen lehnt der Server ab.
@@ -8800,14 +8106,15 @@ async function kidStart(){
 function route(){
   cleanup(); platformAvailable();
   const hash = location.hash.replace('#', '').toLowerCase();
-  adminMode = hash === 'admin';
-  if (adminMode){ teacherMode = true; applyBg(); if (!ADM && aScreen !== 'loading'){ aScreen = 'login'; renderAdmin(); aRestore(); } else renderAdmin(); return; }
-  if (hash === 'abgleich'){ bridgeSync(); return; }
+  if (hash === 'admin'){ location.replace(VERWALTUNG_URL); return; }   // Verwaltung ist jetzt eine eigene Seite
+  adminMode = hash === 'inhalte';
+  if (adminMode){ teacherMode = true; applyBg(); if (!ADM && aScreen !== 'loading'){ aScreen = 'loading'; renderAdmin(); aRestore().then(ok => { if (!ok && adminMode){ aScreen = 'login'; renderAdmin(); } }); } else renderAdmin(); return; }
+  if (hash === 'abgleich' || hash.indexOf('abgleich/') === 0){ bridgeSync(hash.slice(9)); return; }   // #abgleich/<Klassen-ID> aus der Lernplattform
   const kidLink = /^lehrer\/kind\/([a-z0-9-]{8,9})$/.exec(hash);   // Link aus der Lernplattform: Lernstand eines Kindes
   if (kidLink) kidLinkCode = normCode(kidLink[1]);
   teacherMode = hash === 'lehrer' || !!kidLink;
   if (hash === 'vorschau' && !PREVIEW){ location.reload(); return; }
-  if (teacherMode && !ADM && adminOn()){ aRestore(true).then(ok => { if (ok && teacherMode){ if (T && tAuth) acctLoadAcl().then(() => renderTeacher()); else renderTeacher(); } }); }
+  if (teacherMode && !ADM && adminOn()){ tRestoring = true; aRestore(true).catch(() => false).then(ok => { tRestoring = false; if (teacherMode){ if (ok && T && tAuth) acctLoadAcl().then(() => renderTeacher()); else renderTeacher(); } }); }
   if (teacherMode){ tScanHidden = false; applyBg(); renderTeacher(); if (T && kidLinkCode) applyKidLink(); return; }
   document.body.className = '';
   // Vorschau: erst die aktuellen Plattform-Einstellungen aus der Cloud holen, damit Änderungen aus der Verwaltung sofort sichtbar sind
@@ -8837,7 +8144,7 @@ route();
 
 // Für automatische Tests
 window.__J = {jIsland, J_DEFS, get JS(){ return JS; }};
-window.__MM = {get J3(){ return J3; }, ROWS, pidx, rowLevelOf, NP, NI, encodeSave, parseCode, codeText, textToBytes, get P(){ return P; }, get R(){ return R; }, get T(){ return T; }, get CFG(){ return CFG; }, startTour, helpCenter, HELP_TOPICS, WORLDS, UNLOCK_NAMES, LEARN_AREAS, UNIVERSE_DEFS, showChestModal, presentChest, presentChests, openChest, buyChest, CARDS, COS, claimPass, passReward, openChestAnim, get PRACTICE(){ return PRACTICE; }, resultScreenHTML, genericResultView, arenaResultView, startPractice, get SEASONS(){ return SEASONS; }, applyPlatform, normalizePass, inBonus, curPass, passReached, passTiers, claimOne, addPassPoints, missionTick, gameActive, playerFromSnap, ISLANDS, PAIRS, NCOS, ci, COS, tdModel, adModel, dbRounds, dbRange, dbBuckets, syncProfile, get TD(){ return TD; }, get AD(){ return AD; }, tdLoad, adLoad, startRound, islandUnlocked, worldUnlocked, levelInfo, islandsOfWorld, WORLD_START, masteredCount, checkCmds, get SEASONS2(){ return SEASONS; }};
+window.__MM = {get J3(){ return J3; }, ROWS, pidx, rowLevelOf, NP, NI, encodeSave, parseCode, codeText, textToBytes, get P(){ return P; }, get R(){ return R; }, get T(){ return T; }, get CFG(){ return CFG; }, startTour, helpCenter, HELP_TOPICS, WORLDS, UNLOCK_NAMES, LEARN_AREAS, UNIVERSE_DEFS, showChestModal, presentChest, presentChests, openChest, buyChest, CARDS, COS, claimPass, passReward, openChestAnim, get PRACTICE(){ return PRACTICE; }, resultScreenHTML, genericResultView, arenaResultView, startPractice, get SEASONS(){ return SEASONS; }, applyPlatform, normalizePass, inBonus, curPass, passReached, passTiers, claimOne, addPassPoints, missionTick, gameActive, playerFromSnap, ISLANDS, PAIRS, NCOS, ci, COS, tdModel, dbRounds, dbRange, dbBuckets, syncProfile, get TD(){ return TD; }, tdLoad, startRound, islandUnlocked, worldUnlocked, levelInfo, islandsOfWorld, WORLD_START, masteredCount, checkCmds, get SEASONS2(){ return SEASONS; }};
 })();
 
 </script>
