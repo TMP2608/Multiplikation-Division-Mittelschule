@@ -313,7 +313,7 @@
     const body = '<div class="dash">'
       + '<div class="dbhead uz-top"><div><h2>Kinder</h2><p class="dbsub">' + zeitText() + ' · ' + stand() + ' · Für Details auf ein Kind tippen.</p></div>' + zeitraum() + '</div>'
       + ohneKopf(panel('', '', ks.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Kind</th><th>Partien</th><th>Höchste Stufe</th><th>Empfohlen</th><th>Ohne Fehler</th><th>Schwerpunkt</th><th>Zuletzt</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-        : '<p class="uz-leer">In dieser Klasse sind noch keine Kinder. Kinder legen Sie im Lehrkraftbereich der Lernplattform an.</p>'))
+        : '<p class="uz-leer">In dieser Klasse sind noch keine Kinder. Kinder legst du im Lehrkraftbereich der Lernplattform an.</p>'))
       + '</div>';
     return shell({ active: 'kinder', title: 'Kinder', body });
   }
@@ -374,12 +374,12 @@
 
   function sperre() {
     app.innerHTML = '<div class="tgate"><div class="tcard narrow"><div class="tlogo big">' + LOGO + 'Kontospiel <span>Auswertung</span></div>'
-      + '<h2>Bitte zuerst anmelden</h2><p class="small">Melden Sie sich im Lehrkraftbereich der Lernplattform mit Klassenname und Klassenpasswort an. Öffnen Sie dann dort unter „Auswertungen der Spiele“ den Eintrag „Kontospiel“.</p>'
+      + '<h2>Bitte zuerst anmelden</h2><p class="small">Melde dich im Lehrkraftbereich der Lernplattform mit deinem Konto an und öffne deine Klasse. Öffne dann dort unter „Auswertungen der Spiele“ den Eintrag „Kontospiel“.</p>'
       + '<div class="tbtnrow"><a class="tbtn primary big" style="width:100%" href="' + ZURUECK + '">' + ic('sign-out') + '<span>Zum Lehrkraftbereich</span></a></div></div></div>';
   }
 
   (async function start() {
-    app.innerHTML = '<div class="tgate"><div class="tcard narrow"><h2>' + ic('hourglass') + ' Anmelden …</h2><p>Die Klassendaten werden geladen und entschlüsselt.</p></div></div>';
+    app.innerHTML = '<div class="tgate"><div class="tcard narrow"><h2>' + ic('hourglass') + ' Anmelden …</h2><p>Die Klassendaten werden geladen.</p></div></div>';
     if (!C.K) { await C.restore().catch(() => false); if (!(await C.tryAutoLogin().catch(() => false))) return sperre(); }
     zeichne(); laden();
   })();
