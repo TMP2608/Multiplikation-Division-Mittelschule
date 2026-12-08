@@ -10,7 +10,7 @@
    ========================================================================= */
 (function () {
   'use strict';
-  const VERSION = '1.1.1', APP_TAG = 'VW 1.1.1';
+  const VERSION = '1.1.2', APP_TAG = 'VW 1.1.2';
   const CFG = window.MUDI_CONFIG || {};
   const DB_BUILTIN = 'https://mudi-monster-default-rtdb.europe-west1.firebasedatabase.app';
   const DB = (u => /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/.test(u) ? u : DB_BUILTIN)(String(CFG.databaseURL || '').trim().replace(/\/+$/, ''));
@@ -643,7 +643,7 @@
     return '<div class="vw-pick" id="' + id + '" data-multi="' + (multi ? 1 : 0) + '" data-val="' + esc(JSON.stringify(sel)) + '"><div class="vw-chips">' + sel.map(x => pickChip(x, dis)).join('') + '</div>'
       + (dis ? '' : '<div class="vw-pick-in"' + (!multi && sel.length ? ' style="display:none"' : '') + '><input class="tinput" placeholder="Schule suchen: Name, Ort oder PLZ" autocomplete="off"><div class="vw-sugg" role="listbox" hidden></div></div>') + '</div>';
   }
-  function pickChip(sid, dis) { const s = schoolNorm(D.schools[sid] || {}); return '<span class="vw-chip" data-sid="' + esc(sid) + '">' + ic('organization') + '<span>' + esc(s.name || sid) + (s.ort ? ' <small>' + esc((s.plz ? s.plz + ' ' : '') + s.ort) + '</small>' : '') + '</span>' + (dis ? '' : '<button type="button" data-unpick="' + esc(sid) + '" aria-label="Entfernen">' + ic('x') + '</button>') + '</span>'; }
+  function pickChip(sid, dis) { const s = schoolNorm(D.schools[sid] || {}); return '<span class="vw-chip" data-sid="' + esc(sid) + '">' + ic('organization') + '<span>' + esc(s.name || sid) + ((D.schools[sid] || {}).test ? ' <small>· Testschule</small>' : '') + (s.ort ? ' <small>' + esc((s.plz ? s.plz + ' ' : '') + s.ort) + '</small>' : '') + '</span>' + (dis ? '' : '<button type="button" data-unpick="' + esc(sid) + '" aria-label="Entfernen">' + ic('x') + '</button>') + '</span>'; }
   const pickVal = el => { try { return JSON.parse(el.dataset.val || '[]'); } catch (e) { return []; } };
   function wirePicker(el) {
     if (!el) return; const inp = $('input', el), box = $('.vw-sugg', el), multi = el.dataset.multi === '1'; let hits = [], hi = 0;
@@ -652,7 +652,7 @@
       const q = inp.value.trim().toLowerCase(), have = pickVal(el);
       hits = q ? Object.entries(D.schools).filter(([sid, s]) => !have.includes(sid) && schoolMatch(schoolNorm(s), q)).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name), 'de')).slice(0, 8) : [];
       hi = 0; box.hidden = !q;
-      box.innerHTML = hits.length ? hits.map(([sid, s], i) => { s = schoolNorm(s); return '<button type="button" class="' + (i === 0 ? 'on' : '') + '" data-pick="' + esc(sid) + '"><b>' + esc(s.name) + '</b><small>' + esc(schoolAddr(s) || '') + '</small></button>'; }).join('') : '<div class="vw-sugg-none">Keine Schule gefunden.</div>';
+      box.innerHTML = hits.length ? hits.map(([sid, s], i) => { s = schoolNorm(s); return '<button type="button" class="' + (i === 0 ? 'on' : '') + '" data-pick="' + esc(sid) + '"><b>' + esc(s.name) + (D.schools[sid] && D.schools[sid].test ? ' · Testschule' : '') + '</b><small>' + esc(schoolAddr(s) || '') + '</small></button>'; }).join('') : '<div class="vw-sugg-none">Keine Schule gefunden.</div>';
     };
     const pick = sid => { const v = multi ? pickVal(el).concat([sid]) : [sid]; set(v); inp.value = ''; box.hidden = true; if (multi) inp.focus(); };
     if (inp) {
@@ -738,6 +738,7 @@
         if (!validEmail(e)) { toast('Bitte eine gültige E-Mail-Adresse eingeben.', 'warn'); return; }
         if (Object.values(D.members).some(a => a.email === e)) { toast('Für diese Adresse gibt es schon ein Konto.', 'warn'); return; }
         if (!sid && role !== ADMIN_ROLE) { toast('Bitte die Schule wählen.', 'warn'); return; }
+        if (sid && (D.schools[sid] || {}).test && x.el.dataset.testOk !== sid) { x.el.dataset.testOk = sid; toast('Das ist eine Testschule – Lehrkräfte dort gehören zu keiner echten Schule. Zum Bestätigen noch einmal auf „Einladung anlegen“ klicken.', 'warn'); return; }
         x.close();
         const doc = { email: e, name: n.slice(0, 60), role, by: ADM.uid, at: TS, expires: Date.now() + ADM_INVITE_DAYS * DAY }; let noSchool = false;
         const ok = await act('Einladung angelegt (' + roleTitle(role, ADM.roles) + ')', e + (sid ? ' · ' + ((D.schools[sid] || {}).name || sid) : ''), async () => {
