@@ -512,7 +512,7 @@
           if (d.passwort.length < 12) { fehler('Das Passwort braucht mindestens 12 Zeichen.'); return; }
         }
         busy(w, true);
-        try { await C.registrieren(d); rwSet(null); location.hash = '#/lehrkraft'; zeichne(); }
+        try { await (nurProfil ? C.profilAbschliessen(d) : C.registrieren(d)); rwSet(null); location.hash = '#/lehrkraft'; zeichne(); }
         catch (e) { fehler(e.message); busy(w, false); }
       }
     });

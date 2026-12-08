@@ -225,6 +225,12 @@
       status: 'pending', active: false, validAfter: 0, created: TS, regSchool: d.sid, schools: { [d.sid]: true } };
     await cPut('members/' + ADM.uid, doc);
   }
+  // schon angemeldet, aber noch ohne Profil (z. B. Bestätigung in einem anderen Browser): nur das Profil anlegen
+  async function profilAbschliessen(d) {
+    if (!ADM) throw new Error('Bitte zuerst anmelden.');
+    try { await profilAnlegen(d); } catch (e) { throw new Error(e.denied ? 'Das Profil konnte nicht gespeichert werden. Bitte melde dich ab und wieder an und versuche es erneut.' : 'Keine Verbindung. Bitte Internet prüfen.'); }
+    return kontoPruefen();
+  }
   // d: {vorname, nachname, anrede, sid, email, passwort}
   async function registrieren(d) {
     let r; try { r = await authPost('accounts:signUp', { email: String(d.email).trim(), password: d.passwort, returnSecureToken: true }); } catch (e) { throw new Error(authErr(e.message)); }
@@ -696,7 +702,7 @@
   window.Kern = {
     esc, trimName, fmtCode, normCode, validCode, freeCode, nameFromSave, TS,
     accountsOn, login, loginMfa, restore, logout, can, get ADM() { return ADM; }, loadMe, kontoPruefen, neuPruefen, bestaetigungSenden, passwortLink,
-    istSchulVerwaltung, istAdmin, anzeigeName, schulVerzeichnis, registrieren, meineSchulen, kollegium, lkSetzen, audit, emailKey,
+    istSchulVerwaltung, istAdmin, anzeigeName, schulVerzeichnis, registrieren, profilAbschliessen, meineSchulen, kollegium, lkSetzen, audit, emailKey,
     meineKlassen, klasseOeffnen, klasseAnlegen, schuljahrJetzt, klassenName, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
     tPerm, loadAcl, linkKids, unlinkKid, team, teamHinzu, teamEntfernen, klasseVerlassen, schulKlasseEintragen,
     schulKinder, schulKlassen, schulEintrag, schulEintragName, schulEintragWeg, abgeben, holen, schulAbgleich, altUebernehmen,
