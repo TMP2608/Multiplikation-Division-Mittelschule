@@ -420,18 +420,21 @@
     dsOn(true);
     let R = rwGet();
     if (vorgabe && R.sid !== vorgabe) { R = { schritt: 'rolle', sid: vorgabe, fix: true }; rwSet(R); }
+    if (!C.ADM && C.accountsOn()) await C.restore().catch(() => false);   // nach Neuladen: angemeldetes Konto ohne Profil erkennen
     if (C.ADM && C.ADM.state && C.ADM.state !== 'noprofile') { rwSet(null); location.hash = '#/lehrkraft'; return; }
+    const nurP = !!(C.ADM && C.ADM.state === 'noprofile');   // Konto gibt es schon – nur noch Name und Schule
+    if (nurP && (!R.schritt || R.schritt === 'rolle')) R.schritt = 'vorname';
     let ix = {}; try { ix = await C.schulVerzeichnis(); } catch (e) { /* offline: Hinweis bei der Schulwahl */ }
     if (R.fix && !ix[R.sid]) { R.fix = false; R.sid = ''; }
-    const SCHRITTE = ['rolle', 'vorname', 'nachname', 'anrede'].concat(R.fix ? [] : ['land', 'ort', 'schule']).concat(['konto']);
-    if (!SCHRITTE.includes(R.schritt)) R.schritt = 'rolle';
+    const SCHRITTE = (nurP ? [] : ['rolle']).concat(['vorname', 'nachname', 'anrede']).concat(R.fix ? [] : ['land', 'ort', 'schule']).concat(['konto']);
+    if (!SCHRITTE.includes(R.schritt)) R.schritt = SCHRITTE[0];
     const i = SCHRITTE.indexOf(R.schritt), weiter = () => { R.schritt = SCHRITTE[i + 1]; rwSet(R); registrieren(); }, zurueck = () => { R.schritt = SCHRITTE[i - 1]; rwSet(R); registrieren(); };
     const landVon = s => s.land || 'Deutschland', schulZeile = s => [s.plz, s.ort].filter(Boolean).join(' ');
     let frage = '', inhalt = '', knopf = true;
     switch (R.schritt) {
       case 'rolle': frage = 'Neues Nutzerkonto erstellen'; knopf = false;
         inhalt = `<p class="small">Ich bin …</p><div class="rw-wahl"><button class="rw-opt" data-rw="kind">${ic('play')}<b>Schüler/in</b><span>Ich habe einen Code von meiner Lehrkraft</span></button><button class="rw-opt" data-rw="lk">${ic('mortar-board')}<b>Lehrkraft</b><span>Ich möchte Klassen anlegen</span></button></div>`; break;
-      case 'vorname': frage = 'Wie ist dein Vorname?'; inhalt = `<input id="rwIn" class="tinput rw-gross" maxlength="40" autocomplete="given-name" value="${esc(R.vorname || '')}">`; break;
+      case 'vorname': frage = 'Wie ist dein Vorname?'; if (nurP) inhalt = '<p class="small">Dein Konto <b>' + esc(C.ADM.email) + '</b> gibt es schon. Es fehlen nur noch dein Name und deine Schule.</p>'; inhalt += `<input id="rwIn" class="tinput rw-gross" maxlength="40" autocomplete="given-name" value="${esc(R.vorname || '')}">`; break;
       case 'nachname': frage = 'Wie ist dein Nachname?'; inhalt = `<input id="rwIn" class="tinput rw-gross" maxlength="40" autocomplete="family-name" value="${esc(R.nachname || '')}">`; break;
       case 'anrede': frage = 'Wie möchtest du angesprochen werden?'; knopf = false;
         inhalt = '<div class="rw-wahl rw-klein">' + ANREDEN.map(([v, t]) => `<button class="rw-opt${R.anrede === v ? ' on' : ''}" data-rw="an" data-v="${esc(v)}"><b>${esc(t)}</b><span>z. B. „Hallo ${esc(grussBeispiel(v, R.vorname, R.nachname))}“</span></button>`).join('') + '</div>'; break;
@@ -454,7 +457,7 @@
         break; }
     }
     const fort = Math.round(i / (SCHRITTE.length - 1) * 100);
-    app.innerHTML = gate(gateKopf('Registrierung') + `<div class="rw-prog" role="progressbar" aria-valuenow="${fort}" aria-valuemin="0" aria-valuemax="100"><i style="width:${fort}%"></i></div>`
+    app.innerHTML = gate(gateKopf(nurP ? 'Profil vervollständigen' : 'Registrierung') + `<div class="rw-prog" role="progressbar" aria-valuenow="${fort}" aria-valuemin="0" aria-valuemax="100"><i style="width:${fort}%"></i></div>`
       + (i > 0 ? `<button class="tbtn ghost rw-zur" id="rwZur">${ic('chevron-right', 'flip')}<span>Zurück</span></button>` : '')
       + `<h2 class="rw-frage">${esc(frage)}</h2><div id="rwInhalt">${inhalt}</div><div class="pf-err" id="rwFehler" role="alert"></div>`
       + (knopf ? `<div class="tbtnrow"><button class="tbtn primary big" id="rwWeiter" style="width:100%">${R.schritt === 'konto' ? ic('check') + '<span>' + (C.ADM && C.ADM.state === 'noprofile' ? 'Profil anlegen' : 'Konto erstellen') + '</span>' : '<span>Weiter</span>' + ic('chevron-right')}</button></div>` : '')
