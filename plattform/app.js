@@ -32,7 +32,7 @@
   const sideBtn = (act, icon, label) => '<button class="ds-ni" data-p="' + act + '" title="' + esc(label) + '">' + ic(icon) + '<span class="ds-nl">' + esc(label) + '</span></button>';
   function dsShell(o) {
     const nav = o.nav.filter(g => g.items.length).map(g => '<div class="ds-ng">' + (g.group ? '<div class="ds-ngt">' + esc(g.group) + '</div>' : '') + g.items.map(([k, l, i, ext]) =>
-      '<button class="ttab ds-ni' + (k === o.active ? ' on' : '') + '" ' + (ext ? 'data-oeffnen="' + ext + '"' : 'data-go="#/lehrkraft/' + k + '"') + (k === o.active ? ' aria-current="page"' : '') + ' title="' + esc(l) + '">' + ic(i) + '<span class="ds-nl">' + esc(l) + '</span></button>').join('') + '</div>').join('');
+      '<button class="ttab ds-ni' + (k === o.active ? ' on' : '') + '" ' + (ext ? 'data-oeffnen="' + ext + '"' : 'data-go="' + (k[0] === '#' ? k : '#/lehrkraft/' + k) + '"') + (k === o.active ? ' aria-current="page"' : '') + ' title="' + esc(l) + '">' + ic(i) + '<span class="ds-nl">' + esc(l) + '</span></button>').join('') + '</div>').join('');
     return '<div class="ds-app' + (dsRail ? ' rail' : '') + '">'
       + '<aside class="ds-side" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + LOGO + '</span><span class="ds-bt"><b>Lernplattform</b><small>Lehrkraft-Bereich</small></span><button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
       + '<div class="ds-unis" aria-hidden="true"><i style="background:#0e9384"></i><i style="background:#6a4ce2"></i><i style="background:#2f7fd6"></i></div>'
@@ -119,6 +119,8 @@
     const [bereich, a] = location.hash.replace(/^#\/?/, '').split('/');
     window.scrollTo(0, 0);
     if (bereich === 'lehrkraft') return lehrkraft(a);
+    if (bereich === 'registrieren') return registrieren(a ? decodeURIComponent(a) : '');
+    if (bereich === 'schule') return schulVerwaltung(a);
     dsOn(false);
     if (bereich === 'kind') return kindStart();
     if (bereich === 'code') {   // vom QR-Code der Anmeldekarte: Code übernehmen und gleich anmelden
@@ -174,7 +176,7 @@
             <button class="primaer" style="width:100%;min-height:56px;font-size:1.15rem">Los geht's</button>
           </form>
         </div>
-        <div class="unten"><button class="leise" data-go="#/lehrkraft">Für Lehrkräfte</button></div>
+        <div class="unten"><button class="leise" data-go="#/lehrkraft">Für Lehrkräfte: Anmelden</button><span class="leise" aria-hidden="true"> · </span><button class="leise" data-go="#/registrieren">Neues Konto erstellen</button></div>
       </div>`;
     const f = $('#code'); f.focus(); codeFeld(f);
     f.addEventListener('input', () => { $('#fehler').textContent = ''; });
@@ -258,15 +260,25 @@
      ZENTRALER LEHRKRAFTBEREICH
      ======================================================================= */
   const L = { tab: 'uebersicht', daten: null, laden: false, kontoForm: false, sync: null, syncLaeuft: false };
-  const TABS = { uebersicht: 'Übersicht', kinder: 'Kinder', spiele: 'Spiele', klasse: 'Klasse und Sicherung' };
+  const TABS = { uebersicht: 'Übersicht', kinder: 'Kinder', spiele: 'Spiele', klasse: 'Klasse und Team' };
 
   async function lehrkraft(tab) {
     dsOn(true);
+    if ((await kontoSicher()) !== 'ok') return;   // Konto ist Pflicht: Anmeldung, E-Mail-Bestätigung, Freischaltung durch die Schule
     if (!C.K) {
-      app.innerHTML = '<div class="tgate"><div class="tcard narrow"><h2>' + ic('hourglass') + ' Anmelden …</h2><p>Die Klassendaten werden geladen und entschlüsselt.</p></div></div>';
-      await C.restore().catch(() => false);
+      app.innerHTML = '<div class="tgate"><div class="tcard narrow"><h2>' + ic('hourglass') + ' Klasse wird geöffnet …</h2><p>Die Klassendaten werden geladen.</p></div></div>';
       if (!(await C.tryAutoLogin())) return lkLogin();
     }
+    // Klassenwechsel aus dem Schulverzeichnis übernehmen – einmal je Öffnen; ein zweiter Aufruf (z. B. durch hashchange) wartet darauf
+    if (L.schulAbgl !== C.K.id) {
+      L.schulAbgl = C.K.id;
+      L.schulAbglP = C.schulAbgleich().then(w => {
+        if (w.weg.length) toast('ℹ️ ' + w.weg.map(k => k.name + ' ist jetzt in ' + k.klasse).join(', '));
+        if (w.neu.length) setTimeout(() => toast('✔ Neu in der Klasse: ' + w.neu.map(k => k.name).join(', ')), w.weg.length ? 4200 : 0);
+      }).catch(() => { /* nächstes Öffnen */ });
+    }
+    if (L.schulAbglP) await L.schulAbglP;
+    if (!C.K) return lkLogin();
     await loadPlat().catch(() => null);
     L.tab = TABS[tab] ? tab : 'uebersicht';
     lkZeigen();
@@ -289,7 +301,7 @@
       const an = e => { if (e.source === f.contentWindow && e.data && e.data.type === 'mm-abgleich') ende(e.data); };
       const zeit = setTimeout(() => ende({ ok: false, msg: 'Mathemonster hat nicht geantwortet (Zeitüberschreitung)' }), 30000);
       window.addEventListener('message', an);
-      f.src = window.MONSTER_DATEI + '#abgleich';
+      f.src = window.MONSTER_DATEI + '#abgleich/' + C.K.id;   // genau diese Klasse, auch wenn inzwischen eine andere geöffnet wird
       document.body.appendChild(f);
     });
   }
@@ -317,75 +329,353 @@
     return L.sync;
   }
 
-  function kontoBoxHTML() {
-    if (!C.accountsOn()) return '';
-    if (C.ADM) return `<div class="acctbox"><p class="small">${ic('key')} Angemeldet als <b>${esc(C.ADM.email)}</b></p><div class="tbtnrow"><button class="tbtn ghost" id="kontoAb">${ic('sign-out')}<span>Konto abmelden</span></button></div></div>`;
-    if (!L.kontoForm) return `<div class="acctbox"><p class="small">Mit einem Lehrkraft-Konto kannst du abgesicherte Klassen ändern und Klassen absichern.</p><button class="tbtn" id="kontoAn">${ic('key')}<span>Mit Lehrkraft-Konto anmelden</span></button></div>`;
-    return `<div class="acctbox pf-form"><h3>Mit Lehrkraft-Konto anmelden</h3>
-        <form id="kf" novalidate>
-          <label for="ke">E-Mail-Adresse</label><input id="ke" class="tinput" type="email" autocomplete="username">
-          <label for="kp">Passwort</label><input id="kp" class="tinput" type="password" autocomplete="current-password">
-          <div id="mfaFeld" hidden><label for="km">Code aus der Authenticator-App</label><input id="km" class="tinput" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></div>
-          <div class="pf-err" id="kfehler" role="alert"></div>
-          <div class="tbtnrow"><button class="tbtn primary">${ic('key')}<span>Anmelden</span></button></div>
-        </form></div>`;
+  /* =======================================================================
+     KONTO: Anmeldung, Registrierung (Assistent wie bei ANTON), Status
+     ======================================================================= */
+  const gate = inner => '<div class="tgate"><div class="tcard narrow pf-form">' + inner + '</div></div>';
+  const gateKopf = sub => '<div class="tlogo big">' + LOGO + 'Lernplattform <span>' + esc(sub || 'Für Lehrkräfte') + '</span></div>';
+  // stellt sicher, dass ein aktives Konto angemeldet ist; zeigt sonst Anmeldung bzw. Status. Ergebnis: Zustand.
+  async function kontoSicher() {
+    if (!C.accountsOn()) { app.innerHTML = gate(gateKopf() + '<h2>Noch nicht eingerichtet</h2><p>In <code>config.js</code> fehlt der Firebase-Web-API-Schlüssel.</p>'); return 'off'; }
+    if (!C.ADM || !C.ADM.state) { app.innerHTML = gate('<h2>' + ic('hourglass') + ' Anmelden …</h2>'); await C.restore().catch(() => false); }
+    if (!C.ADM) { kontoLogin(); return 'login'; }
+    if (C.ADM.state !== 'ok') { kontoStatus(); return C.ADM.state; }
+    return 'ok';
   }
-  function kontoBinden(nachher) {
-    const an = $('#kontoAn'); if (an) an.addEventListener('click', () => { L.kontoForm = true; nachher(); });
-    const ab = $('#kontoAb'); if (ab) ab.addEventListener('click', async () => { C.logout(); if (C.K) await C.loadAcl(); nachher(); toast('Konto abgemeldet.'); });
-    const f = $('#kf'); if (!f) return;
+  function kontoLogin() {
+    dsOn(true);
+    app.innerHTML = gate(gateKopf() + `<h2>Anmelden</h2>
+      <form id="af" novalidate>
+        <label for="ke">E-Mail-Adresse</label><input id="ke" class="tinput" type="email" autocomplete="username">
+        <label for="kp">Passwort</label><input id="kp" class="tinput" type="password" autocomplete="current-password">
+        <div id="mfaFeld" hidden><label for="km">Code aus der Authenticator-App</label><input id="km" class="tinput" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></div>
+        <div class="pf-err" id="kfehler" role="alert"></div>
+        <div class="tbtnrow"><button class="tbtn primary big" style="width:100%">${ic('key')}<span>Anmelden</span></button></div>
+      </form>
+      <div class="pf-links"><button type="button" class="tbtn ghost" id="pwv">Passwort vergessen?</button><button type="button" class="tbtn ghost" data-go="#/registrieren">${ic('person-add')}<span>Neues Konto erstellen</span></button></div>
+      <div class="tbtnrow pf-unten"><button class="tbtn ghost" data-go="#/">${ic('play')}<span>Zur Kinder-Startseite</span></button></div>
+      <div class="pf-theme">${dsThemeSwitch()}</div>`);
+    $('#ke').focus();
     let mfa = false;
-    f.addEventListener('submit', async e => {
-      e.preventDefault(); const btn = f.querySelector('button'), fe = $('#kfehler'); fe.textContent = '';
+    $('#pwv').addEventListener('click', async () => {
+      const em = $('#ke').value.trim(), fe = $('#kfehler');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { fe.textContent = 'Gib oben deine E-Mail-Adresse ein, dann schicken wir dir einen Link.'; $('#ke').focus(); return; }
+      try { await C.passwortLink(em); } catch (e) { if (/fetch|network/i.test(e.message)) { fe.textContent = 'Keine Verbindung. Bitte Internet prüfen.'; return; } }
+      fe.textContent = ''; toast('✔ Falls es zu ' + em + ' ein Konto gibt, ist jetzt ein Link zum Zurücksetzen unterwegs.');
+    });
+    $('#af').addEventListener('submit', async e => {
+      e.preventDefault(); const btn = e.target.querySelector('button'), fe = $('#kfehler'); fe.textContent = '';
       busy(btn, true);
       try {
-        if (mfa) await C.loginMfa($('#km').value.trim());
+        let r;
+        if (mfa) r = await C.loginMfa($('#km').value.trim());
         else {
           const em = $('#ke').value.trim(), pw = $('#kp').value;
-          if (!em || !pw) { fe.textContent = 'Bitte E-Mail-Adresse und Passwort eingeben.'; return; }
-          const r = await C.login(em, pw);
-          if (r.mfa) { mfa = true; $('#mfaFeld').hidden = false; $('#km').focus(); return; }
+          if (!em || !pw) { fe.textContent = 'Bitte E-Mail-Adresse und Passwort eingeben.'; busy(btn, false); return; }
+          r = await C.login(em, pw);
+          if (r.mfa) { mfa = true; $('#mfaFeld').hidden = false; $('#km').focus(); busy(btn, false); return; }
         }
-        L.kontoForm = false; if (C.K) await C.loadAcl(); nachher(); toast('✔ Mit Konto angemeldet');
-      } catch (err) { fe.textContent = err.message; }
-      finally { busy(btn, false); }
+        zeichne();
+      } catch (err) { fe.textContent = err.message; busy(btn, false); }
+    });
+  }
+  async function kontoStatus() {
+    dsOn(true);
+    const A = C.ADM, st = A.state, me = A.me || {};
+    let schule = '';
+    if (me.regSchool) { try { const ix = await C.schulVerzeichnis(); schule = (ix[me.regSchool] || {}).name || ''; } catch (e) { /* */ } }
+    const raus = `<button class="tbtn ghost" data-k="ab">${ic('sign-out')}<span>Abmelden</span></button>`;
+    const T = {
+      unverified: [ic('mail') + ' Bitte bestätige zuerst deine E-Mail-Adresse', `<p>Wir haben dir an <b>${esc(A.email)}</b> einen Link geschickt. Öffne ihn und komm dann hierher zurück.</p><p class="small">Nichts angekommen? Schau auch im Spam-Ordner nach.</p>`,
+        `<button class="tbtn primary" data-k="neu">${ic('check')}<span>Ich habe bestätigt</span></button><button class="tbtn" data-k="senden">${ic('mail')}<span>E-Mail erneut senden</span></button>` + raus],
+      pending: [ic('hourglass') + ' Melde dich über deine Schul-Verwaltung an', `<p>Deine Anfrage liegt bei der Schul-Verwaltung${schule ? ' der <b>' + esc(schule) + '</b>' : ''}. Sobald sie bestätigt, dass du an der Schule unterrichtest, kannst du loslegen.</p><p class="small">Bis dahin siehst du noch keine Klassen und keine Kinder.</p>`,
+        `<button class="tbtn primary" data-k="neu">${ic('sync')}<span>Neu prüfen</span></button>` + raus],
+      rejected: [ic('x-circle') + ' Anfrage abgelehnt', `<p>Die Schul-Verwaltung${schule ? ' der <b>' + esc(schule) + '</b>' : ''} hat deine Anfrage abgelehnt. War das ein Versehen? Dann sprich sie bitte direkt an.</p>`, raus],
+      disabled: [ic('lock') + ' Zugang beendet', '<p>Dein Zugang zur Lernplattform ist nicht mehr aktiv. Wende dich bei Fragen an die Schul-Verwaltung deiner Schule.</p>', raus],
+      noprofile: [ic('person') + ' Profil fehlt noch', '<p>Zu diesem Konto gibt es noch kein Profil. Schließe die Registrierung ab und wähle deine Schule.</p>',
+        `<button class="tbtn primary" data-go="#/registrieren">${ic('person-add')}<span>Registrierung abschließen</span></button>` + raus]
+    }[st] || ['Anmeldung nicht möglich', '', raus];
+    app.innerHTML = gate(gateKopf() + '<h2>' + T[0] + '</h2>' + T[1] + '<div class="tbtnrow">' + T[2] + '</div>');
+    $$('[data-k]').forEach(b => b.addEventListener('click', async () => {
+      const k = b.dataset.k;
+      if (k === 'ab') { C.classLogout(); C.logout(); location.hash = '#/lehrkraft'; zeichne(); return; }
+      busy(b, true);
+      try {
+        if (k === 'senden') { await C.bestaetigungSenden(); toast('✔ E-Mail ist unterwegs.'); busy(b, false); return; }
+        const neu = await C.neuPruefen();
+        if (neu === st) { toast(st === 'unverified' ? 'Noch nicht bestätigt – öffne den Link in der E-Mail.' : 'Noch keine Bestätigung durch die Schule.'); busy(b, false); return; }
+        zeichne();
+      } catch (e) { toast('⚠️ ' + (e.message || 'Das hat nicht geklappt.')); busy(b, false); }
+    }));
+  }
+
+  /* ----- Registrierung: eine Frage pro Bildschirm ----- */
+  const RW_KEY = 'pf_regw';
+  const rwGet = () => { try { return JSON.parse(sessionStorage.getItem(RW_KEY) || 'null') || {}; } catch (e) { return {}; } };
+  const rwSet = v => { try { if (v) sessionStorage.setItem(RW_KEY, JSON.stringify(v)); else sessionStorage.removeItem(RW_KEY); } catch (e) { /* */ } };
+  const LAENDER = ['Deutschland', 'Österreich', 'Schweiz', 'anderes Land'];
+  const ANREDEN = [['Frau', 'Frau'], ['Herr', 'Herr'], ['Dr.', 'Dr.'], ['Vorname', 'nur Vorname']];
+  const grussBeispiel = (an, vor, nach) => an === 'Vorname' ? (vor || 'Maria') : an + ' ' + (nach || 'Muster');
+  async function registrieren(vorgabe) {
+    dsOn(true);
+    let R = rwGet();
+    if (vorgabe && R.sid !== vorgabe) { R = { schritt: 'rolle', sid: vorgabe, fix: true }; rwSet(R); }
+    if (C.ADM && C.ADM.state && C.ADM.state !== 'noprofile') { rwSet(null); location.hash = '#/lehrkraft'; return; }
+    let ix = {}; try { ix = await C.schulVerzeichnis(); } catch (e) { /* offline: Hinweis bei der Schulwahl */ }
+    if (R.fix && !ix[R.sid]) { R.fix = false; R.sid = ''; }
+    const SCHRITTE = ['rolle', 'vorname', 'nachname', 'anrede'].concat(R.fix ? [] : ['land', 'ort', 'schule']).concat(['konto']);
+    if (!SCHRITTE.includes(R.schritt)) R.schritt = 'rolle';
+    const i = SCHRITTE.indexOf(R.schritt), weiter = () => { R.schritt = SCHRITTE[i + 1]; rwSet(R); registrieren(); }, zurueck = () => { R.schritt = SCHRITTE[i - 1]; rwSet(R); registrieren(); };
+    const landVon = s => s.land || 'Deutschland', schulZeile = s => [s.plz, s.ort].filter(Boolean).join(' ');
+    let frage = '', inhalt = '', knopf = true;
+    switch (R.schritt) {
+      case 'rolle': frage = 'Neues Nutzerkonto erstellen'; knopf = false;
+        inhalt = `<p class="small">Ich bin …</p><div class="rw-wahl"><button class="rw-opt" data-rw="kind">${ic('play')}<b>Schüler/in</b><span>Ich habe einen Code von meiner Lehrkraft</span></button><button class="rw-opt" data-rw="lk">${ic('mortar-board')}<b>Lehrkraft</b><span>Ich möchte Klassen anlegen</span></button></div>`; break;
+      case 'vorname': frage = 'Wie ist dein Vorname?'; inhalt = `<input id="rwIn" class="tinput rw-gross" maxlength="40" autocomplete="given-name" value="${esc(R.vorname || '')}">`; break;
+      case 'nachname': frage = 'Wie ist dein Nachname?'; inhalt = `<input id="rwIn" class="tinput rw-gross" maxlength="40" autocomplete="family-name" value="${esc(R.nachname || '')}">`; break;
+      case 'anrede': frage = 'Wie möchtest du angesprochen werden?'; knopf = false;
+        inhalt = '<div class="rw-wahl rw-klein">' + ANREDEN.map(([v, t]) => `<button class="rw-opt${R.anrede === v ? ' on' : ''}" data-rw="an" data-v="${esc(v)}"><b>${esc(t)}</b><span>z. B. „Hallo ${esc(grussBeispiel(v, R.vorname, R.nachname))}“</span></button>`).join('') + '</div>'; break;
+      case 'land': frage = 'In welchem Land liegt deine Schule?'; knopf = false;
+        inhalt = '<div class="rw-wahl rw-klein">' + LAENDER.map(l => `<button class="rw-opt${R.land === l ? ' on' : ''}" data-rw="land" data-v="${esc(l)}"><b>${esc(l)}</b></button>`).join('') + '</div>'; break;
+      case 'ort': {
+        frage = 'In welchem Ort liegt deine Schule?';
+        inhalt = `<input id="rwIn" class="tinput rw-gross" maxlength="60" autocomplete="off" value="${esc(R.ort || '')}" placeholder="z. B. Musterstadt"><div class="rw-vorschlag" id="rwVor"></div>`; break; }
+      case 'schule': {
+        frage = 'Wie heißt deine Schule?';
+        inhalt = `<input id="rwIn" class="tinput rw-gross" maxlength="80" autocomplete="off" placeholder="Name der Schule (ab 3 Buchstaben)"><div class="rw-liste" id="rwListe"></div>`; knopf = false; break; }
+      case 'konto': {
+        const s = ix[R.sid] || {}, nurProfil = !!(C.ADM && C.ADM.state === 'noprofile');
+        frage = nurProfil ? 'Fast geschafft' : 'Dein Zugang';
+        inhalt = `<div class="rw-sum">${ic('person')}<span><b>${esc(R.vorname + ' ' + R.nachname)}</b> · ${esc(grussBeispiel(R.anrede, R.vorname, R.nachname))}</span></div><div class="rw-sum">${ic('organization')}<span><b>${esc(s.name || '–')}</b>${schulZeile(s) ? ' · ' + esc(schulZeile(s)) : ''}</span></div>`
+          + (nurProfil ? '<p class="small">Angemeldet als <b>' + esc(C.ADM.email) + '</b>.</p>' :
+            `<label for="rwMail">E-Mail-Adresse</label><input id="rwMail" class="tinput" type="email" autocomplete="username" value="${esc(R.email || '')}"><p class="small rw-tipp">${ic('light-bulb')} Am besten deine dienstliche Schul-Adresse.</p>
+             <label for="rwPw">Passwort (mindestens 12 Zeichen)</label><div class="rw-pw"><input id="rwPw" class="tinput" type="password" autocomplete="new-password"><button type="button" class="tbtn ghost" id="rwZeig" aria-label="Passwort anzeigen">${ic('eye')}</button></div>`)
+          + `<label class="rw-ok"><input type="checkbox" id="rwOk"> Ich bin einverstanden, dass mein Name und meine E-Mail-Adresse an die Schul-Verwaltung meiner Schule gehen, damit sie meinen Zugang bestätigt.</label>`;
+        break; }
+    }
+    const fort = Math.round(i / (SCHRITTE.length - 1) * 100);
+    app.innerHTML = gate(gateKopf('Registrierung') + `<div class="rw-prog" role="progressbar" aria-valuenow="${fort}" aria-valuemin="0" aria-valuemax="100"><i style="width:${fort}%"></i></div>`
+      + (i > 0 ? `<button class="tbtn ghost rw-zur" id="rwZur">${ic('chevron-right', 'flip')}<span>Zurück</span></button>` : '')
+      + `<h2 class="rw-frage">${esc(frage)}</h2><div id="rwInhalt">${inhalt}</div><div class="pf-err" id="rwFehler" role="alert"></div>`
+      + (knopf ? `<div class="tbtnrow"><button class="tbtn primary big" id="rwWeiter" style="width:100%">${R.schritt === 'konto' ? ic('check') + '<span>' + (C.ADM && C.ADM.state === 'noprofile' ? 'Profil anlegen' : 'Konto erstellen') + '</span>' : '<span>Weiter</span>' + ic('chevron-right')}</button></div>` : '')
+      + `<div class="pf-links"><button class="tbtn ghost" data-go="#/lehrkraft">Ich habe schon ein Konto</button><button class="tbtn ghost" data-go="#/">${ic('play')}<span>Zur Kinder-Startseite</span></button></div>`);
+    const fehler = t => { $('#rwFehler').textContent = t; }, inp = $('#rwIn');
+    if (inp) { inp.focus(); inp.addEventListener('keydown', e => { if (e.key === 'Enter' && $('#rwWeiter')) { e.preventDefault(); $('#rwWeiter').click(); } }); }
+    if ($('#rwZur')) $('#rwZur').addEventListener('click', zurueck);
+    $$('[data-rw]').forEach(b => b.addEventListener('click', () => {
+      const a = b.dataset.rw;
+      if (a === 'kind') { rwSet(null); location.hash = '#/'; return; }
+      if (a === 'lk') { R.rolle = 'lk'; return weiter(); }
+      if (a === 'an') { R.anrede = b.dataset.v; return weiter(); }
+      if (a === 'land') { if (R.land !== b.dataset.v) { R.ort = ''; R.sid = ''; } R.land = b.dataset.v; return weiter(); }
+      if (a === 'ort') { R.ort = b.dataset.v; R.sid = ''; return weiter(); }
+      if (a === 'schule') { R.sid = b.dataset.v; return weiter(); }
+    }));
+    // Ort: Vorschläge aus den Orten der Schulen mit Lizenz
+    if (R.schritt === 'ort') {
+      const orte = Array.from(new Set(Object.values(ix).filter(s => landVon(s) === (R.land || 'Deutschland')).map(s => s.ort).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'de'));
+      const zeig = () => { const q = inp.value.trim().toLowerCase(), h = q ? orte.filter(o => o.toLowerCase().startsWith(q)).slice(0, 6) : [];
+        $('#rwVor').innerHTML = h.map(o => `<button class="rw-chip" data-rwo="${esc(o)}">${ic('location')}${esc(o)}</button>`).join(''); };
+      inp.addEventListener('input', zeig); zeig();
+      $('#rwVor').addEventListener('click', e => { const b = e.target.closest('[data-rwo]'); if (b) { R.ort = b.dataset.rwo; R.sid = ''; weiter(); } });
+    }
+    // Schule: Schulen im gewählten Ort sofort zeigen, sonst Suche ab 3 Buchstaben (im ganzen Land)
+    if (R.schritt === 'schule') {
+      const imLand = Object.entries(ix).filter(([sid, s]) => landVon(s) === (R.land || 'Deutschland'));
+      const imOrt = imLand.filter(([sid, s]) => String(s.ort || '').trim().toLowerCase() === String(R.ort || '').trim().toLowerCase());
+      const zeile = ([sid, s]) => `<button class="rw-opt rw-schule${R.sid === sid ? ' on' : ''}" data-rws="${esc(sid)}">${ic('organization')}<b>${esc(s.name)}</b><span>${esc(schulZeile(s))}</span></button>`;
+      const keine = '<div class="rw-hinweis">' + ic('info') + '<div><b>Keine Schule mit Schullizenz gefunden.</b><br>Deine Schule nutzt die Lernplattform noch nicht? Sprich deine Schulleitung an – sie kann eine Schullizenz anfragen.</div></div>';
+      const zeig = () => {
+        const q = inp.value.trim().toLowerCase();
+        let h;
+        if (q.length >= 3) h = (imOrt.length ? imOrt : imLand).concat(imOrt.length ? imLand.filter(x => !imOrt.includes(x)) : []).filter(([sid, s]) => String(s.name).toLowerCase().includes(q)).slice(0, 8);
+        else h = imOrt.slice(0, 12);
+        $('#rwListe').innerHTML = (q.length < 3 && imOrt.length ? '<p class="small">Schulen in ' + esc(R.ort) + ':</p>' : '') + (h.length ? '<div class="rw-wahl">' + h.map(zeile).join('') + '</div>' : (q.length >= 3 || !imOrt.length ? keine : ''));
+      };
+      inp.addEventListener('input', zeig); zeig();
+      $('#rwListe').addEventListener('click', e => { const b = e.target.closest('[data-rws]'); if (b) { R.sid = b.dataset.rws; weiter(); } });
+    }
+    if ($('#rwZeig')) $('#rwZeig').addEventListener('click', () => { const p = $('#rwPw'); p.type = p.type === 'password' ? 'text' : 'password'; });
+    const w = $('#rwWeiter');
+    if (w) w.addEventListener('click', async () => {
+      fehler('');
+      if (R.schritt === 'vorname' || R.schritt === 'nachname') { const v = inp.value.replace(/\s+/g, ' ').trim(); if (v.length < 2) { fehler('Bitte gib deinen ' + (R.schritt === 'vorname' ? 'Vornamen' : 'Nachnamen') + ' ein.'); return; } R[R.schritt] = v; return weiter(); }
+      if (R.schritt === 'ort') { const v = inp.value.trim(); if (v.length < 2) { fehler('Bitte gib den Ort deiner Schule ein.'); return; } if (v !== R.ort) R.sid = ''; R.ort = v; return weiter(); }
+      if (R.schritt === 'konto') {
+        if (!R.sid || !ix[R.sid]) { fehler('Bitte wähle zuerst deine Schule.'); return; }
+        if (!$('#rwOk').checked) { fehler('Bitte bestätige, dass deine Angaben an deine Schule gehen dürfen.'); return; }
+        const nurProfil = !!(C.ADM && C.ADM.state === 'noprofile');
+        const d = { vorname: R.vorname, nachname: R.nachname, anrede: R.anrede || '', sid: R.sid };
+        if (!nurProfil) {
+          d.email = $('#rwMail').value.trim().toLowerCase(); d.passwort = $('#rwPw').value; R.email = d.email; rwSet(R);
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { fehler('Bitte gib eine gültige E-Mail-Adresse ein.'); return; }
+          if (d.passwort.length < 12) { fehler('Das Passwort braucht mindestens 12 Zeichen.'); return; }
+        }
+        busy(w, true);
+        try { await C.registrieren(d); rwSet(null); location.hash = '#/lehrkraft'; zeichne(); }
+        catch (e) { fehler(e.message); busy(w, false); }
+      }
     });
   }
 
-  function lkLogin(neu) {
+  /* =======================================================================
+     SCHUL-VERWALTUNG: Anfragen bestätigen, Lehrkräfte, Kolleginnen und Kollegen einladen
+     ======================================================================= */
+  const SV = { sid: '', daten: null, ix: {} };
+  const SV_TABS = { anfragen: 'Anfragen', lehrkraefte: 'Lehrkräfte', einladen: 'Einladen' };
+  async function svLaden() {
+    SV.ix = await C.schulVerzeichnis().catch(() => ({}));
+    const alle = await C.kollegium(SV.sid);
+    // Anfragen, die 30 Tage niemand bestätigt hat, gelten als abgelehnt (Datenschutz)
+    for (const [uid, x] of Object.entries(alle)) {
+      if (x && x.status === 'pending' && x.at && Date.now() - x.at > 30 * DAY) { try { await C.lkSetzen(uid, SV.sid, 'ablehnen'); x.status = 'rejected'; } catch (e) { /* */ } }
+    }
+    SV.daten = alle; SV.at = Date.now();
+    return alle;
+  }
+  const svOffen = () => Object.values(SV.daten || {}).filter(x => x && x.status === 'pending').length;
+  async function schulVerwaltung(tab) {
     dsOn(true);
-    const klassen = C.ADM && C.ADM.me && C.ADM.me.classes ? Object.values(C.ADM.me.classes) : [];
+    if ((await kontoSicher()) !== 'ok') return;
+    if (!C.istSchulVerwaltung()) { location.hash = '#/lehrkraft'; return; }
+    const schulen = C.meineSchulen();
+    if (!schulen.includes(SV.sid)) SV.sid = (C.ADM.me.regSchool && schulen.includes(C.ADM.me.regSchool)) ? C.ADM.me.regSchool : schulen[0];
+    if (!SV.sid) { app.innerHTML = gate(gateKopf() + '<h2>Keine Schule zugeordnet</h2><p>Bitte wende dich an die Plattform-Verwaltung.</p>'); return; }
+    tab = SV_TABS[tab] ? tab : 'anfragen';
+    if (!SV.daten || SV.datenSid !== SV.sid || Date.now() - SV.at > 60000) {
+      app.innerHTML = gate('<h2>' + ic('hourglass') + ' Lade …</h2>');
+      try { await svLaden(); SV.datenSid = SV.sid; } catch (e) { app.innerHTML = gate(gateKopf() + '<h2>Laden nicht möglich</h2><p>' + esc(e.denied ? 'Keine Berechtigung – sind die neuen Datenbankregeln veröffentlicht?' : 'Keine Verbindung.') + '</p><div class="tbtnrow"><button class="tbtn" data-go="#/lehrkraft">Zurück</button></div>'); return; }
+    }
+    const schule = SV.ix[SV.sid] || {}, alle = Object.entries(SV.daten || {}).map(([uid, x]) => Object.assign({ uid }, x));
+    const offen = alle.filter(x => x.status === 'pending').sort((a, b) => (a.at || 0) - (b.at || 0));
+    const nav = [{ group: 'Schul-Verwaltung', items: [['#/schule/anfragen', 'Anfragen' + (offen.length ? ' (' + offen.length + ')' : ''), 'person-add'], ['#/schule/lehrkraefte', 'Lehrkräfte', 'people'], ['#/schule/einladen', 'Einladen', 'mail']] }];
+    const zeit = ms => ms ? new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '–';
+    let body = '';
+    if (tab === 'anfragen') {
+      body = panel('Offene Anfragen', 'Bestätige nur Personen, die wirklich an eurer Schule unterrichten. Unbestätigte Anfragen verfallen nach 30 Tagen.',
+        offen.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Person</th><th>E-Mail</th><th>angefragt</th><th></th></tr></thead><tbody>' + offen.map(x => `<tr><td><b>${esc(x.name)}</b>${x.anrede && x.anrede !== 'Vorname' ? '<br><span class="small">' + esc(x.anrede) + '</span>' : ''}</td><td>${esc(x.email)}</td><td>${zeit(x.at)}</td>
+          <td style="text-align:right;white-space:nowrap"><button class="tbtn primary" data-sv="freischalten" data-uid="${esc(x.uid)}">${ic('check')}<span>Bestätigen</span></button> <button class="tbtn ghost" data-sv="ablehnen" data-uid="${esc(x.uid)}">Ablehnen</button></td></tr>`).join('') + '</tbody></table></div>'
+          : '<p class="dbmuted">' + ic('check') + ' Keine offenen Anfragen.</p>');
+    } else if (tab === 'lehrkraefte') {
+      const rang = x => x.status === 'active' ? 0 : x.status === 'disabled' ? 1 : 2;
+      const liste = alle.filter(x => x.status !== 'pending').sort((a, b) => rang(a) - rang(b) || String(a.name).localeCompare(String(b.name), 'de'));
+      const stTag = x => x.status === 'active' ? tag('ok', 'aktiv') : x.status === 'rejected' ? tag('off', 'abgelehnt') : tag('off', 'beendet');
+      body = panel('Lehrkräfte der Schule', liste.filter(x => x.status === 'active').length + ' aktiv',
+        liste.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Person</th><th>Rolle</th><th>Status</th><th></th></tr></thead><tbody>' + liste.map(x => {
+          const ich = x.uid === C.ADM.uid, sa = x.role === 'schoolAdmin';
+          const akt = ich || sa ? '' : x.status === 'active' ? `<button class="tbtn ghost" data-sv="sperren" data-uid="${esc(x.uid)}">${ic('lock')}<span>Zugang beenden</span></button>` : `<button class="tbtn ghost" data-sv="entsperren" data-uid="${esc(x.uid)}">${ic('unlock')}<span>Wieder freischalten</span></button>`;
+          return `<tr><td><b>${esc(x.name)}</b>${ich ? ' <span class="small">(du)</span>' : ''}<br><span class="small">${esc(x.email)}</span></td><td>${sa ? tag('', 'Schul-Verwaltung') : 'Lehrkraft'}</td><td>${stTag(x)}</td><td style="text-align:right;white-space:nowrap">${akt}</td></tr>`;
+        }).join('') + '</tbody></table></div>' : '<p class="dbmuted">Noch keine Lehrkräfte.</p>');
+    } else {
+      const link = plattformAdresse() + '#/registrieren/' + encodeURIComponent(SV.sid);
+      const text = 'Hallo,\n\nunsere Schule nutzt die Lernplattform. So bekommst du deinen Zugang:\n1. Öffne ' + link + '\n2. Gib deinen Namen ein und erstelle dein Konto (am besten mit deiner dienstlichen E-Mail-Adresse).\n3. Bestätige den Link in der E-Mail.\nDanach schalte ich dich frei.';
+      body = '<div class="dbgrid g2">' + panel('Kolleginnen und Kollegen einladen', 'Mit diesem Link ist eure Schule bei der Registrierung schon ausgewählt.',
+        `<div class="pf-form"><label for="svText">Nachricht zum Weitergeben</label><textarea id="svText" class="tinput" rows="8" style="width:100%">${esc(text)}</textarea><div class="tbtnrow"><button class="tbtn primary" id="svKopie">${ic('copy')}<span>Kopieren</span></button></div></div>`)
+        + panel('Dein Konto schützen', 'Freiwillig, aber empfohlen: Du siehst alle Lehrkräfte deiner Schule.', '<p>Mit der Zwei-Faktor-Anmeldung brauchst du zusätzlich einen Code aus einer App auf deinem Handy.</p><div class="tbtnrow"><a class="tbtn" href="verwaltung/#/konto">' + ic('shield-lock') + '<span>Zwei-Faktor einrichten</span></a></div><p class="small">Wichtig: Bewahre den Schlüssel gut auf. Geht das Handy verloren, kann der zweite Faktor nicht einfach zurückgesetzt werden.</p>') + '</div>';
+    }
+    const auswahl = schulen.length > 1 ? '<select class="tinput" id="svSchule" style="margin:0;min-height:34px">' + schulen.map(s => `<option value="${esc(s)}"${s === SV.sid ? ' selected' : ''}>${esc((SV.ix[s] || {}).name || s)}</option>`).join('') + '</select>' : '';
+    app.innerHTML = dsShell({ nav, active: '#/schule/' + tab, title: esc(SV_TABS[tab]),
+      ctx: '<span class="ds-chip strong">' + ic('organization') + esc(schule.name || SV.sid) + '</span><span class="ds-chip">' + ic('person') + esc(C.anzeigeName(C.ADM.me)) + '</span>',
+      actions: auswahl + '<button class="tbtn icon" id="svNeu" title="Neu laden" aria-label="Neu laden">' + ic('sync') + '</button>',
+      foot: '<button class="ds-ni" data-go="#/lehrkraft" title="Zu meinen Klassen">' + ic('mortar-board') + '<span class="ds-nl">Zu meinen Klassen</span></button>' + sideBtn('abmelden', 'sign-out', 'Abmelden'),
+      body: '<div class="dash">' + body + '</div>' });
+    dsApplyTheme();
+    $('#svNeu').addEventListener('click', () => { SV.daten = null; schulVerwaltung(tab); });
+    if ($('#svSchule')) $('#svSchule').addEventListener('change', e => { SV.sid = e.target.value; SV.daten = null; schulVerwaltung(tab); });
+    $$('[data-p="abmelden"]').forEach(b => b.addEventListener('click', () => { C.classLogout(); C.logout(); SV.daten = null; location.hash = '#/lehrkraft'; }));
+    if ($('#svKopie')) $('#svKopie').addEventListener('click', () => { const t = $('#svText'); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('✔ Kopiert')); } catch (e) { document.execCommand('copy'); toast('✔ Kopiert'); } });
+    $$('[data-sv]').forEach(b => b.addEventListener('click', () => {
+      const art = b.dataset.sv, uid = b.dataset.uid, x = SV.daten[uid] || {};
+      const los = async () => { busy(b, true); try { await C.lkSetzen(uid, SV.sid, art); x.status = { freischalten: 'active', ablehnen: 'rejected', sperren: 'disabled', entsperren: 'active' }[art];
+          toast({ freischalten: '✔ ' + x.name + ' ist freigeschaltet', ablehnen: 'Anfrage abgelehnt', sperren: 'Zugang beendet', entsperren: '✔ Wieder freigeschaltet' }[art]); schulVerwaltung(tab); }
+        catch (e) { toast('⚠️ ' + (e.denied ? 'Keine Berechtigung.' : 'Das hat nicht geklappt.')); busy(b, false); } };
+      if (art === 'freischalten' || art === 'entsperren') return los();
+      confirmBox(art === 'ablehnen' ? 'Anfrage ablehnen?' : 'Zugang beenden?', art === 'ablehnen' ? esc(x.name) + ' bekommt keinen Zugang zu euren Klassen.' : esc(x.name) + ' kann sich danach nicht mehr anmelden. Klassen und Lernstände bleiben erhalten.', art === 'ablehnen' ? 'Ablehnen' : 'Zugang beenden', los, true);
+    }));
+  }
+
+  // Konto ist jetzt Pflicht: in den Reitern nur noch eine kurze Anzeige
+  function kontoBoxHTML() { return C.ADM ? '<div class="acctbox"><p class="small">' + ic('person') + ' Angemeldet als <b>' + esc(C.anzeigeName(C.ADM.me)) + '</b> · ' + esc(C.ADM.email) + '</p></div>' : ''; }
+  function kontoBinden() { /* nichts mehr zu binden */ }
+
+  /* ----- Klassenwahl: Kacheln der eigenen Klassen (Etappe 2: ohne Klassenpasswort) ----- */
+  const KW = { liste: null, schulen: null };
+  const schulNamen = async () => {
+    if (KW.schulen) return KW.schulen; const out = {};
+    await Promise.all(C.meineSchulen().map(async sid => { const e = (await C.cTry('schoolIndex/' + sid)) || (await C.cTry('schools/' + sid)) || {}; out[sid] = e.name || sid; }));
+    return (KW.schulen = out);
+  };
+  const klInfo = k => [k.meta.schuljahr, k.leitung ? 'Klassenleitung' : 'Mitlehrkraft'].filter(Boolean).join(' · ');
+  async function lkLogin() {
+    dsOn(true);
+    const A = C.ADM, sv = C.istSchulVerwaltung(), offen = svOffen();
+    const kopf = `<div class="tlogo big">${LOGO}Lernplattform <span>Lehrkraft-Bereich</span></div>
+        <p class="pf-hallo">${ic('person')} Hallo ${esc(C.anzeigeName(A.me))}!</p>
+        ${sv ? `<button class="tbtn pf-sv" data-go="#/schule">${ic('organization')}<span>Schul-Verwaltung</span>${offen ? '<i class="ds-nb">' + offen + '</i>' : ''}</button>` : ''}`;
+    const fuss = `<div class="tbtnrow pf-unten"><button class="tbtn ghost" data-go="#/">${ic('play')}<span>Zur Kinder-Startseite</span></button>${C.istAdmin() ? `<a class="tbtn ghost" href="verwaltung/">${ic('shield-lock')}<span>Plattform-Verwaltung</span></a>` : ''}<button class="tbtn ghost" id="kontoAbm">${ic('sign-out')}<span>Abmelden</span></button></div>`;
+    if (!KW.liste) app.innerHTML = '<div class="tgate"><div class="tcard pf-klw pf-form">' + kopf + '<p>' + ic('hourglass') + ' Deine Klassen werden geladen …</p></div></div>';
+    let liste; try { liste = KW.liste = await C.meineKlassen(); } catch (e) { liste = KW.liste || []; }
+    const schulen = await schulNamen().catch(() => ({})), mehrereSchulen = Object.keys(schulen).length > 1;
+    const kachel = k => `<button type="button" class="pf-kl${k.umzug ? ' umzug' : ''}" data-kl="${esc(k.id)}"><span class="pf-kl-n">${esc(k.name)}</span><span class="pf-kl-i">${esc(klInfo(k))}${mehrereSchulen && k.meta.school ? '<br>' + esc(schulen[k.meta.school] || '') : ''}</span>${k.umzug ? '<span class="pf-kl-u">' + ic('key') + ' einmal umziehen</span>' : ''}</button>`;
     app.innerHTML = `
-      <div class="tgate"><div class="tcard narrow pf-form">
-        <div class="tlogo big">${LOGO}Lernplattform <span>Lehrkraft-Bereich</span></div>
-        <h2>${neu ? 'Neue Klasse anlegen' : 'Lehrkraft anmelden'}</h2>
-        <p class="small">${neu ? 'Das Passwort kann nicht zurückgesetzt werden. Ohne Passwort sind die Klassendaten nicht lesbar.' : 'Mit Klassenname und Klassenpasswort – dieselben Klassen wie im Mathemonster.'}</p>
-        ${klassen.length && !neu ? '<div class="tbtnrow">' + klassen.map(n => '<button type="button" class="tbtn" data-kl="' + esc(n) + '">' + ic('people') + '<span>' + esc(n) + '</span></button>').join('') + '</div>' : ''}
-        <form id="lf" novalidate>
-          <label for="kn">Klassenname</label><input id="kn" class="tinput" placeholder="z. B. 7b" autocomplete="off">
-          <label for="kpw">Passwort${neu ? ' (mindestens 8 Zeichen)' : ''}</label><input id="kpw" class="tinput" type="password" autocomplete="${neu ? 'new-password' : 'current-password'}">
-          ${neu ? '<label for="kpw2">Passwort wiederholen</label><input id="kpw2" class="tinput" type="password" autocomplete="new-password">' : ''}
-          <div class="pf-err" id="lfehler" role="alert"></div>
-          <div class="tbtnrow"><button class="tbtn primary big" style="width:100%">${neu ? ic('plus') + '<span>Klasse anlegen</span>' : ic('sign-out') + '<span>Anmelden</span>'}</button></div>
-        </form>
-        <div class="tbtnrow"><button class="tbtn ghost" id="wechsel">${neu ? 'Ich habe schon eine Klasse' : ic('plus') + '<span>Neue Klasse anlegen</span>'}</button></div>
-        ${kontoBoxHTML()}
-        <div class="tbtnrow"><button class="tbtn ghost" data-go="#/">${ic('play')}<span>Zur Kinder-Startseite</span></button><a class="tbtn ghost" href="${window.MONSTER_DATEI}#admin">${ic('shield-lock')}<span>Plattform-Verwaltung</span></a></div>
+      <div class="tgate"><div class="tcard pf-klw pf-form">
+        ${kopf}
+        <h2>Deine Klassen</h2>
+        ${liste.length ? '' : '<p class="small">Du hast noch keine Klasse. Lege deine erste Klasse an – oder bitte die Klassenleitung, dich als Mitlehrkraft hinzuzufügen.</p>'}
+        <div class="pf-klgrid">${liste.map(kachel).join('')}<button type="button" class="pf-kl neu" id="klNeu">${ic('plus')}<span class="pf-kl-n">Neue Klasse</span></button></div>
+        <div class="pf-links"><button class="tbtn ghost" id="klAlt">${ic('key')}<span>Alte Klasse mit Klassenpasswort übernehmen</span></button></div>
+        ${fuss}
       </div></div>`;
-    $('#kn').focus();
-    $$('[data-kl]').forEach(b => b.addEventListener('click', () => { $('#kn').value = b.dataset.kl; $('#kpw').focus(); }));
-    $('#wechsel').addEventListener('click', () => lkLogin(!neu));
-    kontoBinden(() => lkLogin(neu));
-    $('#lf').addEventListener('submit', async e => {
-      e.preventDefault(); const fe = $('#lfehler'), btn = e.target.querySelector('button');
-      const n = $('#kn').value.trim(), p = $('#kpw').value;
-      if (!n || !p) { fe.textContent = 'Bitte Klassenname und Passwort eingeben.'; return; }
-      if (neu && p.length < 8) { fe.textContent = 'Das Passwort braucht mindestens 8 Zeichen.'; return; }
-      if (neu && p !== $('#kpw2').value) { fe.textContent = 'Die Passwörter stimmen nicht überein.'; return; }
-      busy(btn, true); fe.textContent = '';
-      try { if (neu) { await C.classCreate(n, p); toast('✔ Klasse angelegt – merk dir das Passwort gut!'); } else await C.classLogin(n, p); L.daten = null; location.hash = '#/lehrkraft/uebersicht'; lehrkraft('uebersicht'); }
-      catch (err) { fe.textContent = err.message; busy(btn, false); }
-    });
+    $$('[data-kl]').forEach(b => b.addEventListener('click', () => { const k = liste.find(x => x.id === b.dataset.kl); if (k.umzug) altModal(k.name, k.meta.school); else klasseOeffnenUI(k.id, b); }));
+    $('#klNeu').addEventListener('click', () => klasseNeuModal(schulen));
+    $('#klAlt').addEventListener('click', () => altModal('', ''));
+    $('#kontoAbm').addEventListener('click', () => { C.classLogout(); C.logout(); SV.daten = null; KW.liste = null; KW.schulen = null; kontoLogin(); toast('Abgemeldet.'); });
+    if (sv && !SV.daten) svLaden().then(() => { if ($('.pf-sv') && svOffen()) lkLogin(); }).catch(() => null);
+  }
+  async function klasseOeffnenUI(cid, btn) {
+    if (btn) btn.classList.add('laedt');
+    try { await C.klasseOeffnen(cid); L.daten = null; L.sync = null; location.hash = '#/lehrkraft/uebersicht'; lehrkraft('uebersicht'); }
+    catch (e) { if (btn) btn.classList.remove('laedt'); toast('⚠️ ' + e.message); }
+  }
+  function klasseNeuModal(schulen) {
+    const sids = Object.keys(schulen), sj = C.schuljahrJetzt(), sjNeu = (() => { const y = +sj.slice(0, 4) + 1; return y + '/' + String((y + 1) % 100).padStart(2, '0'); })();
+    if (!sids.length) { toast('⚠️ Du bist keiner Schule zugeordnet. Bitte die Schul-Verwaltung fragen.'); return; }
+    modal('<h2>Neue Klasse</h2>'
+      + (sids.length > 1 ? '<label for="nkS">Schule</label><select id="nkS" class="tinput">' + sids.map(s => '<option value="' + esc(s) + '">' + esc(schulen[s]) + '</option>').join('') + '</select>' : '<p class="small">' + ic('organization') + ' ' + esc(schulen[sids[0]]) + '</p>')
+      + '<label for="nkSt">Jahrgangsstufe</label><select id="nkSt" class="tinput"><option value="">bitte wählen</option>' + Array.from({ length: 13 }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '</option>').join('') + '</select>'
+      + '<label for="nkZ">Buchstabe oder Name (freiwillig)</label><input id="nkZ" class="tinput" maxlength="12" placeholder="z. B. a, b oder Bären" autocomplete="off">'
+      + '<label for="nkJ">Schuljahr</label><select id="nkJ" class="tinput"><option>' + sj + '</option><option>' + sjNeu + '</option></select>'
+      + '<p class="small" id="nkV"></p><div class="pf-err" id="nkF" role="alert"></div>'
+      + '<div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">Klasse anlegen</button></div>',
+      { ok: async m => {
+        const st = m.el.querySelector('#nkSt').value, z = m.el.querySelector('#nkZ').value.trim(), f = m.el.querySelector('#nkF');
+        if (!st) { f.textContent = 'Bitte die Jahrgangsstufe wählen.'; return; }
+        const name = C.klassenName(st, z), sj2 = m.el.querySelector('#nkJ').value;
+        if ((KW.liste || []).some(k => k.name.toLowerCase() === name.toLowerCase() && k.meta.schuljahr === sj2)) { f.textContent = 'Du hast schon eine Klasse ' + name + ' im Schuljahr ' + sj2 + '.'; return; }
+        const btn = m.el.querySelector('[data-m="ok"]'); btn.disabled = true; btn.textContent = 'Bitte warten …';
+        try { await C.klasseAnlegen({ sid: m.el.querySelector('#nkS') ? m.el.querySelector('#nkS').value : sids[0], stufe: st, zusatz: z, schuljahr: sj2 }); m.close(); KW.liste = null; L.daten = null; L.sync = null; toast('✔ Klasse ' + name + ' angelegt'); location.hash = '#/lehrkraft/kinder'; lehrkraft('kinder'); }
+        catch (e) { f.textContent = e.message; btn.disabled = false; btn.textContent = 'Klasse anlegen'; }
+      } });
+    const vor = () => { const st = $('#nkSt').value; $('#nkV').innerHTML = st ? 'Die Klasse heißt <b>' + esc(C.klassenName(st, $('#nkZ').value)) + '</b>.' : ''; };
+    $('#nkSt').addEventListener('change', () => { $('#nkF').textContent = ''; vor(); }); $('#nkZ').addEventListener('input', vor);
+  }
+  // alte Klasse (Klassenname + Klassenpasswort) einmalig umziehen
+  async function altModal(name, sid) {
+    const schulen = await schulNamen().catch(() => ({})), sids = Object.keys(schulen);
+    modal('<h2>Alte Klasse übernehmen</h2><p>Einmalig: Gib den Klassennamen und das alte Klassenpasswort ein. Danach öffnest du die Klasse nur noch mit deinem Konto – das Klassenpasswort brauchst du nicht mehr.</p>'
+      + '<label for="akN">Klassenname</label><input id="akN" class="tinput" autocomplete="off" value="' + esc(name) + '"' + (name ? ' readonly' : '') + '>'
+      + '<label for="akP">Altes Klassenpasswort</label><input id="akP" class="tinput" type="password" autocomplete="current-password">'
+      + (!sid && sids.length > 1 ? '<label for="akS">Schule</label><select id="akS" class="tinput">' + sids.map(s => '<option value="' + esc(s) + '">' + esc(schulen[s]) + '</option>').join('') + '</select>' : '')
+      + '<div class="pf-err" id="akF" role="alert"></div><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">Übernehmen</button></div>',
+      { ok: async m => {
+        const n = m.el.querySelector('#akN').value.trim(), pw = m.el.querySelector('#akP').value, f = m.el.querySelector('#akF');
+        if (!n || !pw) { f.textContent = 'Bitte Klassenname und Passwort eingeben.'; return; }
+        if (!sid && !sids.length) { f.textContent = 'Du bist keiner Schule zugeordnet. Bitte die Schul-Verwaltung fragen.'; return; }
+        const btn = m.el.querySelector('[data-m="ok"]'); btn.disabled = true; btn.textContent = 'Bitte warten …';
+        try { await C.altUebernehmen(n, pw, sid || (m.el.querySelector('#akS') ? m.el.querySelector('#akS').value : sids[0])); m.close(); KW.liste = null; L.daten = null; L.sync = null; toast('✔ Klasse ' + C.K.name + ' übernommen'); location.hash = '#/lehrkraft/uebersicht'; lehrkraft('uebersicht'); }
+        catch (e) { f.textContent = e.message; btn.disabled = false; btn.textContent = 'Übernehmen'; }
+      } });
+    if (name) setTimeout(() => { const pw = $('#akP'); if (pw) pw.focus(); }, 40);
   }
 
   /* ---------- Kinder der Klasse: bestehende (Monster) + neu angelegte (Plattform) ---------- */
@@ -426,20 +716,22 @@
     const live = spiele().filter(s => s.bereit && s.auswertung);
     const nav = [
       { items: [['uebersicht', 'Übersicht', 'home']] },
-      { group: 'Klasse', items: [['kinder', 'Kinder', 'people'], ['klasse', 'Klasse und Sicherung', 'gear']] },
+      { group: 'Klasse', items: [['kinder', 'Kinder', 'people'], ['klasse', 'Klasse und Team', 'gear']] },
       { group: 'Spiele', items: [['spiele', 'Freischalten und Auftrag', 'unlock']] },
       { group: 'Auswertungen der Spiele', items: live.map(s => ['spiel-' + s.id, s.kurz, 'link-external', s.id]) }
     ];
+    if (C.istSchulVerwaltung()) nav.push({ group: 'Schule', items: [['#/schule', 'Schul-Verwaltung' + (svOffen() ? ' (' + svOffen() + ')' : ''), 'organization']] });
     const ctx = '<span class="ds-chip strong">' + ic('people') + esc(T.className) + '</span><span class="ds-chip">' + ic('cloud') + 'verbunden</span>'
-      + (K.acl ? '<span class="pill ok" title="Nur berechtigte Lehrkräfte können diese Klasse ändern">' + ic('lock') + ' abgesichert' + (K.schoolName ? ' · ' + esc(K.schoolName) : '') + '</span>' : '');
+      + (K.acl ? '<span class="ds-chip">' + ic(K.acl.owner ? 'person' : 'people') + (K.acl.owner ? 'Klassenleitung' : 'Mitlehrkraft') + (K.schoolName ? ' · ' + esc(K.schoolName) : '') + '</span>' : '');
     const body = { uebersicht: tabUebersicht, kinder: tabKinder, spiele: tabSpiele, klasse: tabKlasse }[L.tab]();
     app.innerHTML = dsShell({ nav, active: L.tab, title: esc(TABS[L.tab]), ctx,
       actions: '<button class="tbtn icon" id="neuLaden" title="Spieldaten neu laden" aria-label="Spieldaten neu laden"' + (L.laden ? ' disabled' : '') + '>' + ic('sync') + '</button>',
-      foot: sideBtn('kinderseite', 'play', 'Zur Kinder-Startseite') + sideBtn('abmelden', 'sign-out', 'Abmelden'), body });
+      foot: sideBtn('kinderseite', 'play', 'Zur Kinder-Startseite') + sideBtn('abmelden', 'arrow-switch', 'Andere Klasse') + sideBtn('kontoab', 'sign-out', 'Abmelden'), body });
     dsApplyTheme();
     $('#neuLaden').addEventListener('click', () => { L.daten = null; datenLaden(); });
     $$('[data-p]').forEach(b => b.addEventListener('click', () => {
-      if (b.dataset.p === 'abmelden') { C.classLogout(); L.daten = null; lkLogin(); }
+      if (b.dataset.p === 'abmelden') { C.classLogout(); L.daten = null; L.schulAbgl = null; KW.liste = null; lkLogin(); }
+      else if (b.dataset.p === 'kontoab') { C.classLogout(); C.logout(); L.daten = null; L.schulAbgl = null; SV.daten = null; KW.liste = null; KW.schulen = null; kontoLogin(); }
       else location.hash = '#/';
     }));
     ({ uebersicht: bindUebersicht, kinder: bindKinder, spiele: bindSpiele, klasse: bindKlasse })[L.tab]();
@@ -461,7 +753,7 @@
     const auftrag = P.auftrag ? `<div class="pf-task"><div class="pf-mid"><span>Auftrag für die Kinder</span><b>${esc(P.auftrag.text)}</b></div><button class="tbtn" data-go="#/lehrkraft/spiele">${ic('pencil')}<span>Ändern</span></button></div>` : '';
     const zeilen = spiele().filter(s => s.bereit).map(s => {
       const an = frei.includes(s.id), n = D ? mitCode.filter(k => rundenVon(k.code, s.id) > 0).length : null, r = D ? mitCode.reduce((a, k) => a + (rundenVon(k.code, s.id) || 0), 0) : null;
-      return `<tr><td><b>${s.symbol} ${esc(s.titel)}</b></td><td>${an ? tag('ok', 'freigeschaltet') : tag('off', 'aus')}${s.aktiv ? '' : ' ' + tag('warn', 'pausiert')}</td>
+      return `<tr><td><b class="pf-tname"><span class="pf-tsym" aria-hidden="true">${s.symbol}</span>${esc(s.titel)}</b></td><td>${an ? tag('ok', 'freigeschaltet') : tag('off', 'aus')}${s.aktiv ? '' : ' ' + tag('warn', 'pausiert')}</td>
         <td>${n == null ? '…' : n + ' von ' + mitCode.length}</td><td>${r == null ? '…' : r}</td>
         <td style="text-align:right;white-space:nowrap">${s.auswertung ? `<button class="tbtn" data-oeffnen="${s.id}" title="Auswertung öffnen">${ic('link-external')}<span>Öffnen</span></button>` : ''}</td></tr>`;
     }).join('');
@@ -478,7 +770,7 @@
   /* ----- Kinder ----- */
   function tabKinder() {
     const ks = kinder(), D = L.daten, mitCode = ks.filter(k => k.code);
-    const mgmt = '<div class="cl-mgmt"><button class="tbtn primary" id="neuKinder">' + ic('person-add') + '<span>Kinder hinzufügen</span></button>' + (mitCode.length ? '<button class="tbtn" id="drucken">' + ic('file') + '<span>Anmelde-Codes drucken</span></button>' : '') + '</div>';
+    const mgmt = '<div class="cl-mgmt"><button class="tbtn primary" id="neuKinder">' + ic('person-add') + '<span>Kinder hinzufügen</span></button>' + (C.K.sid && C.tPerm('kids_manage') ? '<button class="tbtn" id="holen">' + ic('arrow-switch') + '<span>Aus der Schule holen</span></button>' : '') + (mitCode.length ? '<button class="tbtn" id="drucken">' + ic('file') + '<span>Anmelde-Codes drucken</span></button>' : '') + '</div>';
     if (!ks.length) return '<div class="dash"><div class="dbhead"><div><h2>' + esc(C.K.T.className) + '</h2><p class="dbsub">Kinder</p></div></div>'
       + panel('Noch keine Kinder', 'Lege Kinder an – jedes bekommt einen 8-stelligen Code für die Anmeldung.', mgmt) + '</div>';
     const S = L.sync && L.sync.klasse === C.K.id ? L.sync : null;
@@ -492,7 +784,7 @@
         <div>${status}</div>
         <div>${d && d.zuletzt ? fmtDT(d.zuletzt) : d ? '<span class="dbna">–</span>' : k.code ? '…' : '<span class="dbna">–</span>'}</div>
         <div class="pf-r"><b>${r == null ? (k.code && !D ? '…' : '–') : r}</b></div>
-        <div class="pf-acts"><button class="tbtn icon" data-umben="${esc(k.key)}" title="Namen ändern" aria-label="Namen von ${esc(k.name)} ändern">${ic('pencil')}</button><button class="tbtn icon ghost" data-weg="${esc(k.key)}" title="Aus der Klasse entfernen" aria-label="${esc(k.name)} entfernen">${ic('trash')}</button></div>
+        <div class="pf-acts"><button class="tbtn icon" data-umben="${esc(k.key)}" title="Namen ändern" aria-label="Namen von ${esc(k.name)} ändern">${ic('pencil')}</button>${k.code && C.K.sid ? `<button class="tbtn icon" data-wechsel="${esc(k.key)}" title="In eine andere Klasse" aria-label="${esc(k.name)} in eine andere Klasse">${ic('arrow-switch')}</button>` : ''}<button class="tbtn icon ghost" data-weg="${esc(k.key)}" title="Aus der Klasse entfernen" aria-label="${esc(k.name)} entfernen">${ic('trash')}</button></div>
       </div>`;
     }).join('');
     return '<div class="dash">'
@@ -757,6 +1049,45 @@
     $$('[data-kind]').forEach(b => b.addEventListener('click', () => kindUebersicht(kindNach(b.dataset.kind))));
     $$('[data-umben]').forEach(b => b.addEventListener('click', () => umbenennen(kindNach(b.dataset.umben))));
     $$('[data-weg]').forEach(b => b.addEventListener('click', () => entfernen(kindNach(b.dataset.weg))));
+    $$('[data-wechsel]').forEach(b => b.addEventListener('click', () => abgebenModal(kindNach(b.dataset.wechsel))));
+    const ho = $('#holen'); if (ho) ho.addEventListener('click', holenModal);
+  }
+  /* ----- Klassenwechsel innerhalb der Schule ----- */
+  async function abgebenModal(k) {
+    if (!k || !k.code) return;
+    let kl; try { kl = await C.schulKlassen(); } catch (e) { toast('⚠️ Die Klassen der Schule konnten nicht geladen werden.'); return; }
+    const ziele = Object.keys(kl).filter(id => id !== C.K.id && !kl[id].aufgeloest).map(id => Object.assign({ id }, kl[id]))
+      .sort((x, y) => String(y.schuljahr || '').localeCompare(String(x.schuljahr || '')) || String(x.name).localeCompare(String(y.name), 'de', { numeric: true }));
+    if (!ziele.length) { toast('An deiner Schule gibt es noch keine andere Klasse auf der Lernplattform.'); return; }
+    modal('<h2>' + esc(k.name) + ' in eine andere Klasse</h2><p>' + esc(k.name) + ' (' + esc(C.fmtCode(k.code)) + ') verlässt deine Klasse und erscheint in der neuen Klasse, sobald sie dort geöffnet wird. Der Code und alle Spielstände bleiben.</p>'
+      + '<label for="zk">Neue Klasse</label><select id="zk" class="tinput"><option value="">bitte wählen</option>' + ziele.map(z => '<option value="' + esc(z.id) + '">' + esc(z.name) + (z.schuljahr ? ' · ' + esc(z.schuljahr) : '') + (z.leitung ? ' · ' + esc(z.leitung) : '') + '</option>').join('') + '</select>'
+      + '<div class="pf-err" id="zf" role="alert"></div><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">Abgeben</button></div>',
+      { ok: async m => {
+        const id = m.el.querySelector('#zk').value; if (!id) { m.el.querySelector('#zf').textContent = 'Bitte die neue Klasse wählen.'; return; }
+        const btn = m.el.querySelector('[data-m="ok"]'); btn.disabled = true; btn.textContent = 'Bitte warten …';
+        try { const z = ziele.find(x => x.id === id), r = await C.abgeben([k], z); if (!r.ok) throw new Error('Abgeben hat nicht geklappt. Bitte Internet prüfen.');
+          m.close(); if (L.sync) delete L.sync.kinder[k.code]; lkZeigen(); toast('✔ ' + k.name + ' ist jetzt in ' + z.name); }
+        catch (e) { m.el.querySelector('#zf').textContent = e.message; btn.disabled = false; btn.textContent = 'Abgeben'; }
+      } });
+  }
+  async function holenModal() {
+    let sk; try { sk = await C.schulKinder(); } catch (e) { toast('⚠️ Das Schulverzeichnis konnte nicht geladen werden.'); return; }
+    const hier = new Set(kinder().map(k => k.code).filter(Boolean));
+    const liste = Object.keys(sk).filter(c => !hier.has(c) && sk[c].cid !== C.K.id).map(c => Object.assign({ code: c }, sk[c]))
+      .sort((x, y) => (!!x.klasse - !!y.klasse) || String(x.klasse || '').localeCompare(String(y.klasse || ''), 'de', { numeric: true }) || String(x.name).localeCompare(String(y.name), 'de'));
+    if (!liste.length) { toast('Im Schulverzeichnis gibt es keine Kinder aus anderen Klassen.'); return; }
+    const zeile = e => '<label class="pf-sk" data-such="' + esc((e.name + ' ' + e.code + ' ' + C.fmtCode(e.code) + ' ' + (e.klasse || 'ohne Klasse')).toLowerCase()) + '"><input type="checkbox" value="' + esc(e.code) + '"><span class="cl-av" aria-hidden="true">' + initials(e.name) + '</span><span class="cl-nm"><b>' + esc(e.name) + '</b><em>' + esc(C.fmtCode(e.code)) + '</em></span><span class="dbtag ' + (e.klasse ? '' : 'warn') + '">' + esc(e.klasse || 'ohne Klasse') + '</span></label>';
+    modal('<h2>Aus der Schule holen</h2><p>Das Schulverzeichnis zeigt alle Kinder deiner Schule mit Code und Klasse – ohne Lernstände. Gleiche Namen unterscheidest du am Code. Die bisherige Klasse bekommt beim nächsten Öffnen einen Hinweis.</p>'
+      + '<input id="skS" class="tinput" placeholder="Name, Code oder Klasse suchen" autocomplete="off"><div class="pf-skl">' + liste.map(zeile).join('') + '</div>'
+      + '<div class="pf-err" id="skF" role="alert"></div><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">In diese Klasse holen</button></div>',
+      { ok: async m => {
+        const codes = Array.from(m.el.querySelectorAll('.pf-sk input:checked')).map(x => x.value); if (!codes.length) { m.el.querySelector('#skF').textContent = 'Bitte mindestens ein Kind auswählen.'; return; }
+        const btn = m.el.querySelector('[data-m="ok"]'); btn.disabled = true; btn.textContent = 'Bitte warten …';
+        try { const r = await C.holen(liste.filter(e => codes.includes(e.code))); if (!r.ok) throw new Error('Holen hat nicht geklappt. Bitte Internet prüfen.');
+          m.close(); L.daten = null; lkZeigen(); toast('✔ ' + r.liste.map(e => e.name).join(', ') + (r.ok === 1 ? ' ist' : ' sind') + ' jetzt in ' + C.K.name + (r.fehler ? ' · ' + r.fehler + ' nicht geklappt' : '')); abgleichen(true, { pfGewollt: true, bruecke: true }); }
+        catch (e) { m.el.querySelector('#skF').textContent = e.message; btn.disabled = false; btn.textContent = 'In diese Klasse holen'; }
+      } });
+    $('#skS').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('.pf-sk').forEach(l => { l.style.display = !q || l.dataset.such.includes(q) ? '' : 'none'; }); });
   }
   function kinderNeuModal() {
     modal('<h2>Kinder hinzufügen</h2><p>Ein Name pro Zeile (Vorname oder Spitzname, höchstens 16 Zeichen). Jedes Kind bekommt einen 8-stelligen Code.</p><textarea id="namen" class="tinput" rows="6" placeholder="Mia&#10;Ben&#10;Lena"></textarea><h3 style="margin:14px 0 4px;font-size:1rem">Kinder, die schon einen Code haben</h3><p>Hat ein Kind schon einen 8-stelligen Code (z. B. weil es das Mathemonster schon spielt), trage hier den Code ein – einen pro Zeile. Der Spielstand bleibt erhalten.</p><textarea id="codes" class="tinput" rows="3" placeholder="K7M2-QX4P" autocapitalize="characters" spellcheck="false"></textarea><label class="pf-switch" style="margin-top:10px"><input type="checkbox" id="gleich"> Auch anlegen, wenn es ein Kind mit diesem Namen schon gibt</label><div class="pf-err" id="nfehler"></div><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">Anlegen</button></div>',
@@ -812,6 +1143,10 @@
       await C.updateClass(T => { const P = C.plat(T); neu.concat(alt).forEach(k => { if (!P.kinder[k.code]) P.kinder[k.code] = k; }); C.protokollRein(T, log); });
     }
     if (C.K.acl && (neu.length || alt.length)) { const r = await C.linkKids(neu.concat(alt).map(k => k.code)); if (r.foreign.length) toast('⚠️ Nicht alle Kinder konnten der Schule zugeordnet werden.'); }
+    if (C.K.sid && (neu.length || alt.length)) {   // Schulverzeichnis: Name, Code, Klasse
+      const sk = alt.length ? await C.schulKinder().catch(() => ({})) : {};
+      for (const k of neu.concat(alt)) { const e = sk[k.code]; try { await C.schulEintrag(k.code, k.name, e && e.cid !== C.K.id ? e.cid : ''); } catch (err) { /* holt der Abgleich nach */ } }
+    }
     for (const k of alt) { try { await C.sendPlatform(k.code, pfFuer(C.K.T, k.code)); } catch (e) { /* holt der Abgleich nach */ } }
     if (fehler) toast('⚠️ ' + fehler + (fehler === 1 ? ' Kind konnte' : ' Kinder konnten') + ' nicht angelegt werden. Bitte Internet prüfen – Details im Protokoll.');
     return { liste: neu.concat(alt), doppelt };
@@ -831,16 +1166,16 @@
             const P = C.plat(T); if (k.code && P.kinder[k.code]) P.kinder[k.code].name = n;
             C.protokollRein(T, [{ art: 'info', code: k.code, text: 'Name geändert: ' + k.name + ' → ' + n }]);
           });
-          let gesendet = true; if (k.code) { try { await C.sendCmd(k.code, { name: n }); } catch (e) { gesendet = false; } }
+          let gesendet = true; if (k.code) { try { await C.sendCmd(k.code, { name: n }); } catch (e) { gesendet = false; } C.schulEintragName(k.code, n); }
           m.close(); lkZeigen(); toast(gesendet ? '✔ Neuer Name für ' + n + ' gesendet' : '⚠️ Name gespeichert – er wird an das Kind übertragen, sobald die Verbindung klappt (Abgleich).');
         } catch (e) { m.el.querySelector('#nfehler').textContent = e.message; btn.disabled = false; }
       } });
   }
   function entfernen(k) {
     if (!k) return;
-    confirmBox(esc(k.name) + ' entfernen?', 'Das Kind verschwindet aus der Klassenliste' + (C.K.acl ? ' und wird von dieser Klasse getrennt.' : '.') + ' Sein Spielstand bleibt erhalten.', 'Entfernen', async () => {
+    confirmBox(esc(k.name) + ' entfernen?', 'Das Kind verschwindet aus der Klassenliste und aus dem Schulverzeichnis. Sein Spielstand bleibt erhalten. Für einen Klassenwechsel nimm stattdessen „In eine andere Klasse“.', 'Entfernen', async () => {
       try {
-        if (k.code) await C.unlinkKid(k.code);
+        if (k.code) { await C.unlinkKid(k.code); await C.schulEintragWeg(k.code); }
         await C.updateClass(T => {
           if (k.quelle === 'monster') { delete T.students[k.id]; if (T.open && T.open.scans) delete T.open.scans[k.id]; }   // wie im Monster
           if (k.code) { delete C.plat(T).kinder[k.code]; Object.keys(T.students || {}).forEach(id => { if (T.students[id].code === k.code) { delete T.students[id]; if (T.open && T.open.scans) delete T.open.scans[id]; } }); }
@@ -905,42 +1240,57 @@
     if (w) w.addEventListener('click', async () => { try { await C.updateClass(T => { C.plat(T).auftrag = null; }); await anKinderSenden(); lkZeigen(); toast('✔ Auftrag entfernt'); } catch (e) { toast('⚠️ ' + e.message); } });
   }
 
-  /* ----- Klasse und Sicherung ----- */
+  /* ----- Klasse und Team ----- */
   function tabKlasse() {
-    const K = C.K, T = K.T, ADM = C.ADM, own = ADM && ADM.me ? Object.keys(ADM.me.schools || {}) : [];
-    let sicher;
-    if (K.acl) sicher = `<p>${ic('lock')} Diese Klasse ist abgesichert${K.schoolName ? ' und gehört zur Schule <b>' + esc(K.schoolName) + '</b>' : ''}. Nur berechtigte Lehrkräfte können sie ändern.</p>` + kontoBoxHTML();
-    else if (!C.accountsOn()) sicher = '<p>Lehrkraft-Konten sind auf dieser Plattform nicht eingerichtet.</p>';
-    else if (!ADM) sicher = '<p>Mit einem Lehrkraft-Konto kannst du die Klasse absichern: Dann dürfen nur berechtigte Lehrkräfte deiner Schule sie ändern.</p>' + kontoBoxHTML();
-    else if (!C.can('classes_own')) sicher = '<p>Deinem Konto fehlt das Recht, Klassen abzusichern.</p>' + kontoBoxHTML();
-    else if (!own.length) sicher = '<p>Du bist noch keiner Schule zugeordnet. Bitte die Plattform-Verwaltung fragen.</p>' + kontoBoxHTML();
-    else sicher = `<div class="pf-form">${own.length > 1 ? '<label for="ss">Schule</label><select id="ss" class="tinput">' + own.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('') + '</select>' : ''}<div class="tbtnrow"><button class="tbtn primary" id="sichern">${ic('lock')}<span>Klasse absichern</span></button></div></div>` + kontoBoxHTML();
-    return '<div class="dash"><div class="dbhead"><div><h2>' + esc(T.className) + '</h2><p class="dbsub">' + kinder().length + ' Kinder · Anmeldung mit Klassenname und Klassenpasswort</p></div></div><div class="dbgrid g2">'
-      + panel(ic('shield-lock') + ' Absicherung', '', sicher)
+    const K = C.K, T = K.T, M = K.meta || {}, leitung = !!(K.acl && K.acl.owner);
+    const info = '<div class="ku-z"><span>Name</span><b>' + esc(K.name) + '</b></div>'
+      + (M.stufe ? '<div class="ku-z"><span>Jahrgangsstufe</span><b>' + esc(M.stufe) + '</b></div>' : '')
+      + (M.schuljahr ? '<div class="ku-z"><span>Schuljahr</span><b>' + esc(M.schuljahr) + '</b></div>' : '')
+      + (K.schoolName ? '<div class="ku-z"><span>Schule</span><b>' + esc(K.schoolName) + '</b></div>' : '')
+      + '<div class="ku-z"><span>Deine Rolle</span><b>' + (leitung ? 'Klassenleitung' : 'Mitlehrkraft') + '</b></div>';
+    return '<div class="dash"><div class="dbhead"><div><h2>' + esc(K.name) + '</h2><p class="dbsub">' + kinder().length + ' Kinder · Zugang mit deinem Konto</p></div></div><div class="dbgrid g2">'
+      + panel(ic('people') + ' Team der Klasse', leitung ? 'Mitlehrkräfte sehen und bearbeiten die Klasse wie du. Nur du als Klassenleitung kannst das Team ändern und die Klasse auflösen.' : 'Die Klassenleitung verwaltet das Team.', '<div id="teamBox"><p class="dbmuted">' + ic('hourglass') + ' wird geladen …</p></div>')
+      + panel(ic('info') + ' Klasse', '', info + kontoBoxHTML())
       + panel(ic('database') + ' Datensicherung', 'Lädt alle Klassendaten (auch die der Spiele) als Datei herunter.', '<div class="tbtnrow"><button class="tbtn" id="export">' + ic('download') + '<span>Sicherung herunterladen</span></button></div>')
-      + panel(ic('info') + ' Klassenname', '', '<p class="dbmuted">Der Klassenname ist mit dem Passwort verknüpft und kann nicht geändert werden – wie im Mathemonster.</p>')
-      + panel(ic('trash') + ' Klasse löschen', 'Löscht die Klassendaten in der Cloud für alle Spiele. Spielstände der Kinder bleiben erhalten.', '<div class="tbtnrow"><button class="tbtn danger" id="loeschen">' + ic('trash') + '<span>Klasse löschen</span></button></div>')
+      + (leitung ? panel(ic('trash') + ' Klasse auflösen', 'Löscht die Klassendaten für alle Spiele. Die Kinder bleiben mit ihren Spielständen im Schulverzeichnis („ohne Klasse“) und können von einer anderen Klasse geholt werden.', '<div class="tbtnrow"><button class="tbtn danger" id="loeschen">' + ic('trash') + '<span>Klasse auflösen</span></button></div>')
+        : panel(ic('sign-out') + ' Klasse verlassen', 'Du verlierst den Zugang zu dieser Klasse. Die Klassenleitung kann dich wieder hinzufügen.', '<div class="tbtnrow"><button class="tbtn danger" id="verlassen">' + ic('sign-out') + '<span>Klasse verlassen</span></button></div>'))
       + '</div></div>';
   }
+  async function teamZeigen() {
+    const box = $('#teamBox'); if (!box) return;
+    let team, kol = {};
+    try { [team, kol] = await Promise.all([C.team(), C.K.sid ? C.kollegium(C.K.sid).catch(() => ({})) : {}]); }
+    catch (e) { box.innerHTML = '<p class="dbmuted">Das Team konnte nicht geladen werden.</p>'; return; }
+    if (!$('#teamBox')) return;
+    const leitung = !!(C.K.acl && C.K.acl.owner), drin = new Set(team.map(x => x.uid));
+    const frei = Object.keys(kol).filter(uid => kol[uid].status === 'active' && !drin.has(uid)).map(uid => Object.assign({ uid }, kol[uid])).sort((x, y) => String(x.name).localeCompare(String(y.name), 'de'));
+    box.innerHTML = team.map(x => '<div class="pf-team"><span class="cl-av" aria-hidden="true">' + initials(x.name) + '</span><span class="cl-nm"><b>' + esc(x.name) + (x.ich ? ' <span class="dbmuted">(du)</span>' : '') + '</b><em>' + (x.leitung ? 'Klassenleitung' : 'Mitlehrkraft') + (x.email ? ' · ' + esc(x.email) : '') + '</em></span>'
+        + (leitung && !x.leitung ? '<button class="tbtn icon ghost" data-tweg="' + esc(x.uid) + '" title="Aus dem Team entfernen" aria-label="' + esc(x.name) + ' aus dem Team entfernen">' + ic('trash') + '</button>' : '') + '</div>').join('')
+      + (leitung ? (frei.length ? '<div class="pf-teamneu"><label for="tNeu">Lehrkraft hinzufügen</label><div class="rw-pw"><select id="tNeu" class="tinput"><option value="">aus dem Kollegium wählen</option>' + frei.map(x => '<option value="' + esc(x.uid) + '">' + esc(x.name) + (x.email ? ' (' + esc(x.email) + ')' : '') + '</option>').join('') + '</select><button class="tbtn" id="tAdd">' + ic('person-add') + '<span>Hinzufügen</span></button></div></div>'
+        : '<p class="dbmuted">Im Kollegium deiner Schule gibt es keine weitere freigeschaltete Lehrkraft.</p>') : '');
+    const add = $('#tAdd');
+    if (add) add.addEventListener('click', async () => { const uid = $('#tNeu').value; if (!uid) { toast('Bitte eine Lehrkraft wählen.'); return; } busy(add, true);
+      try { await C.teamHinzu(uid); toast('✔ ' + (kol[uid].name || 'Lehrkraft') + ' ist jetzt im Team'); teamZeigen(); } catch (e) { toast('⚠️ ' + e.message); busy(add, false); } });
+    $$('[data-tweg]').forEach(b => b.addEventListener('click', () => { const x = team.find(t => t.uid === b.dataset.tweg);
+      confirmBox(esc(x.name) + ' aus dem Team entfernen?', 'Die Lehrkraft verliert den Zugang zu dieser Klasse.', 'Entfernen', async () => { try { await C.teamEntfernen(x.uid); toast('✔ ' + x.name + ' entfernt'); teamZeigen(); } catch (e) { toast('⚠️ ' + e.message); } }, true); }));
+  }
   function bindKlasse() {
-    kontoBinden(() => lkZeigen());
+    teamZeigen();
     $('#export').addEventListener('click', () => {
       const T = C.K.T, blob = new Blob([JSON.stringify(T, null, 1)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = 'Lernplattform_' + String(T.className || 'Klasse').replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.json';
+      a.href = url; a.download = 'Lernplattform_' + String(C.K.name || 'Klasse').replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.json';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
     });
-    const s = $('#sichern');
-    if (s) s.addEventListener('click', async () => {
-      const sid = $('#ss') ? $('#ss').value : Object.keys(C.ADM.me.schools)[0]; busy(s, true);
-      try { await C.secureClass(sid); const r = await C.linkKids(kinder().filter(k => k.code).map(k => k.code)); lkZeigen(); toast('✔ Klasse abgesichert · ' + r.ok + ' Kinder zugeordnet'); }
-      catch (e) { toast(e.denied ? '⚠️ Diese Klasse ist bereits einer Lehrkraft zugeordnet oder dir fehlt das Recht dazu.' : '⚠️ Absichern hat nicht geklappt.'); busy(s, false); }
-    });
-    $('#loeschen').addEventListener('click', () => {
-      const name = C.K.T.className;
-      modal('<h2>Klasse wirklich löschen?</h2><p>Das kann nicht rückgängig gemacht werden. Lade vorher eine Sicherung herunter. Gib zur Bestätigung den Klassennamen <b>' + esc(name) + '</b> ein.</p><input id="bn" class="tinput" autocomplete="off"><div class="pf-err" id="bf"></div><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn red" data-m="ok">Endgültig löschen</button></div>',
+    const v = $('#verlassen');
+    if (v) v.addEventListener('click', () => confirmBox('Klasse ' + esc(C.K.name) + ' verlassen?', 'Du verlierst den Zugang. Die Klassenleitung kann dich wieder hinzufügen.', 'Verlassen', async () => {
+      try { await C.klasseVerlassen(); L.daten = null; L.schulAbgl = null; KW.liste = null; lkLogin(); toast('✔ Klasse verlassen'); } catch (e) { toast('⚠️ ' + e.message); } }, true));
+    const d = $('#loeschen');
+    if (d) d.addEventListener('click', () => {
+      const name = C.K.name;
+      modal('<h2>Klasse wirklich auflösen?</h2><p>Die Klassendaten werden gelöscht – das kann nicht rückgängig gemacht werden. Lade vorher eine Sicherung herunter. Die Kinder bleiben im Schulverzeichnis. Gib zur Bestätigung den Klassennamen <b>' + esc(name) + '</b> ein.</p><input id="bn" class="tinput" autocomplete="off"><div class="pf-err" id="bf"></div><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn red" data-m="ok">Endgültig auflösen</button></div>',
         { ok: async m => {
           if (m.el.querySelector('#bn').value.trim().toLowerCase() !== String(name).trim().toLowerCase()) { m.el.querySelector('#bf').textContent = 'Der Name stimmt nicht.'; return; }
-          try { await C.classDelete(); m.close(); L.daten = null; lkLogin(); toast('✔ Klasse gelöscht'); } catch (e) { m.el.querySelector('#bf').textContent = e.denied ? 'Dir fehlt das Recht, diese Klasse zu löschen.' : 'Löschen hat nicht geklappt.'; }
+          try { await C.classDelete(); m.close(); L.daten = null; L.schulAbgl = null; KW.liste = null; lkLogin(); toast('✔ Klasse aufgelöst'); } catch (e) { m.el.querySelector('#bf').textContent = e.denied ? e.message : 'Auflösen hat nicht geklappt.'; }
         } });
     });
   }

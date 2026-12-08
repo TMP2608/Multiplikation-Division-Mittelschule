@@ -70,22 +70,35 @@
     } catch (e) { return ''; }
   }
 
-  /* ---------------- Konto (Firebase Authentication, wie im Monster) ----------------
-     Sitzung im selben Format wie das Monster (sessionStorage „mm_adm“), damit das
-     Mathemonster eine Anmeldung aus der Plattform im selben Tab übernimmt. */
-  const ADMIN_ROLE = 'platformAdmin';
+  /* ---------------- Konto (Firebase Authentication) ----------------
+     Sitzung im selben Format wie Monster und Verwaltung (sessionStorage „mm_adm“), damit eine
+     Anmeldung im selben Tab überall gilt.
+     Zustände eines Kontos (ADM.state):
+       unverified  E-Mail noch nicht bestätigt
+       noprofile   Login ohne Profil (weder Registrierung noch Einladung)
+       pending     wartet auf Bestätigung durch die Schul-Verwaltung
+       rejected    von der Schule abgelehnt
+       disabled    Zugang beendet
+       ok          aktiv
+     Registrierung (Assistent der Plattform): Profil members/<uid> (wartend, Stammschule regSchool) entsteht sofort,
+     die Rolle und die Anfrage an die Schule (schoolTeachers/<Schule>/<uid>) erst nach der E-Mail-Bestätigung. */
+  const ADMIN_ROLE = 'platformAdmin', SCHOOL_ADMIN = 'schoolAdmin';
   const PERMS = ['users_view', 'users_create', 'users_edit', 'roles_assign', 'roles_manage', 'schools_manage', 'classes_manage', 'classes_own', 'kids_manage',
     'games_manage', 'universes_manage', 'seasons_edit', 'seasons_publish', 'rewards_edit', 'missions_edit', 'points_edit', 'settings_global', 'stats_view',
     'data_export', 'backups_manage', 'backups_restore', 'audit_view'];
   const CLASS_OWNER_PERMS = { class_view: true, class_edit: true, kids_manage: true, class_share: true };
   let ADM = null, MFA = null;
   const accountsOn = () => !!FB_API_KEY;
+  const emailKey = e => String(e || '').trim().toLowerCase().replace(/\./g, ',');
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* */ } };
   function jwtPayload(t) { try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(unb64url(String(t).split('.')[1])))); } catch (e) { return null; } }
   const AUTH_ERR = {
     INVALID_LOGIN_CREDENTIALS: 'E-Mail-Adresse oder Passwort ist falsch.', EMAIL_NOT_FOUND: 'E-Mail-Adresse oder Passwort ist falsch.', INVALID_PASSWORD: 'E-Mail-Adresse oder Passwort ist falsch.',
     INVALID_EMAIL: 'Bitte eine gültige E-Mail-Adresse eingeben.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Zu viele Fehlversuche. Bitte später erneut versuchen.', USER_DISABLED: 'Dieses Konto ist gesperrt.',
+    EMAIL_EXISTS: 'Mit dieser E-Mail-Adresse gibt es schon ein Konto. Bitte melde dich an.', WEAK_PASSWORD: 'Das Passwort ist zu schwach.',
     INVALID_VERIFICATION_CODE: 'Der Code stimmt nicht.', INVALID_CODE: 'Der Code stimmt nicht.', TOKEN_EXPIRED: 'Die Sitzung ist abgelaufen. Bitte neu anmelden.',
-    INVALID_MFA_PENDING_CREDENTIAL: 'Die Anmeldung ist abgelaufen. Bitte neu anmelden.'
+    INVALID_MFA_PENDING_CREDENTIAL: 'Die Anmeldung ist abgelaufen. Bitte neu anmelden.', OPERATION_NOT_ALLOWED: 'Die Anmeldung mit E-Mail und Passwort ist im Firebase-Projekt nicht eingeschaltet.'
   };
   function authErr(m) { const c = String(m || '').split(/[ :]/)[0]; if (/fetch|network|load/i.test(m)) return 'Keine Verbindung. Bitte Internet prüfen.'; return AUTH_ERR[c] || 'Das hat nicht geklappt (' + c + ').'; }
   async function authPost(path, body, v) {
@@ -98,10 +111,10 @@
       refreshToken: refreshToken || (ADM && ADM.refreshToken), exp: (p.exp || 0) * 1000, authTime: (p.auth_time || 0) * 1000 });
     sessSet('mm_adm', { idToken: ADM.idToken, refreshToken: ADM.refreshToken, last: Date.now() });
   }
-  async function fresh() {
+  async function fresh(force) {
     if (!ADM) throw new Error('NO_SESSION');
     if (Date.now() - ADM.authTime > 12 * 3600000) throw new Error('TOKEN_EXPIRED');
-    if (ADM.exp - Date.now() > 300000) return;
+    if (!force && ADM.exp - Date.now() > 300000) return;
     const r = await fetch(TOKEN_HOST + '/v1/token?key=' + encodeURIComponent(FB_API_KEY), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(ADM.refreshToken) });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error((j.error && j.error.message) || 'TOKEN_EXPIRED');
     setTokens(j.id_token, j.refresh_token);
@@ -114,14 +127,60 @@
     PERMS.forEach(p => { if ((base[p] === true && g[p] !== false) || g[p] === true) out[p] = true; });
     return out;
   }
+  // Profil, Rolle und Rechte laden (wirft nicht – der Zustand steht in ADM.state)
   async function loadMe() {
-    const [me, acc, roles] = await Promise.all([cGet('members/' + ADM.uid), cGet('access/' + ADM.uid), cTry('roles')]);
-    ADM.me = me || null; ADM.acc = acc || null; ADM.roles = roles || {}; ADM.perms = effPerms(acc, ADM.roles);
-    if (!me || me.active !== true) { const m = me && me.status === 'pending' ? 'Dein Konto wartet noch auf die Freischaltung.' : 'Dieses Konto ist nicht aktiv.'; logout(); throw new Error(m); }
+    const [me, acc, roles] = await Promise.all([cGet('members/' + ADM.uid), cTry('access/' + ADM.uid), cTry('roles')]);
+    ADM.me = me || null; ADM.acc = acc || null; ADM.roles = roles || {}; ADM.perms = me && me.active === true ? effPerms(acc, ADM.roles) : {};
+    return me;
   }
-  async function afterLogin() {
-    if (!ADM.verified) { logout(); throw new Error('Bitte bestätige zuerst deine E-Mail-Adresse (Link in der Bestätigungs-E-Mail).'); }
+  const anzeigeName = me => me ? (me.anrede && me.anrede !== 'Vorname' && me.nachname ? me.anrede + ' ' + me.nachname : (me.vorname || me.name || me.email || '')) : '';
+  // eigenen Eintrag im Kollegium der Stammschule anlegen bzw. angleichen (Anfrage an die Schul-Verwaltung)
+  async function kollegiumEintrag(me, acc) {
+    const sid = me.regSchool; if (!sid || !(me.schools && me.schools[sid]) || !ADM.verified) return null;
+    const cur = await cTry('schoolTeachers/' + sid + '/' + ADM.uid);
+    if (cur && cur.status === 'rejected' && me.status === 'disabled') return cur;
+    const want = { name: String(me.name || ADM.email).slice(0, 80), email: ADM.email, status: me.status, role: acc && acc.role === SCHOOL_ADMIN ? SCHOOL_ADMIN : 'teacher', at: (cur && cur.at) || TS };
+    if (me.anrede) want.anrede = String(me.anrede).slice(0, 20);
+    if (cur && cur.status === want.status && cur.role === want.role && cur.name === want.name && (cur.anrede || '') === (want.anrede || '')) return cur;
+    try { await cPut('schoolTeachers/' + sid + '/' + ADM.uid, want); } catch (e) { /* ältere Regeln: Anfrage sieht dann nur die Plattform-Verwaltung */ }
+    return want;
+  }
+  async function kontoPruefen() {
+    if (!ADM) return null;
+    await fresh();
+    let me = await cTry('members/' + ADM.uid);
+    if (!me) {
+      // a) Registrierung auf diesem Gerät, Profil noch nicht gespeichert
+      const reg = lsGet('pf_reg', null);
+      if (reg && reg.email === ADM.email) { try { await profilAnlegen(reg); } catch (e) { /* bleibt ohne Profil */ } me = await cTry('members/' + ADM.uid); }
+      // b) Einladung (aus der Verwaltung) – erst mit bestätigter E-Mail lesbar
+      if (!me && ADM.verified) {
+        const inv = await cTry('invites/' + emailKey(ADM.email));
+        if (inv && inv.expires > Date.now()) {
+          const doc = { email: ADM.email, name: String(inv.name || '').slice(0, 60), status: 'pending', active: false, validAfter: 0, created: TS, invitedBy: String(inv.by || '') };
+          if (inv.school) { doc.regSchool = inv.school; doc.schools = { [inv.school]: true }; }
+          try { await cPut('members/' + ADM.uid, doc); } catch (e) { /* */ }
+          me = await cTry('members/' + ADM.uid);
+        }
+      }
+    }
+    ADM.me = me || null;
+    if (!me) { ADM.state = ADM.verified ? 'noprofile' : 'unverified'; return ADM.state; }
+    if (!ADM.verified) { ADM.state = 'unverified'; return ADM.state; }
+    let acc = await cTry('access/' + ADM.uid);
+    if (!acc && me.status === 'pending') {
+      const inv = await cTry('invites/' + emailKey(ADM.email));
+      try {
+        if (inv && inv.expires > Date.now()) { await cPut('access/' + ADM.uid, { role: inv.role }); await cPut('invites/' + emailKey(ADM.email), null).catch(() => null); }
+        else if (me.regSchool) await cPut('access/' + ADM.uid, { role: 'teacher' });
+      } catch (e) { /* */ }
+      acc = await cTry('access/' + ADM.uid);
+    }
+    const eintrag = await kollegiumEintrag(me, acc);
+    lsSet('pf_reg', null);
     await loadMe();
+    ADM.state = me.status === 'active' && me.active === true ? 'ok' : me.status === 'pending' ? 'pending' : (eintrag && eintrag.status === 'rejected') ? 'rejected' : 'disabled';
+    return ADM.state;
   }
   async function login(email, pw) {
     let r; try { r = await authPost('accounts:signInWithPassword', { email, password: pw, returnSecureToken: true }); } catch (e) { throw new Error(authErr(e.message)); }
@@ -130,29 +189,71 @@
       if (!f) throw new Error('Für dieses Konto ist ein zweiter Faktor eingerichtet, den diese Seite nicht kennt.');
       MFA = { cred: r.mfaPendingCredential, id: f.mfaEnrollmentId }; return { mfa: true };
     }
-    setTokens(r.idToken, r.refreshToken); await afterLogin(); return { ok: true };
+    setTokens(r.idToken, r.refreshToken); return { state: await kontoPruefen() };
   }
   async function loginMfa(code) {
     if (!MFA) throw new Error('Die Anmeldung ist abgelaufen. Bitte neu anmelden.');
     let r; try { r = await authPost('accounts/mfaSignIn:finalize', { mfaPendingCredential: MFA.cred, mfaEnrollmentId: MFA.id, totpVerificationInfo: { verificationCode: code } }, 'v2'); } catch (e) { throw new Error(authErr(e.message)); }
-    MFA = null; setTokens(r.idToken, r.refreshToken); await afterLogin(); return { ok: true };
+    MFA = null; setTokens(r.idToken, r.refreshToken); return { state: await kontoPruefen() };
   }
-  // Sitzung aus dem Tab wiederherstellen (auch eine Anmeldung, die im Monster entstand)
+  // Sitzung aus dem Tab wiederherstellen (auch eine Anmeldung aus Monster oder Verwaltung). Ergebnis: Zustand oder false.
   async function restore() {
-    if (!accountsOn() || ADM) return !!ADM;
+    if (!accountsOn()) return false; if (ADM && ADM.state) return ADM.state;
     const s = sessGet('mm_adm'); if (!s || !s.refreshToken) return false;
-    try { setTokens(s.idToken, s.refreshToken); await fresh(); await afterLogin(); return true; } catch (e) { logout(); return false; }
+    try { setTokens(s.idToken, s.refreshToken); await fresh(); return await kontoPruefen(); } catch (e) { logout(); return false; }
   }
+  // nach dem Klick auf den Bestätigungslink: Token neu holen (enthält dann email_verified) und Zustand neu prüfen
+  async function neuPruefen() { if (!ADM) return false; await fresh(true); return kontoPruefen(); }
+  async function bestaetigungSenden() { await fresh(); await authPost('accounts:sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: ADM.idToken }); }
+  async function passwortLink(email) { await authPost('accounts:sendOobCode', { requestType: 'PASSWORD_RESET', email: String(email || '').trim() }); }
   function logout() { ADM = null; MFA = null; sessSet('mm_adm', null); }
   const can = p => !!(ADM && ADM.perms && ADM.perms[p]);
-  async function audit(action, target) {
+  const istSchulVerwaltung = () => !!(ADM && ADM.state === 'ok' && ADM.acc && ADM.acc.role === SCHOOL_ADMIN);
+  const istAdmin = () => !!(ADM && ADM.state === 'ok' && PERMS.some(p => p !== 'classes_own' && can(p)));
+  async function audit(action, target, kind) {
     if (!ADM) return;
-    try { await cPost('auditLog', { at: TS, by: ADM.uid, email: ADM.email, action: String(action).slice(0, 200), target: String(target || '').slice(0, 160), result: 'ok', kind: 'class' }); } catch (e) { /* wie im Monster: Protokollfehler blockieren nichts */ }
+    try { await cPost('auditLog', { at: TS, by: ADM.uid, email: ADM.email, action: String(action).slice(0, 200), target: String(target || '').slice(0, 160), result: 'ok', kind: kind || 'class' }); } catch (e) { /* Protokollfehler blockieren nichts */ }
   }
 
-  /* ---------------- Klassen (verschlüsselt, wie im Monster) ----------------
-     Klassen-ID = SHA-256 aus „mudi|klassenname“; Daten mit AES-GCM, Schlüssel aus dem
-     Klassenpasswort per PBKDF2 (150 000 Durchläufe, SHA-256). */
+  /* ---------------- Registrierung ---------------- */
+  // Schulen mit Schullizenz für die Suche (öffentliches Verzeichnis, ohne Testschulen)
+  let schulCache = null;
+  async function schulVerzeichnis(neu) { if (!schulCache || neu) schulCache = (await cGet('schoolIndex')) || {}; return schulCache; }
+  async function profilAnlegen(d) {
+    const vorname = String(d.vorname || '').trim().slice(0, 40), nachname = String(d.nachname || '').trim().slice(0, 40);
+    const doc = { email: ADM.email, name: (vorname + ' ' + nachname).trim().slice(0, 60), vorname, nachname, anrede: String(d.anrede || '').slice(0, 20),
+      status: 'pending', active: false, validAfter: 0, created: TS, regSchool: d.sid, schools: { [d.sid]: true } };
+    await cPut('members/' + ADM.uid, doc);
+  }
+  // d: {vorname, nachname, anrede, sid, email, passwort}
+  async function registrieren(d) {
+    let r; try { r = await authPost('accounts:signUp', { email: String(d.email).trim(), password: d.passwort, returnSecureToken: true }); } catch (e) { throw new Error(authErr(e.message)); }
+    setTokens(r.idToken, r.refreshToken);
+    lsSet('pf_reg', { email: ADM.email, vorname: d.vorname, nachname: d.nachname, anrede: d.anrede, sid: d.sid });
+    try { await profilAnlegen(d); } catch (e) { /* wird bei der nächsten Anmeldung nachgeholt */ }
+    try { await authPost('accounts:sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: ADM.idToken }); } catch (e) { /* „erneut senden“ möglich */ }
+    return kontoPruefen();
+  }
+
+  /* ---------------- Schul-Verwaltung ---------------- */
+  const meineSchulen = () => (ADM && ADM.me && ADM.me.schools) ? Object.keys(ADM.me.schools).filter(s => ADM.me.schools[s]) : [];
+  async function kollegium(sid) { return (await cGet('schoolTeachers/' + sid)) || {}; }
+  async function lkSetzen(uid, sid, art) {
+    const m = { freischalten: { status: 'active', active: true, approvedBy: ADM.uid, approvedAt: TS }, ablehnen: { status: 'disabled', active: false },
+      sperren: { status: 'disabled', active: false, validAfter: TS }, entsperren: { status: 'active', active: true } }[art];
+    const st = { freischalten: 'active', ablehnen: 'rejected', sperren: 'disabled', entsperren: 'active' }[art];
+    await cPatch('members/' + uid, m);
+    await cPatch('schoolTeachers/' + sid + '/' + uid, { status: st });
+    await audit({ freischalten: 'Lehrkraft freigeschaltet (Schul-Verwaltung)', ablehnen: 'Anfrage abgelehnt (Schul-Verwaltung)', sperren: 'Zugang beendet (Schul-Verwaltung)', entsperren: 'Zugang wieder freigeschaltet (Schul-Verwaltung)' }[art], uid + ' · ' + sid, 'accounts');
+  }
+
+  /* ---------------- Klassen (ab Etappe 2: mit Konto, ohne Klassenpasswort) ----------------
+     klassen/<Klassen-ID> = { t, d } – d sind die Klassendaten als JSON-Text (wie bisher, nur unverschlüsselt).
+     Zugriff regelt der Server über classAcl/<Klasse>/<Konto>: Klassenleitung (alle Rechte) oder Mitlehrkraft.
+     classMeta/<Klasse> (Schule, Stufe, Zusatz, Schuljahr), schoolClasses/<Schule>/<Klasse> (Klassenliste der Schule),
+     schoolKids/<Schule>/<Code> (Schulverzeichnis: Name, Code, Klasse – ohne Lernstände).
+     Alte Klassen (classes/<SHA-256 aus Klassenname>, verschlüsselt) werden einmalig mit dem alten Passwort umgezogen;
+     die verschlüsselte Fassung bleibt als Sicherung liegen. */
   const tEnc = new TextEncoder(), tDec = new TextDecoder();
   async function sha256hex(s) { return bytesToHex(new Uint8Array(await crypto.subtle.digest('SHA-256', tEnc.encode(s)))); }
   const classId = name => sha256hex('mudi|' + String(name).trim().toLowerCase().replace(/\s+/g, ' '));
@@ -164,92 +265,263 @@
   // eigenes Feld der Plattform in den Klassendaten – das Monster lässt unbekannte Felder unverändert
   const plat = T => { T.plattform = T.plattform && typeof T.plattform === 'object' ? T.plattform : {}; const P = T.plattform;
     P.kinder = P.kinder && typeof P.kinder === 'object' ? P.kinder : {}; P.spiele = P.spiele && typeof P.spiele === 'object' ? P.spiele : {}; P.auftrag = P.auftrag || null; return P; };
+  const MIT_PERMS = { class_view: true, class_edit: true, kids_manage: true };
+  const newCid = () => bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
+  const klassenName = (stufe, zusatz) => (String(stufe || '') + String(zusatz || '').trim()).slice(0, 40);
+  // laufendes Schuljahr: ab August das neue (z. B. 2026/27)
+  function schuljahrJetzt(d) { d = d || new Date(); const y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; return y + '/' + String((y + 1) % 100).padStart(2, '0'); }
 
-  let K = null;   // angemeldete Klasse: {id, name, salt, key, lastT, T, acl, meta, schoolName}
-  const credGet = () => sessGet('mm_tcred'), credSet = (n, p) => sessSet('mm_tcred', { name: n, pw: p }), credClear = () => sessSet('mm_tcred', null);
+  let K = null;   // geöffnete Klasse: {id, name, lastT, T, acl, meta, sid, schoolName}
+  const KEY_KLASSE = 'pf_klasse';
+  const ichName = () => (anzeigeName(ADM && ADM.me) || (ADM && ADM.email) || 'Lehrkraft').slice(0, 60);   // Sitzung: zuletzt geöffnete Klasse (gemeinsam mit Mathemonster und Spielen)
 
-  async function decryptDoc(doc, pw) {
-    const salt = fromB64(doc.s), key = await deriveKey(pw, salt);
-    const obj = JSON.parse(tDec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(doc.iv) }, key, fromB64(doc.d))));
-    return { salt, key, T: Object.assign(defaultT(), obj) };
-  }
-  async function classLogin(name, pw) {
-    const id = await classId(name);
-    let doc; try { doc = await cGet('classes/' + id); } catch (e) { throw new Error('Keine Verbindung zur Cloud. Bitte Internet prüfen.'); }
-    if (!doc || !doc.d) throw new Error('Diese Klasse gibt es nicht. Prüfe den Namen oder lege die Klasse neu an.');
-    let r; try { r = await decryptDoc(doc, pw); } catch (e) { throw new Error('Falsches Passwort.'); }
-    K = { id, name: r.T.className || name, salt: r.salt, key: r.key, lastT: doc.t, T: r.T, acl: null, meta: null, schoolName: '' };
-    plat(K.T); credSet(name, pw); await loadAcl(); return K;
-  }
-  async function classCreate(name, pw) {
-    const id = await classId(name);
-    let ex; try { ex = await cGet('classes/' + id); } catch (e) { throw new Error('Keine Verbindung zur Cloud. Bitte Internet prüfen.'); }
-    if (ex) throw new Error('Diese Klasse gibt es schon. Bitte melde dich an oder wähle einen anderen Namen.');
-    const salt = crypto.getRandomValues(new Uint8Array(16)), key = await deriveKey(pw, salt);
-    const T = Object.assign(defaultT(), { className: name }); plat(T);
-    K = { id, name, salt, key, lastT: 0, T, acl: null, meta: null, schoolName: '' };
-    await pushT(T); credSet(name, pw); await loadAcl(); return K;
-  }
   async function pushT(T) {
-    const iv = crypto.getRandomValues(new Uint8Array(12)), t = Date.now();
-    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, K.key, tEnc.encode(JSON.stringify(T)));
-    await cPut('classes/' + K.id, { s: toB64(K.salt), iv: toB64(iv), d: toB64(ct), t, v: 2 });
+    const t = Date.now();
+    await cPut('klassen/' + K.id, { t, d: JSON.stringify(T) });
     K.lastT = t; K.T = T;
+  }
+  const parseT = doc => { const T = Object.assign(defaultT(), JSON.parse(doc.d)); plat(T); return T; };
+
+  // Klassen des Kontos (members/<uid>/classes) mit Rolle und Schuldaten
+  async function meineKlassen() {
+    if (!ADM || !ADM.me) return [];
+    try { await loadMe(); } catch (e) { /* letzter Stand */ }
+    const liste = ADM.me && ADM.me.classes ? ADM.me.classes : {};
+    const out = await Promise.all(Object.keys(liste).map(async cid => {
+      const [acl, meta, neu] = await Promise.all([cTry('classAcl/' + cid + '/' + ADM.uid), cTry('classMeta/' + cid), cTry('klassen/' + cid + '/t')]);
+      if (!acl) return null;
+      return { id: cid, name: (meta && meta.name) || liste[cid], meta: meta || {}, leitung: acl.owner === true, umzug: !neu, aufgeloest: !!(meta && meta.aufgeloest) };
+    }));
+    return out.filter(k => k && !k.aufgeloest).sort((x, y) => String(y.meta.schuljahr || '').localeCompare(String(x.meta.schuljahr || '')) || (x.meta.stufe || 99) - (y.meta.stufe || 99) || x.name.localeCompare(y.name, 'de', { numeric: true }));
+  }
+  async function klasseOeffnen(cid) {
+    if (!ADM || !ADM.me) throw new Error('Bitte zuerst mit deinem Konto anmelden.');
+    let doc; try { doc = await cGet('klassen/' + cid); } catch (e) { throw new Error(e.denied ? 'Du hast keinen Zugang zu dieser Klasse.' : 'Keine Verbindung zur Cloud. Bitte Internet prüfen.'); }
+    if (!doc || !doc.d) throw new Error('Diese Klasse ist noch nicht umgezogen oder wurde aufgelöst.');
+    K = { id: cid, name: '', lastT: doc.t, T: parseT(doc), acl: null, meta: null, sid: '', schoolName: '' };
+    await loadAcl();
+    K.name = (K.meta && K.meta.name) || K.T.className || 'Klasse';
+    sessSet(KEY_KLASSE, cid); return K;
+  }
+  async function klasseAnlegen(o) {
+    const sid = o.sid, stufe = Math.max(1, Math.min(13, parseInt(o.stufe, 10) || 0)), zusatz = String(o.zusatz || '').trim().slice(0, 12), schuljahr = o.schuljahr || schuljahrJetzt();
+    if (!sid) throw new Error('Bitte eine Schule wählen.');
+    if (!stufe) throw new Error('Bitte die Jahrgangsstufe wählen.');
+    const name = klassenName(stufe, zusatz), cid = newCid();
+    const T = Object.assign(defaultT(), { className: name }); plat(T);
+    try {
+      await cPut('classMeta/' + cid, { school: sid, name, created: TS, stufe, zusatz, schuljahr });
+      await cPut('classAcl/' + cid + '/' + ADM.uid, { perms: CLASS_OWNER_PERMS, owner: true, name, at: TS, by: ADM.uid });
+      await cPut('klassen/' + cid, { t: Date.now(), d: JSON.stringify(T) });
+      await cPut('members/' + ADM.uid + '/classes/' + cid, name);
+    } catch (e) { throw new Error(e.denied ? 'Dir fehlt das Recht, an dieser Schule Klassen anzulegen.' : 'Anlegen hat nicht geklappt. Bitte Internet prüfen.'); }
+    await klasseOeffnen(cid);
+    await schulKlasseEintragen().catch(() => {});
+    await audit('Klasse angelegt', name + ' · ' + schuljahr).catch(() => {});
+    return K;
+  }
+  // Eintrag in der Klassenliste der Schule aktuell halten (Name, Schuljahr, Klassenleitung)
+  async function schulKlasseEintragen() {
+    if (!K || !K.sid || !tPerm('class_edit')) return;
+    const e = { name: K.name };
+    if (K.meta.stufe) e.stufe = K.meta.stufe; if (K.meta.schuljahr) e.schuljahr = K.meta.schuljahr;
+    if (K.acl.owner) e.leitung = ichName();
+    else { const alt = await cTry('schoolClasses/' + K.sid + '/' + K.id); if (alt && alt.leitung) e.leitung = alt.leitung; }
+    await cPut('schoolClasses/' + K.sid + '/' + K.id, e);
   }
   /* Änderung an den Klassendaten: immer zuerst den neuesten Stand laden (er kann im Monster
      geändert worden sein), dann nur die eigene Änderung anwenden und speichern.
      So werden Einstellungen des Monsters nie überschrieben. */
   async function updateClass(change) {
-    if (!K) throw new Error('Nicht angemeldet');
-    const doc = await cGet('classes/' + K.id);
-    if (!doc || !doc.d) throw new Error('Die Klasse wurde gelöscht.');
-    let T = K.T;
-    if (doc.t !== K.lastT) {
-      const key = await deriveKey(credGet().pw, fromB64(doc.s));
-      T = Object.assign(defaultT(), JSON.parse(tDec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(doc.iv) }, key, fromB64(doc.d)))));
-      K.salt = fromB64(doc.s); K.key = key; K.lastT = doc.t;
-    }
+    if (!K) throw new Error('Keine Klasse geöffnet');
+    const doc = await cGet('klassen/' + K.id);
+    if (!doc || !doc.d) throw new Error('Die Klasse wurde aufgelöst.');
+    let T = doc.t !== K.lastT ? parseT(doc) : K.T;
+    if (doc.t !== K.lastT) K.lastT = doc.t;
     T = JSON.parse(JSON.stringify(T)); plat(T);
     const res = await change(T);
-    const now = await cGet('classes/' + K.id + '/t');   // kurz vor dem Speichern nochmals prüfen
+    const now = await cGet('klassen/' + K.id + '/t');   // kurz vor dem Speichern nochmals prüfen
     if (now !== K.lastT) throw Object.assign(new Error('Die Klasse wurde gerade an einem anderen Gerät geändert. Bitte noch einmal versuchen.'), { conflict: true });
     try { await pushT(T); }
-    catch (e) { throw new Error(e.denied ? 'Diese Klasse ist abgesichert. Änderungen speichern nur Lehrkräfte mit Konto und Klassenrecht.' : 'Speichern hat nicht geklappt. Bitte Internet prüfen.'); }
+    catch (e) { throw new Error(e.denied ? 'Dir fehlt das Recht, diese Klasse zu ändern.' : 'Speichern hat nicht geklappt. Bitte Internet prüfen.'); }
     return res;
   }
-  async function reloadClass() { const c = credGet(); if (!c) throw new Error('Nicht angemeldet'); return classLogin(c.name, c.pw); }
-  async function tryAutoLogin() { const c = credGet(); if (!c) return false; try { await classLogin(c.name, c.pw); return true; } catch (e) { credClear(); return false; } }
-  function classLogout() { K = null; credClear(); }
-  async function classDelete() { if (!K) return; await cPut('classes/' + K.id, null); classLogout(); }
+  async function reloadClass() { if (!K) throw new Error('Keine Klasse geöffnet'); return klasseOeffnen(K.id); }
+  // nach dem Neuladen einer Seite: zuletzt geöffnete Klasse wieder öffnen (Konto muss angemeldet sein)
+  async function tryAutoLogin() {
+    const cid = sessGet(KEY_KLASSE); if (!cid || typeof cid !== 'string' || !ADM || !ADM.me) return false;
+    try { await klasseOeffnen(cid); return true; } catch (e) { sessSet(KEY_KLASSE, null); return false; }
+  }
+  function classLogout() { K = null; sessSet(KEY_KLASSE, null); }
+  /* Klasse auflösen (nur Klassenleitung): Klassendaten löschen, Mitlehrkräfte austragen.
+     Die Kinder bleiben im Schulverzeichnis „ohne Klasse“ und können von einer anderen Klasse geholt werden. */
+  async function classDelete() {
+    if (!K) return; if (!K.acl || !K.acl.owner) throw Object.assign(new Error('Nur die Klassenleitung kann die Klasse auflösen.'), { denied: true });
+    const team = (await cTry('classAcl/' + K.id)) || {};
+    for (const uid of Object.keys(team)) if (uid !== ADM.uid) { await cPut('members/' + uid + '/classes/' + K.id, null).catch(() => {}); await cPut('classAcl/' + K.id + '/' + uid, null).catch(() => {}); }
+    const sk = (await cTry('schoolKids/' + K.sid)) || {};
+    for (const code of Object.keys(sk)) if (sk[code].cid === K.id) { await cPatch('schoolKids/' + K.sid + '/' + code, { klasse: '', at: TS }).catch(() => {}); await unlinkKid(code); }
+    await cPatch('classMeta/' + K.id, { aufgeloest: TS });
+    await cPatch('schoolClasses/' + K.sid + '/' + K.id, { aufgeloest: TS }).catch(() => {});
+    await cPut('klassen/' + K.id, null);
+    await cPut('members/' + ADM.uid + '/classes/' + K.id, null);
+    await audit('Klasse aufgelöst', K.name).catch(() => {});
+    classLogout(); try { await loadMe(); } catch (e) { /* egal */ }
+  }
 
-  /* ---------------- Klassenrechte (abgesicherte Klassen, wie im Monster) ---------------- */
+  /* ---------------- Klassenrechte ---------------- */
   const tPerm = p => !!(K && K.acl && K.acl.perms && K.acl.perms[p]);
   async function loadAcl() {
-    if (!K) return; K.acl = null; K.meta = null; K.schoolName = '';
+    if (!K) return; K.acl = null; K.meta = null; K.sid = ''; K.schoolName = '';
     if (!ADM || !ADM.me) return;
     K.acl = await cTry('classAcl/' + K.id + '/' + ADM.uid);
     if (!K.acl) return;
-    K.meta = await cTry('classMeta/' + K.id);
-    K.schoolName = K.meta ? ((await cTry('schools/' + K.meta.school)) || {}).name || '' : '';
-  }
-  async function secureClass(sid) {
-    await cPut('classMeta/' + K.id, { school: sid, name: String(K.T.className).slice(0, 40), created: TS });
-    await cPut('classAcl/' + K.id + '/' + ADM.uid, { perms: CLASS_OWNER_PERMS, owner: true, name: K.T.className, at: TS, by: ADM.uid });
-    await cPut('members/' + ADM.uid + '/classes/' + K.id, K.T.className);
-    await loadAcl(); await loadMe();
-    await audit('Klasse abgesichert', K.T.className);
+    K.meta = (await cTry('classMeta/' + K.id)) || {};
+    K.sid = K.meta.school || '';
+    K.schoolName = K.sid ? ((await cTry('schoolIndex/' + K.sid)) || (await cTry('schools/' + K.sid)) || {}).name || '' : '';
   }
   async function linkKids(codes) {
-    if (!K || !K.meta || !tPerm('kids_manage')) return { ok: 0, foreign: [] };
+    if (!K || !K.sid || !tPerm('kids_manage')) return { ok: 0, foreign: [] };
     let ok = 0; const foreign = [];
     for (const c of codes) {
       if (await cTry('kidLinks/' + c + '/classes/' + K.id)) { ok++; continue; }
       try { await cPatch('kidLinks/' + c, { ['classes/' + K.id]: { since: TS } }); ok++; }
-      catch (e) { try { await cPatch('kidLinks/' + c, { school: K.meta.school, ['classes/' + K.id]: { since: TS } }); ok++; } catch (e2) { foreign.push(c); } }
+      catch (e) { try { await cPatch('kidLinks/' + c, { school: K.sid, ['classes/' + K.id]: { since: TS } }); ok++; } catch (e2) { foreign.push(c); } }
     }
     return { ok, foreign };
   }
   async function unlinkKid(code) { if (!K || !K.acl || !tPerm('kids_manage')) return; try { await cPut('kidLinks/' + code + '/classes/' + K.id, null); } catch (e) { /* wie im Monster */ } }
+
+  /* ---------------- Team der Klasse (Klassenleitung, Mitlehrkräfte) ---------------- */
+  async function team() {
+    if (!K) return [];
+    const [acl, kol] = await Promise.all([cTry('classAcl/' + K.id), K.sid ? cTry('schoolTeachers/' + K.sid) : null]);
+    return Object.keys(acl || {}).map(uid => { const p = (kol || {})[uid] || {};
+      return { uid, leitung: acl[uid].owner === true, name: p.name || (uid === ADM.uid ? ichName() : 'Lehrkraft'), email: p.email || '', anrede: p.anrede || '', ich: uid === ADM.uid }; })
+      .sort((x, y) => (y.leitung - x.leitung) || x.name.localeCompare(y.name, 'de'));
+  }
+  async function teamHinzu(uid) {
+    if (!tPerm('class_share')) throw Object.assign(new Error('Nur die Klassenleitung kann Lehrkräfte hinzufügen.'), { denied: true });
+    try {
+      await cPut('classAcl/' + K.id + '/' + uid, { perms: MIT_PERMS, name: K.name, at: TS, by: ADM.uid });
+      await cPut('members/' + uid + '/classes/' + K.id, K.name);
+    } catch (e) { throw new Error(e.denied ? 'Diese Lehrkraft kann nicht hinzugefügt werden (nicht freigeschaltet oder an einer anderen Schule).' : 'Hinzufügen hat nicht geklappt. Bitte Internet prüfen.'); }
+    await audit('Mitlehrkraft hinzugefügt', K.name + ' · ' + uid).catch(() => {});
+  }
+  async function teamEntfernen(uid) {
+    if (!tPerm('class_share')) throw Object.assign(new Error('Nur die Klassenleitung kann Lehrkräfte entfernen.'), { denied: true });
+    await cPut('members/' + uid + '/classes/' + K.id, null);
+    await cPut('classAcl/' + K.id + '/' + uid, null);
+    await audit('Mitlehrkraft entfernt', K.name + ' · ' + uid).catch(() => {});
+  }
+  async function klasseVerlassen() {
+    if (!K || !K.acl || K.acl.owner) throw new Error('Die Klassenleitung kann die Klasse nicht verlassen.');
+    await cPut('members/' + ADM.uid + '/classes/' + K.id, null);
+    await cPut('classAcl/' + K.id + '/' + ADM.uid, null);
+    classLogout(); try { await loadMe(); } catch (e) { /* egal */ }
+  }
+
+  /* ---------------- Schulverzeichnis der Kinder und Klassenwechsel ----------------
+     schoolKids/<Schule>/<Code> = { name, cid (aktuelle Klasse), klasse (Name), von (vorherige Klasse), durch, at }.
+     Abgeben: die bisherige Klasse setzt cid auf die neue Klasse. Holen: die neue Klasse setzt cid auf sich.
+     Die jeweils andere Klasse gleicht beim nächsten Öffnen ab (schulAbgleich) und bekommt einen Hinweis im Protokoll. */
+  const schulKinder = async sid => (await cTry('schoolKids/' + (sid || (K && K.sid)))) || {};
+  const schulKlassen = async sid => (await cTry('schoolClasses/' + (sid || (K && K.sid)))) || {};
+  async function schulEintrag(code, name, von) {
+    if (!K || !K.sid) return;
+    const e = { name: trimName(name || '').slice(0, 40) || 'Kind', cid: K.id, klasse: K.name, at: TS }; if (von) { e.von = von; e.durch = ichName(); }
+    await cPut('schoolKids/' + K.sid + '/' + code, e);
+  }
+  async function schulEintragName(code, name) {
+    if (!K || !K.sid) return; try { const e = await cTry('schoolKids/' + K.sid + '/' + code); if (e && e.cid === K.id) await cPatch('schoolKids/' + K.sid + '/' + code, { name: trimName(name).slice(0, 40) }); } catch (e) { /* holt der Abgleich nach */ }
+  }
+  async function schulEintragWeg(code) {
+    if (!K || !K.sid) return; try { const e = await cTry('schoolKids/' + K.sid + '/' + code); if (e && e.cid === K.id) await cPut('schoolKids/' + K.sid + '/' + code, null); } catch (e) { /* egal */ }
+  }
+  // Kinder an eine andere Klasse der Schule abgeben
+  async function abgeben(kids, ziel) {
+    const ok = [];
+    for (const k of kids) {
+      try { await cPut('schoolKids/' + K.sid + '/' + k.code, { name: trimName(k.name).slice(0, 40) || 'Kind', cid: ziel.id, klasse: String(ziel.name).slice(0, 40), von: K.id, durch: ichName(), at: TS }); ok.push(k); } catch (e) { /* unten gemeldet */ }
+    }
+    if (ok.length) {
+      await updateClass(T => { ausKlasse(T, ok.map(k => k.code)); protokollRein(T, ok.map(k => ({ art: 'info', code: k.code, text: k.name + ' (' + fmtCode(k.code) + ') an ' + ziel.name + ' abgegeben' }))); });
+      for (const k of ok) await unlinkKid(k.code);
+    }
+    return { ok: ok.length, fehler: kids.length - ok.length };
+  }
+  // Kinder aus dem Schulverzeichnis in diese Klasse holen
+  async function holen(eintraege) {
+    const ok = [];
+    for (const e of eintraege) {
+      try { await cPut('schoolKids/' + K.sid + '/' + e.code, { name: trimName(e.name).slice(0, 40) || 'Kind', cid: K.id, klasse: K.name, von: e.cid || '', durch: ichName(), at: TS }); ok.push(e); } catch (err) { /* unten gemeldet */ }
+    }
+    if (ok.length) {
+      await updateClass(T => { const P = plat(T); ok.forEach(e => { if (!P.kinder[e.code]) P.kinder[e.code] = { name: trimName(e.name) || 'Kind', code: e.code, created: Date.now(), vorhanden: true }; });
+        protokollRein(T, ok.map(e => ({ art: 'ok', code: e.code, text: e.name + ' (' + fmtCode(e.code) + ') aus ' + (e.klasse || 'ohne Klasse') + ' geholt' }))); });
+      await linkKids(ok.map(e => e.code));
+    }
+    return { ok: ok.length, fehler: eintraege.length - ok.length, liste: ok };
+  }
+  function ausKlasse(T, codes) {
+    const P = plat(T), set = new Set(codes);
+    codes.forEach(c => { delete P.kinder[c]; });
+    Object.keys(T.students || {}).forEach(id => { if (set.has(T.students[id].code)) { delete T.students[id]; if (T.open && T.open.scans) delete T.open.scans[id]; } });
+  }
+  /* Abgleich mit dem Schulverzeichnis beim Öffnen der Klasse:
+     – Kinder der Klasse ohne Eintrag → eintragen (z. B. nach dem Umzug einer alten Klasse)
+     – Kinder, die von hier weggegeben/geholt wurden (cid ≠ diese Klasse, von = diese Klasse) → aus der Klasse nehmen
+     – Kinder, die an diese Klasse abgegeben wurden (cid = diese Klasse, noch nicht in der Liste) → aufnehmen */
+  async function schulAbgleich() {
+    const r = { weg: [], neu: [], anderswo: [] };
+    if (!K || !K.sid || !tPerm('kids_manage')) return r;
+    const sk = await schulKinder(), liste = kinderListe(K.T).filter(k => k.code), hier = new Set(liste.map(k => k.code));
+    for (const k of liste) {
+      const e = sk[k.code];
+      if (!e) { try { await schulEintrag(k.code, k.name); } catch (err) { /* nächstes Mal */ } }
+      else if (e.cid !== K.id) { if (e.von === K.id) r.weg.push({ code: k.code, name: k.name, klasse: e.klasse || 'ohne Klasse', durch: e.durch || '' }); else r.anderswo.push({ code: k.code, klasse: e.klasse || '' }); }
+    }
+    Object.keys(sk).forEach(code => { const e = sk[code]; if (e.cid === K.id && !hier.has(code) && validCode(code)) r.neu.push({ code, name: e.name, von: e.von || '', durch: e.durch || '' }); });
+    if (r.weg.length || r.neu.length) {
+      const namen = await schulKlassen().catch(() => ({}));
+      await updateClass(T => {
+        const P = plat(T);
+        ausKlasse(T, r.weg.map(k => k.code));
+        r.neu.forEach(k => { if (!P.kinder[k.code]) P.kinder[k.code] = { name: trimName(k.name) || 'Kind', code: k.code, created: Date.now(), vorhanden: true }; });
+        protokollRein(T, r.weg.map(k => ({ art: 'info', code: k.code, text: k.name + ' (' + fmtCode(k.code) + ') ist jetzt in ' + k.klasse + (k.durch ? ' – geholt von ' + k.durch : '') }))
+          .concat(r.neu.map(k => ({ art: 'ok', code: k.code, text: k.name + ' (' + fmtCode(k.code) + ') ist neu in der Klasse' + (k.von && namen[k.von] ? ' – kommt aus ' + namen[k.von].name : '') + (k.durch ? ' (' + k.durch + ')' : '') }))));
+      });
+      for (const k of r.weg) await unlinkKid(k.code);
+      if (r.neu.length) await linkKids(r.neu.map(k => k.code));
+    }
+    return r;
+  }
+
+  /* ---------------- Umzug einer alten Klasse (Klassenname + Klassenpasswort) ----------------
+     Einmalig: alte Daten entschlüsseln, mit dem Konto verbinden und als neue Klasse speichern.
+     Die Klassen-ID bleibt gleich, damit Kinder-Zuordnungen und Nachrichten weiter passen. */
+  async function altUebernehmen(name, pw, sid) {
+    if (!ADM || !ADM.me) throw new Error('Bitte zuerst mit deinem Konto anmelden.');
+    const id = await classId(name);
+    let doc; try { doc = await cGet('classes/' + id); } catch (e) { throw new Error('Keine Verbindung zur Cloud. Bitte Internet prüfen.'); }
+    if (!doc || !doc.d) throw new Error('Eine alte Klasse mit diesem Namen gibt es nicht. Prüfe die Schreibweise.');
+    let T; try { const key = await deriveKey(pw, fromB64(doc.s)); T = Object.assign(defaultT(), JSON.parse(tDec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(doc.iv) }, key, fromB64(doc.d))))); }
+    catch (e) { throw new Error('Das alte Klassenpasswort stimmt nicht.'); }
+    plat(T);
+    const [acl, meta, schon] = await Promise.all([cTry('classAcl/' + id + '/' + ADM.uid), cTry('classMeta/' + id), cTry('klassen/' + id + '/t')]);
+    if (schon && acl) { await cPut('members/' + ADM.uid + '/classes/' + id, (meta && meta.name) || String(T.className || name).slice(0, 40)).catch(() => {}); return klasseOeffnen(id); }
+    const klName = String((meta && meta.name) || T.className || name).slice(0, 40);
+    try {
+      if (!meta) await cPut('classMeta/' + id, { school: sid, name: klName, created: TS, schuljahr: schuljahrJetzt() });
+      if (!acl) await cPut('classAcl/' + id + '/' + ADM.uid, { perms: CLASS_OWNER_PERMS, owner: true, name: klName, at: TS, by: ADM.uid });
+      await cPut('klassen/' + id, { t: Date.now(), d: JSON.stringify(T) });
+      await cPut('members/' + ADM.uid + '/classes/' + id, klName);
+    } catch (e) { throw new Error(e.denied ? 'Diese Klasse gehört schon einer anderen Lehrkraft. Bitte die Klassenleitung, dich hinzuzufügen.' : 'Umzug hat nicht geklappt. Bitte Internet prüfen.'); }
+    await klasseOeffnen(id);
+    await schulKlasseEintragen().catch(() => {});
+    await audit('Alte Klasse umgezogen', klName).catch(() => {});
+    return K;
+  }
 
   /* ---------------- Nachrichten an Kinder (cmds/<Code>) ----------------
      sendCmd wie im Monster: bestehende Nachricht lesen, ergänzen, neuer Zeitstempel t.
@@ -406,7 +678,7 @@
     async function arbeiter() { while (i < ks.length) { const k = ks[i++]; res[k.code] = await eins(k); } }
     await Promise.all([arbeiter(), arbeiter(), arbeiter(), arbeiter()]);
     // Zuordnung zur Klasse (abgesicherte Klassen)
-    if (K.acl && K.meta && tPerm('kids_manage') && ks.length) {
+    if (K.acl && K.sid && tPerm('kids_manage') && ks.length) {
       try { const l = await linkKids(ks.map(k => k.code)); l.foreign.forEach(c => { const r = res[c]; if (r) { r.status = 'fehler'; r.probleme.push('Gehört zu einer anderen Schule – Zuordnung nicht möglich.'); } }); }
       catch (e) { log.push({ art: 'fehler', text: 'Zuordnung der Kinder zur Klasse fehlgeschlagen: ' + fehlerText(e) }); }
     }
@@ -423,9 +695,11 @@
 
   window.Kern = {
     esc, trimName, fmtCode, normCode, validCode, freeCode, nameFromSave, TS,
-    accountsOn, login, loginMfa, restore, logout, can, get ADM() { return ADM; }, loadMe,
-    classLogin, classCreate, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
-    tPerm, loadAcl, secureClass, linkKids, unlinkKid,
+    accountsOn, login, loginMfa, restore, logout, can, get ADM() { return ADM; }, loadMe, kontoPruefen, neuPruefen, bestaetigungSenden, passwortLink,
+    istSchulVerwaltung, istAdmin, anzeigeName, schulVerzeichnis, registrieren, meineSchulen, kollegium, lkSetzen, audit, emailKey,
+    meineKlassen, klasseOeffnen, klasseAnlegen, schuljahrJetzt, klassenName, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
+    tPerm, loadAcl, linkKids, unlinkKid, team, teamHinzu, teamEntfernen, klasseVerlassen, schulKlasseEintragen,
+    schulKinder, schulKlassen, schulEintrag, schulEintragName, schulEintragWeg, abgeben, holen, schulAbgleich, altUebernehmen,
     sendCmd, sendPlatform, readCmd, readSync, readMoved, readActs, readSaveName, readPlatform, cTry,
     rundenSchluessel, rundeMelden, sendVorgabe,
     kinderListe, nameKey, protokollRein, abgleich, ereignisMelden, fehlerText
