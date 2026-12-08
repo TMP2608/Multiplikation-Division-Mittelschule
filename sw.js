@@ -3,7 +3,7 @@
 // und nimmt nur ohne Internet die zuletzt gespeicherte Fassung.
 // Anfragen an Firebase (andere Adresse) werden NIE zwischengespeichert.
 // Ordner: jedes Spiel in einem eigenen Ordner neben plattform.html, App-Icons im Unterordner icons/.
-const CACHE = 'mudi-1.38.3';
+const CACHE = 'mudi-1.38.4';
 const CORE = ['./', './index.html', './config.js',
   // Lernplattform
   './plattform.html', './plattform/kern.js', './plattform/katalog.js', './plattform/app.js', './plattform/ds.css', './plattform/style.css',
