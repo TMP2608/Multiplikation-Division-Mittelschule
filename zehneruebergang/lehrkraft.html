@@ -291,7 +291,7 @@
     const body = '<div class="dash">'
       + '<div class="dbhead uz-top"><div><h2>Kinder</h2><p class="dbsub">' + zeitText() + ' · ' + stand() + ' · Für Details auf ein Kind tippen.</p></div>' + zeitraum() + '</div>'
       + panel('', '', ks.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Kind</th><th>Runden</th><th>Aufgaben</th><th>Ohne Fehler</th><th>Schwerpunkt</th><th>Zuletzt</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-        : '<p class="uz-leer">In dieser Klasse sind noch keine Kinder. Kinder legen Sie im Lehrkraftbereich der Lernplattform an.</p>').replace('<div class="dbp-h"><div><h3></h3></div></div>', '')
+        : '<p class="uz-leer">In dieser Klasse sind noch keine Kinder. Kinder legst du im Lehrkraftbereich der Lernplattform an.</p>').replace('<div class="dbp-h"><div><h3></h3></div></div>', '')
       + '</div>';
     return shell({ active: 'kinder', title: 'Kinder', body });
   }
@@ -382,12 +382,12 @@
     const zeilen = ks.map(k => { const eig = d.kinder[k.code], v = eig || d.klasse;
       return '<tr><td><b>' + esc(k.name) + '</b></td><td>' + (eig ? tag('warn', 'eigene Vorgabe') : d.klasse ? tag('ok', 'Klasse') : tag('off', 'wählt selbst')) + '</td><td>' + (v ? esc(vgText(v)) + (v.frei ? ' <small class="dbmuted">(änderbar)</small>' : '') : '–') + '</td>'
         + '<td style="text-align:right"><button class="tbtn" data-go="#/vorgaben/' + esc(k.code) + '">' + ic('pencil') + '<span>' + (eig ? 'Ändern' : 'Festlegen') + '</span></button></td></tr>'; }).join('');
-    const body = '<div class="dash"><div class="dbhead"><div><h2>Vorgaben</h2><p class="dbsub">Legen Sie fest, was die Kinder üben. Die Kinder sehen die Vorgabe beim nächsten Öffnen des Spiels.</p></div></div>'
+    const body = '<div class="dash"><div class="dbhead"><div><h2>Vorgaben</h2><p class="dbsub">Lege fest, was die Kinder üben. Die Kinder sehen die Vorgabe beim nächsten Öffnen des Spiels.</p></div></div>'
       + '<div class="dbgrid g2">'
       + panel(ic('people') + ' Ganze Klasse', d.klasse ? 'Aktuell: ' + esc(vgText(d.klasse)) + (d.klasse.frei ? ' (änderbar)' : ' (fest)') : 'Aktuell: Die Kinder wählen selbst.', formHTML(entwurfFuer('klasse')))
       + panel(ic('person') + ' Einzelne Kinder', 'Eine eigene Vorgabe ersetzt die der Klasse, z. B. zum Fördern oder Fordern.',
         ks.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Kind</th><th>Gilt</th><th>Einstellungen</th><th></th></tr></thead><tbody>' + zeilen + '</tbody></table></div>' : '<p class="dbmuted">Noch keine Kinder in der Klasse.</p>')
-      + '</div><p class="dbmuted small">' + ic('info') + ' Kinder, die Sie später neu anlegen, erhalten die Vorgabe, sobald Sie hier noch einmal auf „Speichern und senden“ tippen.</p></div>';
+      + '</div><p class="dbmuted small">' + ic('info') + ' Kinder, die du später neu anlegst, erhalten die Vorgabe, sobald du hier noch einmal auf „Speichern und senden“ tippen.</p></div>';
     return shell({ active: 'vorgaben', title: 'Vorgaben', body });
   }
   async function vgSpeichern(entfernen) {
@@ -401,7 +401,7 @@
         if (E.ziel === 'klasse') r.klasse = v; else if (v) r.kinder[E.ziel] = v; else delete r.kinder[E.ziel];
       });
     } catch (e) {
-      E.ok = false; E.msg = e.denied ? 'Speichern nicht erlaubt: Diese Klasse ist abgesichert. Bitte im Lehrkraftbereich mit Ihrem Lehrkraft-Konto anmelden.' : 'Speichern hat nicht geklappt. Bitte Internet prüfen.';
+      E.ok = false; E.msg = e.denied ? 'Speichern nicht erlaubt: Dir fehlt das Recht, diese Klasse zu ändern.' : 'Speichern hat nicht geklappt. Bitte Internet prüfen.';
       return zeichne();
     }
     const ziele = E.ziel === 'klasse' ? kinder().map(k => k.code) : [E.ziel]; let fehler = 0;
@@ -442,12 +442,12 @@
 
   function sperre() {
     app.innerHTML = '<div class="tgate"><div class="tcard narrow"><div class="tlogo big">' + LOGO + 'Übung Zehnerübergang <span>Auswertung</span></div>'
-      + '<h2>Bitte zuerst anmelden</h2><p class="small">Melden Sie sich im Lehrkraftbereich der Lernplattform mit Klassenname und Klassenpasswort an. Öffnen Sie dann dort unter „Auswertungen der Spiele“ den Eintrag „Zehnerübergang“.</p>'
+      + '<h2>Bitte zuerst anmelden</h2><p class="small">Melde dich im Lehrkraftbereich der Lernplattform mit deinem Konto an und öffne deine Klasse. Öffne dann dort unter „Auswertungen der Spiele“ den Eintrag „Zehnerübergang“.</p>'
       + '<div class="tbtnrow"><a class="tbtn primary big" style="width:100%" href="' + ZURUECK + '">' + ic('sign-out') + '<span>Zum Lehrkraftbereich</span></a></div></div></div>';
   }
 
   (async function start() {
-    app.innerHTML = '<div class="tgate"><div class="tcard narrow"><h2>' + ic('hourglass') + ' Anmelden …</h2><p>Die Klassendaten werden geladen und entschlüsselt.</p></div></div>';
+    app.innerHTML = '<div class="tgate"><div class="tcard narrow"><h2>' + ic('hourglass') + ' Anmelden …</h2><p>Die Klassendaten werden geladen.</p></div></div>';
     if (!C.K) { await C.restore().catch(() => false); if (!(await C.tryAutoLogin().catch(() => false))) return sperre(); }
     zeichne(); laden();
   })();
