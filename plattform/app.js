@@ -34,7 +34,7 @@
     const nav = o.nav.filter(g => g.items.length).map(g => '<div class="ds-ng">' + (g.group ? '<div class="ds-ngt">' + esc(g.group) + '</div>' : '') + g.items.map(([k, l, i, ext]) =>
       '<button class="ttab ds-ni' + (k === o.active ? ' on' : '') + '" ' + (ext ? 'data-oeffnen="' + ext + '"' : 'data-go="' + (k[0] === '#' ? k : '#/lehrkraft/' + k) + '"') + (k === o.active ? ' aria-current="page"' : '') + ' title="' + esc(l) + '">' + ic(i) + '<span class="ds-nl">' + esc(l) + '</span></button>').join('') + '</div>').join('');
     return '<div class="ds-app' + (dsRail ? ' rail' : '') + '">'
-      + '<aside class="ds-side" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + LOGO + '</span><span class="ds-bt"><b>Lernplattform</b><small>Lehrkraft-Bereich</small></span><button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
+      + '<aside class="ds-side" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + LOGO + '</span><span class="ds-bt"><b>Zahlorama</b><small>Lehrkraft-Bereich</small></span><button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
       + '<div class="ds-unis" aria-hidden="true"><i style="background:#0e9384"></i><i style="background:#6a4ce2"></i><i style="background:#2f7fd6"></i></div>'
       + '<nav class="ttabs ds-nav">' + nav + '</nav>'
       + '<div class="ds-sfoot">' + (o.foot || '') + dsThemeSwitch() + '<button class="ds-ni ds-railbtn" data-ds="rail" title="Seitenleiste ein- oder ausklappen">' + ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span></button></div></aside>'
@@ -525,7 +525,7 @@
      SCHUL-VERWALTUNG: Anfragen bestätigen, Lehrkräfte, Kolleginnen und Kollegen einladen
      ======================================================================= */
   const SV = { sid: '', daten: null, ix: {} };
-  const SV_TABS = { anfragen: 'Anfragen', lehrkraefte: 'Lehrkräfte', einladen: 'Einladen' };
+  const SV_TABS = { anfragen: 'Anfragen', lehrkraefte: 'Lehrkräfte', schuljahr: 'Schuljahr', einladen: 'Einladen' };
   async function svLaden() {
     SV.ix = await C.schulVerzeichnis().catch(() => ({}));
     const alle = await C.kollegium(SV.sid);
@@ -534,6 +534,7 @@
       if (x && x.status === 'pending' && x.at && Date.now() - x.at > 30 * DAY) { try { await C.lkSetzen(uid, SV.sid, 'ablehnen'); x.status = 'rejected'; } catch (e) { /* */ } }
     }
     SV.daten = alle; SV.at = Date.now();
+    try { SV.sj = await C.svSchuljahr(SV.sid); if (SV.sj.geloescht.length) setTimeout(() => toast('Nach einem Jahr ohne Klasse gelöscht: ' + SV.sj.geloescht.map(k => k.name).join(', ')), 600); } catch (e) { SV.sj = null; }
     return alle;
   }
   const svOffen = () => Object.values(SV.daten || {}).filter(x => x && x.status === 'pending').length;
@@ -551,7 +552,7 @@
     }
     const schule = SV.ix[SV.sid] || {}, alle = Object.entries(SV.daten || {}).map(([uid, x]) => Object.assign({ uid }, x));
     const offen = alle.filter(x => x.status === 'pending').sort((a, b) => (a.at || 0) - (b.at || 0));
-    const nav = [{ group: 'Schul-Verwaltung', items: [['#/schule/anfragen', 'Anfragen' + (offen.length ? ' (' + offen.length + ')' : ''), 'person-add'], ['#/schule/lehrkraefte', 'Lehrkräfte', 'people'], ['#/schule/einladen', 'Einladen', 'mail']] }];
+    const nav = [{ group: 'Schul-Verwaltung', items: [['#/schule/anfragen', 'Anfragen' + (offen.length ? ' (' + offen.length + ')' : ''), 'person-add'], ['#/schule/lehrkraefte', 'Lehrkräfte', 'people'], ['#/schule/schuljahr', 'Schuljahr' + (SV.sj && SV.sj.bald.length ? ' (' + SV.sj.bald.length + ')' : ''), 'calendar'], ['#/schule/einladen', 'Einladen', 'mail']] }];
     const zeit = ms => ms ? new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '–';
     let body = '';
     if (tab === 'anfragen') {
@@ -569,11 +570,28 @@
           const akt = ich || sa ? '' : x.status === 'active' ? `<button class="tbtn ghost" data-sv="sperren" data-uid="${esc(x.uid)}">${ic('lock')}<span>Zugang beenden</span></button>` : `<button class="tbtn ghost" data-sv="entsperren" data-uid="${esc(x.uid)}">${ic('unlock')}<span>Wieder freischalten</span></button>`;
           return `<tr><td><b>${esc(x.name)}</b>${ich ? ' <span class="small">(du)</span>' : ''}<br><span class="small">${esc(x.email)}</span></td><td>${sa ? tag('', 'Schul-Verwaltung') : 'Lehrkraft'}</td><td>${stTag(x)}</td><td style="text-align:right;white-space:nowrap">${akt}</td></tr>`;
         }).join('') + '</tbody></table></div>' : '<p class="dbmuted">Noch keine Lehrkräfte.</p>');
+    } else if (tab === 'schuljahr') {
+      const J = SV.sj || { klassen: {}, kinder: [], bald: [] }, jetztSj = C.schuljahrJetzt(), nachAug = C.heute().getMonth() >= 7;
+      const kl = Object.keys(J.klassen).map(cid => Object.assign({ cid }, J.klassen[cid])).sort((a, b) => (!!a.aufgeloest - !!b.aufgeloest) || String(a.schuljahr || '').localeCompare(String(b.schuljahr || '')) || String(a.name).localeCompare(String(b.name), 'de', { numeric: true }));
+      const stand = k => k.aufgeloest ? tag('off', 'aufgelöst') : !k.schuljahr || k.schuljahr < jetztSj ? tag('warn', 'noch im alten Schuljahr') : k.schuljahr > jetztSj ? tag('ok', 'schon versetzt') : tag('ok', 'im laufenden Schuljahr');
+      const klassenT = kl.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Klasse</th><th>Schuljahr</th><th>Klassenleitung</th><th>Stand</th><th></th></tr></thead><tbody>' + kl.map(k => '<tr><td><b>' + esc(k.name) + '</b></td><td>' + esc(k.schuljahr || '–') + '</td><td>' + esc(k.leitung || '–') + '</td><td>' + stand(k) + '</td><td style="text-align:right">'
+        + (!k.aufgeloest && nachAug && (!k.schuljahr || k.schuljahr < jetztSj) ? '<button class="tbtn ghost" data-svf="' + esc(k.cid) + '" data-n="' + esc(k.name) + '">' + ic('people') + '<span>Kinder freigeben</span></button>' : '') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="dbmuted">Noch keine Klassen auf der Lernplattform.</p>';
+      const bald = new Set(J.bald.map(k => k.code));
+      const kinderT = J.kinder.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Kind</th><th>Code</th><th>ohne Klasse seit</th><th>wird gelöscht am</th></tr></thead><tbody>' + J.kinder.sort((a, b) => a.seit - b.seit).map(k => '<tr' + (bald.has(k.code) ? ' class="pf-bald"' : '') + '><td><b>' + esc(k.name) + '</b>' + (k.abschluss ? ' ' + tag('off', 'Abschluss') : '') + '</td><td>' + esc(C.fmtCode(k.code)) + '</td><td>' + zeit(k.ohne) + '</td><td>' + (bald.has(k.code) ? tag('warn', zeit(k.loeschAm)) : zeit(k.loeschAm)) + '</td></tr>').join('') + '</tbody></table></div>'
+        : '<p class="dbmuted">' + ic('check') + ' Alle Kinder sind einer Klasse zugeordnet.</p>';
+      body = (J.bald.length ? '<div class="pf-sjwarn">' + ic('alert') + '<div><b>' + J.bald.length + (J.bald.length === 1 ? ' Kind wird' : ' Kinder werden') + ' bald gelöscht.</b><span>Sie sind seit fast einem Jahr ohne Klasse. Soll ein Kind bleiben, holt es eine Lehrkraft in ihre Klasse: Klasse öffnen → Kinder → „Aus der Schule holen“.</span></div></div>' : '')
+        + panel('Klassen der Schule', 'Den Wechsel ins neue Schuljahr erledigen die Klassenleitungen selbst. Das neue Schuljahr beginnt am 1. August. Ist eine Klassenleitung nicht mehr da, kannst du ab dem 1. August die Kinder ihrer Klasse freigeben – andere Lehrkräfte holen sie dann in ihre Klasse.', klassenT)
+        + panel('Kinder ohne Klasse', 'Spielstand und Code bleiben erhalten, bis eine Lehrkraft das Kind in eine Klasse holt. Nach einem Jahr ohne Klasse werden alle Daten des Kindes gelöscht; zwei Monate vorher erscheint hier ein Hinweis.', kinderT);
     } else {
       const link = plattformAdresse() + '#/registrieren/' + encodeURIComponent(SV.sid);
-      const text = 'Hallo,\n\nunsere Schule nutzt die Lernplattform. So bekommst du deinen Zugang:\n1. Öffne ' + link + '\n2. Gib deinen Namen ein und erstelle dein Konto (am besten mit deiner dienstlichen E-Mail-Adresse).\n3. Bestätige den Link in der E-Mail.\nDanach schalte ich dich frei.';
+      const schule = (SV.ix[SV.sid] || {}).name || 'unsere Schule', abs = String((C.ADM.me && C.ADM.me.name) || '').trim();
+      const betreff = 'Einladung zur Lernplattform Zahlorama';
+      const text = 'Hallo,\n\ndie ' + schule + ' nutzt die Lernplattform Zahlorama. Unsere Schülerinnen und Schüler üben dort Mathematik mit Lernspielen, und du siehst ihre Lernstände übersichtlich an einem Ort.\n\n'
+        + 'So richtest du deinen Zugang ein (etwa 2 Minuten):\n1. Öffne diesen Link: ' + link + '\n2. Wähle „Lehrkraft“ und gib deinen Namen ein. Unsere Schule ist bereits ausgewählt.\n3. Erstelle dein Konto – am besten mit deiner dienstlichen E-Mail-Adresse.\n4. Bestätige den Link in der E-Mail, die du danach erhältst.\n\n'
+        + 'Ich schalte deinen Zugang dann frei, und du kannst deine Klassen anlegen.\n\nViele Grüße\n' + (abs ? abs + '\n' : '') + 'Schul-Verwaltung ' + schule;
+      const mail = 'mailto:?subject=' + encodeURIComponent(betreff) + '&body=' + encodeURIComponent(text);
       body = '<div class="dbgrid g2">' + panel('Kolleginnen und Kollegen einladen', 'Mit diesem Link ist eure Schule bei der Registrierung schon ausgewählt.',
-        `<div class="pf-form"><label for="svText">Nachricht zum Weitergeben</label><textarea id="svText" class="tinput" rows="8" style="width:100%">${esc(text)}</textarea><div class="tbtnrow"><button class="tbtn primary" id="svKopie">${ic('copy')}<span>Kopieren</span></button></div></div>`)
+        `<div class="pf-form"><label for="svBetreff">Betreff</label><input id="svBetreff" class="tinput" readonly value="${esc(betreff)}"><label for="svText">Text</label><textarea id="svText" class="tinput" rows="14" style="width:100%">${esc(text)}</textarea><div class="tbtnrow"><a class="tbtn primary" href="${esc(mail)}">${ic('mail')}<span>Im E-Mail-Programm öffnen</span></a><button class="tbtn" id="svKopie">${ic('copy')}<span>Text kopieren</span></button></div><p class="small">Tipp: Trag mehrere Kolleginnen und Kollegen ins Bcc ein, dann bekommen alle dieselbe E-Mail.</p></div>`)
         + panel('Dein Konto schützen', 'Freiwillig, aber empfohlen: Du siehst alle Lehrkräfte deiner Schule.', '<p>Mit der Zwei-Faktor-Anmeldung brauchst du zusätzlich einen Code aus einer App auf deinem Handy.</p><div class="tbtnrow"><a class="tbtn" href="verwaltung/#/konto">' + ic('shield-lock') + '<span>Zwei-Faktor einrichten</span></a></div><p class="small">Wichtig: Bewahre den Schlüssel gut auf. Geht das Handy verloren, kann der zweite Faktor nicht einfach zurückgesetzt werden.</p>') + '</div>';
     }
     const auswahl = schulen.length > 1 ? '<select class="tinput" id="svSchule" style="margin:0;min-height:34px">' + schulen.map(s => `<option value="${esc(s)}"${s === SV.sid ? ' selected' : ''}>${esc((SV.ix[s] || {}).name || s)}</option>`).join('') + '</select>' : '';
@@ -587,6 +605,9 @@
     if ($('#svSchule')) $('#svSchule').addEventListener('change', e => { SV.sid = e.target.value; SV.daten = null; schulVerwaltung(tab); });
     $$('[data-p="abmelden"]').forEach(b => b.addEventListener('click', () => { C.classLogout(); C.logout(); SV.daten = null; location.hash = '#/lehrkraft'; }));
     if ($('#svKopie')) $('#svKopie').addEventListener('click', () => { const t = $('#svText'); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('✔ Kopiert')); } catch (e) { document.execCommand('copy'); toast('✔ Kopiert'); } });
+    $$('[data-svf]').forEach(b => b.addEventListener('click', () => confirmBox('Kinder der Klasse ' + esc(b.dataset.n) + ' freigeben?',
+      'Die Kinder kommen in den Topf „ohne Klasse“. Spielstände und Codes bleiben. Andere Lehrkräfte holen sie dann in ihre Klasse. Nimm das nur, wenn die Klassenleitung nicht mehr da ist.', 'Freigeben', async () => {
+        try { const n = await C.svFreigeben(SV.sid, b.dataset.svf); toast('✔ ' + n + (n === 1 ? ' Kind' : ' Kinder') + ' freigegeben'); SV.daten = null; schulVerwaltung('schuljahr'); } catch (e) { toast('⚠️ ' + (e.denied ? 'Keine Berechtigung – sind die neuen Datenbankregeln veröffentlicht?' : 'Das hat nicht geklappt.')); } }, true)));
     $$('[data-sv]').forEach(b => b.addEventListener('click', () => {
       const art = b.dataset.sv, uid = b.dataset.uid, x = SV.daten[uid] || {};
       const los = async () => { busy(b, true); try { await C.lkSetzen(uid, SV.sid, art); x.status = { freischalten: 'active', ablehnen: 'rejected', sperren: 'disabled', entsperren: 'active' }[art];
@@ -608,6 +629,9 @@
     await Promise.all(C.meineSchulen().map(async sid => { const e = (await C.cTry('schoolIndex/' + sid)) || (await C.cTry('schools/' + sid)) || {}; out[sid] = e.name || sid; }));
     return (KW.schulen = out);
   };
+  // Auswahl der Jahrgangsstufe: eine Stufe (1–13) oder zwei Stufen zusammen (1/2 … 12/13), z. B. im SFZ
+  const stufenOptionen = sel => '<optgroup label="Eine Jahrgangsstufe">' + Array.from({ length: 13 }, (_, i) => String(i + 1)).map(v => '<option value="' + v + '"' + (v === sel ? ' selected' : '') + '>' + v + '</option>').join('') + '</optgroup>'
+    + '<optgroup label="Zwei Jahrgangsstufen (z. B. SFZ)">' + Array.from({ length: 12 }, (_, i) => (i + 1) + '/' + (i + 2)).map(v => '<option value="' + v + '"' + (v === sel ? ' selected' : '') + '>' + v + '</option>').join('') + '</optgroup>';
   const klInfo = k => [k.meta.schuljahr, k.leitung ? 'Klassenleitung' : 'Mitlehrkraft'].filter(Boolean).join(' · ');
   async function lkLogin() {
     dsOn(true);
@@ -619,10 +643,17 @@
     if (!KW.liste) app.innerHTML = '<div class="tgate"><div class="tcard pf-klw pf-form">' + kopf + '<p>' + ic('hourglass') + ' Deine Klassen werden geladen …</p></div></div>';
     let liste; try { liste = KW.liste = await C.meineKlassen(); } catch (e) { liste = KW.liste || []; }
     const schulen = await schulNamen().catch(() => ({})), mehrereSchulen = Object.keys(schulen).length > 1;
-    const kachel = k => `<button type="button" class="pf-kl${k.umzug ? ' umzug' : ''}" data-kl="${esc(k.id)}"><span class="pf-kl-n">${esc(k.name)}</span><span class="pf-kl-i">${esc(klInfo(k))}${mehrereSchulen && k.meta.school ? '<br>' + esc(schulen[k.meta.school] || '') : ''}</span>${k.umzug ? '<span class="pf-kl-u">' + ic('key') + ' einmal umziehen</span>' : ''}</button>`;
+    liste.forEach(k => { k.wechsel = k.umzug ? '' : C.wechselStand(k.meta); });
+    const kachel = k => `<button type="button" class="pf-kl${k.umzug ? ' umzug' : ''}" data-kl="${esc(k.id)}"><span class="pf-kl-n">${esc(k.name)}</span><span class="pf-kl-i">${esc(klInfo(k))}${mehrereSchulen && k.meta.school ? '<br>' + esc(schulen[k.meta.school] || '') : ''}</span>${k.umzug ? '<span class="pf-kl-u">' + ic('key') + ' einmal umziehen</span>' : k.wechsel ? '<span class="pf-kl-u">' + ic('calendar') + (k.wechsel === 'alt' ? ' altes Schuljahr' : ' Schuljahr endet') + '</span>' : ''}</button>`;
+    // Schuljahreswechsel: Juni/Juli „endet bald“, ab August „noch im alten Schuljahr“
+    const offenW = liste.filter(k => k.wechsel && k.leitung), mitW = liste.filter(k => k.wechsel && !k.leitung), altW = liste.some(k => k.wechsel === 'alt');
+    const wBanner = offenW.length || mitW.length ? '<div class="pf-sjwarn">' + ic('calendar') + '<div><b>' + (altW ? 'Neues Schuljahr ' + C.schuljahrJetzt() + ': Bitte entscheide, wie es mit deinen Klassen weitergeht.' : 'Das Schuljahr ' + C.schuljahrJetzt() + ' endet bald. Entscheide, wie es mit deinen Klassen weitergeht.') + '</b>'
+      + (offenW.length ? '<span class="pf-sjbtns">' + offenW.map(k => '<button class="tbtn" data-sjw="' + esc(k.id) + '">' + ic('arrow-switch') + '<span>' + esc(k.name) + ': Schuljahreswechsel</span></button>').join('') + '</span>' : '')
+      + (mitW.length ? '<span>' + mitW.map(k => esc(k.name)).join(', ') + ': Hier entscheidet die Klassenleitung.</span>' : '') + '</div></div>' : '';
     app.innerHTML = `
       <div class="tgate"><div class="tcard pf-klw pf-form">
         ${kopf}
+        ${wBanner}<div id="sjTopf"></div>
         <h2>Deine Klassen</h2>
         ${liste.length ? '' : '<p class="small">Du hast noch keine Klasse. Lege deine erste Klasse an – oder bitte die Klassenleitung, dich als Mitlehrkraft hinzuzufügen.</p>'}
         <div class="pf-klgrid">${liste.map(kachel).join('')}<button type="button" class="pf-kl neu" id="klNeu">${ic('plus')}<span class="pf-kl-n">Neue Klasse</span></button></div>
@@ -631,9 +662,57 @@
       </div></div>`;
     $$('[data-kl]').forEach(b => b.addEventListener('click', () => { const k = liste.find(x => x.id === b.dataset.kl); if (k.umzug) altModal(k.name, k.meta.school); else klasseOeffnenUI(k.id, b); }));
     $('#klNeu').addEventListener('click', () => klasseNeuModal(schulen));
+    $$('[data-sjw]').forEach(b => b.addEventListener('click', async () => { busy(b, true); try { await C.klasseOeffnen(b.dataset.sjw); wechselModal(true); } catch (e) { toast('⚠️ ' + e.message); } busy(b, false); }));
+    topfHinweis();
     $('#klAlt').addEventListener('click', () => altModal('', ''));
     $('#kontoAbm').addEventListener('click', () => { C.classLogout(); C.logout(); SV.daten = null; KW.liste = null; KW.schulen = null; kontoLogin(); toast('Abgemeldet.'); });
     if (sv && !SV.daten) svLaden().then(() => { if ($('.pf-sv') && svOffen()) lkLogin(); }).catch(() => null);
+  }
+  // August bis Oktober: Kinder der eigenen Schulen ohne Klasse (ohne Abschlussklassen)
+  async function topfHinweis() {
+    const m = C.heute().getMonth(); if (m < 7 || m > 9) return;
+    let n = 0; for (const sid of C.meineSchulen()) { try { n += C.ohneKlasse(await C.schulKinder(sid)).filter(k => !k.abschluss).length; } catch (e) { /* egal */ } }
+    const el = $('#sjTopf'); if (el && n) el.innerHTML = '<div class="pf-sjwarn info">' + ic('people') + '<div><b>' + n + (n === 1 ? ' Kind deiner Schule ist' : ' Kinder deiner Schule sind') + ' ohne Klasse.</b><span>Gehört eins davon jetzt zu dir? Öffne deine Klasse → Kinder → „Aus der Schule holen“.</span></div></div>';
+  }
+  /* Assistent für den Schuljahreswechsel der geöffneten Klasse (nur Klassenleitung) */
+  async function wechselModal(zurKlassenwahl) {
+    const K = C.K, M = K.meta || {}, ziel = C.zielSchuljahr(), n0 = C.naechsteStufe(M), st0 = C.stufeText(n0.stufe, n0.bis);
+    const kol = K.sid ? await C.kollegium(K.sid).catch(() => ({})) : {};
+    const lk = Object.keys(kol).filter(uid => uid !== C.ADM.uid && kol[uid].status === 'active').map(uid => Object.assign({ uid }, kol[uid])).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
+    const opt = (v, t, d, on) => '<label class="pf-sjopt"><input type="radio" name="sjArt" value="' + v + '"' + (on ? ' checked' : '') + '><span><b>' + t + '</b><em>' + d + '</em></span></label>';
+    modal('<h2>Schuljahreswechsel: ' + esc(K.name) + '</h2><p class="small">Kinder, Codes und Spielstände bleiben in jedem Fall erhalten.</p>'
+      + '<div class="pf-sjopts">' + opt('versetzen', 'Versetzen', 'Die Klasse geht ins Schuljahr ' + ziel + '. Du bleibst Klassenleitung.', true)
+      + opt('uebergeben', 'Versetzen und übergeben', 'Die Klasse geht ins Schuljahr ' + ziel + ', eine Kollegin oder ein Kollege übernimmt sie.')
+      + opt('aufloesen', 'Auflösen', 'Die Klasse endet. Die Kinder kommen in den Topf „ohne Klasse“, die neuen Klassenleitungen holen sie sich.')
+      + opt('abschluss', 'Abschließen', 'Abschlussklasse: Die Kinder verlassen die Schule. Ihre Daten werden nach einem Jahr gelöscht.') + '</div>'
+      + '<div id="sjV"><div class="pf-sjrow"><label>Jahrgangsstufe<select id="sjSt" class="tinput">' + stufenOptionen(st0) + '</select></label><label>Buchstabe oder Name<input id="sjZ" class="tinput" maxlength="12" value="' + esc(M.zusatz || '') + '"></label></div><p class="small" id="sjN"></p></div>'
+      + '<div id="sjU" hidden><label>Wer übernimmt die Klasse?<select id="sjL" class="tinput"><option value="">bitte wählen</option>' + lk.map(x => '<option value="' + esc(x.uid) + '">' + esc(x.name) + '</option>').join('') + '</select></label><label class="pf-sjchk"><input type="checkbox" id="sjB"> Ich bleibe als Mitlehrkraft in der Klasse</label></div>'
+      + '<div id="sjX" hidden><label class="pf-sjchk"><input type="checkbox" id="sjOk"> <span id="sjOkT"></span></label></div>'
+      + '<div class="pf-err" id="sjF" role="alert"></div><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">Ausführen</button></div>',
+      { ok: async m => {
+        const art = m.el.querySelector('[name=sjArt]:checked').value, f = m.el.querySelector('#sjF'), btn = m.el.querySelector('[data-m="ok"]');
+        if (art === 'uebergeben' && !m.el.querySelector('#sjL').value) { f.textContent = 'Bitte wähle, wer die Klasse übernimmt.'; return; }
+        if ((art === 'aufloesen' || art === 'abschluss') && !m.el.querySelector('#sjOk').checked) { f.textContent = 'Bitte bestätige zuerst.'; return; }
+        btn.disabled = true; btn.textContent = 'Bitte warten …';
+        try {
+          let msg;
+          if (art === 'versetzen' || art === 'uebergeben') {
+            const r = await C.versetzen({ stufe: m.el.querySelector('#sjSt').value, zusatz: m.el.querySelector('#sjZ').value });
+            msg = 'Versetzt: ' + r.name + ' · ' + r.schuljahr;
+            if (art === 'uebergeben') { const uid = m.el.querySelector('#sjL').value, team = await C.team();
+              if (!team.some(x => x.uid === uid)) await C.teamHinzu(uid);
+              await C.leitungUebergeben(uid); msg += ' · übergeben an ' + (kol[uid].name || 'Lehrkraft');
+              if (!m.el.querySelector('#sjB').checked) await C.klasseVerlassen(); }
+          } else { await C.classDelete(art === 'abschluss'); msg = art === 'abschluss' ? 'Klasse abgeschlossen' : 'Klasse aufgelöst – die Kinder sind im Topf „ohne Klasse“'; }
+          m.close(); toast('✔ ' + msg); KW.liste = null; L.daten = null; L.schulAbgl = null;
+          if (zurKlassenwahl || !C.K) { C.classLogout(); lkLogin(); } else lkZeigen();
+        } catch (e) { f.textContent = e.message || 'Das hat nicht geklappt.'; btn.disabled = false; btn.textContent = 'Ausführen'; }
+      } });
+    const upd = () => { const art = $('[name=sjArt]:checked').value, v = art === 'versetzen' || art === 'uebergeben';
+      $('#sjV').hidden = !v; $('#sjU').hidden = art !== 'uebergeben'; $('#sjX').hidden = v;
+      $('#sjOkT').textContent = art === 'abschluss' ? 'Die Kinder verlassen die Schule. Ihre Daten werden nach einem Jahr ohne Klasse gelöscht.' : 'Die Klasseneinstellungen (Freischaltungen, Auftrag, Protokoll) werden gelöscht.';
+      $('#sjN').innerHTML = 'Neuer Name: <b>' + esc(C.klassenName($('#sjSt').value, $('#sjZ').value)) + '</b> · Schuljahr ' + esc(ziel); };
+    $$('[name=sjArt]').forEach(r => r.addEventListener('change', upd)); $('#sjSt').addEventListener('change', upd); $('#sjZ').addEventListener('input', upd); upd();
   }
   async function klasseOeffnenUI(cid, btn) {
     if (btn) btn.classList.add('laedt');
@@ -645,7 +724,7 @@
     if (!sids.length) { toast('⚠️ Du bist keiner Schule zugeordnet. Bitte die Schul-Verwaltung fragen.'); return; }
     modal('<h2>Neue Klasse</h2>'
       + (sids.length > 1 ? '<label for="nkS">Schule</label><select id="nkS" class="tinput">' + sids.map(s => '<option value="' + esc(s) + '">' + esc(schulen[s]) + '</option>').join('') + '</select>' : '<p class="small">' + ic('organization') + ' ' + esc(schulen[sids[0]]) + '</p>')
-      + '<label for="nkSt">Jahrgangsstufe</label><select id="nkSt" class="tinput"><option value="">bitte wählen</option>' + Array.from({ length: 13 }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '</option>').join('') + '</select>'
+      + '<label for="nkSt">Jahrgangsstufe</label><select id="nkSt" class="tinput"><option value="">bitte wählen</option>' + stufenOptionen('') + '</select><p class="small">Für Klassen mit zwei Jahrgangsstufen wähle unten in der Liste z. B. 5/6.</p>'
       + '<label for="nkZ">Buchstabe oder Name (freiwillig)</label><input id="nkZ" class="tinput" maxlength="12" placeholder="z. B. a, b oder Bären" autocomplete="off">'
       + '<label for="nkJ">Schuljahr</label><select id="nkJ" class="tinput"><option>' + sj + '</option><option>' + sjNeu + '</option></select>'
       + '<p class="small" id="nkV"></p><div class="pf-err" id="nkF" role="alert"></div>'
@@ -720,7 +799,7 @@
     const nav = [
       { items: [['uebersicht', 'Übersicht', 'home']] },
       { group: 'Klasse', items: [['kinder', 'Kinder', 'people'], ['klasse', 'Klasse und Team', 'gear']] },
-      { group: 'Spiele', items: [['spiele', 'Freischalten und Auftrag', 'unlock']] },
+      { group: 'Spiele', items: [['spiele', 'Spiele und Auftrag', 'unlock']] },
       { group: 'Auswertungen der Spiele', items: live.map(s => ['spiel-' + s.id, s.kurz, 'link-external', s.id]) }
     ];
     if (C.istSchulVerwaltung()) nav.push({ group: 'Schule', items: [['#/schule', 'Schul-Verwaltung' + (svOffen() ? ' (' + svOffen() + ')' : ''), 'organization']] });
@@ -728,7 +807,7 @@
       + (K.acl ? '<span class="ds-chip">' + ic(K.acl.owner ? 'person' : 'people') + (K.acl.owner ? 'Klassenleitung' : 'Mitlehrkraft') + (K.schoolName ? ' · ' + esc(K.schoolName) : '') + '</span>' : '');
     const body = { uebersicht: tabUebersicht, kinder: tabKinder, spiele: tabSpiele, klasse: tabKlasse }[L.tab]();
     app.innerHTML = dsShell({ nav, active: L.tab, title: esc(TABS[L.tab]), ctx,
-      actions: '<button class="tbtn icon" id="neuLaden" title="Spieldaten neu laden" aria-label="Spieldaten neu laden"' + (L.laden ? ' disabled' : '') + '>' + ic('sync') + '</button>',
+      actions: '<button class="tbtn icon" id="neuLaden" title="Aktualisieren" aria-label="Aktualisieren"' + (L.laden ? ' disabled' : '') + '>' + ic('sync') + '</button>',
       foot: sideBtn('kinderseite', 'play', 'Zur Kinder-Startseite') + sideBtn('abmelden', 'arrow-switch', 'Andere Klasse') + sideBtn('kontoab', 'sign-out', 'Abmelden'), body });
     dsApplyTheme();
     $('#neuLaden').addEventListener('click', () => { L.daten = null; datenLaden(); });
@@ -1027,22 +1106,30 @@
   }
 
   /* Abgleich mit den Spielen: Stand, Fehler je Kind, Protokoll */
+  // Abgleich mit den Spielen: im Alltag nur ein Etikett; Erklärung, Fehler, Knopf und Protokoll aufklappbar.
+  // Bei Problemen ist der Bereich von selbst aufgeklappt.
   function syncPanel(ks, S) {
     const P = C.plat(C.K.T), prot = Array.isArray(P.protokoll) ? P.protokoll.slice(0, 15) : [];
-    const kopf = L.syncLaeuft ? ic('sync') + ' Abgleich läuft …'
-      : !S ? 'Noch nicht abgeglichen.'
-      : S.fehler < 0 ? '⚠️ Abgleich nicht möglich: ' + esc(S.text || '')
-      : 'Stand ' + new Date(S.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr · ' + (S.anzahl - S.fehler) + ' von ' + S.anzahl + ' Kindern ohne Fehler' + (S.wartet ? ' · ' + S.wartet + ' warten auf das Mathemonster' : '') + (S.bruecke ? ' · Mathemonster: ' + esc(S.bruecke) : '');
-    const fehlerListe = S && S.kinder ? ks.filter(k => k.code && S.kinder[k.code] && S.kinder[k.code].probleme.length).map(k => '<li><b>' + esc(k.name) + '</b> (' + esc(C.fmtCode(k.code)) + '): ' + S.kinder[k.code].probleme.map(esc).join(' · ') + '</li>').join('') : '';
+    const fehlerKinder = S && S.kinder ? ks.filter(k => k.code && S.kinder[k.code] && S.kinder[k.code].probleme.length) : [];
     const ohne = ks.filter(k => !k.code);
     const warten = S && S.kinder ? ks.filter(k => k.code && S.kinder[k.code] && S.kinder[k.code].status === 'wartet') : [];
-    return panel(ic('sync') + ' Abgleich mit den Spielen', kopf,
-      '<p class="dbmuted">Die Plattform ist die zentrale Stelle für die Kinder. Neue Kinder können sich sofort mit ihrem Code anmelden und stehen gleich auch in der Klassenliste des Mathemonsters. Namen, Freigaben, Auftrag und Vorgaben gleicht die Plattform bei jeder Anmeldung ab und repariert, was fehlt.</p>'
-      + (fehlerListe ? '<h3 class="pf-h3">' + ic('alert') + ' Fehler</h3><ul class="pf-list">' + fehlerListe + '</ul>' : '')
+    const nichtMoeglich = S && S.fehler < 0, probleme = fehlerKinder.length + ohne.length + (nichtMoeglich ? 1 : 0);
+    const zeit = S && S.at ? ' · Stand ' + new Date(S.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : '';
+    const etikett = L.syncLaeuft ? tag('off', 'Abgleich läuft …')
+      : !S ? tag('off', 'noch nicht abgeglichen')
+      : nichtMoeglich ? tag('bad', 'Abgleich nicht möglich')
+      : probleme ? tag('warn', probleme + (probleme === 1 ? ' Problem' : ' Probleme'))
+      : warten.length ? tag('warn', warten.length + (warten.length === 1 ? ' Kind wartet' : ' Kinder warten') + ' auf das Mathemonster')
+      : tag('ok', 'alles abgeglichen');
+    const inhalt = (nichtMoeglich ? '<p>' + ic('alert') + ' <b>Abgleich nicht möglich:</b> ' + esc(S.text || '') + '</p>' : '')
+      + (S && !nichtMoeglich ? '<p class="dbmuted">' + (S.anzahl - S.fehler) + ' von ' + S.anzahl + ' Kindern ohne Fehler' + (S.bruecke ? ' · Mathemonster: ' + esc(S.bruecke) : '') + '</p>' : '')
+      + (fehlerKinder.length ? '<h3 class="pf-h3">' + ic('alert') + ' Fehler</h3><ul class="pf-list">' + fehlerKinder.map(k => '<li><b>' + esc(k.name) + '</b> (' + esc(C.fmtCode(k.code)) + '): ' + S.kinder[k.code].probleme.map(esc).join(' · ') + '</li>').join('') + '</ul>' : '')
       + (warten.length ? '<p>' + ic('hourglass') + ' <b>Mathemonster folgt:</b> ' + warten.map(k => esc(k.name)).join(', ') + ' – noch nicht in der Klassenliste des Mathemonsters. „Jetzt abgleichen“ versucht es erneut; sonst einmal die <button class="dblink" data-oeffnen="mudi-arena">Mathemonster-Auswertung öffnen</button>.</p>' : '')
-      + (ohne.length ? '<p>' + ic('alert') + ' <b>Ohne Code:</b> ' + ohne.map(k => esc(k.name)).join(', ') + ' – diese Kinder stammen aus einer alten Monster-Klassenliste und können sich nicht anmelden.</p>' : '')
+      + (ohne.length ? '<p>' + ic('alert') + ' <b>Ohne Anmelde-Code:</b> ' + ohne.map(k => esc(k.name)).join(', ') + ' – diese Kinder stammen aus einer alten Monster-Klassenliste und können sich nicht anmelden.</p>' : '')
+      + '<p class="dbmuted">Die Plattform ist die zentrale Stelle für die Kinder. Neue Kinder können sich sofort mit ihrem Code anmelden und stehen gleich auch in der Klassenliste des Mathemonsters. Namen, Freigaben, Auftrag und Vorgaben gleicht die Plattform bei jeder Anmeldung ab und repariert, was fehlt.</p>'
       + '<div class="tbtnrow"><button class="tbtn" id="abgleich"' + (L.syncLaeuft ? ' disabled' : '') + '>' + ic('sync') + '<span>Jetzt abgleichen</span></button></div>'
-      + (prot.length ? '<details class="pf-prot"><summary>Protokoll (' + prot.length + ' neueste Einträge)</summary><ul class="pf-list">' + prot.map(e => '<li class="' + esc(e.art) + '"><span class="dbmuted">' + new Date(e.t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</span> ' + (e.art === 'fehler' ? '⚠️ ' : e.art === 'ok' ? '✔ ' : '') + esc(e.text) + '</li>').join('') + '</ul></details>' : ''));
+      + (prot.length ? '<details class="pf-prot"><summary>Protokoll (' + prot.length + ' neueste Einträge)</summary><ul class="pf-list">' + prot.map(e => '<li class="' + esc(e.art) + '"><span class="dbmuted">' + new Date(e.t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</span> ' + (e.art === 'fehler' ? ic('alert') + ' ' : e.art === 'ok' ? ic('check') + ' ' : '') + esc(e.text) + '</li>').join('') + '</ul></details>' : '');
+    return '<details class="pf-sync"' + (probleme ? ' open' : '') + '><summary>' + ic('sync') + '<b>Abgleich mit den Spielen</b>' + etikett + '<span class="dbmuted">' + zeit + '</span></summary><div class="pf-sync-in">' + inhalt + '</div></details>';
   }
   function kindNach(key) { return kinder().find(k => k.key === key); }
   function bindKinder() {
@@ -1079,7 +1166,7 @@
     const liste = Object.keys(sk).filter(c => !hier.has(c) && sk[c].cid !== C.K.id).map(c => Object.assign({ code: c }, sk[c]))
       .sort((x, y) => (!!x.klasse - !!y.klasse) || String(x.klasse || '').localeCompare(String(y.klasse || ''), 'de', { numeric: true }) || String(x.name).localeCompare(String(y.name), 'de'));
     if (!liste.length) { toast('Im Schulverzeichnis gibt es keine Kinder aus anderen Klassen.'); return; }
-    const zeile = e => '<label class="pf-sk" data-such="' + esc((e.name + ' ' + e.code + ' ' + C.fmtCode(e.code) + ' ' + (e.klasse || 'ohne Klasse')).toLowerCase()) + '"><input type="checkbox" value="' + esc(e.code) + '"><span class="cl-av" aria-hidden="true">' + initials(e.name) + '</span><span class="cl-nm"><b>' + esc(e.name) + '</b><em>' + esc(C.fmtCode(e.code)) + '</em></span><span class="dbtag ' + (e.klasse ? '' : 'warn') + '">' + esc(e.klasse || 'ohne Klasse') + '</span></label>';
+    const zeile = e => '<label class="pf-sk" data-such="' + esc((e.name + ' ' + e.code + ' ' + C.fmtCode(e.code) + ' ' + (e.klasse || 'ohne Klasse')).toLowerCase()) + '"><input type="checkbox" value="' + esc(e.code) + '"><span class="cl-av" aria-hidden="true">' + initials(e.name) + '</span><span class="cl-nm"><b>' + esc(e.name) + '</b><em>' + esc(C.fmtCode(e.code)) + '</em></span><span class="dbtag ' + (e.klasse ? '' : 'warn') + '">' + esc(e.klasse || (e.abschluss ? 'Abschluss' : 'ohne Klasse')) + '</span></label>';
     modal('<h2>Aus der Schule holen</h2><p>Das Schulverzeichnis zeigt alle Kinder deiner Schule mit Code und Klasse – ohne Lernstände. Gleiche Namen unterscheidest du am Code. Die bisherige Klasse bekommt beim nächsten Öffnen einen Hinweis.</p>'
       + '<input id="skS" class="tinput" placeholder="Name, Code oder Klasse suchen" autocomplete="off"><div class="pf-skl">' + liste.map(zeile).join('') + '</div>'
       + '<div class="pf-err" id="skF" role="alert"></div><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">In diese Klasse holen</button></div>',
@@ -1247,7 +1334,7 @@
   function tabKlasse() {
     const K = C.K, T = K.T, M = K.meta || {}, leitung = !!(K.acl && K.acl.owner);
     const info = '<div class="ku-z"><span>Name</span><b>' + esc(K.name) + '</b></div>'
-      + (M.stufe ? '<div class="ku-z"><span>Jahrgangsstufe</span><b>' + esc(M.stufe) + '</b></div>' : '')
+      + (M.stufe ? '<div class="ku-z"><span>Jahrgangsstufe' + (M.stufeBis ? 'n' : '') + '</span><b>' + esc(C.stufeText(M.stufe, M.stufeBis)) + '</b></div>' : '')
       + (M.schuljahr ? '<div class="ku-z"><span>Schuljahr</span><b>' + esc(M.schuljahr) + '</b></div>' : '')
       + (K.schoolName ? '<div class="ku-z"><span>Schule</span><b>' + esc(K.schoolName) + '</b></div>' : '')
       + '<div class="ku-z"><span>Deine Rolle</span><b>' + (leitung ? 'Klassenleitung' : 'Mitlehrkraft') + '</b></div>';
@@ -1255,6 +1342,7 @@
       + panel(ic('people') + ' Team der Klasse', leitung ? 'Mitlehrkräfte sehen und bearbeiten die Klasse wie du. Nur du als Klassenleitung kannst das Team ändern und die Klasse auflösen.' : 'Die Klassenleitung verwaltet das Team.', '<div id="teamBox"><p class="dbmuted">' + ic('hourglass') + ' wird geladen …</p></div>')
       + panel(ic('info') + ' Klasse', '', info + kontoBoxHTML())
       + panel(ic('database') + ' Datensicherung', 'Lädt alle Klassendaten (auch die der Spiele) als Datei herunter.', '<div class="tbtnrow"><button class="tbtn" id="export">' + ic('download') + '<span>Sicherung herunterladen</span></button></div>')
+      + (leitung ? panel(ic('calendar') + ' Schuljahreswechsel', 'Versetzen, übergeben, auflösen oder abschließen. Kinder, Codes und Spielstände bleiben erhalten.' + (C.wechselStand(M) ? ' <b>Jetzt fällig.</b>' : ''), '<div class="tbtnrow"><button class="tbtn' + (C.wechselStand(M) ? ' primary' : '') + '" id="sjOeffnen">' + ic('arrow-switch') + '<span>Schuljahreswechsel</span></button></div>') : '')
       + (leitung ? panel(ic('trash') + ' Klasse auflösen', 'Löscht die Klassendaten für alle Spiele. Die Kinder bleiben mit ihren Spielständen im Schulverzeichnis („ohne Klasse“) und können von einer anderen Klasse geholt werden.', '<div class="tbtnrow"><button class="tbtn danger" id="loeschen">' + ic('trash') + '<span>Klasse auflösen</span></button></div>')
         : panel(ic('sign-out') + ' Klasse verlassen', 'Du verlierst den Zugang zu dieser Klasse. Die Klassenleitung kann dich wieder hinzufügen.', '<div class="tbtnrow"><button class="tbtn danger" id="verlassen">' + ic('sign-out') + '<span>Klasse verlassen</span></button></div>'))
       + '</div></div>';
@@ -1282,6 +1370,7 @@
   }
   function bindKlasse() {
     teamZeigen();
+    const sjb = $('#sjOeffnen'); if (sjb) sjb.addEventListener('click', () => wechselModal(false));
     $('#export').addEventListener('click', () => {
       const T = C.K.T, blob = new Blob([JSON.stringify(T, null, 1)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href = url; a.download = 'Lernplattform_' + String(C.K.name || 'Klasse').replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.json';

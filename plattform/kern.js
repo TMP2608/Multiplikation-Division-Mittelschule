@@ -273,9 +273,31 @@
     P.kinder = P.kinder && typeof P.kinder === 'object' ? P.kinder : {}; P.spiele = P.spiele && typeof P.spiele === 'object' ? P.spiele : {}; P.auftrag = P.auftrag || null; return P; };
   const MIT_PERMS = { class_view: true, class_edit: true, kids_manage: true };
   const newCid = () => bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
-  const klassenName = (stufe, zusatz) => (String(stufe || '') + String(zusatz || '').trim()).slice(0, 40);
+  // Jahrgangsstufe: eine Stufe (3) oder zwei Stufen zusammen, z. B. im SFZ (5/6). Gespeichert als stufe (untere) und stufeBis (obere).
+  const stufeText = (stufe, bis) => stufe ? String(stufe) + (bis ? '/' + bis : '') : '';
+  // „5/6“, „5“ oder 5 → {stufe, bis}; bis nur, wenn größer als stufe (höchstens 13)
+  const stufeLesen = v => { const m = String(v == null ? '' : v).match(/^\s*(\d{1,2})\s*(?:[\/–-]\s*(\d{1,2}))?\s*$/); if (!m) return { stufe: 0, bis: 0 };
+    const st = Math.max(1, Math.min(13, +m[1])), b = m[2] ? Math.min(13, +m[2]) : 0; return { stufe: st, bis: b > st ? b : 0 }; };
+  const klassenName = (stufe, zusatz, bis) => { const sl = typeof stufe === 'string' && stufe.includes('/') ? stufeLesen(stufe) : { stufe, bis };
+    return (stufeText(sl.stufe, sl.bis) + String(zusatz || '').trim()).slice(0, 40); };
   // laufendes Schuljahr: ab August das neue (z. B. 2026/27)
-  function schuljahrJetzt(d) { d = d || new Date(); const y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; return y + '/' + String((y + 1) % 100).padStart(2, '0'); }
+  // Heute – in Tests über window.PF_HEUTE (Zeitstempel) einstellbar
+  const heute = () => new Date(window.PF_HEUTE || Date.now());
+  // Schuljahr: beginnt für die Plattform am 1. August (z. B. 2026/27)
+  function schuljahrJetzt(d) { d = d || heute(); const y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; return y + '/' + String((y + 1) % 100).padStart(2, '0'); }
+  const schuljahrNach = sj => { const y = (parseInt(String(sj).slice(0, 4), 10) || heute().getFullYear()) + 1; return y + '/' + String((y + 1) % 100).padStart(2, '0'); };
+  /* Stand einer Klasse beim Schuljahreswechsel:
+     'alt'   – Klasse steht noch in einem vergangenen Schuljahr (ab 1. August)
+     'endet' – Juni/Juli: das laufende Schuljahr endet bald, noch nicht ins nächste versetzt
+     ''      – nichts zu tun */
+  function wechselStand(meta) {
+    const sj = (meta && meta.schuljahr) || '', jetzt = schuljahrJetzt(), m = heute().getMonth();
+    if (!sj || sj < jetzt) return 'alt';
+    if (sj === jetzt && (m === 5 || m === 6)) return 'endet';
+    return '';
+  }
+  const zielSchuljahr = () => { const m = heute().getMonth(); return m >= 7 ? schuljahrJetzt() : schuljahrNach(schuljahrJetzt()); };
+  const JAHR_MS = 365 * 86400000, WARN_MS = 304 * 86400000;   // Löschen nach einem Jahr ohne Klasse, Hinweis ab etwa 10 Monaten
 
   let K = null;   // geöffnete Klasse: {id, name, lastT, T, acl, meta, sid, schoolName}
   const KEY_KLASSE = 'pf_klasse';
@@ -310,13 +332,13 @@
     sessSet(KEY_KLASSE, cid); return K;
   }
   async function klasseAnlegen(o) {
-    const sid = o.sid, stufe = Math.max(1, Math.min(13, parseInt(o.stufe, 10) || 0)), zusatz = String(o.zusatz || '').trim().slice(0, 12), schuljahr = o.schuljahr || schuljahrJetzt();
+    const sid = o.sid, sl = stufeLesen(o.stufe), stufe = sl.stufe, bis = sl.bis, zusatz = String(o.zusatz || '').trim().slice(0, 12), schuljahr = o.schuljahr || schuljahrJetzt();
     if (!sid) throw new Error('Bitte eine Schule wählen.');
     if (!stufe) throw new Error('Bitte die Jahrgangsstufe wählen.');
-    const name = klassenName(stufe, zusatz), cid = newCid();
+    const name = klassenName(stufe, zusatz, bis), cid = newCid();
     const T = Object.assign(defaultT(), { className: name }); plat(T);
     try {
-      await cPut('classMeta/' + cid, { school: sid, name, created: TS, stufe, zusatz, schuljahr });
+      await cPut('classMeta/' + cid, Object.assign({ school: sid, name, created: TS, stufe, zusatz, schuljahr }, bis ? { stufeBis: bis } : {}));
       await cPut('classAcl/' + cid + '/' + ADM.uid, { perms: CLASS_OWNER_PERMS, owner: true, name, at: TS, by: ADM.uid });
       await cPut('klassen/' + cid, { t: Date.now(), d: JSON.stringify(T) });
       await cPut('members/' + ADM.uid + '/classes/' + cid, name);
@@ -330,7 +352,7 @@
   async function schulKlasseEintragen() {
     if (!K || !K.sid || !tPerm('class_edit')) return;
     const e = { name: K.name };
-    if (K.meta.stufe) e.stufe = K.meta.stufe; if (K.meta.schuljahr) e.schuljahr = K.meta.schuljahr;
+    if (K.meta.stufe) e.stufe = K.meta.stufe; if (K.meta.stufeBis) e.stufeBis = K.meta.stufeBis; if (K.meta.schuljahr) e.schuljahr = K.meta.schuljahr;
     if (K.acl.owner) e.leitung = ichName();
     else { const alt = await cTry('schoolClasses/' + K.sid + '/' + K.id); if (alt && alt.leitung) e.leitung = alt.leitung; }
     await cPut('schoolClasses/' + K.sid + '/' + K.id, e);
@@ -361,18 +383,70 @@
   function classLogout() { K = null; sessSet(KEY_KLASSE, null); }
   /* Klasse auflösen (nur Klassenleitung): Klassendaten löschen, Mitlehrkräfte austragen.
      Die Kinder bleiben im Schulverzeichnis „ohne Klasse“ und können von einer anderen Klasse geholt werden. */
-  async function classDelete() {
+  async function classDelete(abschluss) {
     if (!K) return; if (!K.acl || !K.acl.owner) throw Object.assign(new Error('Nur die Klassenleitung kann die Klasse auflösen.'), { denied: true });
     const team = (await cTry('classAcl/' + K.id)) || {};
     for (const uid of Object.keys(team)) if (uid !== ADM.uid) { await cPut('members/' + uid + '/classes/' + K.id, null).catch(() => {}); await cPut('classAcl/' + K.id + '/' + uid, null).catch(() => {}); }
     const sk = (await cTry('schoolKids/' + K.sid)) || {};
-    for (const code of Object.keys(sk)) if (sk[code].cid === K.id) { await cPatch('schoolKids/' + K.sid + '/' + code, { klasse: '', at: TS }).catch(() => {}); await unlinkKid(code); }
+    for (const code of Object.keys(sk)) if (sk[code].cid === K.id) { await cPatch('schoolKids/' + K.sid + '/' + code, Object.assign({ klasse: '', at: TS, ohne: TS }, abschluss ? { abschluss: true } : {})).catch(() => {}); await unlinkKid(code); }
     await cPatch('classMeta/' + K.id, { aufgeloest: TS });
     await cPatch('schoolClasses/' + K.sid + '/' + K.id, { aufgeloest: TS }).catch(() => {});
     await cPut('klassen/' + K.id, null);
     await cPut('members/' + ADM.uid + '/classes/' + K.id, null);
-    await audit('Klasse aufgelöst', K.name).catch(() => {});
+    await audit(abschluss ? 'Klasse abgeschlossen' : 'Klasse aufgelöst', K.name).catch(() => {});
     classLogout(); try { await loadMe(); } catch (e) { /* egal */ }
+  }
+  /* Versetzen: Stufe + 1, gleicher Zusatz (oder neuer), neues Schuljahr. Kinder, Codes und Spielstände bleiben.
+     Der neue Name wird überall nachgezogen: Meta, Klassendaten, Schulverzeichnis, Klassenliste, Listen des Teams. */
+  const naechsteStufe = M => { const st = Math.min(13, (M.stufe || 0) + 1) || 1, b = M.stufeBis ? Math.min(13, M.stufeBis + 1) : 0; return { stufe: st, bis: b > st ? b : 0 }; };
+  async function versetzen(o) {
+    if (!K || !K.acl || !K.acl.owner) throw Object.assign(new Error('Nur die Klassenleitung kann die Klasse versetzen.'), { denied: true });
+    const M = K.meta || {}, sl = o && o.stufe ? stufeLesen(o.stufe) : naechsteStufe(M), stufe = sl.stufe || 1, bis = sl.bis || 0;
+    const zusatz = String(o && o.zusatz != null ? o.zusatz : (M.zusatz || '')).trim().slice(0, 12), name = klassenName(stufe, zusatz, bis), sj = (o && o.schuljahr) || zielSchuljahr();
+    await cPatch('classMeta/' + K.id, { name, stufe, stufeBis: bis || null, zusatz, schuljahr: sj });
+    await updateClass(T => { T.className = name; protokollRein(T, [{ art: 'info', text: 'Ins Schuljahr ' + sj + ' versetzt: ' + K.name + ' → ' + name }]); });
+    const alt = K.name; K.name = name; K.meta = Object.assign({}, M, { name, stufe, zusatz, schuljahr: sj }); if (bis) K.meta.stufeBis = bis; else delete K.meta.stufeBis;
+    const team = (await cTry('classAcl/' + K.id)) || {};
+    for (const uid of Object.keys(team)) await cPut('members/' + uid + '/classes/' + K.id, name).catch(() => {});
+    const sk = (await cTry('schoolKids/' + K.sid)) || {};
+    for (const code of Object.keys(sk)) if (sk[code].cid === K.id && sk[code].klasse) await cPatch('schoolKids/' + K.sid + '/' + code, { klasse: name }).catch(() => {});
+    await schulKlasseEintragen().catch(() => {});
+    await audit('Klasse versetzt', alt + ' → ' + name + ' · ' + sj).catch(() => {});
+    try { await loadMe(); } catch (e) { /* egal */ }
+    return { name, schuljahr: sj };
+  }
+
+  /* ---------------- Schul-Verwaltung: Schuljahr, Topf „ohne Klasse“, Löschen nach einem Jahr ---------------- */
+  // Kinder eines Schulverzeichnisses, die keiner Klasse zugeordnet sind
+  const ohneKlasse = sk => Object.keys(sk || {}).filter(c => sk[c] && sk[c].klasse === '').map(c => Object.assign({ code: c, seit: sk[c].ohne || sk[c].at || 0 }, sk[c]));
+  // Alle Daten eines Kindes löschen (Reihenfolge wichtig: die Regeln prüfen Zuordnung und Schulverzeichnis)
+  async function kindLoeschen(sid, code) {
+    for (const p of ['saves', 'act', 'sync', 'cmds']) await cPut(p + '/' + code, null).catch(() => {});
+    await cPut('moved/' + code, true).catch(() => {});   // Code sperren, damit ein altes Gerät nichts neu anlegt
+    await cPut('kidLinks/' + code, null).catch(() => {});
+    await cPut('schoolKids/' + sid + '/' + code, null);
+  }
+  /* Beim Öffnen der Schul-Verwaltung: alte Einträge ohne Datum nachtragen, Kinder nach einem Jahr ohne Klasse löschen.
+     Ergebnis: { klassen, kinder (ohne Klasse), bald (Löschung in ≤ 2 Monaten), geloescht } */
+  async function svSchuljahr(sid) {
+    const [kl, sk] = await Promise.all([cTry('schoolClasses/' + sid), cTry('schoolKids/' + sid)]);
+    const jetzt = Date.now(), geloescht = [];
+    for (const k of ohneKlasse(sk)) if (!sk[k.code].ohne) { try { await cPatch('schoolKids/' + sid + '/' + k.code, { ohne: k.at || TS }); sk[k.code].ohne = k.at; } catch (e) { /* nächstes Mal */ } }
+    let kinder = ohneKlasse(sk);
+    for (const k of kinder.filter(x => x.ohne && jetzt - x.ohne > JAHR_MS)) {
+      try { await kindLoeschen(sid, k.code); geloescht.push(k); } catch (e) { /* nächstes Mal */ }
+    }
+    if (geloescht.length) { await audit('Kinder nach einem Jahr ohne Klasse gelöscht', geloescht.length + ' · ' + geloescht.map(k => k.code).join(', ')).catch(() => {}); const weg = new Set(geloescht.map(k => k.code)); kinder = kinder.filter(k => !weg.has(k.code)); }
+    kinder.forEach(k => { k.loeschAm = (k.ohne || jetzt) + JAHR_MS; });
+    return { klassen: kl || {}, kinder, bald: kinder.filter(k => jetzt - (k.ohne || jetzt) > WARN_MS), geloescht };
+  }
+  // Notfall: Kinder einer Klasse, deren Klassenleitung nicht mehr da ist, in den Topf „ohne Klasse“ geben
+  async function svFreigeben(sid, cid) {
+    const sk = (await cTry('schoolKids/' + sid)) || {}; let n = 0;
+    for (const code of Object.keys(sk)) if (sk[code].cid === cid && sk[code].klasse !== '') { await cPatch('schoolKids/' + sid + '/' + code, { klasse: '', ohne: TS }); n++; }
+    await cPatch('schoolClasses/' + sid + '/' + cid, { aufgeloest: TS });
+    await audit('Klasse freigegeben (Schul-Verwaltung)', cid + ' · ' + n + ' Kinder').catch(() => {});
+    return n;
   }
 
   /* ---------------- Klassenrechte ---------------- */
@@ -717,7 +791,7 @@
     esc, trimName, fmtCode, normCode, validCode, freeCode, nameFromSave, TS,
     accountsOn, login, loginMfa, restore, logout, can, get ADM() { return ADM; }, loadMe, kontoPruefen, neuPruefen, bestaetigungSenden, passwortLink,
     istSchulVerwaltung, istAdmin, anzeigeName, schulVerzeichnis, registrieren, profilAbschliessen, meineSchulen, kollegium, lkSetzen, audit, emailKey,
-    meineKlassen, klasseOeffnen, klasseAnlegen, schuljahrJetzt, klassenName, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
+    meineKlassen, klasseOeffnen, klasseAnlegen, schuljahrJetzt, schuljahrNach, zielSchuljahr, wechselStand, heute, versetzen, ohneKlasse, svSchuljahr, svFreigeben, JAHR_MS, klassenName, stufeText, stufeLesen, naechsteStufe, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
     tPerm, loadAcl, linkKids, unlinkKid, team, teamHinzu, teamEntfernen, leitungUebergeben, klasseVerlassen, schulKlasseEintragen,
     schulKinder, schulKlassen, schulEintrag, schulEintragName, schulEintragWeg, abgeben, holen, schulAbgleich, altUebernehmen,
     sendCmd, sendPlatform, readCmd, readSync, readMoved, readActs, readSaveName, readPlatform, cTry,

@@ -594,3 +594,30 @@ body.teacher .tbody:has(.clsv){max-width:1280px;background:transparent}
 .cl-prof-sync{display:flex;gap:6px;align-items:flex-start}
 .cl-prof-need{background:var(--warn-soft, #fff5dc);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px}.cl-prof-need ul{margin:4px 0 0 18px;padding:0}.cl-prof-need .ic{width:15px;height:15px;vertical-align:-2px}
 
+
+/* Übersicht der Spiele-Auswertungen (wie im Mathemonster 1.38.0) */
+.ov-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 12px}
+.ov-k{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--db-line);background:var(--db-card);color:var(--db-ink);font:inherit;cursor:pointer}
+.ov-k:hover{border-color:var(--acc)}
+.ov-k span{font-size:13px;color:var(--db-ink2);font-weight:600}
+.ov-k b{font-size:28px;font-weight:750;line-height:1.1}
+.ov-k b small{font-size:14px;font-weight:600;color:var(--db-ink2)}
+.ov-k.warn b{color:var(--warn)}
+.ov-trend{font-size:14px;font-weight:700;margin-left:4px}.ov-trend.up{color:var(--ok)}.ov-trend.down{color:var(--bad)}
+.ov-sync{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:4px 10px;border-radius:999px;border:0;background:var(--warn-soft);color:var(--warn);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
+.ov-sync .ic{width:14px;height:14px}
+.ov-list{padding:6px 8px}
+.ov-head,.ov-row{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(170px,1.6fr) 90px 80px minmax(170px,1.6fr);gap:14px;align-items:center;padding:10px 10px}
+.ov-head{font-size:12px;font-weight:650;color:var(--db-ink2);border-bottom:1px solid var(--db-line)}
+.ov-row{border-bottom:1px solid var(--line2);cursor:pointer;border-radius:10px;font-size:14px}
+.ov-row:last-child{border-bottom:0}
+.ov-row:hover,.ov-row:focus-visible{background:var(--surface2)}
+.ov-row.warn{background:var(--warn-soft)}
+.ov-row.warn:hover{filter:brightness(.98)}
+.ov-kid{display:flex;flex-direction:column;min-width:0}.ov-kid b{font-weight:700;overflow:hidden;text-overflow:ellipsis}.ov-kid em{font-style:normal;font-size:12px;color:var(--db-ink2);font-variant-numeric:tabular-nums}
+.ov-pos{display:flex;flex-direction:column;gap:4px;min-width:0}.ov-pm{display:flex;align-items:center;gap:8px}.ov-pm em{font-style:normal;font-size:12px;color:var(--db-ink2);white-space:nowrap}.ov-pm .dbmeter{width:90px;flex:none;margin:0}
+.ov-row .dbna{background:none;padding:0;color:var(--db-ink2)}
+.ov-n{text-align:right;font-variant-numeric:tabular-nums}
+.ov-h{font-size:13.5px}.ov-h.warn{color:var(--warn);font-weight:650}.ov-h.ok{color:var(--ok);font-weight:600}
+@media (max-width:760px){.ov-kpis{grid-template-columns:1fr 1fr 1fr;gap:8px}.ov-k{padding:10px}.ov-k b{font-size:22px}
+  .ov-head{display:none}.ov-row{grid-template-columns:1fr auto;gap:6px 12px;padding:12px}.ov-row .ov-pos,.ov-row .ov-h{grid-column:1/-1}.ov-row .ov-n{display:none}}

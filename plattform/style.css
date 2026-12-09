@@ -519,3 +519,31 @@ body.ds .pf-sk:hover{background:var(--surface2)}
 body.ds .pf-sk input{width:18px;height:18px;flex:none;accent-color:var(--acc)}
 body.ds .pf-sk .cl-nm{flex:1;display:flex;flex-direction:column;min-width:0}
 body.ds .pf-sk .cl-nm em{font-style:normal;font-size:12.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+
+/* ===== Schuljahreswechsel (Etappe 3) ===== */
+body.ds .pf-sjwarn{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin:6px 0 12px;border-radius:12px;background:var(--warn-soft);color:var(--ink)}
+body.ds .pf-sjwarn.info{background:var(--acc-soft)}
+body.ds .pf-sjwarn>.ic{width:20px;height:20px;flex:none;color:var(--warn);margin-top:1px}
+body.ds .pf-sjwarn.info>.ic{color:var(--acc)}
+body.ds .pf-sjwarn>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+body.ds .pf-sjwarn span{font-size:13.5px;color:var(--ink2)}
+body.ds .pf-sjbtns{display:flex;flex-wrap:wrap;gap:8px}
+body.ds .pf-sjopts{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+body.ds .pf-sjopt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+body.ds .pf-sjopt:has(input:checked){border-color:var(--acc);background:var(--acc-soft)}
+body.ds .pf-sjopt input{margin-top:3px;accent-color:var(--acc)}
+body.ds .pf-sjopt span{display:flex;flex-direction:column;gap:2px}
+body.ds .pf-sjopt em{font-style:normal;font-size:13px;color:var(--ink2)}
+body.ds .pf-sjrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+body.ds .pf-sjchk{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:8px}
+body.ds tr.pf-bald td{background:var(--warn-soft)}
+
+/* ===== Abgleich mit den Spielen (eingeklappt) ===== */
+body.ds .pf-sync{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin:16px 0 0}
+body.ds .pf-sync>summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;list-style:none;font-size:14px}
+body.ds .pf-sync>summary::-webkit-details-marker{display:none}
+body.ds .pf-sync>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg);transition:transform .15s}
+body.ds .pf-sync[open]>summary::after{transform:rotate(-135deg)}
+body.ds .pf-sync>summary>.ic{width:18px;height:18px;color:var(--ink2)}
+body.ds .pf-sync>summary:focus-visible{outline:none;box-shadow:var(--ring);border-radius:var(--r)}
+body.ds .pf-sync-in{padding:4px 16px 14px;border-top:1px solid var(--line2)}
