@@ -91,12 +91,12 @@
     return '<div class="ds-app' + (dsRail ? ' rail' : '') + '">'
       + '<aside class="ds-side" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + LOGO + '</span><span class="ds-bt"><b>Kontospiel</b><small>Auswertung</small></span><button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
       + '<div class="ds-unis" aria-hidden="true"><i style="background:#0e9384"></i><i style="background:#6a4ce2"></i><i style="background:#2f7fd6"></i></div>'
-      + '<nav class="ttabs ds-nav"><div class="ds-ng">' + item('#/', 'Klasse', 'graph-bar-vertical', o.active === 'klasse') + item('#/kinder', 'Kinder', 'people', o.active === 'kinder') + '</div></nav>'
+      + '<nav class="ttabs ds-nav"><div class="ds-ng">' + item('#/', 'Übersicht', 'home', o.active === 'uebersicht') + item('#/fehler', 'Fehleranalyse', 'crosshairs', o.active === 'fehler') + '</div></nav>'
       + '<div class="ds-sfoot"><a class="ds-ni" href="' + ZURUECK + '" title="Zur Lernplattform">' + ic('home') + '<span class="ds-nl">Zur Lernplattform</span></a>' + themeSwitch()
       + '<button class="ds-ni ds-railbtn" data-ds="rail" title="Seitenleiste ein- oder ausklappen">' + ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span></button></div></aside>'
       + '<div class="ds-scrim" data-ds="close"></div>'
       + '<div class="ds-main"><header class="ds-top thead"><button class="ds-ibtn ds-menu" data-ds="menu" aria-label="Menü öffnen">' + ic('three-bars') + '</button><div class="ds-title"><h1>' + o.title + '</h1><div class="ds-ctx"><span class="ds-chip strong">' + ic('people') + esc(C.K.T.className) + '</span><span class="ds-chip"><img src="icons/icon-192.png" alt="" style="width:18px;height:18px;border-radius:5px;vertical-align:-4px"> Kontospiel</span></div></div>'
-      + '<div class="ds-actions"><button class="tbtn icon" id="neuLaden" title="Daten neu laden" aria-label="Daten neu laden"' + (S.laden ? ' disabled' : '') + '>' + ic('sync') + '</button></div></header>'
+      + '<div class="ds-actions"><button class="tbtn icon" id="neuLaden" title="Aktualisieren" aria-label="Aktualisieren"' + (S.laden ? ' disabled' : '') + '>' + ic('sync') + '</button></div></header>'
       + '<main class="tbody ds-body">' + o.body + '</main></div></div>';
   }
   document.addEventListener('click', e => {
@@ -255,7 +255,45 @@
   const stufeTag = s => s ? tag('off', 'Stufe ' + s) : '–';
 
   /* ---------- Ansichten ---------- */
-  function seiteKlasse() {
+
+  /* ---------- Übersicht: drei Zahlen + eine Zeile je Kind (wie im Mathemonster) ---------- */
+  function ovSeite(o) {
+    const ks = kinder(), D = S.daten, W = v => D ? v : '<span class="dbna">…</span>';
+    const L = ks.map(k => { const a = datenVon(k.code); return Object.assign({ k, a }, o.zeile(k, a)); });
+    const aktiv = L.filter(x => x.n), hilfe = L.filter(x => x.h.k === 'warn');
+    let auf = 0, ohne = 0; L.forEach(x => { if (x.a) { auf += x.a.aufgaben; ohne += x.a.ohne; } });
+    L.sort((x, y) => ((y.h.k === 'warn') - (x.h.k === 'warn')) || String(x.k.name).localeCompare(String(y.k.name), 'de'));
+    const kz = (l, v, cls, go, tip) => '<button class="ov-k' + (cls ? ' ' + cls : '') + '" data-go="' + go + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span>' + l + '</span><b>' + v + '</b></button>';
+    const kpis = '<div class="ov-kpis">'
+      + kz('Haben geübt', W(aktiv.length + '<small> von ' + ks.length + '</small>'), '', '#/', zeitText())
+      + kz('Ohne Fehler', W(auf ? pct(ohne, auf) + ' %' : '–'), '', '#/fehler', auf ? ohne + ' von ' + auf + ' Aufgaben ohne Fehler und Hilfe' : '')
+      + kz('Brauchen Hilfe', W(String(hilfe.length)), hilfe.length ? 'warn' : '', '#/fehler', 'Kinder mit einem gelben Hinweis') + '</div>';
+    const dash = '<span class="dbna">–</span>';
+    const row = x => '<div class="ov-row' + (x.h.k === 'warn' ? ' warn' : '') + '" role="button" tabindex="0" data-go="#/kind/' + esc(x.k.code) + '" aria-label="Auswertung von ' + esc(x.k.name) + ' öffnen">'
+      + '<span class="ov-kid"><b>' + esc(x.k.name) + '</b><em>' + esc(C.fmtCode(x.k.code)) + '</em></span>'
+      + '<span class="ov-pos">' + (!D ? '…' : !x.a ? '<span class="dbna">nicht geladen</span>' : (x.pos || '<span class="dbna">keine Runde im Zeitraum</span>')) + '</span>'
+      + '<span class="ov-n">' + (D && x.a ? x.n : dash) + '</span>'
+      + '<span class="ov-n">' + (D && x.a && x.a.aufgaben ? pct(x.a.ohne, x.a.aufgaben) + ' %' : dash) + '</span>'
+      + '<span class="ov-h ' + x.h.k + '">' + (x.h.t ? esc(x.h.t) : dash) + '</span></div>';
+    const liste = ks.length ? '<section class="dbp ov-list"><div class="ov-head" aria-hidden="true"><span>Kind</span><span>' + o.posKopf + '</span><span class="ov-n">' + o.nKopf + '</span><span class="ov-n">Ohne Fehler</span><span>Hinweis</span></div>' + L.map(row).join('') + '</section>'
+      : '<section class="dbp"><p class="uz-leer">In dieser Klasse sind noch keine Kinder. Kinder legst du im Lehrkraftbereich der Lernplattform an.</p></section>';
+    const body = '<div class="dash ov">'
+      + '<div class="dbhead uz-top"><div><h2>' + esc(C.K.T.className) + '</h2><p class="dbsub">' + ks.length + ' Kinder · ' + zeitText() + ' · ' + stand() + '</p></div>' + zeitraum() + '</div>'
+      + (S.fehler ? '<p class="dbnote">' + ic('alert') + ' Für ' + S.fehler + ' Kinder konnten keine Daten geladen werden. Bitte Internet prüfen und aktualisieren.</p>' : '')
+      + kpis + liste + '</div>';
+    return shell({ active: 'uebersicht', title: 'Übersicht', body });
+  }
+
+  function seiteUebersicht() {
+    return ovSeite({ posKopf: 'Stufe', nKopf: 'Partien', zeile: (k, a) => {
+      if (!a) return { n: 0, pos: '', h: { t: '', k: '' } };
+      if (!a.partien.length) return { n: 0, pos: '', h: { t: S.tage ? 'in den letzten ' + S.tage + ' Tagen nicht gespielt' : 'noch nicht gespielt', k: 'warn' } };
+      const hs = hoechste(a), e = empfohlen(a), b = a.best[hs] || 0, h = hinweise(a)[0];
+      const pos = '<span><b>Stufe ' + hs + '</b> · ' + b + ' von 10 ★</span><span class="ov-pm"><span class="dbmeter"><i style="width:' + b * 10 + '%"></i></span><em>' + esc(STUFEN[hs]) + '</em></span>';
+      return { n: a.partien.length, pos, h: h ? { t: FOERDER[h.k][0] + ' · ' + hinweisTxt(h, true), k: 'warn' } : e > hs ? { t: 'bereit für Stufe ' + e, k: 'ok' } : { t: '', k: '' } };
+    } });
+  }
+  function seiteFehler() {
     const ks = kinder(), D = S.daten;
     const aktiv = ks.filter(k => { const a = datenVon(k.code); return a && a.partien.length; });
     const sum = leer(), kidsMit = {};
@@ -284,9 +322,8 @@
       : '<p class="dbmuted">' + (D && aktiv.length ? 'Kein Kind mit wiederholtem Fehlerschwerpunkt.' : 'Noch keine Daten.') + '</p>';
     const nie = D ? ks.filter(k => { const a = datenVon(k.code); return a && !a.partien.length; }) : [];
     const body = '<div class="dash">'
-      + '<div class="dbhead uz-top"><div><h2>' + esc(C.K.T.className) + '</h2><p class="dbsub">' + zeitText() + ' · ' + stand() + '</p></div>' + zeitraum() + '</div>'
-      + (S.fehler ? '<p class="dbnote">' + ic('alert') + ' Für ' + S.fehler + ' Kinder konnten keine Daten geladen werden. Bitte Internet prüfen und neu laden.</p>' : '')
-      + kpis
+      + '<div class="dbhead uz-top"><div><h2>Fehleranalyse</h2><p class="dbsub">' + esc(C.K.T.className) + ' · ' + zeitText() + ' · ' + stand() + '</p></div>' + zeitraum() + '</div>'
+      + (S.fehler ? '<p class="dbnote">' + ic('alert') + ' Für ' + S.fehler + ' Kinder konnten keine Daten geladen werden. Bitte Internet prüfen und aktualisieren.</p>' : '')
       + panel(ic('milestone') + ' Stufen', 'Ab ' + BEREIT + ' von 10 Sternen empfiehlt das Spiel die nächste Stufe.', stufen)
       + '<div class="dbgrid g2">'
       + panel(ic('crosshairs') + ' Wo hakt es in der Klasse?', 'Fehler nach Aufgabentyp', D ? faelleHTML(sum, kidsMit) : '<p class="dbmuted">…</p>')
@@ -294,30 +331,10 @@
       + panel(ic('alert') + ' Typische Fehler', 'Wie die Kinder sich vertun', D ? fehlerArtenHTML(sum) : '<p class="dbmuted">…</p>')
       + (nie.length ? panel(ic('people') + ' Noch nicht gespielt', zeitText(), '<p>' + nie.map(k => esc(k.name)).join(', ') + '</p>') : '')
       + '</div></div>';
-    return shell({ active: 'klasse', title: 'Klasse', body: mitErklaerung(body) });
+    return shell({ active: 'fehler', title: 'Fehleranalyse', body: mitErklaerung(body) });
   }
 
-  function seiteKinder() {
-    const ks = kinder(), D = S.daten;
-    const rows = ks.map(k => {
-      const a = datenVon(k.code), h = a ? hinweise(a)[0] : null;
-      if (!D) return '<tr><td>' + esc(k.name) + '</td><td colspan="6" class="dbmuted">…</td></tr>';
-      if (!a) return '<tr><td>' + esc(k.name) + '</td><td colspan="6" class="dbmuted">nicht geladen</td></tr>';
-      if (!a.partien.length) return '<tr><td>' + esc(k.name) + '</td><td colspan="6">' + tag('off', 'noch nicht gespielt') + '</td></tr>';
-      const hs = hoechste(a), e = empfohlen(a);
-      return '<tr class="uz-kid" data-go="#/kind/' + esc(k.code) + '" tabindex="0"><td>' + esc(k.name) + '</td><td>' + a.partien.length + '</td><td>' + stufeTag(hs) + ' <small class="dbmuted">' + (a.best[hs] != null ? a.best[hs] + ' ★' : '') + '</small></td>'
-        + '<td>' + (e > hs ? tag('ok', 'Stufe ' + e) : stufeTag(e)) + '</td>'
-        + '<td>' + (a.aufgaben ? '<span class="dbmeter good uz-mini"><i style="width:' + pct(a.ohne, a.aufgaben) + '%"></i></span>' + pct(a.ohne, a.aufgaben) + ' %' : '<span class="dbmuted">–</span>') + '</td>'
-        + '<td>' + (h ? tag('warn', esc(FOERDER[h.k][0])) : a.aufgaben ? tag('ok', 'unauffällig') : '–') + '</td><td>' + fmtD(a.zuletzt) + '</td></tr>';
-    }).join('');
-    const body = '<div class="dash">'
-      + '<div class="dbhead uz-top"><div><h2>Kinder</h2><p class="dbsub">' + zeitText() + ' · ' + stand() + ' · Für Details auf ein Kind tippen.</p></div>' + zeitraum() + '</div>'
-      + ohneKopf(panel('', '', ks.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Kind</th><th>Partien</th><th>Höchste Stufe</th><th>Empfohlen</th><th>Ohne Fehler</th><th>Schwerpunkt</th><th>Zuletzt</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-        : '<p class="uz-leer">In dieser Klasse sind noch keine Kinder. Kinder legst du im Lehrkraftbereich der Lernplattform an.</p>'))
-      + '</div>';
-    return shell({ active: 'kinder', title: 'Kinder', body });
-  }
-
+  
   function seiteKind(code) {
     const k = kinder().find(x => x.code === code);
     if (!k) { location.hash = '#/kinder'; return ''; }
@@ -325,10 +342,10 @@
     const W = v => D ? v : '<span class="dbna">…</span>';
     let body = '<div class="dash">'
       + '<div class="dbhead uz-top"><div><h2>' + esc(k.name) + '</h2><p class="dbsub">' + esc(C.fmtCode(code)) + ' · ' + zeitText() + ' · ' + stand() + '</p></div>'
-      + '<div class="tbtnrow noprint" style="margin:0"><button class="tbtn ghost" data-go="#/kinder">' + ic('people') + '<span>Alle Kinder</span></button><button class="tbtn ghost" id="drucken">' + ic('file') + '<span>Drucken</span></button>' + zeitraum() + '</div></div>';
+      + '<div class="tbtnrow noprint" style="margin:0"><button class="tbtn ghost" data-go="#/">' + ic('people') + '<span>Übersicht</span></button><button class="tbtn ghost" id="drucken">' + ic('file') + '<span>Drucken</span></button>' + zeitraum() + '</div></div>';
     if (D && (!a || !a.partien.length)) {
       body += ohneKopf(panel('', '', '<p class="uz-leer">' + (a ? esc(k.name) + ' hat im gewählten Zeitraum das Kontospiel noch nicht gespielt.' : 'Die Daten konnten nicht geladen werden.') + '</p>')) + '</div>';
-      return shell({ active: 'kinder', title: esc(k.name), body });
+      return shell({ active: 'uebersicht', title: esc(k.name), body });
     }
     const A = a || leer(), hs = hoechste(A), e = empfohlen(A);
     body += '<div class="dbgrid k4">'
@@ -356,18 +373,18 @@
         + A.partien.map(r => { const z = r.z || {}, st = +z.stufe || +r.l || 0; return '<tr><td>' + fmtDT(r.t) + '</td><td>' + (st ? st + ' · ' + esc(STUFEN[st]) : '–') + '</td><td>' + (z.gespielt || r.n || '–') + '</td><td>' + (r.c || 0) + '</td><td>' + (z.sterne != null ? z.sterne : r.s != null ? r.s : '–') + ' ★</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') : '') + (!z.liste ? tag('off', 'ohne Aufgaben (ältere Version)') : '') + '</td></tr>'; }).join('')
         + '</tbody></table></div>' : '<p class="dbmuted">…</p>');
     body += '</div>';
-    return shell({ active: 'kinder', title: esc(k.name), body: mitErklaerung(body) });
+    return shell({ active: 'uebersicht', title: esc(k.name), body: mitErklaerung(body) });
   }
 
   function zeichne() {
     if (!C.K) return;
     const [teil, code] = location.hash.replace(/^#\/?/, '').split('/');
-    const html = teil === 'kind' && code ? seiteKind(code) : teil === 'kinder' ? seiteKinder() : seiteKlasse();
+    const html = teil === 'kind' && code ? seiteKind(code) : teil === 'fehler' ? seiteFehler() : seiteUebersicht();
     if (!html) return;
     const y = window.scrollY; app.innerHTML = html; dsApplyTheme(); window.scrollTo(0, y);
     $('#neuLaden').addEventListener('click', () => { S.daten = null; laden(); });
     $$('[data-tage]').forEach(b => b.addEventListener('click', () => { S.tage = +b.dataset.tage; lsSet('ks_lk_tage', S.tage); S.daten = null; laden(); }));
-    $$('tr.uz-kid').forEach(tr => tr.addEventListener('keydown', e => { if (e.key === 'Enter') location.hash = tr.dataset.go; }));
+    $$('tr.uz-kid, .ov-row').forEach(tr => tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.hash = tr.dataset.go; } }));
     const dr = $('#drucken'); if (dr) dr.addEventListener('click', () => window.print());
   }
   window.addEventListener('hashchange', () => { window.scrollTo(0, 0); zeichne(); });
