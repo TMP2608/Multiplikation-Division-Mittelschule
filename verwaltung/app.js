@@ -10,7 +10,7 @@
    ========================================================================= */
 (function () {
   'use strict';
-  const VERSION = '1.1.2', APP_TAG = 'VW 1.1.2';
+  const VERSION = '1.3.0', APP_TAG = 'VW 1.3.0';
   const CFG = window.MUDI_CONFIG || {};
   const DB_BUILTIN = 'https://mudi-monster-default-rtdb.europe-west1.firebasedatabase.app';
   const DB = (u => /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/.test(u) ? u : DB_BUILTIN)(String(CFG.databaseURL || '').trim().replace(/\/+$/, ''));
@@ -83,7 +83,7 @@
   const PERMS = [
     ['users_view', 'Konten ansehen', 'Konten'], ['users_create', 'Konten einladen', 'Konten'], ['users_edit', 'Konten freischalten, deaktivieren, Schulen zuordnen', 'Konten'],
     ['roles_assign', 'Rollen und Einzelrechte zuweisen', 'Konten'], ['roles_manage', 'Rollen festlegen', 'Konten'],
-    ['schools_manage', 'Schulen und Lizenzen verwalten', 'Schulen und Klassen'], ['classes_manage', 'Alle Klassen verwalten', 'Schulen und Klassen'], ['classes_own', 'Eigene Klassen absichern (Lehrkraft)', 'Schulen und Klassen'], ['kids_manage', 'Kinder-Codes zuordnen und umziehen', 'Schulen und Klassen'],
+    ['schools_manage', 'Schulen und Lizenzen verwalten', 'Schulen und Klassen'], ['classes_manage', 'Alle Klassen verwalten', 'Schulen und Klassen'], ['classes_own', 'Eigene Klassen anlegen und führen (Lehrkraft)', 'Schulen und Klassen'], ['kids_manage', 'Kinder-Codes zuordnen und umziehen', 'Schulen und Klassen'],
     ['games_manage', 'Spiele ein- und ausschalten', 'Spiele und Inhalte'], ['universes_manage', 'Universen und Welten verwalten', 'Spiele und Inhalte'], ['seasons_edit', 'Saisons erstellen und bearbeiten', 'Spiele und Inhalte'], ['seasons_publish', 'Saisons veröffentlichen und archivieren', 'Spiele und Inhalte'], ['rewards_edit', 'Belohnungen bearbeiten', 'Spiele und Inhalte'], ['missions_edit', 'Missionen bearbeiten', 'Spiele und Inhalte'],
     ['settings_global', 'Betrieb und globale Einstellungen', 'System'], ['stats_view', 'Spielstände lesen (Statistik)', 'System'], ['data_export', 'Daten exportieren', 'System'], ['backups_manage', 'Sicherungen erstellen und einsehen', 'System'], ['backups_restore', 'Sicherungen wiederherstellen', 'System'], ['audit_view', 'Protokoll und Ereignisse einsehen', 'System']
   ];
@@ -492,7 +492,7 @@
 
   /* ---------- Übersicht: Aufgaben, Bestand, Systemstatus ---------- */
   function tasks() {
-    const T = [], add = (lvl, icon, t, s, go, btn, a) => T.push({ lvl, icon, t, s, go, btn, a });
+    const T = [], add = (lvl, icon, t, s, go, btn, a, grp) => T.push({ lvl, icon, t, s, go, btn, a, grp: grp || (lvl === 'info' ? 'pflege' : 'jetzt') });
     const ord = { bad: 0, warn: 1, info: 2 };
     if (can('users_view')) {
       // Freischalten direkt aus der Übersicht – ein Klick je Person
@@ -510,8 +510,8 @@
     if (any(['schools_manage', 'users_view'])) {
       const sch = Object.entries(D.schools).map(([sid, s]) => [sid, s, licOf(s)]);
       sch.filter(x => x[2].k === 'expired').forEach(([sid, s, L]) => add('bad', 'alert', 'Lizenz abgelaufen: ' + s.name, L.t, '#/schulen/' + sid, 'Öffnen'));
-      sch.filter(x => x[2].k === 'soon').forEach(([sid, s, L]) => add('warn', 'calendar', 'Lizenz läuft in ' + n1(L.d, 'Tag', 'Tagen') + ' ab: ' + s.name, L.t, '#/schulen/' + sid, 'Öffnen'));
-      sch.filter(x => x[2].k === 'none').forEach(([sid, s]) => add('info', 'file', 'Lizenz fehlt: ' + s.name, 'Trage ein, bis wann die Lizenz gilt', '#/schulen/' + sid, 'Eintragen'));
+      sch.filter(x => x[2].k === 'soon').forEach(([sid, s, L]) => add('warn', 'calendar', 'Lizenz läuft in ' + n1(L.d, 'Tag', 'Tagen') + ' ab: ' + s.name, L.t, '#/schulen/' + sid, 'Öffnen', null, 'bald'));
+      sch.filter(x => x[2].k === 'none').forEach(([sid, s]) => add('info', 'file', 'Lizenz fehlt: ' + s.name, 'Trage ein, bis wann die Lizenz gilt', '#/schulen/' + sid, 'Eintragen', null, 'bald'));
       sch.filter(x => !schoolComplete(x[1])).forEach(([sid, s]) => add('info', 'location', 'Adresse unvollständig: ' + s.name, 'Straße, PLZ, Ort, Bundesland und Land ergänzen', '#/schulen/' + sid, 'Ergänzen'));
     }
     if (can('backups_manage')) {
@@ -526,16 +526,22 @@
       const wk = Date.now() - 7 * DAY, ev = Object.values(D.events).filter(e => (e.at || 0) > wk);
       const sec = ev.filter(e => EVT_SECURITY.includes(e.type)).length, tech = ev.filter(e => EVT_TECH.includes(e.type)).length;
       if (sec >= 5) add('warn', 'shield', n1(sec, 'Sicherheitsereignis', 'Sicherheitsereignisse') + ' in den letzten 7 Tagen', 'Fehlgeschlagene Anmeldungen, Sperren oder verweigerte Zugriffe', '#/sicherheit/ereignisse', 'Ansehen');
-      if (tech) add('info', 'cloud-offline', n1(tech, 'technische Fehlermeldung', 'technische Fehlermeldungen') + ' in den letzten 7 Tagen', 'Synchronisation, Speichern oder Sicherung', '#/sicherheit/ereignisse', 'Ansehen');
+      if (tech) add('info', 'cloud-offline', n1(tech, 'technische Fehlermeldung', 'technische Fehlermeldungen') + ' in den letzten 7 Tagen', 'Synchronisation, Speichern oder Sicherung', '#/sicherheit/ereignisse', 'Ansehen', null, 'bald');
     }
-    Object.values(D.plat.seasons || {}).filter(s => s && s.status === 'published' && s.end && s.end > Date.now() && s.end < Date.now() + 14 * DAY).forEach(s => add('info', 'calendar', 'Saison „' + s.title + '“ endet am ' + fmtD(s.end), 'Monster-Pass: nächste Saison vorbereiten', '#/spiele', 'Ansehen'));
+    Object.values(D.plat.seasons || {}).filter(s => s && s.status === 'published' && s.end && s.end > Date.now() && s.end < Date.now() + 14 * DAY).forEach(s => add('info', 'calendar', 'Saison „' + s.title + '“ endet am ' + fmtD(s.end), 'Monster-Pass: nächste Saison vorbereiten', '#/spiele', 'Ansehen', null, 'bald'));
     return T.sort((a, b) => ord[a.lvl] - ord[b.lvl]);
   }
   function viewOverview() {
     if (!D) return { title: 'Übersicht', body: loadingBox() };
     const T = tasks();
     const btn = x => x.a ? '<button class="tbtn primary" data-a="' + x.a.a + '" data-uid="' + esc(x.a.uid) + '">' + ic('check') + esc(x.btn) + '</button>' : x.go ? '<a class="tbtn" href="' + x.go + '">' + esc(x.btn || 'Öffnen') + '</a>' : '';
-    const taskList = T.length ? '<ul class="vw-tasks">' + T.map(x => '<li class="vw-task ' + (x.lvl === 'info' ? '' : x.lvl) + '"><span class="vw-ti">' + ic(x.icon) + '</span><span class="vw-tt"><b>' + esc(x.t) + '</b><span>' + esc(x.s || '') + '</span></span>' + btn(x) + '</li>').join('') + '</ul>'
+    const li = x => '<li class="vw-task ' + (x.lvl === 'info' ? '' : x.lvl) + '"><span class="vw-ti">' + ic(x.icon) + '</span><span class="vw-tt"><b>' + esc(x.t) + '</b><span>' + esc(x.s || '') + '</span></span>' + btn(x) + '</li>';
+    // Drei Gruppen: Jetzt (dringend) und Bald stehen offen, Pflege ist eingeklappt
+    const G = { jetzt: T.filter(x => x.grp === 'jetzt'), bald: T.filter(x => x.grp === 'bald'), pflege: T.filter(x => x.grp === 'pflege') };
+    const gruppe = (k, name, sub) => G[k].length ? '<h4 class="vw-tg">' + name + ' <span>' + G[k].length + '</span><small>' + sub + '</small></h4><ul class="vw-tasks">' + G[k].map(li).join('') + '</ul>' : '';
+    const taskList = T.length ? (G.jetzt.length ? '' : '<ul class="vw-tasks"><li class="vw-task ok"><span class="vw-ti">' + ic('check') + '</span><span class="vw-tt"><b>Nichts Dringendes</b><span>Keine Aufgabe, die jetzt erledigt werden muss.</span></span></li></ul>')
+        + gruppe('jetzt', 'Jetzt', 'dringend') + gruppe('bald', 'Bald', 'vorausplanen')
+        + (G.pflege.length ? '<details class="vw-tpf"><summary class="vw-tg">Pflege <span>' + G.pflege.length + '</span><small>wenn Zeit ist</small></summary><ul class="vw-tasks">' + G.pflege.map(li).join('') + '</ul></details>' : '')
       : '<ul class="vw-tasks"><li class="vw-task ok"><span class="vw-ti">' + ic('check') + '</span><span class="vw-tt"><b>Alles erledigt</b><span>Keine offenen Aufgaben.</span></span></li></ul>';
     const sch = Object.values(D.schools), lic = sch.filter(s => ['ok', 'soon'].includes(licOf(s).k)).length;
     const k = [];
@@ -550,7 +556,7 @@
     if (can('audit_view')) { const d30 = Date.now() - 30 * DAY, n = Object.values(D.events).filter(e => (e.at || 0) > d30 && EVT_TECH.includes(e.type)).length; st.push([n ? 'warn' : 'ok', 'Technische Fehler (30 Tage)', String(n)]); }
     if (sys.notice) st.push(['off', 'Hinweis an alle Kinder', '„' + sys.notice + '“']);
     const status = '<ul class="vw-stat">' + st.map(([c, l, v]) => '<li><span class="vw-dot ' + c + '"></span>' + esc(l) + '<span class="vw-right vw-muted">' + esc(v) + '</span></li>').join('') + '</ul>';
-    return { title: 'Übersicht', body: kpis + '<div class="vw-2">' + panel('Zu erledigen', taskList, { sub: T.length ? String(T.length) : '' }) + panel('Betrieb', status + '<p class="small vw-muted" style="margin-top:10px">Stand: ' + fmtDT(D.at) + '</p>') + '</div>' };
+    return { title: 'Übersicht', body: kpis + '<div class="vw-2">' + panel('Zu erledigen', taskList, { sub: T.length ? (T.filter(x => x.grp === 'jetzt').length + ' dringend · ' + T.length + ' gesamt') : '' }) + panel('Betrieb', status + '<p class="small vw-muted" style="margin-top:10px">Stand: ' + fmtDT(D.at) + '</p>') + '</div>' };
   }
   /* ---------- Schulen: Adresse und Lizenz. Klassen und Kinder verwaltet die Schule selbst. ---------- */
   function viewSchools(R) {
@@ -610,11 +616,18 @@
     if (!s0) return { title: 'Schule', body: panel('Schule nicht gefunden', '<a class="tbtn" href="#/schulen">Zur Liste</a>') };
     const s = schoolNorm(s0), L = licOf(s0), T = teachersOf(sid), ed = can('schools_manage');
     let h = '<div><a class="tbtn ghost" href="#/schulen">' + ic('chevron-right', 'flip') + 'Alle Schulen</a></div>';
-    h += panel('Adresse und Lizenz', '<div id="sfRoot">' + schoolForm(s0) + '</div>' + note('Die Lizenz wird hier nur festgehalten – nach Ablauf wird nichts automatisch gesperrt. Lehrkräfte dieser Schule können diese Angaben sehen; schreib keine vertraulichen Notizen hinein.')
-      + (ed ? '<div class="tbtnrow"><button class="tbtn primary" data-a="schoolSave" data-sid="' + esc(sid) + '">Speichern</button>' + (!T.length ? '<button class="tbtn danger ghost vw-right" data-a="schoolDel" data-sid="' + esc(sid) + '">' + ic('trash') + 'Schule entfernen</button>' : '') + '</div>' : ''), { action: tag(L.cls, esc(L.t)) });
+    const bearb = ed && UI.schoolEdit === sid;
+    const zeile = (k, v) => v ? '<div class="vw-fact"><span>' + k + '</span><b>' + v + '</b></div>' : '';
+    const ansicht = '<div class="vw-facts">' + zeile('Name', esc(s.name || '–')) + zeile('Adresse', esc(s.strasse || '') + (s.strasse ? '<br>' : '') + esc([s.plz, s.ort].filter(Boolean).join(' ')))
+      + zeile('Land', esc([s.land || 'Deutschland', s.bundesland].filter(Boolean).join(' · '))) + zeile('Lizenz gültig bis', s0.test ? 'Testschule (ohne Lizenz)' : (s0.lic && s0.lic.until ? fmtD(s0.lic.until) : '–'))
+      + zeile('Notiz zur Lizenz', s0.lic && s0.lic.note ? esc(s0.lic.note) : '') + '</div>';
+    h += panel('Adresse und Lizenz', bearb
+      ? '<div id="sfRoot">' + schoolForm(s0) + '</div>' + note('Die Lizenz wird hier nur festgehalten – nach Ablauf wird nichts automatisch gesperrt. Lehrkräfte dieser Schule können diese Angaben sehen; schreib keine vertraulichen Notizen hinein.')
+        + '<div class="tbtnrow"><button class="tbtn primary" data-a="schoolSave" data-sid="' + esc(sid) + '">' + ic('check') + 'Speichern</button><button class="tbtn ghost" data-a="schoolCancel">Abbrechen</button>' + (!T.length ? '<button class="tbtn danger ghost vw-right" data-a="schoolDel" data-sid="' + esc(sid) + '">' + ic('trash') + 'Schule entfernen</button>' : '') + '</div>'
+      : ansicht, { action: tag(L.cls, esc(L.t)) + (ed && !bearb ? ' <button class="tbtn" data-a="schoolEdit" data-sid="' + esc(sid) + '">' + ic('pencil') + 'Bearbeiten</button>' : '') });
     h += panel('Lehrkräfte', (T.length ? '<div class="tablewrap"><table class="ttable vw-table"><tbody>' + T.map(([u, m]) => { const st = A_STATUS[m.status] || [m.status, 'off']; return '<tr' + (can('users_view') ? ' class="click" data-a="acct" data-uid="' + esc(u) + '"' : '') + '><td><b>' + esc(m.name || '–') + '</b><span class="vw-sub">' + esc(m.email) + '</span></td><td>' + esc(roleTitle((D.access[u] || {}).role, ADM.roles)) + '</td><td>' + tag(st[1], st[0]) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="vw-empty">Noch keine Lehrkraft. Lade die Schul-Verwaltung unter „Konten“ ein und wähle dabei diese Schule.</div>')
       + '<p class="small vw-muted" style="margin-top:8px">Klassen und Kinder verwaltet die Schule selbst. Hier stehen sie bewusst nicht.</p>', { sub: String(T.length), action: can('users_create') ? '<button class="tbtn" data-a="inviteDlg" data-sid="' + esc(sid) + '">' + ic('mail') + 'Einladen</button>' : '' });
-    return { title: esc(s.name), body: h, after: () => wireSchoolForm($('#sfRoot')) };
+    return { title: esc(s.name), body: h, after: () => { if (bearb) wireSchoolForm($('#sfRoot')); } };
   }
   function viewAccounts(R) {
     if (!D) return { title: 'Konten', body: loadingBox() };
@@ -624,7 +637,7 @@
     if (tab === 'einladungen') {
       const now = Date.now();
       const t = inv.length ? '<div class="tablewrap"><table class="ttable vw-table"><thead><tr><th>Person</th><th>Rolle</th><th>Gültig bis</th><th></th></tr></thead><tbody>' + inv.map(([k, v]) => '<tr><td><b>' + esc(v.name || '–') + '</b><span class="vw-sub">' + esc(v.email) + '</span></td><td>' + esc(roleTitle(v.role, ADM.roles)) + '</td><td>' + (v.expires < now ? tag('bad', 'abgelaufen') : fmtD(v.expires)) + '</td><td class="r">' + (can('users_create') ? '<button class="tbtn ghost" data-a="uninvite" data-key="' + esc(k) + '">Zurückziehen</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="vw-empty">Keine offenen Einladungen.</div>';
-      return { title: 'Konten', body: panel('', head + t + note('So geht es weiter: Die eingeladene Person öffnet <b>' + esc(location.href.split('#')[0].split('?')[0]) + '</b>, wählt „Einladung annehmen“, bestätigt ihre E-Mail und meldet sich an. Danach schaltest du das Konto frei.')), after: accAfter };
+      return { title: 'Konten', body: panel('', head + t + note('So geht es weiter: Die eingeladene Person öffnet den Link aus der Einladung, erstellt ihr Konto mit genau dieser E-Mail-Adresse und bestätigt ihre E-Mail. Danach schaltet die Schul-Verwaltung (oder du) den Zugang frei.')), after: accAfter };
     }
     const q = UI.q.toLowerCase(), schoolNames = m => Object.keys(m.schools || {}).map(s => (D.schools[s] || {}).name || s);
     const rows = list.filter(m => !q || (m.name + ' ' + m.email + ' ' + schoolNames(m).join(' ')).toLowerCase().includes(q))
@@ -674,6 +687,8 @@
     const canR = can('roles_assign') && !me && !m.owner, canU = can('users_edit') && !me && !m.owner && (!isAdm || can('roles_assign'));
     const canS = canU || (me && can('schools_manage'));   // sich selbst einer Schule zuordnen (z. B. für eigene Klassen)
     const st = A_STATUS[m.status] || [m.status, 'off'];
+    // Einzelrechte nur zeigen, wo sie sinnvoll sind: nicht bei Lehrkraft/Schul-Verwaltung (außer es gibt dort schon welche)
+    const einzelZeigen = role => !(role === 'teacher' || role === SCHOOL_ADMIN) || Object.keys(g).length > 0;
     const groups = {}; PERMS.forEach(p => { (groups[p[2]] = groups[p[2]] || []).push(p); });
     const permRows = Object.entries(groups).map(([gn, ps]) => '<tr><th colspan="2" style="text-align:left">' + esc(gn) + '</th></tr>' + ps.map(([p, t]) => '<tr><td>' + esc(t) + '</td><td><select class="tinput" data-perm="' + p + '"' + (canR ? '' : ' disabled') + ' style="margin:0;min-height:32px"><option value="">laut Rolle</option><option value="1"' + (g[p] === true ? ' selected' : '') + '>zusätzlich</option><option value="0"' + (g[p] === false ? ' selected' : '') + '>entziehen</option></select></td></tr>').join('')).join('');
     const b = (a, t, cls, icon) => '<button class="tbtn ' + (cls || '') + '" data-m="' + a + '">' + (icon ? ic(icon) : '') + t + '</button>';
@@ -686,10 +701,10 @@
     const info = [tag(st[1], st[0]), adminish ? (m.mfa ? tag('ok', ic('shield-check') + '2FA') : tag('off', 'ohne 2FA')) : '', inactiveLong(m) ? tag('off', 'seit über 12 Monaten nicht angemeldet') : '', m.owner ? tag('', 'Inhaber') : ''].join(' ');
     const md = modal('<h2>' + esc(m.name || m.email) + '</h2><p class="small" style="margin:0 0 8px">' + esc(m.email) + (m.created ? ' · Konto seit ' + fmtD(m.created) : '') + '</p><p>' + info + '</p>'
       + (me ? note('Das ist dein eigenes Konto. Deine Rolle kann nur jemand anderes ändern.' + (canS ? ' Deine Schulen kannst du selbst wählen – dort kannst du Klassen anlegen.' : '')) : m.owner ? note('Inhaber-Konten lassen sich nur in der Firebase-Konsole ändern.') : '')
-      + '<label>Rolle<select id="rRole" class="tinput"' + (canR ? '' : ' disabled') + '>' + roleOptions(acc.role) + '</select></label>'
-      + '<label style="margin-bottom:4px">Schule(n)</label>' + schoolPicker('rSchools', Object.keys(m.schools || {}), true, !canS)
-      + '<details><summary>Einzelrechte (selten nötig)</summary><p class="small">Gelten zusätzlich zur Rolle oder heben ein Recht der Rolle auf.</p><div class="tablewrap" style="max-height:280px;overflow:auto"><table class="ttable"><tbody>' + permRows + '</tbody></table></div></details>'
-      + (acts ? '<div class="vw-mbtns">' + acts + '</div>' : '')
+      + '<h3 class="vw-h">' + ic('person') + 'Rolle</h3><select id="rRole" class="tinput" aria-label="Rolle"' + (canR ? '' : ' disabled') + '>' + roleOptions(acc.role) + '</select>'
+      + '<h3 class="vw-h">' + ic('organization') + 'Schulen</h3>' + schoolPicker('rSchools', Object.keys(m.schools || {}), true, !canS)
+      + '<div id="rEinzel"' + (einzelZeigen(acc.role) ? '' : ' hidden') + '><h3 class="vw-h">' + ic('key') + 'Einzelrechte</h3><details><summary>Einzelrechte anzeigen (selten nötig)</summary><p class="small">Gelten zusätzlich zur Rolle oder heben ein Recht der Rolle auf.</p><div class="tablewrap" style="max-height:280px;overflow:auto"><table class="ttable"><tbody>' + permRows + '</tbody></table></div></details></div>'
+      + (acts ? '<h3 class="vw-h">' + ic('gear') + 'Aktionen</h3><div class="vw-mbtns" style="margin-top:6px">' + acts + '</div>' : '')
       + '<div class="mbtns"><button class="btn ghost" data-m="close">Schließen</button>' + (canR || canS ? '<button class="btn" data-m="save">Speichern</button>' : '') + '</div>', {
       save: async x => {
         if (me && !canR && !canU) {   // eigenes Konto: nur Schulen, einzeln schreiben (die Regeln erlauben es je Schule)
@@ -722,12 +737,39 @@
       strip: x => { x.close(); confirmBox('Alle Rechte entziehen?', esc(m.email) + ' verliert Rolle und Einzelrechte und hat danach keinen Zugriff mehr auf Verwaltungs- oder Lehrkraft-Funktionen.', 'Rechte entziehen', () => act('Alle Rechte entzogen', m.email, () => db('DELETE', 'access/' + uid)), true); }
     });
     wirePicker($('#rSchools', md.el));
+    const rr = $('#rRole', md.el); if (rr) rr.addEventListener('change', () => { $('#rEinzel', md.el).hidden = !einzelZeigen(rr.value); });
     if (!canR && !canU) $$('select,input', md.el).forEach(e => { if (!(canS && e.closest('#rSchools'))) e.disabled = true; });
   }
   async function approve(uid) {
     const m = D.members[uid]; if (!m) return;
     const sch = Object.keys(m.schools || {}).map(s => (D.schools[s] || {}).name || s).join(', ');
     await act('Konto freigeschaltet', m.email + (sch ? ' · ' + sch : ''), async () => { await db('PATCH', 'members/' + uid, { status: 'active', active: true, approvedBy: ADM.uid, approvedAt: TS }); m.status = 'active'; await stSync(uid, { status: 'active' }); });
+  }
+  /* Einladung als fertige E-Mail: Betreff + Text, zum Kopieren oder direkt im E-Mail-Programm öffnen
+     (Weg A: die Plattform verschickt selbst keine E-Mails). */
+  const EINL_BETREFF = 'Einladung zur Lernplattform Zahlorama';
+  function einladungsText(o) {
+    const bis = fmtD(Date.now() + ADM_INVITE_DAYS * DAY), sv = o.rolle === SCHOOL_ADMIN, abs = String((ADM.me && ADM.me.name) || '').trim();
+    return 'Hallo' + (o.vorname ? ' ' + o.vorname : '') + ',\n\n'
+      + 'die ' + o.schule + ' nutzt die Lernplattform Zahlorama. Deine Schülerinnen und Schüler üben dort Mathematik mit Lernspielen, und du siehst ihre Lernstände übersichtlich an einem Ort.\n\n'
+      + (sv ? 'Du bist als Schul-Verwaltung eingeladen. Damit bestätigst du später, welche Kolleginnen und Kollegen an eurer Schule unterrichten.\n\n' : 'Hiermit lade ich dich herzlich ein, mitzumachen.\n\n')
+      + 'So richtest du deinen Zugang ein (etwa 2 Minuten):\n'
+      + '1. Öffne diesen Link: ' + o.link + '\n'
+      + '2. Wähle „Lehrkraft“ und gib deinen Namen ein. Die Schule ist bereits ausgewählt.\n'
+      + '3. Erstelle dein Konto mit dieser E-Mail-Adresse: ' + o.email + '\n'
+      + '4. Bestätige den Link in der E-Mail, die du danach erhältst.\n\n'
+      + (sv ? 'Anschließend schalte ich deinen Zugang frei.\n\n' : 'Sobald dein Zugang freigeschaltet ist, kannst du deine Klassen anlegen.\n\n')
+      + 'Die Einladung ist bis zum ' + bis + ' gültig. Bei Fragen antworte einfach auf diese E-Mail.\n\n'
+      + 'Viele Grüße\n' + (abs ? abs + '\n' : '') + 'Zahlorama';
+  }
+  function einladungZeigen(email, text) {
+    const mail = 'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent(EINL_BETREFF) + '&body=' + encodeURIComponent(text);
+    modal('<h2>Einladung angelegt</h2><p>Schicke diese E-Mail an <b>' + esc(email) + '</b> – am einfachsten über „Im E-Mail-Programm öffnen“.</p>'
+      + '<label>Betreff<input class="tinput" id="iSubj" readonly value="' + esc(EINL_BETREFF) + '"></label>'
+      + '<label>Text<textarea class="tinput" id="iText" rows="14" style="width:100%">' + esc(text) + '</textarea></label>'
+      + '<div class="mbtns"><button class="btn ghost" data-m="close">Fertig</button><button class="btn ghost" data-m="copy">' + ic('copy') + ' Text kopieren</button><a class="btn" href="' + esc(mail) + '">' + ic('mail') + ' Im E-Mail-Programm öffnen</a></div>', {
+      copy: y => { const t = $('#iText', y.el); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('✔ Text kopiert – Betreff: ' + EINL_BETREFF, 'ok')); } catch (err) { document.execCommand('copy'); toast('✔ Kopiert', 'ok'); } }
+    });
   }
   function inviteDlg(presetSid) {
     const md = modal('<h2>Person einladen</h2><p class="small">Die Einladung gilt ' + ADM_INVITE_DAYS + ' Tage. Mit der gewählten Schule ist die Person nach dem Freischalten gleich richtig zugeordnet.</p><div class="vw-form"><label>Name<input id="iName" class="tinput" maxlength="60" autocomplete="off"></label><label>Dienstliche E-Mail-Adresse<input id="iEmail" type="email" class="tinput" autocomplete="off"></label></div>'
@@ -751,10 +793,8 @@
           const base = location.href.split('#')[0].split('?')[0];
           if (sid && role !== ADMIN_ROLE) {
             const link2 = base.replace(/verwaltung\/(index\.html)?$/, '') + 'plattform.html#/registrieren/' + encodeURIComponent(sid);
-            const text2 = 'Hallo' + (n ? ' ' + n.split(' ')[0] : '') + ',\n\ndu bist als ' + roleTitle(role, ADM.roles) + ' der ' + ((D.schools[sid] || {}).name || 'Schule') + ' zur Lernplattform eingeladen.\n1. Öffne ' + link2 + '\n2. Wähle „Lehrkraft“, gib deinen Namen ein und erstelle dein Konto mit genau dieser E-Mail-Adresse: ' + e + '\n3. Bestätige den Link in der E-Mail.\nDanach schalte ich dich frei. Die Einladung gilt ' + ADM_INVITE_DAYS + ' Tage.';
-            modal('<h2>Einladung angelegt</h2><p>Schicke diese Nachricht an <b>' + esc(e) + '</b>:</p><textarea class="tinput" id="iText" rows="8" style="width:100%">' + esc(text2) + '</textarea><div class="mbtns"><button class="btn ghost" data-m="close">Fertig</button><button class="btn" data-m="copy">' + ic('copy') + ' Kopieren</button></div>', {
-              copy: y => { const t = $('#iText', y.el); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('✔ Kopiert', 'ok')); } catch (err) { document.execCommand('copy'); toast('✔ Kopiert', 'ok'); } }
-            });
+            const text2 = einladungsText({ vorname: n ? n.split(' ')[0] : '', rolle: role, schule: (D.schools[sid] || {}).name || 'eure Schule', link: link2, email: e });
+            einladungZeigen(e, text2);
             return;
           }
           const link = base;
@@ -808,7 +848,7 @@
     if (!D) return { title: 'Spiele', body: loadingBox() };
     const sys = sysCfg(), edS = can('settings_global'), edG = can('games_manage'), edU = can('universes_manage');
     let h = panel('Betrieb', '<div class="vw-row"><div class="vw-rt"><b>Alle Spiele pausieren</b><span>' + (sys.paused ? 'Pausiert – Kinder können keine Runden starten.' : 'Spiele laufen normal.') + '</span></div>' + sw(sys.paused, 'pauseToggle', '', !edS, 'Alle Spiele pausieren') + '</div>'
-      + '<label style="margin-top:10px">Hinweis für alle Kinder (erscheint im Mathemonster auf der Karte, leer = keiner)<input class="tinput" id="sysNotice" maxlength="200" value="' + esc(sys.notice) + '"' + (edS ? '' : ' disabled') + '></label>' + (edS ? '<div class="tbtnrow"><button class="tbtn" data-a="noticeSave">Hinweis speichern</button></div>' : ''), { cls: sys.paused ? 'warn' : '' });
+      + '<label style="margin-top:10px">Hinweis für alle Kinder (erscheint auf der Startseite der Kinder und im Mathemonster, leer = keiner)<input class="tinput" id="sysNotice" maxlength="200" value="' + esc(sys.notice) + '"' + (edS ? '' : ' disabled') + '></label>' + (edS ? '<div class="tbtnrow"><button class="tbtn" data-a="noticeSave">Hinweis speichern</button></div>' : ''), { cls: sys.paused ? 'warn' : '' });
     h += panel('Spiele', gameRows().map(r => '<div class="vw-row"><img src="' + esc(r.icon) + '" alt=""><div class="vw-rt"><b>' + esc(r.g.title && r.k.id !== 'mudi-arena' ? r.g.title : r.k.titel) + '</b><span>' + esc(r.k.bereich + ' · ' + r.k.zweck) + (r.uniOff ? ' · Universum ausgeschaltet' : '') + '</span></div>' + tag(r.aktiv ? 'ok' : 'off', r.aktiv ? 'aktiv' : sys.paused ? 'pausiert' : 'aus') + sw(r.on, 'gameToggle', 'data-g="' + esc(r.k.id) + '"', !edG, 'Spiel ein- oder ausschalten') + '</div>').join('')
       + '<p class="small vw-muted" style="margin-top:8px">Ein ausgeschaltetes Spiel verschwindet für Kinder von der Startseite. Spielstände bleiben erhalten.</p>');
     const U = Object.entries((D.plat && D.plat.universes) || {}).sort((a, b) => (a[1].order || 0) - (b[1].order || 0));
@@ -1155,10 +1195,13 @@
             x.close(); const sid = 's' + Date.now().toString(36) + newCode().slice(0, 4).toLowerCase();
             if (await act('Schule angelegt', doc.name + ', ' + doc.plz + ' ' + doc.ort + ' · Lizenz bis ' + (doc.lic && doc.lic.until ? fmtD(doc.lic.until) : '–') + ' (' + sid + ')', async () => { await db('PUT', 'schools/' + sid, doc); D.schools[sid] = doc; await syncIndex(sid); })) location.hash = '#/schulen/' + sid; } });
           wireSchoolForm(md.el); break; }
+        case 'schoolEdit': UI.schoolEdit = ds.sid; render(); break;
+        case 'schoolCancel': UI.schoolEdit = null; render(); break;
         case 'schoolSave': { const sid = ds.sid, old = D.schools[sid], r = readSchoolForm(old, $('#sfRoot')); if (r.err) { toast(r.err, 'warn'); return; } const doc = r.doc;
           const ch = []; if (doc.name !== old.name) ch.push('Name'); if (['strasse', 'plz', 'ort', 'land', 'bundesland'].some(k => (doc[k] || '') !== (old[k] || ''))) ch.push('Adresse'); if (!!doc.test !== !!old.test) ch.push(doc.test ? 'Testschule' : 'keine Testschule');
           const lu = (doc.lic || {}).until, ou = (old.lic || {}).until; if (lu !== ou) ch.push('Lizenz bis ' + (lu ? fmtD(lu) : '–')); if (((doc.lic || {}).note || '') !== ((old.lic || {}).note || '')) ch.push('Lizenz-Notiz');
-          if (!ch.length) { toast('Keine Änderung.'); return; }
+          if (!ch.length) { UI.schoolEdit = null; render(); toast('Keine Änderung.'); return; }
+          UI.schoolEdit = null;
           await act((ch.some(c => /Lizenz/.test(c)) ? 'Lizenz geändert' : 'Schule geändert'), doc.name + ': ' + ch.join(', '), async () => { await db('PUT', 'schools/' + sid, doc); D.schools[sid] = doc; await syncIndex(sid); }); break; }
         case 'schoolDel': { const sid = ds.sid, n = (D.schools[sid] || {}).name || sid;
           // Sicherheitsprüfung (ohne Anzeige): keine Klassen und keine Kinder an dieser Schule

@@ -135,3 +135,23 @@ body.ds .vw-pick .tinput{width:100%;margin:0}
 .vw-sugg button small{color:var(--ink3);font-size:12.5px}
 .vw-sugg button.on,.vw-sugg button:hover{background:var(--acc-soft)}
 .vw-sugg-none{padding:10px;color:var(--ink3);font-size:13.5px}
+
+/* Schule: Ansicht (erst „Bearbeiten“ öffnet das Formular) */
+.vw-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 20px}
+.vw-fact{display:flex;flex-direction:column;gap:2px}
+.vw-fact span{font-size:12.5px;color:var(--ink3)}
+.vw-fact b{font-size:14.5px;font-weight:600;color:var(--ink);line-height:1.4}
+/* Konto-Fenster: Abschnittsüberschriften */
+body.ds .modal .vw-h{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--ink);margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+body.ds .modal .vw-h .ic{width:17px;height:17px;color:var(--acc)}
+body.ds .modal .vw-h + details{margin-top:0}
+body.ds .modal a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+/* Aufgabenliste in Gruppen (Jetzt · Bald · Pflege) */
+.vw-tg{display:flex;align-items:baseline;gap:8px;margin:14px 4px 2px;font-size:13px;font-weight:600;color:var(--ink)}
+.vw-tg:first-child{margin-top:2px}
+.vw-tg span{font-size:12px;font-weight:600;color:var(--ink2);background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:0 7px}
+.vw-tg small{font-size:12px;font-weight:400;color:var(--ink3)}
+.vw-tpf>summary{cursor:pointer;list-style:none}
+.vw-tpf>summary::-webkit-details-marker{display:none}
+.vw-tpf>summary::after{content:"";width:7px;height:7px;margin-left:4px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+.vw-tpf[open]>summary::after{transform:rotate(-135deg)}
