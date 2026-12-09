@@ -1500,6 +1500,7 @@ body.ds .tbtn.icon{width:38px;padding:0}
 body.ds .tbtn[disabled],body.ds .tbtn:disabled{opacity:.5;cursor:not-allowed}
 body.ds .tbtnrow{gap:8px;margin-top:12px;align-items:center}
 body.ds .lvpick .tbtn{min-height:34px}
+body.ds a.tbtn{text-decoration:none}
 /* ---------- Formulare ---------- */
 body.ds .tinput,body.ds .tcard input[type=text],body.ds .tcard input[type=number],body.ds .tcard input[type=password],body.ds .tcard input[type=email],body.ds .tcard input[type=date],body.ds .tcard input[type=search],body.ds .tcard input:not([type]),body.ds .tcard select,body.ds .tcard textarea,body.ds .modal .tinput,body.ds .modal textarea,body.ds .modal select{
   display:block;width:100%;margin-top:6px;font-size:14.5px;font-weight:400;padding:9px 12px;min-height:40px;border-radius:var(--rs);border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:inset 0 1px 1px rgba(16,20,38,.03);transition:border-color .12s,box-shadow .12s}
@@ -1665,6 +1666,32 @@ body.teacher .tbody:has(.clsv){max-width:1280px;background:transparent}
 .cl-filters{flex:0 1 auto}.cl-cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--surface2);color:var(--db-ink2);font-size:12px;line-height:18px}
 .dbchip.on .cl-cnt{background:rgba(255,255,255,.25);color:#fff}
 .cl-list{padding:6px 8px}
+/* Übersicht 1.38.0 */
+.ov-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 12px}
+.ov-k{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--db-line);background:var(--db-card);color:var(--db-ink);font:inherit;cursor:pointer}
+.ov-k:hover{border-color:var(--acc)}
+.ov-k span{font-size:13px;color:var(--db-ink2);font-weight:600}
+.ov-k b{font-size:28px;font-weight:750;line-height:1.1}
+.ov-k b small{font-size:14px;font-weight:600;color:var(--db-ink2)}
+.ov-k.warn b{color:var(--warn)}
+.ov-trend{font-size:14px;font-weight:700;margin-left:4px}.ov-trend.up{color:var(--ok)}.ov-trend.down{color:var(--bad)}
+.ov-sync{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:4px 10px;border-radius:999px;border:0;background:var(--warn-soft);color:var(--warn);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
+.ov-sync .ic{width:14px;height:14px}
+.ov-list{padding:6px 8px}
+.ov-head,.ov-row{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(170px,1.6fr) 90px 80px minmax(170px,1.6fr);gap:14px;align-items:center;padding:10px 10px}
+.ov-head{font-size:12px;font-weight:650;color:var(--db-ink2);border-bottom:1px solid var(--db-line)}
+.ov-row{border-bottom:1px solid var(--line2);cursor:pointer;border-radius:10px;font-size:14px}
+.ov-row:last-child{border-bottom:0}
+.ov-row:hover,.ov-row:focus-visible{background:var(--surface2)}
+.ov-row.warn{background:var(--warn-soft)}
+.ov-row.warn:hover{filter:brightness(.98)}
+.ov-kid{display:flex;flex-direction:column;min-width:0}.ov-kid b{font-weight:700;overflow:hidden;text-overflow:ellipsis}.ov-kid em{font-style:normal;font-size:12px;color:var(--db-ink2);font-variant-numeric:tabular-nums}
+.ov-pos{display:flex;flex-direction:column;gap:4px;min-width:0}.ov-pm{display:flex;align-items:center;gap:8px}.ov-pm em{font-style:normal;font-size:12px;color:var(--db-ink2);white-space:nowrap}.ov-pm .dbmeter{width:90px;flex:none;margin:0}
+.ov-row .dbna{background:none;padding:0;color:var(--db-ink2)}
+.ov-n{text-align:right;font-variant-numeric:tabular-nums}
+.ov-h{font-size:13.5px}.ov-h.warn{color:var(--warn);font-weight:650}.ov-h.ok{color:var(--ok);font-weight:600}
+@media (max-width:760px){.ov-kpis{grid-template-columns:1fr 1fr 1fr;gap:8px}.ov-k{padding:10px}.ov-k b{font-size:22px}
+  .ov-head{display:none}.ov-row{grid-template-columns:1fr auto;gap:6px 12px;padding:12px}.ov-row .ov-pos,.ov-row .ov-h{grid-column:1/-1}.ov-row .ov-n{display:none}}
 .cl-head,.cl-row{display:grid;grid-template-columns:minmax(190px,1.6fr) minmax(150px,1.3fr) minmax(120px,1fr) 92px 112px minmax(150px,1.2fr) 20px;gap:14px;align-items:center;padding:10px 10px}
 .cl-head{font-size:12px;font-weight:700;color:var(--db-ink2);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--db-line);padding-top:6px}
 .cl-head .r,.cl-n{text-align:right}
@@ -2562,7 +2589,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '1.37.0', APP_BUILD = '07.12.2026';
+const APP_VERSION = '1.39.0', APP_BUILD = '09.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'mm_player_v1', TKEY = 'mm_teacher_v1', PRKEY = 'mm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -3076,10 +3103,6 @@ async function fetchKids(codes, label){
   if (ok) await acctLinkKids(codes.filter(c => !bad.includes(c)));
   saveTeacher(); renderTeacher();
   toast(ok + (ok === 1 ? ' Kind' : ' Kinder') + ' ' + label + (bad.length ? ' · nicht gefunden: ' + bad.map(fmtCode).join(', ') : ''));
-}
-function cloudKidsHTML(){
-  if (!cloudOn()) return '';
-  return '<section class="tcard"><h3>☁️ Kinder per Code</h3><p class="small">Lege deine Kinder hier direkt an: Jedes bekommt einen 8-stelligen Code, mit dem es sich im Spiel anmeldet („Mit Code“). Kinder, die schon spielen, trägst du über ihren Code ein. Bekannte Kinder aktualisierst du mit einem Klick, ohne Scannen.</p><div class="tbtnrow"><button class="tbtn primary" data-t="createKids">🧒 Kinder anlegen</button><button class="tbtn" data-t="addCodes">➕ Vorhandene Codes eintragen</button><button class="tbtn" data-t="refreshAll">🔄 Alle aktualisieren</button><button class="tbtn" data-t="codeList">📋 Codeliste</button></div></section>';
 }
 function addCodesModal(){
   showModal('<h2>Codes eintragen</h2><p class="small">Ein Code pro Zeile oder durch Leerzeichen getrennt. Beispiel: K7M2-QX4P</p><textarea id="codesIn" class="tinput" rows="6" placeholder="K7M2-QX4P&#10;R5TN-8WLA"></textarea><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">Laden</button></div>',
@@ -5870,7 +5893,7 @@ function renderTeacher(){
   if (T.open && !tScanHidden) return renderScanSession();
   if (tResultId) return renderWeekResult(tResultId);
   const nav = [{items:[['dash', 'Übersicht', 'home']]}, {group:'Klasse', items:[['class', 'Klasse', 'people'], ['rows', 'Lernstand', 'table'], ['errors', 'Fehleranalyse', 'report'], ['scan', 'Wochen-Boss', 'flame']]},
-    {group:'Steuerung', items:[['unlock', 'Freischalten', 'unlock'], ['data', 'Einstellungen', 'gear']]}, {group:'Hilfe', items:[['start', 'Anleitung', 'question']]}];
+    {group:'Steuerung', items:[['unlock', 'Welten', 'unlock'], ['data', 'Einstellungen', 'gear']]}, {group:'Hilfe', items:[['start', 'Anleitung', 'question']]}];
   const tabs = nav.flatMap(g => g.items);
   if (!tabs.some(x => x[0] === tTab)) tTab = 'dash';
   const body = {dash:tdDashHTML, start:startTabHTML, scan:scanTabHTML, class:classTabHTML, rows:lsTabHTML, errors:errorsTabHTML, unlock:unlockTabHTML, data:dataTabHTML}[tTab]();
@@ -5960,7 +5983,7 @@ function wbAwards(S){
 function wbStatus(S, st){
   const e = S.scans[st.id]; if (e) return {k:'in', e};
   if (S.errs && S.errs[st.id]) return {k:'err', t:S.errs[st.id]};
-  if (!st.code) return {k:'nocode', t:'kein Cloud-Code'};
+  if (!st.code) return {k:'nocode', t:'kein Anmelde-Code'};
   if (S.end){ const m = (S.missing || []).find(x => x.id === st.id); return m ? {k:'miss', t:m.why || 'keine neuen Daten übertragen'} : {k:'later', t:'war in dieser Woche noch nicht in der Klasse'}; }
   return {k:'miss', t:syncReason(st), pend:st.sync && st.sync.pend};
 }
@@ -5991,7 +6014,7 @@ function wbTotalsHTML(){
 // Beteiligung und Fortschritt je Kind – nur für die Lehrkraft, alphabetisch (keine Rangliste)
 function wbKidsHTML(S){
   if (!S) return '';
-  const A = wbAwards(S), all = studentsList().slice().sort(byName), st0 = {in:['ok', 'mitgekämpft'], miss:['off', 'Daten fehlen noch'], err:['bad', 'Übertragungsfehler'], nocode:['off', 'ohne Cloud-Code'], later:['off', '–']};
+  const A = wbAwards(S), all = studentsList().slice().sort(byName), st0 = {in:['ok', 'mitgekämpft'], miss:['off', 'Daten fehlen noch'], err:['bad', 'Übertragungsfehler'], nocode:['off', 'ohne Anmelde-Code'], later:['off', '–']};
   const rows = all.map(st => { const w = wbStatus(S, st), e = w.e, aw = A.byKid[st.id] || [], pr = (S.praise || []).filter(p => p.id === st.id);
     if (w.k === 'later') return '';
     return '<tr class="wb-' + w.k + '"><td><button class="ls-kid" data-t="student" data-id="' + st.id + '">' + esc(st.name) + '</button></td><td><span class="dbtag ' + st0[w.k][0] + '">' + st0[w.k][1] + '</span>' + (w.t && w.k !== 'in' ? '<em class="wb-why">' + esc(w.t) + '</em>' : '')  + '</td>'
@@ -6058,7 +6081,7 @@ function syncStatusHTML(){
     if (err.length) h += '<h4>⚠️ Übertragungsfehler (' + err.length + ')</h4><div class="chips err">' + err.map(s => chip(s, errs[s.id])).join('') + '</div><p class="small">Einfach noch einmal „Daten abrufen“ tippen. Schon geholte Daten bleiben erhalten.</p>';
     h += '<p class="small">Kinder ohne neue Daten werden nicht gegen die Klasse gewertet: Sie stehen nicht in den Lebenspunkten, und ihre Runden werden nachgezählt, sobald sie übertragen sind – auch offline gespielte.</p>';
   }
-  if (noCode.length) h += '<h4>Ohne Cloud-Code (' + noCode.length + ')</h4><div class="chips grey">' + noCode.map(s => chip(s, 'Code eintragen im Tab „Klasse“')).join('') + '</div>';
+  if (noCode.length) h += '<h4>Ohne Anmelde-Code (' + noCode.length + ')</h4><div class="chips grey">' + noCode.map(s => chip(s, 'Code in der Lernplattform eintragen')).join('') + '</div>';
   return h;
 }
 function startWeek(){
@@ -6133,7 +6156,7 @@ async function syncWeek(){
   if (!cloudOn() || tSyncing) return;
   await importPlatformKids();
   const list = studentsList().filter(s => s.code);
-  if (!list.length){ toast('Noch kein Kind mit Cloud-Code. Lege Kinder an oder trage ihre Codes ein (Tab „Klasse“).'); return; }
+  if (!list.length){ toast('Noch kein Kind mit Anmelde-Code. Kinder legst du in der Lernplattform an.'); return; }
   if (!T.open) startWeek();
   const S = T.open; S.errs = S.errs || {}; S.expected = 0; S.src = 'cloud';
   Object.keys(S.scans).forEach(id => { if (!T.students[id]) delete S.scans[id]; });   // aus der Klasse entfernte Kinder zählen nicht mehr
@@ -6272,9 +6295,6 @@ function renderChampion(S, e){
   banner('CHAMPION!', 'gold');
 }
 const lrTotal = s => s.stats ? (s.stats.learn || 0) + (s.stats.train || 0) : 0;
-function learnPct(s){ const t = lrTotal(s); if (!t) return '<span class="small">–</span>'; const p = Math.round(s.stats.learn / t * 100); return '<span class="pill ' + (p < 50 && t >= 8 ? 'miss' : p >= 75 ? 'ok' : '') + '">' + p + ' %</span> <span class="small">' + s.stats.learn + '/' + t + '</span>'; }
-function learnWarn(s){ const t = lrTotal(s); return t >= 8 && s.stats.learn / t < .5 ? ' <span title="übt überwiegend schon Gekonntes">⚠️</span>' : ''; }
-function weekCell(S, id, k, suf){ const e = S && S.scans[id]; if (!e || e[k] == null) return '<span class="small">–</span>'; const v = e[k]; return '<span class="pill ' + (k === 'days' ? (v >= 3 ? 'ok' : v === 0 ? 'miss' : '') : (v > 0 ? 'ok' : '')) + '">' + v + suf + '</span>'; }
 // ================= Klassenverwaltung =================
 // Kompakte Liste: pro Kind nur das Wichtigste. Alles Weitere steht im Kinderprofil (Klick auf ein Kind).
 // Zeitraum und Cloud-Daten kommen aus demselben Modell wie das Dashboard (tdModel), damit die Zahlen überall gleich sind.
@@ -6282,7 +6302,7 @@ const CL = {q:'', f:'all', sort:'name'};
 const CL_FILTERS = [['all', 'Alle'], ['inactive', 'Inaktiv'], ['need', 'Übungsbedarf'], ['progress', 'Neue Fortschritte'], ['sync', 'Sync-Hinweis']];
 const CL_SORTS = [['name', 'Name A–Z'], ['recent', 'Zuletzt aktiv'], ['idle', 'Am längsten inaktiv'], ['high', 'Lernstand: höchster zuerst'], ['low', 'Lernstand: niedrigster zuerst'], ['rounds', 'Meiste Lernrunden'], ['progress', 'Meiste neu gemeistert']];
 const CL_INACTIVE = 14;   // Tage ohne Runde → inaktiv
-const CL_SYNC = {ok:['ok', 'aktuell'], pend:['warn', 'Runden warten auf dem Gerät'], old:['off', 'ältere App-Version'], none:['off', 'kein Cloud-Code'], err:['bad', 'Fehler beim Abruf'], wait:['off', 'wird geladen'], scan:['off', 'per Scan']};
+const CL_SYNC = {ok:['ok', 'aktuell'], pend:['warn', 'Runden warten auf dem Gerät'], old:['off', 'ältere App-Version'], none:['off', 'kein Anmelde-Code'], err:['bad', 'Fehler beim Abruf'], wait:['off', 'wird geladen'], scan:['off', 'per Scan']};
 function clDaysAgo(t){ if (!t) return null; const a = new Date(); a.setHours(0, 0, 0, 0); const b = new Date(t); b.setHours(0, 0, 0, 0); return Math.max(0, Math.round((a - b) / DAY_MS)); }
 function clRows(){
   const M = tdModel(), cloud = cloudOn(), last = T.sessions[T.sessions.length - 1];
@@ -6349,10 +6369,10 @@ function clListHTML(rows){
 function classTabHTML(){
   const D = tdState(); if (cloudOn() && !D.at && !D.busy) setTimeout(() => tdLoad(), 0);
   const cloud = cloudOn(), all = studentsList();
-  const mgmt = '<div class="cl-mgmt">' + (cloud ? '<button class="tbtn primary" data-t="createKids">' + ic('person-add') + 'Kinder anlegen</button><button class="tbtn" data-t="addCodes">' + ic('plus') + 'Codes eintragen</button><button class="tbtn" data-t="refreshAll">' + ic('sync') + 'Alle aktualisieren</button><button class="tbtn" data-t="codeList">' + ic('list-unordered') + 'Codeliste</button>' : '')
+  const mgmt = '<div class="cl-mgmt">' + (cloud ? '<button class="tbtn" data-t="refreshAll">' + ic('sync') + 'Aktualisieren</button>' : '')
     + (all.length ? '<button class="tbtn" data-t="exportCsv">' + ic('download') + 'CSV</button><button class="tbtn" data-t="printClass">' + ic('file') + 'Drucken</button>' : '') + '</div>';
   if (!all.length) return '<div class="dash clsv">' + '<div class="dbhead"><div><h2>' + esc(T.className) + '</h2><p class="dbsub">Klassenverwaltung</p></div></div>'
-    + dbPanel('Noch keine Kinder', cloud ? 'Lege Kinder direkt an – jedes bekommt einen 8-stelligen Code für die Anmeldung im Spiel. Kinder, die schon spielen, trägst du über ihren Code ein.' : 'Kinder erscheinen hier automatisch, sobald ihr Code das erste Mal eingelesen wurde.', mgmt) + '</div>';
+    + dbPanel('Noch keine Kinder', cloud ? 'Kinder und ihre Anmelde-Codes legst du in der Lernplattform an (Kinder → Kinder hinzufügen). Danach erscheinen sie hier.' : 'Kinder erscheinen hier automatisch, sobald ihr Code das erste Mal eingelesen wurde.', cloud && platformAvailable() ? '<div class="cl-mgmt"><a class="tbtn primary" href="' + PLATFORM_URL + '#/lehrkraft/kinder">' + ic('person-add') + 'Kinder in der Lernplattform anlegen</a></div>' : mgmt) + '</div>';
   const {M, rows} = clRows(), cnt = {}; CL_FILTERS.forEach(([k]) => { cnt[k] = rows.filter(CL_TEST[k]).length; });
   const chips = CL_FILTERS.filter(([k]) => cloud || k !== 'sync').map(([k, n]) => '<button class="dbchip' + (CL.f === k ? ' on' : '') + '" data-t="clFilter" data-f="' + k + '" aria-pressed="' + (CL.f === k) + '">' + n + ' <span class="cl-cnt">' + cnt[k] + '</span></button>').join('');
   return '<div class="dash clsv">' + tdHeadHTML(M).replace('Kinder · ', 'Kinder · Klassenverwaltung · ')
@@ -6380,17 +6400,11 @@ function exportClassCsv(){
 }
 function printClass(){
   const rows = classRows(), box = document.createElement('div'); box.id = 'printarea';
-  box.innerHTML = '<h1>Multiplikations- und Divisionsmonster – Klassenübersicht' + (T.className ? ' ' + esc(T.className) : '') + '</h1><p>Stand: ' + fmtDate(new Date()) + '</p><table><thead><tr>' + CLASS_HEAD.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+  box.innerHTML = '<h1>Mathemonster – Klassenübersicht' + (T.className ? ' ' + esc(T.className) : '') + '</h1><p>Stand: ' + fmtDate(new Date()) + '</p><table><thead><tr>' + CLASS_HEAD.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
   document.body.appendChild(box); document.body.classList.add('printing');
   const done = () => { document.body.classList.remove('printing'); box.remove(); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done); setTimeout(done, 120000);
   setTimeout(() => window.print(), 100);
-}
-function inactiveHTML(list){
-  const today = dayNum(), old = list.filter(st => st.latest.lastPlay && today - st.latest.lastPlay >= 14).map(st => ({st, d:today - st.latest.lastPlay})).sort((a, b) => b.d - a.d), unk = list.filter(st => !st.latest.lastPlay).length;
-  return '<section class="tcard"><h3>Länger nicht gespielt</h3>' + (old.length ? '<ul class="tlist">' + old.map(x => '<li><b>' + esc(x.st.name) + '</b> – zuletzt vor ' + x.d + ' Tagen (' + fmtDate(dayToDate(x.st.latest.lastPlay)) + ')</li>').join('') + '</ul>' : '<p>Alle Kinder haben in den letzten 14 Tagen gespielt.</p>')
-    + '<p class="small">Grundlage ist der Stand des zuletzt eingelesenen Codes. Was ein Kind danach gespielt hat, siehst du erst beim nächsten Scan.' + (unk ? ' Bei ' + unk + ' Kind(ern) fehlt die Angabe noch, weil der Code von einer älteren Version stammt.' : '') + '</p>'
-    + '<div class="tbtnrow"><button class="tbtn" data-t="exportCsv">Tabelle speichern (CSV)</button><button class="tbtn" data-t="printClass">Drucken</button></div></section>';
 }
 function restoreForModal(id){ const st = T.students[id]; if (!st) return; if (hasCloudKid(id)) return codesListModal([{name:st.name, code:st.code}], 'Anmelde-Code'); toast('Dieses Kind hat noch keinen 8-stelligen Code. Lege es auf der Lernplattform an.'); }
 function renameForModal(id){ const st = T.students[id]; if (!st) return; if (hasCloudKid(id)) return renameCloudModal(id); toast('Dieses Kind hat noch keinen 8-stelligen Code. Lege es auf der Lernplattform an.'); }
@@ -6454,13 +6468,13 @@ function pfBodyHTML(id){
   const pass = !ps ? pfTile('–', 'Monster-Pass', 'noch keine Daten') : !S ? pfTile('Bonus', 'Monster-Pass', 'alle Saisons geschafft') : pfTile('Stufe ' + tier + ' / ' + nT, 'Monster-Pass', esc((S.e || '🎫') + ' ' + S.n), dbMeter(tier / nT, 'pass'));
   const win = R ? 'letzte ' + wk + ' Wochen' : '', winD = R ? 'letzten ' + wk + ' Wochen' : '';
   const actTiles = pfTile(dbN(s.rounds || 0), 'Runden gesamt', s.stats ? dbN(s.stats.learn || 0) + ((s.stats.learn || 0) === 1 ? ' Lernrunde' : ' Lernrunden') + ' · ' + dbN(s.stats.train || 0) + ' Training' : '')
-    + pfTile(R ? dbN(rN) : '–', 'Runden · ' + (R ? win : 'Zeitraum'), R ? rL + (rL === 1 ? ' davon Lernrunde' : ' davon Lernrunden') : 'nur mit Cloud-Code')
+    + pfTile(R ? dbN(rN) : '–', 'Runden · ' + (R ? win : 'Zeitraum'), R ? rL + (rL === 1 ? ' davon Lernrunde' : ' davon Lernrunden') : 'nur mit Anmelde-Code')
     + pfTile(dbN((s.stats && s.stats.days) || 0), 'Spieltage gesamt', R ? sum(x => x.days) + ' in den ' + winD : '')
     + pfTile(dbN((s.stats && s.stats.missions) || 0), 'Tagesmissionen erfüllt', R ? mis + ' in den ' + winD : '') + pass
     + pfTile(lastT ? (days === 0 ? 'heute' : days === 1 ? 'gestern' : 'vor ' + days + ' Tagen') : '–', 'zuletzt gespielt', lastT ? fmtDate(new Date(lastT)) : '');
   const lernTiles = pfTile(lsPct(G.rate), 'Beherrschungsgrad', 'sicher von bearbeiteten Aufgaben', dbMeter(G.rate || 0, 'good'))
     + pfTile(G.done + ' / ' + G.total, 'Aufgaben bearbeitet', G.c[3] + ' sicher · ' + G.c[2] + ' in Arbeit · ' + G.c[1] + ' mit Schwierigkeiten')
-    + pfTile(R ? '+' + dbN(nNew) : '–', 'neu gemeistert · ' + (R ? win : 'Zeitraum'), R ? '' : 'nur mit Cloud-Code')
+    + pfTile(R ? '+' + dbN(nNew) : '–', 'neu gemeistert · ' + (R ? win : 'Zeitraum'), R ? '' : 'nur mit Anmelde-Code')
     + pfTile(s.ta ? Math.round(s.tc / s.ta * 100) + ' %' : '–', 'Trefferquote gesamt', s.ta ? dbN(s.tc) + ' von ' + dbN(s.ta) + ' Antworten richtig' : '');
   const charts = R ? { act:pfChart(W, x => x.rounds, {title:'Runden je Woche', cls:'act', w:470, h:128, stack:x => x.learn, legend:'<span class="pf-lg"><i class="act"></i>Lernrunden <i class="act lt"></i>Training</span>', tip:x => x.rounds + ' Runden (' + x.learn + ' Lernrunden) · ' + x.days + ' Spieltage'}),
       sure:pfChart(W, x => x.n, {title:'Neu gemeisterte Aufgaben je Woche', cls:'lern', w:240, h:120, tip:x => x.n + ' neu gemeistert'}),
@@ -6479,12 +6493,12 @@ function pfBodyHTML(id){
   const rowBars = '<div class="pf-rows">' + rowsG.map(r => '<div class="mrow"><span>' + r.n + '</span><div class="mbar">' + [3, 2, 1, 0].map(l => '<i class="' + LS_CLS[l] + '" style="width:' + (r.g.c[l] / r.g.total * 100) + '%"></i>').join('') + '</div><em>' + (r.g.done ? lsPct(r.g.rate) : '–') + '</em></div>').join('') + '</div>';
   const last = T.sessions[T.sessions.length - 1], e = last && last.scans[id];
   return '<div class="pf-trend ' + tr.k + '">' + ic(tr.k === 'ok' ? 'graph' : tr.k === 'bad' ? 'alert' : tr.k === 'warn' ? 'pulse' : 'info') + '<div><b>' + tr.t + '</b><span>' + esc(tr.why) + '</span></div></div>'
-    + '<div class="pf-split"><section class="pf-sec act"><h3><i></i>Spielaktivität <span>Was gespielt wurde</span></h3><div class="pf-tiles">' + actTiles + '</div>' + (charts ? charts.act : '<p class="dbmuted">' + (busy ? 'Runden werden geladen …' : 'Verlauf je Woche gibt es nur mit Cloud-Code.') + '</p>')
+    + '<div class="pf-split"><section class="pf-sec act"><h3><i></i>Spielaktivität <span>Was gespielt wurde</span></h3><div class="pf-tiles">' + actTiles + '</div>' + (charts ? charts.act : '<p class="dbmuted">' + (busy ? 'Runden werden geladen …' : 'Verlauf je Woche gibt es nur mit Anmelde-Code.') + '</p>')
     + (e ? '<p class="dbmuted">Letzter Wochen-Boss (KW ' + isoWeek(new Date(last.start)) + '): +' + e.contrib + ' Lebenspunkte</p>' : '') + '</section>'
     + '<section class="pf-sec lern"><h3><i></i>Lernfortschritt <span>Was ' + esc(st.name) + ' sicher kann</span></h3><div class="pf-tiles">' + lernTiles + '</div>' + (charts ? '<div class="pf-two">' + charts.sure + charts.acc + '</div>' : '') + '</section></div>'
     + '<section class="pf-sec"><h3>Stärken und Übungsbedarf</h3><div class="pf-split"><div><h4>' + ic('check-circle') + ' Stärken</h4>' + strengths + '</div><div><h4 class="pf-need">' + ic('alert') + ' Übungsbedarf</h4>' + needs + '</div></div>'
     + '<h4>Reihen</h4>' + lsLegend() + rowBars + '</section>'
-    + '<p class="dbmuted pf-foot">Lernfortschritt aus dem Spielstand vom ' + fmtDate(dayToDate(s.day)) + '; Verlauf aus den Runden ' + (R ? 'seit ' + fmtDate(new Date(R.from)) : '(nur mit Cloud-Code)') + (busy ? ' · lädt …' : '') + '. Spielaktivität zeigt, wie viel gespielt wurde – Lernfortschritt, was das Kind wirklich sicher kann.</p>';
+    + '<p class="dbmuted pf-foot">Lernfortschritt aus dem Spielstand vom ' + fmtDate(dayToDate(s.day)) + '; Verlauf aus den Runden ' + (R ? 'seit ' + fmtDate(new Date(R.from)) : '(nur mit Anmelde-Code)') + (busy ? ' · lädt …' : '') + '. Spielaktivität zeigt, wie viel gespielt wurde – Lernfortschritt, was das Kind wirklich sicher kann.</p>';
 }
 function pfExport(id){
   const st = T.students[id]; if (!st) return; const s = kidSnap(st), R = pfRounds(id), W = R ? pfWeeks(R) : [], G = lsKid(s);
@@ -6501,7 +6515,7 @@ function studentModal(id){
   const st = T.students[id]; if (!st) return; tdState(); const s = kidSnap(st); if (!s) return;
   if (cloudOn() && !tdState().at && !tdState().busy) tdLoad(); else pfLoad(id);
   const k = tdState().kids[id], x = clRows().rows.find(r => r.st.id === id);
-  const head = '<div class="pf-head"><span class="cl-av">' + clInitials(st.name) + '</span><div class="pf-id"><h2>' + esc(st.name) + '</h2><p>Lernprofil · ' + esc(T.className || '') + (st.code ? ' · Code <b class="pf-code">' + fmtCode(st.code) + '</b>' : ' · ohne Cloud-Code') + '</p><div class="pf-tags">' + (x ? clActivity(x) + clSyncHTML(x) : '') + '</div></div>'
+  const head = '<div class="pf-head"><span class="cl-av">' + clInitials(st.name) + '</span><div class="pf-id"><h2>' + esc(st.name) + '</h2><p>Lernprofil · ' + esc(T.className || '') + (st.code ? ' · Code <b class="pf-code">' + fmtCode(st.code) + '</b>' : ' · ohne Anmelde-Code') + '</p><div class="pf-tags">' + (x ? clActivity(x) + clSyncHTML(x) : '') + '</div></div>'
     + '<div class="pf-acts"><button class="tbtn primary" data-m="adapt">' + ic('gear') + 'Anpassungen</button><button class="tbtn" data-m="unlock">' + ic('unlock') + 'Welt freischalten</button><button class="tbtn" data-m="ls">' + ic('table') + 'Lernstand im Detail</button><button class="tbtn" data-m="export">' + ic('download') + 'Daten exportieren</button></div>'
     + '<button class="pf-x" data-m="close" aria-label="Schließen">' + ic('x') + '</button></div>';
   const foot = '<div class="pf-more"><button class="dblink" data-m="rename">Namen ändern</button><button class="dblink" data-m="restore">' + (cloudOn() && st.code ? 'Anmelde-Code anzeigen' : 'Spielstand wiederherstellen') + '</button><button class="dblink pf-del" data-m="remove">Aus der Liste entfernen</button><button class="btn" data-m="close">Schließen</button></div>';
@@ -6510,8 +6524,6 @@ function studentModal(id){
 }
 
 const OV_ROWS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-function ovStat(fl, n){ const f = rowFacts(n, 10), c = [0, 0, 0, 0]; f.forEach(x => c[fl[x]]++); return {c, total:f.length, sure:c[3], started:c[0] < f.length}; }
-function ovClass(st){ if (!st.started) return 'ov0'; const p = st.sure / st.total; return p >= 1 ? 'ov4' : p >= .75 ? 'ov3' : p >= .4 ? 'ov2' : 'ov1'; }
 function cloudSteps(){
   if (!cloudOn()) return [];
   return [['Auf jedem Gerät anmelden', 'Im Spiel auf dem Startbildschirm „👩‍🏫 Lehrkraft-Login“ antippen. Klassenname und Passwort eingeben – fertig. Deine Klassendaten liegen verschlüsselt in der Cloud.'], ['Kinder-Codes', 'Jedes Kind hat einen 8-stelligen Code. Im Tab „Klasse“ trägst du die Codes ein – der Stand wird ohne Scannen geladen. Der Wochen-Boss holt die Runden aller Kinder mit Code per Knopfdruck aus der Cloud.']];
@@ -6643,7 +6655,7 @@ function lsTabHTML(){
   const note = L.R0 ? '<p class="dbnote ls-note">' + ic('info') + ' Zeitraum ' + L.R0.label + ': ' + (kid ? '' : 'berücksichtigt werden ' + L.K.length + ' von ' + L.kids.length + ' Kindern mit Runden im Zeitraum. ') + 'Die Farben je Aufgabe zeigen den aktuellen Stand; Versuche je Reihe stammen aus den Runden im Zeitraum.' + (D.busy ? ' Daten werden geladen …' : '') + '</p>' : '';
   let main, kpis;
   if (kid){ const g = lsKid(kid.s, facts), diffs = facts.filter(i => kid.F[i].st === 1).sort((a, b) => kid.F[b].w - kid.F[a].w), ra = L.R0 ? Object.entries(kid.byRow).filter(([n]) => !LS.row || +n === LS.row).reduce((s, [, b]) => s + b.att, 0) : null;
-    kpis = lsKpis([[lsPct(g.rate), 'Beherrschungsgrad', 'sicher von ' + g.done + ' bearbeiteten Aufgaben', 'learn'], [g.done + ' / ' + g.total, 'bearbeitet', g.c[0] + ' noch offen – zählen nicht als Fehler'], [g.c[1], 'mit Schwierigkeiten', g.c[1] ? 'zuletzt falsch oder unsicher' : 'keine', g.c[1] ? 'warn' : ''], [L.R0 ? dbN(ra) : g.att != null ? dbN(g.att) : '–', L.R0 ? 'Versuche im Zeitraum' : 'Versuche gesamt', L.R0 ? '' : g.att == null ? 'nur mit Cloud-Code' : '']]);
+    kpis = lsKpis([[lsPct(g.rate), 'Beherrschungsgrad', 'sicher von ' + g.done + ' bearbeiteten Aufgaben', 'learn'], [g.done + ' / ' + g.total, 'bearbeitet', g.c[0] + ' noch offen – zählen nicht als Fehler'], [g.c[1], 'mit Schwierigkeiten', g.c[1] ? 'zuletzt falsch oder unsicher' : 'keine', g.c[1] ? 'warn' : ''], [L.R0 ? dbN(ra) : g.att != null ? dbN(g.att) : '–', L.R0 ? 'Versuche im Zeitraum' : 'Versuche gesamt', L.R0 ? '' : g.att == null ? 'nur mit Anmelde-Code' : '']]);
     const rowBars = OV_ROWS.map(n => { const r = lsKid(kid.s, rowFacts(n, 10)), b = kid.byRow[n]; return '<button class="ls-rb' + (LS.row === n ? ' on' : '') + '" data-t="lsSel" data-k="row" data-n="' + n + '"><span>' + n + 'er</span><div class="mbar">' + [3, 2, 1, 0].map(k => '<i class="' + LS_CLS[k] + '" style="width:' + (r.c[k] / r.total * 100) + '%"></i>').join('') + '</div><em>' + lsPct(r.rate) + (L.R0 ? ' · ' + (b ? b.att + ' Vers.' : '–') : '') + '</em></button>'; }).join('');
     main = '<div class="ls-split"><section class="dbp"><div class="dbp-h"><div><h3>Einmaleins-Tafel von ' + esc(kid.st.name) + '</h3><p>Jedes Feld ist eine Aufgabe. „!“ = Schwierigkeiten.</p></div><button class="dblink" data-t="student" data-id="' + kid.st.id + '">Profil ›</button></div>' + lsLegend() + lsGrid(lsKidCell(kid)) + '</section>'
       + '<section class="dbp ls-det" id="lsDet">' + lsDetail(L) + '</section></div>'
@@ -6653,19 +6665,19 @@ function lsTabHTML(){
     let p = 0, sure = 0, cells = 0, att = 0, known = 0; L.K.forEach(x => { const g = lsKid(x.s, facts); p += g.done; sure += g.c[3]; cells += g.total; if (g.att != null){ known++; att += g.att; } });
     const need = facts.map(i => ({i, o:lsClassFact(L.K, i)})).filter(e => e.o.st === 1).sort((u, v) => v.o.diff - u.o.diff);
     const ra = L.R0 ? L.K.reduce((s, x) => s + Object.entries(x.byRow).filter(([n]) => !LS.row || +n === LS.row).reduce((t, [, b]) => t + b.att, 0), 0) : null;
-    kpis = lsKpis([[p ? lsPct(sure / p) : '–', 'Beherrschungsgrad', 'sicher von ' + dbN(p) + ' bearbeiteten Aufgaben (alle Kinder)', 'learn'], [cells ? lsPct(p / cells) : '–', 'bearbeitet', dbN(cells - p) + ' Aufgaben noch offen – zählen nicht als Fehler'], [need.length, 'Aufgaben mit Förderbedarf', need.length ? need.slice(0, 3).map(e => lsTerm(e.i)).join(' · ') : 'keine', need.length ? 'warn' : ''], [L.R0 ? dbN(ra) : known ? dbN(att) : '–', L.R0 ? 'Versuche im Zeitraum' : 'Versuche gesamt', L.R0 ? L.K.length + ' Kinder mit Runden' : known ? 'Daten von ' + known + ' von ' + L.K.length + ' Kindern' : 'nur mit Cloud-Codes']]);
+    kpis = lsKpis([[p ? lsPct(sure / p) : '–', 'Beherrschungsgrad', 'sicher von ' + dbN(p) + ' bearbeiteten Aufgaben (alle Kinder)', 'learn'], [cells ? lsPct(p / cells) : '–', 'bearbeitet', dbN(cells - p) + ' Aufgaben noch offen – zählen nicht als Fehler'], [need.length, 'Aufgaben mit Förderbedarf', need.length ? need.slice(0, 3).map(e => lsTerm(e.i)).join(' · ') : 'keine', need.length ? 'warn' : ''], [L.R0 ? dbN(ra) : known ? dbN(att) : '–', L.R0 ? 'Versuche im Zeitraum' : 'Versuche gesamt', L.R0 ? L.K.length + ' Kinder mit Runden' : known ? 'Daten von ' + known + ' von ' + L.K.length + ' Kindern' : 'nur mit Anmelde-Codes']]);
     main = '<div class="ls-split"><section class="dbp"><div class="dbp-h"><div><h3>Einmaleins-Tafel der Klasse</h3><p>Zahl = Beherrschungsgrad in % (nur Kinder, die die Aufgabe bearbeitet haben) · roter Punkt = Kinder mit Schwierigkeiten</p></div></div>' + lsLegend() + (L.K.length ? lsGrid(lsClassCell(L.K)) : '<p class="dbmuted">Kein Kind hat im Zeitraum gespielt.</p>') + '</section>'
       + '<section class="dbp ls-det" id="lsDet">' + lsDetail(L) + '</section></div>'
       + '<section class="dbp"><div class="dbp-h"><div><h3>Kinder × Reihen</h3><p>' + (L.R0 ? 'Zahl = Versuche im Zeitraum · Farbe = aktueller Stand der Reihe' : 'Zahl = sicher / bearbeitet · Farbe = Stand der Reihe') + ' · Name antippen für die Einzelansicht</p></div></div>' + (L.K.length ? lsMatrix(L) : '<p class="dbmuted">Kein Kind hat im Zeitraum gespielt.</p>') + '</section>';
   }
   return '<div class="dash lsv"><div class="dbhead"><div><h2>Lernstand' + (kid ? ' · ' + esc(kid.st.name) : '') + '</h2><p class="dbsub">' + esc(T.className) + ' · ' + L.kids.length + ' Kinder · ' + (LS.row ? LS.row + 'er-Reihe' : 'alle Reihen') + ' · ' + (L.R0 ? L.R0.label : 'Gesamtstand') + '</p></div></div>'
     + '<section class="dbp ls-tools"><div class="ls-trow">' + seg + rangeF + '</div><div class="ls-trow">' + rowsF + '</div></section>' + note + kpis + main
-    + '<p class="dbmuted cl-legend"><b>Sicher</b> = schnell und richtig gelöst. <b>Schwierigkeiten</b> = zuletzt falsch oder unsicher und mindestens einmal falsch (oder deutlich öfter falsch als richtig). <b>Bearbeitet</b> = geübt, aber noch nicht sicher. <b>Noch nicht bearbeitet</b> zählt weder als Fehler noch beim Beherrschungsgrad. In der Klassenansicht gilt eine Aufgabe als „Schwierigkeiten“, wenn mindestens 2 Kinder (oder 30 % der Kinder, die sie bearbeitet haben) dort Schwierigkeiten haben, als „sicher“ ab 75 %. Versuche zählen nur Kinder mit Cloud-Code.</p></div>';
+    + '<p class="dbmuted cl-legend"><b>Sicher</b> = schnell und richtig gelöst. <b>Schwierigkeiten</b> = zuletzt falsch oder unsicher und mindestens einmal falsch (oder deutlich öfter falsch als richtig). <b>Bearbeitet</b> = geübt, aber noch nicht sicher. <b>Noch nicht bearbeitet</b> zählt weder als Fehler noch beim Beherrschungsgrad. In der Klassenansicht gilt eine Aufgabe als „Schwierigkeiten“, wenn mindestens 2 Kinder (oder 30 % der Kinder, die sie bearbeitet haben) dort Schwierigkeiten haben, als „sicher“ ab 75 %. Versuche zählen nur Kinder mit Anmelde-Code.</p></div>';
 }
 document.addEventListener('change', e => { if (e.target && e.target.id === 'lsKidSel'){ LS.kid = e.target.value; LS.sel = null; renderTeacher(); } });
 // ================= Fehleranalyse =================
 // Ziel: auf einen Blick zeigen, wo es in der Klasse hakt und woran gearbeitet werden sollte – nicht alles, was sich auswerten ließe.
-// Grundlage: die vollständigen Zähler je Aufgabe (fr = richtig, fw = falsch) aus dem Spielstand jedes Kindes mit Cloud-Code; für die
+// Grundlage: die vollständigen Zähler je Aufgabe (fr = richtig, fw = falsch) aus dem Spielstand jedes Kindes mit Anmelde-Code; für die
 // Aufgabenart (Mal, Geteilt, Lücken) die vorhandenen Rundendaten. Es wird nichts zusätzlich gespeichert.
 // Fair gegenüber unterschiedlicher Spielaktivität: Quoten je Kind bilden, dann mitteln (jedes Kind zählt gleich); ein Kind zählt bei einer
 // Aufgabe erst ab FA_MIN Antworten. „Betroffen“ = mindestens FA_MIN Antworten und mindestens ein Drittel falsch.
@@ -6739,8 +6751,8 @@ function errorsTabHTML(){
   const D = tdState(); if (cloudOn() && !D.at && !D.busy) setTimeout(() => tdLoad(), 0);
   const F = faData(), head = '<div class="dbhead"><div><h2>Fehleranalyse</h2><p class="dbsub">' + esc(T.className) + ' · Wo hakt es – woran sollten wir arbeiten?</p></div></div>';
   if (!F.kids.length) return '<div class="dash fav">' + head + dbPanel('Noch keine Daten', 'Sobald Kinder eingelesen oder per Code eingetragen sind, siehst du hier, wo es in der Klasse hakt.', '<div class="tbtnrow"><button class="tbtn primary" data-t="tab" data-tab="class">Zur Klasse</button></div>') + '</div>';
-  const basis = '<p class="dbmuted fa-basis">Grundlage: ' + dbN(F.ans) + ' Antworten von ' + F.full.length + (F.full.length === 1 ? ' Kind' : ' Kindern') + ' mit Cloud-Code' + (F.part.length ? ' · ' + faNames(F.part, 4) + ' nur per Scan-Code (ohne vollständige Zähler, nicht eingerechnet)' : '') + (D.busy ? ' · lädt …' : '') + '</p>';
-  if (!F.full.length && !F.needKids.length) return '<div class="dash fav">' + head + dbPanel('Noch keine auswertbaren Antworten', 'Die Fehleranalyse braucht die vollständigen Antwortzähler, die es für Kinder mit Cloud-Code gibt. Trage im Tab „Klasse“ die Codes der Kinder ein.', '') + '</div>';
+  const basis = '<p class="dbmuted fa-basis">Grundlage: ' + dbN(F.ans) + ' Antworten von ' + F.full.length + (F.full.length === 1 ? ' Kind' : ' Kindern') + ' mit Anmelde-Code' + (F.part.length ? ' · ' + faNames(F.part, 4) + ' nur per Scan-Code (ohne vollständige Zähler, nicht eingerechnet)' : '') + (D.busy ? ' · lädt …' : '') + '</p>';
+  if (!F.full.length && !F.needKids.length) return '<div class="dash fav">' + head + dbPanel('Noch keine auswertbaren Antworten', 'Die Fehleranalyse braucht die vollständigen Antwortzähler, die es für Kinder mit Anmelde-Code gibt. Trage im Tab „Klasse“ die Codes der Kinder ein.', '') + '</div>';
   return '<div class="dash fav">' + head + '<section class="dbp fa-gl"><h3>Auf einen Blick</h3>' + faGlance(F) + basis + '</section>'
     + '<div id="faTasks">' + dbPanel('Gemeinsam üben', 'Aufgaben, bei denen ' + (F.minK > 1 ? 'mehrere Kinder' : 'Kinder') + ' mindestens ein Drittel falsch beantworten · Name = Kinderprofil, Zahlen = falsch / Antworten', faTasks(F)) + '</div>'
     + '<div id="faKids">' + dbPanel('Gezielte Hilfe für einzelne Kinder', 'Aufgaben, die das Kind mindestens ' + FA_MIN + '× beantwortet und davon mindestens ein Drittel falsch gelöst hat · Aufgabe antippen für den Lernstand des Kindes', faKids(F)) + '</div>'
@@ -6816,8 +6828,8 @@ function renameCloudModal(id){
     {dismissable:true, on:{go:async m => { const n = trimName($('#rnIn', m.el).value); if (!n) return; st.name = n; st.pendingName = n; if (await cmdSend(id, {name:n}, '✔ Neuer Name für ' + n + ' gesendet')){ m.close(); renderTeacher(); } }}});
 }
 function unlockTabHTMLCloud(){
-  return '<section class="tcard"><h3>Welten freischalten</h3><p>Eine neue Welt öffnet sich von selbst, sobald ein Kind in der Welt davor den Endboss besiegt und mindestens 38 von 42 Sternen hat. Du kannst Welten früher freigeben:</p><ul class="tlist"><li><b>Für einzelne Kinder:</b> Tab „Klasse“ → Kind antippen → „Welt freischalten“.</li><li><b>Für die ganze Klasse:</b> hier unten. Alle Kinder mit Cloud-Code bekommen die Freischaltung, sobald sie das Spiel öffnen.</li></ul>'
-    + '<div class="tbtnrow">' + UNLOCK_NAMES.map((n, i) => '<button class="tbtn" data-t="unlockAll" data-l="' + i + '">' + n + '</button>').join('') + '</div><p class="small">Kinder ohne Cloud-Code (altes Spiel) erreichst du so nicht. Sie bekommen ihren Code, sobald sie die neue Version öffnen.</p></section>';
+  return '<section class="tcard"><h3>Welten freischalten</h3><p>Eine neue Welt öffnet sich von selbst, sobald ein Kind in der Welt davor den Endboss besiegt und mindestens 38 von 42 Sternen hat. Du kannst Welten früher freigeben:</p><ul class="tlist"><li><b>Für einzelne Kinder:</b> Tab „Klasse“ → Kind antippen → „Welt freischalten“.</li><li><b>Für die ganze Klasse:</b> hier unten. Alle Kinder mit Anmelde-Code bekommen die Freischaltung, sobald sie das Spiel öffnen.</li></ul>'
+    + '<div class="tbtnrow">' + UNLOCK_NAMES.map((n, i) => '<button class="tbtn" data-t="unlockAll" data-l="' + i + '">' + n + '</button>').join('') + '</div><p class="small">Kinder ohne Anmelde-Code (altes Spiel) erreichst du so nicht. Sie bekommen ihren Code, sobald sie die neue Version öffnen.</p></section>';
 }
 function unlockTabHTML(){ return cloudOn() ? unlockTabHTMLCloud() : unlockTabHTMLLegacy(); }
 function unlockTabHTMLLegacy(){
@@ -6829,7 +6841,17 @@ function timeSectionHTML(){
     + '<label>Sekunden pro Runde (20 bis 300)<input id="setSec" type="number" min="20" max="300" step="5" value="' + sec + '"></label>'
     + '<div class="tbtnrow"><button class="tbtn primary" data-t="timeSend">Speichern und an die Klasse senden</button></div></section>';
 }
+// Einstellungen mit Konto (Cloud): nur, was hier wirkt. Sicherung, Kinder und Klassendaten liegen in der Lernplattform.
+function dataTabCloudHTML(){
+  return timeSectionHTML() + '<section class="tcard"><h3>Wochen-Boss</h3><p>Wie viele Lernpunkte jedes Kind beitragen muss, damit die Klasse den Wochen-Boss besiegt.</p>'
+    + '<div class="lvpick">' + Object.keys(LEVELS).map(k => '<button class="tbtn ' + (k === levelOf() ? 'primary' : '') + '" data-t="setLevel" data-l="' + k + '">' + LEVELS[k].n + ' · ' + LEVELS[k].per + '</button>').join('') + '</div><p class="small">' + Object.keys(LEVELS).map(k => '<b>' + LEVELS[k].n + ':</b> ' + LEVELS[k].per + ' Lernpunkte pro Kind (höchstens ' + (LEVELS[k].per * CAP_F) + ') – ' + LEVELS[k].d).join('<br>') + '</p></section>'
+    + '<section class="tcard"><h3>Kinder und Sicherung</h3><p>Kinder, Anmelde-Codes und die Sicherung der ganzen Klasse verwaltest du in der Lernplattform. Die Sicherung dort enthält auch die Daten des Mathemonsters.</p>'
+    + (platformAvailable() ? '<div class="tbtnrow"><a class="tbtn" href="' + PLATFORM_URL + '#/lehrkraft/klasse">' + ic('people') + '<span>Zur Lernplattform: Klasse und Team</span></a></div>' : '') + '</section>'
+    + '<section class="tcard"><h3>Datenschutz</h3><p class="small">Die Spielstände der Kinder liegen unter ihrem 8-stelligen Anmelde-Code in der Online-Datenbank der Lernplattform: Vorname bzw. Spitzname, Fortschritt und Fehlerstatistik – keine weiteren persönlichen Daten. Lass die Kinder nur Vornamen oder Spitznamen verwenden und kläre den Einsatz mit eurer Schulleitung bzw. dem Datenschutz.</p></section>'
+    + '<section class="tcard"><h3>Über diese Version</h3><p class="small"><b>Version ' + APP_VERSION + ' (' + APP_BUILD + ')</b>' + (offlineReady() ? ' · Offline-Modus bereit' : '') + '<br>Verändert nach „Mal-Monster“ von Laurentius Dressel (CC BY-NC-SA 4.0): vier Welten (Mal, Geteilt, Platzhalter, Mix) mit Reihen-Inseln, Wiederholungsinseln und Endbossen, nur kleines Einmaleins, einstellbare Rundenzeit. Nur nicht-kommerziell nutzbar, Weitergabe unter gleicher Lizenz.</p></section>';
+}
 function dataTabHTML(){
+  if (cloudOn()) return dataTabCloudHTML();
   const n = studentsList().length;
   return timeSectionHTML() + '<section class="tcard"><h3>Einstellungen</h3><label>Klassenname<input id="setClass" value="' + esc(T.className) + '" autocomplete="off"' + (cloudOn() ? ' readonly' : '') + '></label>'
     + '<label>Anzahl Kinder in der Klasse<input id="setSize" type="number" min="1" max="60" value="' + (T.classSize || 25) + '"></label><p class="small">Nur zur Orientierung. Der Wochen-Boss rechnet mit den Kindern, die neue Daten übertragen haben.</p>'
@@ -6867,9 +6889,9 @@ async function teacherAction(t, el){
       if (document.documentElement.classList.contains('has-platform')){ location.href = PLATFORM_URL + '#/lehrkraft/kinder'; break; }
       if (t === 'addCodes') addCodesModal(); else createKidsModal(); break;
     case 'codeList': { const l = studentsList().filter(s => s.code).map(s => ({name:s.name, code:s.code})); if (!l.length){ toast('Noch kein Kind mit Code.'); return; } codesListModal(l, 'Anmelde-Codes der Klasse'); break; }
-    case 'unlockAll': { const lv = +el.dataset.l, list = studentsList().filter(s => s.code); if (!list.length){ toast('Noch kein Kind mit Cloud-Code.'); return; }
+    case 'unlockAll': { const lv = +el.dataset.l, list = studentsList().filter(s => s.code); if (!list.length){ toast('Noch kein Kind mit Anmelde-Code.'); return; }
       confirmModal(UNLOCK_NAMES[lv] + ' für die ganze Klasse?', list.length + (list.length === 1 ? ' Kind bekommt' : ' Kinder bekommen') + ' die Freischaltung, sobald sie das Spiel öffnen.', 'Freischalten', async () => { let ok = 0; for (const s of list){ try { await sendCmd(s.code, {unlock:lv}); ok++; } catch(e){} } toast('🔓 ' + ok + ' von ' + list.length + ' Kindern bekommen ' + UNLOCK_NAMES[lv]); }); break; }
-    case 'refreshAll': { const c = studentsList().filter(s => s.code).map(s => s.code); if (!c.length){ toast('Noch kein Kind mit Code. Trage Codes ein oder lies Kinder einmal per Scan ein.'); return; } toast('⏳ Aktualisiere …'); fetchKids(c, 'aktualisiert').then(() => importPlatformKids()); break; }
+    case 'refreshAll': { const c = studentsList().filter(s => s.code).map(s => s.code); if (!c.length){ toast('Noch kein Kind mit Anmelde-Code. Kinder legst du in der Lernplattform an.'); return; } toast('⏳ Aktualisiere …'); fetchKids(c, 'aktualisiert').then(() => importPlatformKids()); break; }
     case 'tab': tTab = el.dataset.tab; renderTeacher(); break;
     case 'toKids': location.hash = ''; break;
     case 'toAdmin': location.href = VERWALTUNG_URL; break;
@@ -7104,27 +7126,7 @@ async function aAct(label, target, fn){
   await aLog(label, target); aPing(); await aLoadData(); toast('✔ ' + esc(label));
 }
 // ---- Ansichten ----
-function aGate(inner){ return '<div class="tgate"><div class="tcard narrow"><div class="tlogo big">' + DS_LOGO + 'Plattform-Konto <span>MuDi-Monster</span></div>' + inner + '</div></div>'; }
-function aQrSvg(text){
-  if (typeof qrcode !== 'function'){
-    if (!window.__aQrLoad){ window.__aQrLoad = 1; const sc = document.createElement('script'); sc.src = '../plattform/qrcode.js'; sc.onload = () => { if (ADM && ADM.enroll) renderAdmin(); }; document.head.appendChild(sc); }
-    return '';
-  }
-  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag(4, 4); } catch(e){ return ''; }
-}
-function aMfaEnrollHTML(){
-  const en = ADM && ADM.enroll;
-  if (ADM && (ADM.mfa || (ADM.me && ADM.me.mfa))) return '<p>🔐 <b>Zwei-Faktor-Anmeldung ist aktiv.</b> Bei jeder Anmeldung brauchst du zusätzlich den Code aus deiner Authenticator-App.</p>'
-    + '<p class="small">Neues Handy, verlorener Schlüssel oder die App zeigt keinen Eintrag mehr? Dann richte den zweiten Faktor neu ein. Du bekommst einen neuen Schlüssel und QR-Code; der alte Eintrag in der App gilt danach nicht mehr.</p>'
-    + (ADM.mfa ? '<div class="tbtnrow"><button class="tbtn ghost" data-a="mfaReset">🔄 Zwei-Faktor neu einrichten</button></div>' : '<p class="small">Zum Neu-Einrichten bitte einmal ab- und mit Code wieder anmelden.</p>');
-  if (!en) return '<p>Mit einer Authenticator-App (z. B. Google Authenticator, Microsoft Authenticator, 2FAS) brauchst du bei der Anmeldung zusätzlich einen 6-stelligen Code.</p><div class="tbtnrow"><button class="tbtn primary" data-a="mfaStart">🔐 Zwei-Faktor einrichten</button></div>';
-  const uri = 'otpauth://totp/' + encodeURIComponent('Zahlorama:' + ADM.email) + '?secret=' + encodeURIComponent(en.secret) + '&issuer=Zahlorama&algorithm=' + encodeURIComponent(en.alg) + '&digits=' + en.digits + '&period=' + en.period;
-  const qr = aQrSvg(uri);
-  return '<p><b>1.</b> Scanne diesen QR-Code mit deiner Authenticator-App („+“ → QR-Code scannen):</p>' + (qr ? '<div style="background:#fff;display:inline-block;padding:6px;border-radius:8px;line-height:0">' + qr + '</div>' : '<p class="small">QR-Code wird geladen …</p>')
-    + '<p>Oder gib diesen Schlüssel von Hand ein (Typ „zeitbasiert“): <code style="word-break:break-all">' + esc(en.secret) + '</code></p>'
-    + '<p class="small">⚠️ <b>Schreib dir den Schlüssel jetzt auf</b> und bewahre ihn sicher auf. Er wird nur dieses eine Mal angezeigt. Mit ihm kannst du den Eintrag auf einem neuen Handy wieder anlegen.</p><p class="small">Auf dem Handy kannst du stattdessen diesen Link antippen: <a href="' + esc(uri) + '">In Authenticator-App öffnen</a></p>'
-    + '<p><b>2.</b> Gib den Code ein, den die App jetzt anzeigt:</p><input id="aEnrollCode" class="tinput" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"><div class="tbtnrow"><button class="tbtn primary" data-a="mfaConfirm">Bestätigen</button><button class="tbtn ghost" data-a="mfaCancel">Abbrechen</button></div>';
-}
+function aGate(inner){ return '<div class="tgate"><div class="tcard narrow"><div class="tlogo big">' + DS_LOGO + 'Plattform-Konto <span>Mathemonster</span></div>' + inner + '</div></div>'; }
 function aTabs(){
   // Nur Spielinhalte des Mathemonsters. Konten, Schulen, Sicherungen, Protokoll usw. liegen in der Verwaltung (verwaltung/).
   const t = [], any = l => l.some(can);
@@ -7147,7 +7149,7 @@ function renderAdmin(){
   const nav = ADS_GROUPS.map(([g, keys]) => ({group:g, items:tabs.filter(t => keys.includes(t[0])).map(t => [t[0], dsLabel(t[1]), ADS_ICON[t[0]] || 'dot', ''])}));
   const body = {worlds:aWorldsHTML, pass:aPassHTML, rewards:aRewardsHTML, missions:aMissionsHTML, points:aPointsHTML}[aTab]();
   app.innerHTML = dsShell({attr:'a', sub:'Inhalte des Mathemonsters', nav, active:aTab, title:esc(dsLabel(tabs.find(t => t[0] === aTab)[1])), ctx:'<span class="ds-chip">' + ic('person') + esc(ADM.email) + '</span>',
-    actions:'<button class="tbtn" data-a="preview" title="Öffnet das Spiel in einem neuen Tab – so, wie Kinder es sehen. Es wird nichts gespeichert.">' + ic('eye') + '<span>Spiel-Vorschau</span></button><button class="tbtn icon" data-a="refresh" title="Daten neu laden" aria-label="Daten neu laden">' + ic('sync') + '</button>',
+    actions:'<button class="tbtn" data-a="preview" title="Öffnet das Spiel in einem neuen Tab – so, wie Kinder es sehen. Es wird nichts gespeichert.">' + ic('eye') + '<span>Spiel-Vorschau</span></button><button class="tbtn icon" data-a="refresh" title="Aktualisieren" aria-label="Daten neu laden">' + ic('sync') + '</button>',
     foot:dsSideBtn('a', 'toVerwaltung', 'shield-lock', 'Zur Verwaltung') + dsSideBtn('a', 'logout', 'sign-out', 'Abmelden'), body});
 }
 // Navigation der Verwaltung: Gruppen und Icons (neue Bereiche einfach hier ergänzen)
@@ -7155,7 +7157,6 @@ const ADS_GROUPS = [['Inhalte', ['worlds', 'pass', 'rewards', 'missions', 'point
 const VERWALTUNG_URL = '../verwaltung/';   // Plattform-Verwaltung (Konten, Schulen, Sicherungen, Protokoll) – eigene Seite
 const ADS_ICON = {dash:'home', users:'people', roles:'shield-lock', schools:'organization', worlds:'globe', pass:'tag', rewards:'gift', missions:'goal', points:'star', system:'gear', backup:'database', security:'alert', log:'log', account:'key'};
 const dsLabel = t => String(t).replace(DS_EMO_RE, '').trim();
-function aEnter(sel, act){ const i = $(sel); if (i){ i.focus(); i.addEventListener('keydown', e => { if (e.key === 'Enter') adminAction(act); }); } }
 const A_STATUS = {active:['aktiv', 'ok'], pending:['wartet auf Freischaltung', 'miss'], disabled:['deaktiviert', 'off']};
 const aLoading = () => '<section class="tcard"><p>⏳ Lade …</p></section>';
 // ================= Plattform-Inhalte verwalten (Universen, Spiele, Monster-Pass, Belohnungen, Missionen, Punkte, System) =================
@@ -7251,7 +7252,7 @@ function dsShell(o){
   const nav = o.nav.filter(g => g.items.length).map(g => '<div class="ds-ng">' + (g.group ? '<div class="ds-ngt">' + esc(g.group) + '</div>' : '') + g.items.map(([k, l, i, b]) =>
     '<button class="ttab ds-ni' + (k === o.active ? ' on' : '') + '" data-' + o.attr + '="tab" data-tab="' + k + '"' + (k === o.active ? ' aria-current="page"' : '') + ' title="' + esc(l) + '">' + ic(i) + '<span class="ds-nl">' + esc(l) + '</span>' + (b ? '<em class="ds-nb" data-n="' + b + '" aria-label="' + b + ' offen"></em>' : '') + '</button>').join('') + '</div>').join('');
   return '<div class="ds-app' + (dsRail ? ' rail' : '') + '">'
-    + '<aside class="ds-side" id="dsSide" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + DS_LOGO + '</span><span class="ds-bt"><b>MuDi-Monster</b><small>' + esc(o.sub) + '</small></span><button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
+    + '<aside class="ds-side" id="dsSide" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + DS_LOGO + '</span><span class="ds-bt"><b>Mathemonster</b><small>' + esc(o.sub) + '</small></span><button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
     + '<div class="ds-unis" aria-hidden="true">' + Object.keys(UNIVERSE_DEFS).map(u => '<i style="background:' + dsUniColor(u) + '"></i>').join('') + '</div>'
     + '<nav class="ttabs ds-nav">' + nav + '</nav>'
     + '<div class="ds-sfoot">' + (o.foot || '') + dsThemeSwitch() + '<button class="ds-ni ds-railbtn" data-ds="rail" title="Seitenleiste ein- oder ausklappen">' + ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span></button></div></aside>'
@@ -7387,49 +7388,16 @@ function dbRangeBar(st, attr, busy){
   const on = k => st.r === k ? ' on' : '';
   return '<div class="dbrange" role="group" aria-label="Zeitraum">' + DB_RANGES.map(([k, n]) => '<button class="dbchip' + on(k) + '" data-' + attr + '="dbRange" data-r="' + k + '">' + n + '</button>').join('')
     + (st.r === 'custom' ? '<span class="dbcustom"><input type="date" id="dbFrom" value="' + esc(st.from || '') + '" max="' + dbIso(Date.now()) + '" aria-label="von"><span>bis</span><input type="date" id="dbTo" value="' + esc(st.to || '') + '" max="' + dbIso(Date.now()) + '" aria-label="bis"><button class="dbchip on" data-' + attr + '="dbCustom">Anwenden</button></span>' : '')
-    + '<button class="dbchip ghost" data-' + attr + '="dbRefresh" title="Daten neu laden"' + (busy ? ' disabled' : '') + '>' + (busy ? '⏳' : '🔄') + '</button></div>';
-}
-function dbKpi(o){
-  const tag = o.act ? 'button' : 'div';
-  return '<' + tag + ' class="dbk' + (o.tone ? ' ' + o.tone : '') + (o.act ? ' click' : '') + '"' + (o.act ? ' ' + o.act : '') + (o.tip ? ' title="' + esc(o.tip) + '"' : '') + '><span class="dbk-l"><i aria-hidden="true">' + o.icon + '</i>' + esc(o.label) + '</span><b class="dbk-v">' + o.value + '</b>'
-    + (o.meter != null ? dbMeter(o.meter, o.mtone) : '') + (o.sub ? '<span class="dbk-s">' + o.sub + '</span>' : '') + (o.act ? '<span class="dbk-go" aria-hidden="true">›</span>' : '') + '</' + tag + '>';
+    + '<button class="dbchip ghost" data-' + attr + '="dbRefresh" title="Aktualisieren" aria-label="Aktualisieren"' + (busy ? ' disabled' : '') + '>' + ic('sync') + '</button></div>';
 }
 const dbMeter = (f, tone) => '<span class="dbmeter' + (tone ? ' ' + tone : '') + '"><i style="width:' + Math.max(0, Math.min(100, Math.round((f || 0) * 100))) + '%"></i></span>';
 const DB_ST = {ok:['✓', 'in Ordnung'], warn:['!', 'Hinweis'], bad:['✕', 'Problem'], off:['–', 'keine Daten'], info:['i', 'Info']};
-function dbStatus(level, title, text, act){
-  const tag = act ? 'button' : 'div', L = DB_ST[level] || DB_ST.info;
-  return '<' + tag + ' class="dbst ' + level + (act ? ' click' : '') + '"' + (act ? ' ' + act : '') + '><span class="dbst-i" aria-label="' + L[1] + '">' + L[0] + '</span><span class="dbst-t"><b>' + title + '</b>' + (text ? '<span>' + text + '</span>' : '') + '</span>' + (act ? '<span class="dbk-go" aria-hidden="true">›</span>' : '') + '</' + tag + '>';
-}
 function dbPanel(title, sub, inner, o){
   o = o || {};
   return '<section class="dbp' + (o.cls ? ' ' + o.cls : '') + '"><div class="dbp-h"><div><h3>' + title + '</h3>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' + (o.act ? '<button class="dblink" ' + o.act + '>' + (o.actText || 'Details') + ' ›</button>' : '') + '</div>' + inner + '</section>';
 }
 // Säulendiagramm (eine Reihe, eine Achse). Jede Säule hat einen großen Hover-Bereich mit Tooltip; darunter eine Tabellenansicht.
-function dbNice(m){ if (m <= 5) return 5; const p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
-function dbBars(B, vals, o){
-  o = o || {};
-  const W = 600, H = o.h || 180, pl = 40, pr = 8, pt = 12, pb = 26, n = B.list.length, iw = W - pl - pr, ih = H - pt - pb;
-  const known = vals.filter(v => v != null), max = dbNice(Math.max(1, ...known)), slot = iw / Math.max(1, n), bw = Math.max(3, Math.min(34, slot * .62));
-  const y = v => pt + ih - (v / max) * ih, every = Math.max(1, Math.ceil(n / (o.labels || 8)));
-  let g = '';
-  [0, .5, 1].forEach(f => { const v = max * f, yy = y(v).toFixed(1); g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy + '" y2="' + yy + '" class="dbgrid-l"/><text x="' + (pl - 6) + '" y="' + (+yy + 4) + '" class="dbax" text-anchor="end">' + dbN(v) + '</text>'; });
-  let bars = '', hits = '', lab = '';
-  B.list.forEach((b, i) => {
-    const v = vals[i], cx = pl + slot * i + slot / 2, x = cx - bw / 2;
-    if (v != null && v > 0){ const top = y(v), h = pt + ih - top, r = Math.min(4, bw / 2, h);
-      bars += '<path class="dbbar" style="fill:' + (o.color || 'var(--db-s1)') + '" d="M' + x.toFixed(1) + ' ' + (pt + ih) + 'V' + (top + r).toFixed(1) + 'Q' + x.toFixed(1) + ' ' + top.toFixed(1) + ' ' + (x + r).toFixed(1) + ' ' + top.toFixed(1) + 'H' + (x + bw - r).toFixed(1) + 'Q' + (x + bw).toFixed(1) + ' ' + top.toFixed(1) + ' ' + (x + bw).toFixed(1) + ' ' + (top + r).toFixed(1) + 'V' + (pt + ih) + 'Z"/>'; }
-    hits += '<rect class="dbhit" x="' + (pl + slot * i).toFixed(1) + '" y="' + pt + '" width="' + slot.toFixed(1) + '" height="' + ih + '" tabindex="0" data-tip="' + esc(b.long + ': ' + (v == null ? 'keine Daten' : dbN(v) + ' ' + (o.unit || ''))) + '"/>';
-    if (i % every === 0) lab += '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" class="dbax" text-anchor="middle">' + esc(b.label) + '</text>';
-  });
-  const table = '<details class="dbtable"><summary>Als Tabelle</summary><table><thead><tr><th>' + (B.weekly ? 'Woche' : 'Tag') + '</th><th>' + esc(o.col || o.unit || 'Wert') + '</th></tr></thead><tbody>' + B.list.map((b, i) => '<tr><td>' + esc(b.long) + '</td><td>' + (vals[i] == null ? '–' : dbN(vals[i])) + '</td></tr>').join('') + '</tbody></table></details>';
-  const empty = !known.some(v => v > 0);
-  return '<div class="dbchart">' + (empty ? '<div class="dbempty">' + (o.empty || 'Im Zeitraum keine Runden') + '</div>' : '') + '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.aria || '') + '">' + g + '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + (pt + ih) + '" y2="' + (pt + ih) + '" class="dbbase"/>' + bars + lab + hits + '</svg></div>' + table;
-}
 // waagerechte Balken (z. B. Runden je Welt) mit Wert-Beschriftung
-function dbHBars(items, o){
-  o = o || {}; const max = Math.max(1, ...items.map(x => x.v || 0));
-  return '<div class="dbhb">' + items.map(x => '<div class="dbhb-r" title="' + esc(x.l + ': ' + dbN(x.v) + ' ' + (o.unit || '')) + '"><span class="dbhb-l">' + x.l + '</span><span class="dbhb-t"><i style="width:' + (x.v ? Math.max(2, x.v / max * 100) : 0) + '%;background:' + (o.color || 'var(--db-s1)') + '"></i></span><b>' + dbN(x.v) + '</b></div>').join('') + '</div>';
-}
 // ein Tooltip für alle Diagramme (Maus und Tastatur)
 let dbTipEl = null;
 function dbTip(e){
@@ -7492,7 +7460,7 @@ function tdRefreshView(){
   renderTeacher();
 }
 // Datenstand je Kind – fehlende Daten werden benannt, nie als Nullleistung gewertet
-const TD_STATE = {ok:['ok', 'aktuell'], pend:['warn', 'Runden warten noch auf dem Gerät'], old:['off', 'keine Cloud-Runden (ältere App-Version oder noch nie geöffnet)'], none:['off', 'kein Cloud-Code'], err:['bad', 'Fehler beim Abruf'], wait:['off', 'wird geladen']};
+const TD_STATE = {ok:['ok', 'aktuell'], pend:['warn', 'Runden warten noch auf dem Gerät'], old:['off', 'keine Cloud-Runden (ältere App-Version oder noch nie geöffnet)'], none:['off', 'kein Anmelde-Code'], err:['bad', 'Fehler beim Abruf'], wait:['off', 'wird geladen']};
 function tdModel(){
   const D = tdState(), R0 = dbRange(D.st), now = Date.now();
   const rows = studentsList().map(st => {
@@ -7507,53 +7475,6 @@ function tdModel(){
   const kidDays = active.map(r => new Set(r.rounds.filter(x => x.t >= R0.from && x.t <= R0.to).map(x => dbDay(x.t))).size);
   return {D, R0, rows, incl, cloud, active, a, snaps, sure, kidDays, out:rows.filter(r => r.state === 'out'), loaded:!!D.at};
 }
-function tdFocusHTML(M){
-  if (!M.snaps.length) return '<p class="dbmuted">Noch keine Spielstände geladen.</p>';
-  const N = M.snaps.length;
-  // Reihen nach Beherrschungsgrad (sicher von bearbeitet, alle Kinder zusammen) – wie im Lernstand; nicht bearbeitete Aufgaben zählen nicht
-  const rows = OV_ROWS.map(n => { let done = 0, sure = 0, kids = 0, diffKids = 0; M.snaps.forEach(r => { const g = lsKid(r.snap, rowFacts(n, 10)); done += g.done; sure += g.c[3]; if (g.done) kids++; if (g.c[1]) diffKids++; }); return {n, done, rate:done ? sure / done : null, kids, diffKids}; });
-  const weak = rows.filter(r => r.done && (r.rate < .75 || r.diffKids)).sort((x, y) => (y.diffKids - x.diffKids) || (x.rate - y.rate)).slice(0, 3);
-  // Stolpersteine wie in der Fehleranalyse: Ø Fehlerquote je Kind aus allen gezählten Antworten
-  const FD = faData(), top = FD.problems.slice(0, 4);   // dieselbe Auswahl wie „Gemeinsam üben“ in der Fehleranalyse
-  const train = M.snaps.filter(r => r.snap.stats && lrTotal(r.snap) >= 8 && r.snap.stats.learn / lrTotal(r.snap) < .5).length;
-  return '<div class="dbsplit"><div><h4>Reihen mit Übungsbedarf</h4>' + (weak.length ? '<ul class="dbfocus">' + weak.map(r => '<li><button data-t="faRow" data-n="' + r.n + '"><b>' + r.n + 'er-Reihe</b>' + dbMeter(r.rate, 'good') + '<span>' + Math.round(r.rate * 100) + ' % beherrscht · ' + r.kids + (r.kids === 1 ? ' Kind übt' : ' Kinder üben') + ' sie' + (r.diffKids ? ' · <em>' + r.diffKids + ' mit Schwierigkeiten</em>' : '') + '</span></button></li>').join('') + '</ul><p class="dbmuted">Beherrschungsgrad: sicher von bearbeiteten Aufgaben · antippen für den Lernstand</p>' : rows.some(r => r.done) ? '<p class="dbmuted">Alle bearbeiteten Reihen sitzen zu mindestens 75 %, ohne Schwierigkeiten.</p>' : '<p class="dbmuted">Noch keine Reihe bearbeitet.</p>') + '</div>'
-    + '<div><h4>Häufigste Stolpersteine</h4>' + (top.length ? '<ul class="dbchips">' + top.map(f => { const [x, y] = PAIRS[f.i]; return '<li><button class="dbchipbtn" ' + faGoLs('', f.i) + '><b>' + x + ' × ' + y + '</b><span>' + f.hit.length + (f.hit.length === 1 ? ' Kind' : ' Kinder') + ' betroffen · Ø ' + faPct(f.mean) + ' falsch</span></button></li>'; }).join('') + '</ul><p class="dbmuted">antippen für die Lernstandsmatrix</p>' : '<p class="dbmuted">' + (FD.full.length ? 'Keine Aufgabe, die mehreren Kindern Probleme macht.' : 'Nur mit Cloud-Codes (vollständige Zähler).') + '</p>') + '</div></div>'
-    + (train ? '<p class="dbnote">⚠️ ' + train + (train === 1 ? ' Kind übt' : ' Kinder üben') + ' überwiegend schon Gekonntes.</p>' : '');
-}
-function tdBossHTML(){
-  const S = T.open, last = T.sessions[T.sessions.length - 1];
-  if (S){ const sum = contribSum(S), hp = sessHP(S), n = sessN(S);
-    return '<div class="dbboss"><span class="dbboss-e">' + ic('flame') + '</span><div><b>' + esc(CLASS_BOSSES[S.boss].n) + '</b> <span class="dbtag warn">läuft · KW ' + isoWeek(new Date(S.start)) + '</span>'
-      + (hp ? dbMeter(Math.min(1, sum / hp), 'boss') + '<span class="dbmuted">' + dbN(Math.min(sum, hp)) + ' von ' + dbN(hp) + ' Lebenspunkten geschafft · ' + n + (n === 1 ? ' Kind' : ' Kinder') + ' mit neuen Daten</span>' : '<span class="dbmuted">Noch keine Daten abgerufen.</span>') + '</div></div>'; }
-  if (last){ const sum = contribSum(last), hp = sessHP(last), won = sum >= hp;
-    return '<div class="dbboss"><span class="dbboss-e">' + ic('flame') + '</span><div><b>' + esc(CLASS_BOSSES[last.boss].n) + '</b> <span class="dbtag ' + (won ? 'ok' : '') + '">' + (won ? 'besiegt' : 'nicht besiegt') + ' · KW ' + isoWeek(new Date(last.start)) + '</span>' + dbMeter(hp ? Math.min(1, sum / hp) : 0, 'boss')
-      + '<span class="dbmuted">Letzte Woche: ' + dbN(sum) + ' / ' + dbN(hp) + ' · ' + sessN(last) + ' Kinder haben mitgekämpft</span><span class="dbmuted">Gemeinsam bisher: ' + wbTotals().won + ' von ' + T.sessions.length + ' Bossen besiegt</span><span class="dbmuted">Nächster Boss: ' + CLASS_BOSSES[T.sessions.length % CLASS_BOSSES.length].e + ' ' + esc(CLASS_BOSSES[T.sessions.length % CLASS_BOSSES.length].n) + '</span></div></div>'; }
-  const B = CLASS_BOSSES[0], L = LEVELS[levelOf()];
-  return '<div class="dbboss dbboss-new"><span class="dbboss-e">' + ic('flame') + '</span><div><b>Gemeinsam gegen den Wochen-Boss</b><span class="dbmuted">Jede Lernrunde der Kinder zählt als Angriff. Einmal pro Woche rufst du die Daten ab – die Monster der Klasse kämpfen dann am Beamer gemeinsam gegen ' + esc(B.n) + '.</span>'
-    + '<ul class="dbboss-pts"><li>' + ic('people') + 'zählt nur die Kinder mit neuen Daten – fehlende Daten nie gegen die Klasse</li><li>' + ic('trophy') + 'Anerkennung nach festen Kriterien statt Rangliste</li><li>' + ic('gear') + 'Stufe jetzt: ' + L.n + ' – im Tab „Wochen-Boss“ änderbar</li></ul>'
-    + (cloudOn() ? '<button class="tbtn primary" data-t="tab" data-tab="scan">' + ic('flame') + 'Ersten Wochen-Boss starten</button>' : '<span class="dbmuted">Braucht die Cloud-Verbindung.</span>') + '</div></div>';
-}
-function tdPassHTML(M){
-  const kidsM = M.cloud.filter(r => r.rounds.some(x => x.m && x.t >= M.R0.from && x.t <= M.R0.to)).length;
-  const mis = '<div class="dbmini"><b>' + (M.cloud.length ? dbN(M.a.missions) : '–') + '</b><span>Tagesmissionen erfüllt</span><em>' + (M.cloud.length ? kidsM + ' von ' + M.cloud.length + ' Kindern mit Cloud-Daten' : 'keine Cloud-Daten') + '</em></div>';
-  // Monster-Pass: Saison, in der die meisten Kinder gerade sind
-  const ps = M.snaps.filter(r => r.snap.pass).map(r => r.snap.pass), cnt = {}; ps.forEach(p => { cnt[p.s] = (cnt[p.s] || 0) + 1; });
-  const sIdx = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0], S = SEASONS[+sIdx];
-  let pass;
-  if (!ps.length) pass = '<div class="dbmini"><b>–</b><span>Monster-Pass</span><em>noch keine Spielstände geladen</em></div>';
-  else if (!S) pass = '<div class="dbmini"><b>Bonus</b><span>Monster-Pass</span><em>' + cnt[sIdx] + ' Kinder haben alle Saisons geschafft</em></div>';
-  else { const inS = ps.filter(p => p.s === +sIdx), nT = S.tiers.length, avg = inS.reduce((s, p) => s + Math.min(nT, Math.floor(p.pts / PASS_PTS)), 0) / inS.length;
-    pass = '<div class="dbmini"><b>Ø Stufe ' + (Math.round(avg * 10) / 10).toLocaleString('de-DE') + ' / ' + nT + '</b><span>Monster-Pass ' + esc(S.e || '🎫') + ' ' + esc(S.n) + '</span>' + dbMeter(avg / nT, 'pass') + '<em>' + inS.length + ' von ' + ps.length + ' Kindern in dieser Saison</em></div>'; }
-  return '<div class="dbsplit">' + mis + pass + '</div>';
-}
-function tdKidsStateHTML(M){
-  const bad = M.incl.filter(r => r.state !== 'ok');
-  if (!M.loaded && !M.D.busy) return '';
-  return '<details class="dbkids"' + (bad.length && bad.length <= 6 ? ' open' : '') + '><summary><b>Datenstand der Kinder</b> · ' + (M.incl.length - bad.length) + ' von ' + M.incl.length + ' aktuell' + (bad.length ? ' · ' + bad.length + ' mit Hinweis' : '') + '</summary><ul>'
-    + M.incl.map(r => { const S0 = TD_STATE[r.state], y = r.k && r.k.sync;
-      return '<li><span class="dbtag ' + S0[0] + '">' + (r.state === 'ok' ? '✓' : r.state === 'err' ? '✕' : '!') + '</span><b>' + esc(r.st.name) + '</b><span class="dbmuted">' + (r.state === 'err' ? esc(r.k.err) : S0[1]) + (y && y.t ? ' · zuletzt übertragen ' + fmtDT(y.t) : '') + (r.state === 'pend' ? ' (' + y.pend + ')' : '') + (r.snap && r.snap.day != null && r.state !== 'ok' ? ' · Spielstand vom ' + fmtDate(dayToDate(r.snap.day)) : '') + '</span></li>'; }).join('')
-    + '</ul>' + (M.out.length ? '<p class="dbmuted">' + M.out.length + (M.out.length === 1 ? ' Kind ist' : ' Kinder sind') + ' nicht (mehr) dieser Klasse zugeordnet und werden nicht gezählt.</p>' : '') + '<p class="dbmuted">Kinder ohne aktuelle Daten zählen weder als inaktiv noch als „ohne Lernfortschritt“ – ihre Runden erscheinen, sobald das Gerät wieder online war.</p></details>';
-}
 let TD_OPEN = '';   // geöffnete Kachel in der Übersicht: '' | 'act' | 'lrn'
 function tdSecToggle(k){
   TD_OPEN = TD_OPEN === k ? '' : k;
@@ -7562,48 +7483,56 @@ function tdSecToggle(k){
   const d = TD_OPEN && document.querySelector('.dbsec-d[data-sec="' + TD_OPEN + '"]');
   if (d && d.getBoundingClientRect().bottom > innerHeight) d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'nearest'});
 }
+/* Übersicht (seit 1.38.0): drei Zahlen + eine Zeile je Kind (Welt · Insel, Runden, richtig, ein Hinweis).
+   Wochen-Boss, Monster-Pass, Lernstand und Fehleranalyse haben eigene Seiten in der Seitenleiste. */
+const OV_IDLE = 7;   // ab so vielen Tagen ohne Runde erscheint ein Hinweis
+function ovWeakRows(s){ if (!s || !s.fl) return []; return OV_ROWS.filter(n => lsKid(s, rowFacts(n, 10)).c[1] >= 2); }
+function ovHint(x){
+  // genau ein Hinweis je Kind, das Wichtigste zuerst; warn = braucht Hilfe
+  if (x.days == null && x.sync !== 'wait') return {t:'noch nicht gespielt', k:'warn'};
+  if (x.days != null && x.days >= OV_IDLE && x.sync !== 'err' && x.sync !== 'pend') return {t:'seit ' + x.days + ' Tagen nicht gespielt', k:'warn'};
+  const weak = ovWeakRows(x.s), far = x.isl && x.s.stars ? ISLANDS.indexOf(x.isl) / Math.max(1, ISLANDS.length - 1) : 0;
+  const wTxt = weak.length ? ': ' + weak.slice(0, 3).map(n => n + 'er').join(', ') : '';
+  if (far >= .25 && x.G && x.G.done >= 20 && x.G.rate < .5) return {t:'weit im Spiel, aber unsicher' + wTxt, k:'warn'};
+  if (x.tasks >= 20 && x.right / x.tasks < .7) return {t:'viele Fehler' + (weak.length ? ' · unsicher' + wTxt : ''), k:'warn'};
+  if (weak.length >= 2 || x.wob >= 5) return {t:'unsicher' + (wTxt || ' bei ' + x.wob + ' Aufgaben'), k:'warn'};
+  if (x.s.stats && lrTotal(x.s) >= 8 && x.s.stats.learn / lrTotal(x.s) < .5) return {t:'übt fast nur schon Gekonntes', k:'warn'};
+  if (x.newSure > 0) return {t:'+' + x.newSure + (x.newSure === 1 ? ' Aufgabe' : ' Aufgaben') + ' neu sicher', k:'ok'};
+  return {t:'', k:''};
+}
+function ovPos(x){
+  const p = x.st.pos;
+  if (p) return '<span class="ov-pos"><span><b>' + esc(p.wt) + '</b> · Insel ' + p.i + '/' + p.n + '</span><span class="ov-pm">' + dbMeter(p.i / p.n) + '<em>' + esc(p.il) + '</em></span></span>';
+  if (x.isl) return '<span class="ov-pos"><b>' + esc(x.isl.label) + '</b></span>';
+  return '<span class="dbna">noch kein Spielstand</span>';
+}
 function tdDashHTML(){
   const D = tdState();
   if (!D.at && !D.busy && cloudOn()) setTimeout(() => tdLoad(), 0);
-  const M = tdModel(), N = M.incl.length, a = M.a, nCloud = M.cloud.length, cur = M.incl.filter(r => r.state === 'ok').length;
-  if (!studentsList().length) return '<div class="dash">' + tdHeadHTML(M) + dbPanel('Noch keine Kinder', 'Lege im Tab „Klasse“ Kinder an oder trage ihre Codes ein. Danach füllt sich diese Übersicht automatisch.', '<div class="tbtnrow"><button class="tbtn primary" data-t="tab" data-tab="class">Zur Klasse</button><button class="tbtn" data-t="tab" data-tab="start">Anleitung</button></div>') + '</div>';
-  const wait = !M.loaded, W = v => wait ? dbNA(D.busy ? 'lädt …' : '–') : v;
-  const banner = wait ? '' : (N - cur) ? dbStatus(cur / Math.max(1, N) >= .8 ? 'warn' : 'bad', (N - cur) + (N - cur === 1 ? ' Kind' : ' Kinder') + ' ohne aktuelle Cloud-Daten', 'Die Zahlen unten beruhen auf ' + nCloud + ' von ' + N + ' Kindern. Fehlende Daten werden nicht als fehlende Leistung gezählt.', 'data-t="dbKids"') : '';
-  // Aktivität
-  const act = [
-    dbKpi({icon:'👧', label:'Aktive Kinder', value:W(M.active.length + '<small> / ' + nCloud + '</small>'), meter:wait || !nCloud ? null : M.active.length / nCloud, sub:wait ? '' : 'mit mindestens einer Runde · <b>' + cur + ' von ' + N + '</b> mit aktuellen Cloud-Daten', act:'data-t="tab" data-tab="class"', tip:'Aktiv = mindestens eine Lernrunde im gewählten Zeitraum'}),
-    dbKpi({icon:'🎮', label:'Lernrunden', value:W(dbN(a.rounds)), sub:wait ? '' : (M.active.length ? 'Ø ' + (Math.round(a.rounds / M.active.length * 10) / 10).toLocaleString('de-DE') + ' je aktivem Kind' : 'im Zeitraum'), act:'data-t="tab" data-tab="class"'}),
-    dbKpi({icon:'✏️', label:'Bearbeitete Aufgaben', value:W(dbN(a.tasks)), sub:wait ? '' : (a.tasks ? dbPct(a.correct / a.tasks) + ' richtig gelöst' : 'im Zeitraum'), act:'data-t="tab" data-tab="rows"'}),
-    dbKpi({icon:'📅', label:'Spieltage', value:W(M.kidDays.length ? (Math.round(M.kidDays.reduce((s, x) => s + x, 0) / M.kidDays.length * 10) / 10).toLocaleString('de-DE') : '–'), sub:wait ? '' : 'Ø Tage mit Runden je aktivem Kind', act:'data-t="tab" data-tab="class"'})];
-  // Lernerfolg (getrennt von Aktivität)
-  const lrn = [
-    dbKpi({icon:'🏅', label:'Sicher beherrscht', value:M.sure == null ? dbNA() : dbPct(M.sure), meter:M.sure, mtone:'good', sub:M.snaps.length ? 'Beherrschungsgrad: sicher von bearbeiteten Aufgaben, ' + M.snaps.length + (M.snaps.length === 1 ? ' Kind' : ' Kinder') + ' (aktueller Stand)' : '', act:'data-t="tab" data-tab="rows"', tone:'learn'}),
-    dbKpi({icon:'✨', label:'Neu gemeistert', value:W(dbN(a.newSure)), sub:wait ? '' : 'Aufgaben im Zeitraum neu sicher gelernt', act:'data-t="tab" data-tab="rows"', tone:'learn'}),
-    dbKpi({icon:'🎯', label:'Trefferquote', value:W(a.tasks ? dbPct(a.correct / a.tasks) : '–'), sub:wait ? '' : (a.tasks ? dbN(a.correct) + ' von ' + dbN(a.tasks) + ' Aufgaben richtig' : 'keine Aufgaben im Zeitraum'), act:'data-t="tab" data-tab="errors"', tone:'learn'})];
-  // Diagramme
-  const B = dbBuckets(M.R0.from, M.R0.to), perB = B.list.map(() => 0); M.cloud.forEach(r => r.rounds.forEach(x => { const i = dbIdx(B, x.t); if (i >= 0) perB[i]++; }));
-  const wFrom = dbWeekStart(Date.now()) - (TD_WEEKS - 1) * 7 * DAY_MS, WB = dbBuckets(wFrom, Date.now(), true), wR = WB.list.map(() => 0), wS = WB.list.map(() => 0), wK = WB.list.map(() => new Set());
-  M.cloud.forEach(r => r.rounds.forEach(x => { const i = dbIdx(WB, x.t); if (i >= 0){ wR[i]++; wS[i] += x.n; wK[i].add(r.st.id); } }));
-  const weekRows = '<table class="dbwk"><thead><tr><th>Woche</th>' + WB.list.map(b => '<th>' + b.label + '</th>').join('') + '</tr></thead><tbody><tr><td>Aktive Kinder</td>' + wK.map(s => '<td>' + (wait ? '–' : s.size) + '</td>').join('') + '</tr><tr><td>Lernrunden</td>' + wR.map(v => '<td>' + (wait ? '–' : dbN(v)) + '</td>').join('') + '</tr><tr class="learn"><td>Neu gemeistert</td>' + wS.map(v => '<td>' + (wait ? '–' : dbN(v)) + '</td>').join('') + '</tr></tbody></table>';
-  // Diagramme: gehören zur jeweiligen Kachel und erscheinen erst in deren Details
-  const actChart = dbPanel('Spielaktivität im Zeitraum', 'Lernrunden ' + (B.weekly ? 'je Woche' : 'je Tag') + ' · ' + M.R0.label, wait ? '<div class="dbskel"></div>' : dbBars(B, perB, {unit:'Runden', col:'Lernrunden', aria:'Lernrunden der Klasse im Zeitraum'}), {act:'data-t="tab" data-tab="class"', actText:'Zur Klasse'});
-  const lrnChart = dbPanel('Wochenübersicht', 'Entwicklung der letzten ' + TD_WEEKS + ' Wochen – Lernerfolg getrennt von Aktivität', wait ? '<div class="dbskel"></div>' : dbBars(WB, wS, {unit:'Aufgaben neu gemeistert', col:'Neu gemeistert', color:'var(--db-s3)', h:150, aria:'Neu gemeisterte Aufgaben je Woche', empty:'Noch keine neu gemeisterten Aufgaben'}) + weekRows, {act:'data-t="tab" data-tab="rows"', actText:'Lernstand'});
-  const cards = '<div class="dbgrid g3">'
-    + dbPanel('🧩 Lernschwerpunkte', 'Wo die Klasse noch Übung braucht', tdFocusHTML(M), {act:'data-t="tab" data-tab="errors"', actText:'Fehleranalyse'})
-    + dbPanel('⚔️ Wochen-Boss', '', tdBossHTML(), {act:'data-t="tab" data-tab="scan"', actText:'Zum Wochen-Boss'})
-    + dbPanel('🎫 Monster-Pass und Tagesmissionen', M.R0.label, wait ? '<div class="dbskel sm"></div>' : tdPassHTML(M), {act:'data-t="tab" data-tab="class"', actText:'Zur Klasse'}) + '</div>';
-  const quick = '<div class="dbquick" aria-label="Schnellzugriff">' + (cloudOn() ? dsBtn('t', 'createKids', 'person-add', 'Kinder anlegen') + dsBtn('t', 'addCodes', 'plus', 'Codes eintragen') : '') + dsBtn('t', 'tab', 'flame', 'Wochen-Boss', '', ' data-tab="scan"') + dsBtn('t', 'tab', 'unlock', 'Welten freischalten', '', ' data-tab="unlock"') + dsBtn('t', 'exportCsv', 'download', 'Tabelle (CSV)') + dsBtn('t', 'tab', 'gear', 'Rundenzeit und Einstellungen', '', ' data-tab="data"') + '</div>';
-  // Zwei Kacheln in einer Zeile: je eine Kennzahl; alle Werte und Diagramme erst nach Klick
-  const tile = (k, cls, icon, name, value, meter, mtone) => '<button class="dbsec-t' + cls + '" data-t="tdSec" data-sec="' + k + '" aria-expanded="' + (TD_OPEN === k) + '" aria-controls="dbsec-' + k + '">'
-    + '<span class="dbsec-i" aria-hidden="true">' + icon + '</span><span class="dbsec-n">' + name + '</span>'
-    + '<span class="dbsec-go" aria-hidden="true"><b>⌄</b>Details</span><span class="dbsec-v">' + value + '</span>' + (meter != null ? dbMeter(meter, mtone) : '') + '</button>';
-  const detail = (k, cls, label, inner) => '<div class="dbsec-d' + cls + '" id="dbsec-' + k + '" data-sec="' + k + '" role="region" aria-label="' + label + '"' + (TD_OPEN === k ? '' : ' hidden') + '>' + inner + '</div>';
-  const secs = '<div class="dbsec">'
-    + tile('act', '', '🎮', 'Aktivität', W(M.active.length + '<small> von ' + nCloud + ' Kindern aktiv</small>'), wait || !nCloud ? null : M.active.length / nCloud)
-    + tile('lrn', ' learn', '🏅', 'Lernerfolg', M.sure == null ? dbNA() : dbPct(M.sure) + '<small> sicher beherrscht</small>', M.sure, 'good') + '</div>'
-    + detail('act', '', 'Aktivität – Details', '<div class="dbgrid k4">' + act.join('') + '</div>' + actChart)
-    + detail('lrn', ' learn', 'Lernerfolg – Details', '<div class="dbgrid k3">' + lrn.join('') + '</div>' + lrnChart);
-  return '<div class="dash">' + tdHeadHTML(M) + quick + banner + secs + cards + '<div id="tdkids">' + tdKidsStateHTML(M) + '</div></div>';
+  if (!studentsList().length){ const M0 = tdModel(); return '<div class="dash">' + tdHeadHTML(M0) + dbPanel('Noch keine Kinder', 'Kinder legst du in der Lernplattform an. Sobald sie spielen, erscheinen sie hier.', '<div class="tbtnrow"><a class="tbtn primary" href="' + PLATFORM_URL + '#/lehrkraft/kinder">Zur Lernplattform</a></div>') + '</div>'; }
+  const {M, rows} = clRows(), wait = !M.loaded, W = v => wait ? dbNA(D.busy ? 'lädt …' : '–') : v;
+  const N = M.incl.length, nCloud = M.cloud.length, cur = M.incl.filter(r => r.state === 'ok').length;
+  // Trefferquote im Zeitraum und im gleich langen Zeitraum davor (Trend erst ab 20 Aufgaben je Zeitraum und 10 Prozentpunkten)
+  const all = M.cloud.flatMap(r => r.rounds), len = M.R0.to - M.R0.from, a = M.a, b = dbAgg(all, M.R0.from - len, M.R0.from - 1);
+  const q = a.tasks ? a.correct / a.tasks : null, q0 = b.tasks >= 20 && a.tasks >= 20 ? b.correct / b.tasks : null, d = q0 == null ? 0 : Math.round((q - q0) * 100);
+  const trend = Math.abs(d) >= 10 ? ' <span class="ov-trend ' + (d > 0 ? 'up' : 'down') + '" title="im Vergleich zum Zeitraum davor">' + (d > 0 ? '↑ ' : '↓ ') + Math.abs(d) + '</span>' : '';
+  const L = rows.map(x => Object.assign(x, {h:ovHint(x)})), help = L.filter(x => x.h.k === 'warn');
+  L.sort((x, y) => ((y.h.k === 'warn') - (x.h.k === 'warn')) || byName(x.st, y.st));
+  const kpi = (l, v, cls, act, tip) => '<button class="ov-k' + (cls ? ' ' + cls : '') + '" ' + act + (tip ? ' title="' + esc(tip) + '"' : '') + '><span>' + l + '</span><b>' + v + '</b></button>';
+  const kpis = '<div class="ov-kpis">'
+    + kpi('Haben geübt', W(M.active.length + '<small> von ' + nCloud + '</small>'), '', 'data-t="tab" data-tab="class"', 'mindestens eine Lernrunde im Zeitraum')
+    + kpi('Richtig gelöst', W(q == null ? '–' : Math.round(q * 100) + ' %' + trend), '', 'data-t="tab" data-tab="errors"', a.tasks ? a.correct + ' von ' + a.tasks + ' Aufgaben' : '')
+    + kpi('Brauchen Hilfe', W(String(help.length)), help.length ? 'warn' : '', 'data-t="tab" data-tab="rows"', 'Kinder mit einem gelben Hinweis') + '</div>';
+  const row = x => '<div class="ov-row' + (x.h.k === 'warn' ? ' warn' : '') + '" role="button" tabindex="0" data-t="student" data-id="' + x.st.id + '" aria-label="Lernstand von ' + esc(x.st.name) + ' öffnen">'
+    + '<span class="ov-kid"><b>' + esc(x.st.name) + '</b><em>' + (x.st.code ? fmtCode(x.st.code) : 'ohne Code') + '</em></span>'
+    + ovPos(x)
+    + '<span class="ov-n">' + (x.rounds == null ? '<span class="dbna">–</span>' : x.rounds) + '</span>'
+    + '<span class="ov-n">' + (x.tasks ? Math.round(x.right / x.tasks * 100) + ' %' : '<span class="dbna">–</span>') + '</span>'
+    + '<span class="ov-h ' + x.h.k + '">' + (x.h.t ? esc(x.h.t) : '<span class="dbna">–</span>') + '</span></div>';
+  const sync = !wait && N - cur ? '<button class="ov-sync" data-t="tab" data-tab="class" title="Ihre Runden erscheinen, sobald das Gerät wieder online war. Fehlende Daten zählen nicht als fehlende Leistung.">' + ic('alert') + (N - cur) + (N - cur === 1 ? ' Kind' : ' Kinder') + ' ohne aktuelle Daten</button>' : '';
+  const list = '<section class="dbp ov-list"><div class="ov-head" aria-hidden="true"><span>Kind</span><span>Welt · Insel</span><span class="ov-n">Runden</span><span class="ov-n">Richtig</span><span>Hinweis</span></div>'
+    + (wait ? '<div class="dbskel"></div>' : L.map(row).join('')) + '</section>';
+  return '<div class="dash ov">' + tdHeadHTML(M) + kpis + sync + list + '</div>';
 }
 function tdHeadHTML(M){
   const D = M.D;
@@ -7647,13 +7576,6 @@ function aWorldRow(uid, wid, x, play, eu){
     + '<td class="small">' + esc(pool) + '<br>' + esc(UNLOCK_TEXT[d && d.unlock] || (play ? '' : 'geplant – noch nicht spielbar')) + '</td>'
     + '<td>' + (ed ? '<button class="tbtn" data-a="worldSave" data-u="' + esc(uid) + '" data-w="' + esc(wid) + '">Speichern</button>' : '') + (eu && !d ? '<button class="tbtn" data-a="worldDel" data-u="' + esc(uid) + '" data-w="' + esc(wid) + '" title="Welt entfernen">✕</button>' : '') + '</td></tr>';
 }
-function aSeasonRow(sid, d, pos){
-  const st = seasonState(d), ep = can('seasons_edit'), pp = can('seasons_publish');
-  return '<tr><td>' + (pos != null ? '<b>' + (pos + 1) + '</b>' : '–') + '</td><td>' + esc(d.emoji || '🎫') + ' <b>' + esc(d.title) + '</b><br><span class="small"><code>' + esc(sid) + '</code>' + (d.theme ? ' · ' + esc(d.theme) : '') + '</span></td><td>' + (d.tierCount || (d.tiers || []).length) + ' + ' + (d.bonus || []).length + ' Bonus</td><td class="small">' + (d.start ? fmtDate(new Date(d.start)) : 'sofort') + ' – ' + (d.end ? fmtDate(new Date(d.end)) : 'offen') + '</td><td><span class="pill ' + st[1] + '">' + st[0] + '</span></td>'
-    + '<td><div class="tbtnrow" style="margin:0"><button class="tbtn" data-a="seasonPreview" data-s="' + esc(sid) + '">Vorschau</button>' + (ep && d.status !== 'archived' ? '<button class="tbtn" data-a="seasonEdit" data-s="' + esc(sid) + '">Bearbeiten</button>' : '')
-    + (pp && d.status === 'draft' ? '<button class="tbtn primary" data-a="seasonPublish" data-s="' + esc(sid) + '">Veröffentlichen</button>' : '') + (pp && d.status === 'published' ? '<button class="tbtn" data-a="seasonArchive" data-s="' + esc(sid) + '" data-on="1">Archivieren</button>' : '') + (pp && d.status === 'archived' ? '<button class="tbtn" data-a="seasonArchive" data-s="' + esc(sid) + '" data-on="0">Wieder aktivieren</button>' : '')
-    + (ep && d.status === 'draft' ? '<button class="tbtn danger" data-a="seasonDel" data-s="' + esc(sid) + '">Löschen</button>' : '') + '</div></td></tr>';
-}
 function aPassHTML(){
   if (!aData) return aLoading();
   // ab 1.30: Welten-Pass fest im Spiel (Kapitel je Welt + Bonuspfad); Saisons aus der Cloud wirken nicht mehr
@@ -7669,22 +7591,6 @@ function aPassHTML(){
 }
 const ckey = c => c.s + ':' + c.k;
 const ITEM_DL = () => '<datalist id="aItemList">' + COS.map(c => '<option value="' + esc(ckey(c)) + '">' + esc(c.n) + '</option>').join('') + '</datalist>';
-function aSeasonEditorHTML(){
-  const S = aSeason, d = S.doc, pub = d.status !== 'draft', tiers = d.tiers || [];
-  const tierRow = (x, i) => '<tr><td>' + (i + 1) + '</td><td><select class="tinput" data-tt="' + i + '">' + TIER_TYPES.map(t => '<option value="' + t + '"' + (x.t === t ? ' selected' : '') + '>' + TIER_LABEL[t] + '</option>').join('') + '</select></td><td><input class="tinput" list="aItemList" data-ti="' + i + '" value="' + esc((x.items || []).join(', ')) + '" placeholder="nur bei Gegenstand/Finale: z. B. pet:ufo, bg:weltall"></td><td>' + (pub ? '' : '<button class="tbtn" data-a="tierDel" data-i="' + i + '">✕</button>') + '</td></tr>';
-  const ms = Object.entries(d.missions || {});
-  return '<section class="tcard"><h3>' + (S.isNew ? 'Neue Saison' : 'Saison bearbeiten') + ': ' + esc(d.title) + ' <span class="small"><code>' + esc(S.sid) + '</code></span></h3>'
-    + (pub ? '<p class="small">⚠️ Diese Saison ist veröffentlicht. Änderungen wirken sofort für alle Kinder. Die Zahl der Stufen ist fest; bereits abgeholte Belohnungen bleiben erhalten.</p>' : '')
-    + '<div class="tbtnrow"><label>Emoji<input class="tinput" id="seE" maxlength="4" value="' + esc(d.emoji || '🎫') + '" style="max-width:80px"></label><label>Titel<input class="tinput" id="seT" maxlength="60" value="' + esc(d.title) + '"></label><label>Thema<input class="tinput" id="seTh" maxlength="40" value="' + esc(d.theme || '') + '"></label></div>'
-    + '<div class="tbtnrow"><label>Start (leer = sofort)<input class="tinput" type="date" id="seS" value="' + dateIn(d.start) + '"></label><label>Ende (leer = offen)<input class="tinput" type="date" id="seEnd" value="' + dateIn(d.end) + '"></label></div>'
-    + '<h4>Hauptstufen (' + tiers.length + ')</h4><div class="tablewrap" style="max-height:420px;overflow:auto"><table class="ttable"><thead><tr><th>Stufe</th><th>Belohnung</th><th>Gegenstände</th><th></th></tr></thead><tbody>' + tiers.map(tierRow).join('') + '</tbody></table></div>' + ITEM_DL()
-    + (pub ? '' : '<div class="tbtnrow"><button class="tbtn" data-a="tierAdd">+ Stufe</button></div>')
-    + '<h4>Bonusstufen</h4><p class="small">Folgen nach der letzten Saison, solange keine neue erreichbar ist (wiederholen sich).</p><div class="tbtnrow">' + (d.bonus || []).map((b, i) => '<select class="tinput" style="max-width:190px" data-bt="' + i + '">' + BONUS_TYPES.map(t => '<option value="' + t + '"' + (b === t ? ' selected' : '') + '>' + TIER_LABEL[t] + '</option>').join('') + '</select><button class="tbtn" data-a="bonusDel" data-i="' + i + '">✕</button>').join('') + '<button class="tbtn" data-a="bonusAdd">+ Bonusstufe</button></div>'
-    + '<h4>Saisonmissionen</h4><p class="small">Fortschritt zählt ab Beginn der Saison. Erreichte Missionen bringen Pass-Punkte zusätzlich zum Tageslimit.</p><div class="tablewrap"><table class="ttable"><thead><tr><th>Titel</th><th>Was zählt</th><th>Ziel</th><th>Pass-Punkte</th><th></th></tr></thead><tbody>'
-    + ms.map(([mid, m]) => '<tr><td><input class="tinput" data-mt="' + esc(mid) + '" maxlength="60" value="' + esc(m.title || '') + '"></td><td><select class="tinput" data-mk="' + esc(mid) + '">' + Object.entries(MISSION_KINDS).map(([k, t]) => '<option value="' + k + '"' + (m.kind === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></td><td><input class="tinput" type="number" min="1" max="1000" data-mg="' + esc(mid) + '" value="' + (m.goal || 1) + '" style="max-width:100px"></td><td><input class="tinput" type="number" min="0" max="2000" data-mp="' + esc(mid) + '" value="' + (m.pts || 0) + '" style="max-width:100px"></td><td><button class="tbtn" data-a="missionDel" data-m="' + esc(mid) + '">✕</button></td></tr>').join('') + '</tbody></table></div>'
-    + '<div class="tbtnrow"><button class="tbtn" data-a="missionAdd">+ Mission</button></div>'
-    + '<div class="tbtnrow"><button class="tbtn primary" data-a="seasonSave">💾 Speichern</button><button class="tbtn" data-a="seasonPreviewEdit">👁️ Vorschau</button><button class="tbtn ghost" data-a="seasonClose">Schließen ohne Speichern</button></div></section>';
-}
 function aSeasonRead(){   // Eingaben in aSeason.doc übernehmen
   const d = aSeason.doc;
   d.emoji = $('#seE').value.trim() || '🎫'; d.title = $('#seT').value.trim().slice(0, 60) || 'Saison'; d.theme = $('#seTh').value.trim().slice(0, 40);
@@ -7919,7 +7825,6 @@ const bkSorted = () => Object.entries(bkList || {}).sort((a, b) => (b[1].at || 0
 async function aAutoBackup(reason){ if (!can('backups_manage')) return; try { await bkCreate('pre', ['platform'], reason); } catch(e){} }
 // ---------- Wiederherstellung: Vorschau ----------
 function aConfirm(title, body, ok, fn, danger){ confirmModal(title, body, ok, fn, 'Abbrechen', danger); }
-function aDownload(name, obj){ const url = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], {type:'application/json'})); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
 async function adminAction(t, el){
   if (ADM && aScreen === 'home' && t !== 'tab'){ aTouch(); try { if (await aCmsAction(t, el)) return; } catch(e){ aDenied(e); return; } }
   switch (t){
@@ -7950,12 +7855,6 @@ async function acctLoadAcl(){
   }
   tAuth.schoolName = tAuth.meta ? ((await aTry('GET', 'schools/' + tAuth.meta.school).catch(() => null)) || {}).name || '' : '';
   if (tAuth.meta && tPerm('kids_manage')) setTimeout(() => acctLinkKids(studentsList().filter(s => s.code).map(s => s.code)), 50);
-}
-function acctBoxHTML(){
-  if (!adminOn()) return '';
-  if (ADM && ADM.me){ const cls = ADM.me.classes ? Object.values(ADM.me.classes) : [];
-    return '<div class="acctbox"><p class="small">🔑 Angemeldet als <b>' + esc(ADM.email) + '</b> (' + esc(roleTitle(ADM.acc && ADM.acc.role, ADM.roles)) + ')</p>' + (cls.length ? '<div class="tbtnrow">' + cls.map(n => '<button class="tbtn" data-t="pickClass" data-n="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' : '') + '<div class="tbtnrow"><button class="tbtn ghost" data-t="acctLogout">Konto abmelden</button></div></div>'; }
-  return '<div class="acctbox"><p class="small">Mit einem Lehrkraft-Konto kannst du deine Klasse absichern: Dann dürfen nur berechtigte Lehrkräfte deiner Schule sie ändern.</p><button class="tbtn" data-t="acctLogin">🔑 Mit Lehrkraft-Konto anmelden</button></div>';
 }
 function acctChipHTML(){
   if (!adminOn() || !tAuth) return '';
