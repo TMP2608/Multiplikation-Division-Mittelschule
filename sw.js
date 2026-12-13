@@ -3,11 +3,11 @@
 // und nimmt nur ohne Internet die zuletzt gespeicherte Fassung.
 // Anfragen an Firebase (andere Adresse) werden NIE zwischengespeichert.
 // Ordner: jedes Spiel in einem eigenen Ordner neben plattform.html, App-Icons im Unterordner icons/.
-const CACHE = 'mudi-1.39.1';
+const CACHE = 'mudi-1.43.6';
 const CORE = ['./', './index.html', './config.js',
   // Lernplattform
-  './plattform.html', './plattform/kern.js', './plattform/katalog.js', './plattform/app.js', './plattform/ds.css', './plattform/style.css',
-  './plattform/icons.js', './plattform/einstellungen.js', './plattform/qrcode.js', './plattform/lernstand.js',
+  './plattform.html', './plattform/kern.js', './plattform/katalog.js', './plattform/rahmen.js', './plattform/app.js', './plattform/ds.css', './plattform/style.css',
+  './plattform/icons.js', './plattform/einstellungen.js', './plattform/qrcode.js', './plattform/lernstand.js', './plattform/fehler.js', './plattform/manifest.webmanifest', './plattform/icons/favicon.svg', './plattform/icons/icon.svg', './plattform/icons/icon-192.png', './plattform/icons/icon-512.png', './plattform/icons/apple-touch-icon-180.png', './plattform/sperre.js', './plattform/endseite.js', './plattform/spiele.css', './kontospiel/auswertung.js', './zehneruebergang/auswertung.js',
   // Verwaltung (Plattform-Betrieb)
   './verwaltung/', './verwaltung/index.html', './verwaltung/app.js', './verwaltung/verwaltung.css',
   // Monster-Bausteine (gemeinsam für alle Monster-Spiele)
