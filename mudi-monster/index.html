@@ -13,6 +13,9 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <!-- Plattform-Dateien liegen eine Ebene höher (Spiel im Ordner mudi-monster/) -->
 <script src="../config.js"></script>
+<script src="../plattform/sperre.js"></script>
+<script src="../plattform/katalog.js"></script>
+<script src="../plattform/rahmen.js"></script>
 <script src="../kern/monster-teile.js"></script>
 <script src="../kern/monster.js"></script>
 <title>Multiplikations- und Divisionsmonster</title>
@@ -2589,7 +2592,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '1.39.0', APP_BUILD = '09.12.2026';
+const APP_VERSION = '1.43.0', APP_BUILD = '12.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'mm_player_v1', TKEY = 'mm_teacher_v1', PRKEY = 'mm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -3143,6 +3146,7 @@ async function checkCmds(force){
   if (!force && Date.now() - cmdLast < 30000) return; cmdLast = Date.now();
   let c; try { c = await cGet('cmds/' + P.code); } catch(e){ if (/401/.test(e.message)) checkMoved(); return; }
   if (!c || !P) return;
+  if (!teacherMode && window.ZSperre && await ZSperre.pruefen(c, p => cGet(p))){ ZSperre.zeigen(P.name); return; }   // Lizenz der Schule gesperrt (plattform/sperre.js)
   // Wiederherstellung durch die Schule: den wiederhergestellten Spielstand übernehmen (noch nicht übertragene Runden bleiben erhalten)
   if (c.restore && c.restore !== P.saveR){
     try { const s = await cloudFetchSave(P.code);
@@ -5867,6 +5871,13 @@ function missionModal(res, next){
 
 // ================= Lehrkraft-Ansicht =================
 let T = null, tTab = 'dash', tResultId = null, tScanHidden = false;
+// Seiten des Lehrkraft-Bereichs ↔ Adresse #lehrer/<seite> (auch für Links aus der gemeinsamen Seitenleiste)
+const T_SEITE = {dash:'uebersicht', rows:'lernstand', errors:'fehler', scan:'wochenboss', data:'einstellungen', start:'anleitung'};
+function tSetHash(){
+  const h = '#lehrer/' + (T_SEITE[tTab] || 'uebersicht');
+  if (/^#lehrer(\/[a-z]+)?$/i.test(location.hash) && location.hash.toLowerCase() !== h){ try { history.replaceState(null, '', location.pathname + location.search + h); } catch(e){} }
+}
+function settingsTabHTML(){ return unlockTabHTML() + dataTabHTML(); }
 function loadTeacher(){
   const d = {v:1, className:'', classSize:25, level:'leicht', pin:'', students:{}, sessions:[], open:null}; const t = store.get(TKEY, null); const T0 = t ? Object.assign(d, t) : d;
   // Kinder aus alten Test-Versionen (anderer Aufgabenbestand) entfernen
@@ -5875,6 +5886,8 @@ function loadTeacher(){
 }
 function saveTeacher(){ if (cloudOn() && tAuth){ teacherPush(); return; } if (!store.set(TKEY, T)) toast('⚠️ Speichern fehlgeschlagen – ist der Speicher voll?'); }
 const tUnlocked = () => { try { return sessionStorage.getItem('mm_tok') === '1'; } catch(e){ return false; } };
+const ovNur = () => { try { return JSON.parse(localStorage.getItem('zr_ov_nur') || 'false') === true; } catch(e){ return false; } };
+document.addEventListener('change', e => { if (e.target && e.target.matches && e.target.matches('[data-ov-nur]')){ try { localStorage.setItem('zr_ov_nur', JSON.stringify(!!e.target.checked)); } catch(x){} renderTeacher(); } });
 function renderTeacher(){
   if (BRIDGE) return;
   document.body.className = 'teacher'; dsOn(true);
@@ -5892,14 +5905,23 @@ function renderTeacher(){
   }
   if (T.open && !tScanHidden) return renderScanSession();
   if (tResultId) return renderWeekResult(tResultId);
-  const nav = [{items:[['dash', 'Übersicht', 'home']]}, {group:'Klasse', items:[['class', 'Klasse', 'people'], ['rows', 'Lernstand', 'table'], ['errors', 'Fehleranalyse', 'report'], ['scan', 'Wochen-Boss', 'flame']]},
-    {group:'Steuerung', items:[['unlock', 'Welten', 'unlock'], ['data', 'Einstellungen', 'gear']]}, {group:'Hilfe', items:[['start', 'Anleitung', 'question']]}];
-  const tabs = nav.flatMap(g => g.items);
+  // Fünf Seiten (Anleitung über den Fuß der Seitenleiste). Alte Kennungen: class → Lernstand/Kinder-Tabelle, unlock → Einstellungen.
+  if (tTab === 'class'){ tTab = 'rows'; LS.view = 'tabelle'; }
+  if (tTab === 'unlock') tTab = 'data';
+  const nav = [{items:[['dash', 'Übersicht', 'home']]}, {group:'Klasse', items:[['rows', 'Lernstand', 'table'], ['errors', 'Fehleranalyse', 'report'], ['scan', 'Wochen-Boss', 'flame']]},
+    {group:'Steuerung', items:[['data', 'Einstellungen', 'gear']]}];
+  const tabs = nav.flatMap(g => g.items).concat([['start', 'Anleitung', 'question']]);
   if (!tabs.some(x => x[0] === tTab)) tTab = 'dash';
-  const body = {dash:tdDashHTML, start:startTabHTML, scan:scanTabHTML, class:classTabHTML, rows:lsTabHTML, errors:errorsTabHTML, unlock:unlockTabHTML, data:dataTabHTML}[tTab]();
-  app.innerHTML = dsShell({attr:'t', sub:'Lehrkraft-Bereich', nav, active:tTab, title:esc(tabs.find(x => x[0] === tTab)[1]),
-    ctx:'<span class="ds-chip strong">' + ic('people') + esc(T.className) + '</span>' + (cloudOn() ? '<span class="ds-chip" id="tcloud">☁️ verbunden</span>' : '<span class="ds-chip">nur auf diesem Gerät</span>'),
-    actions:cloudOn() ? acctChipHTML() : '', foot:platSideLink('lehrkraft') + dsSideBtn('t', 'toKids', 'play', 'Zur Spiel-Ansicht') + (cloudOn() ? dsSideBtn('t', 'tLogout', 'sign-out', 'Abmelden') : ''), body});
+  tSetHash();
+  const body = {dash:tdDashHTML, start:startTabHTML, scan:scanTabHTML, rows:lsTabHTML, errors:errorsTabHTML, data:settingsTabHTML}[tTab]();
+  // Mit Konto: gemeinsame Seitenleiste des Lehrkraft-Bereichs (plattform/rahmen.js) – Klasse, alle Spiele, Schule
+  const rahmen = cloudOn() && !!window.ZRahmen && /^https?:$/.test(location.protocol);
+  const navHTML = rahmen ? window.ZRahmen.seitenleiste({ ic, basis:'../', wo:'mudi-arena', seite:T_SEITE[tTab] || '', klasse:T.className, T,
+    sv:!!(ADM && ADM.acc && ADM.acc.role === 'schoolAdmin'), eigen:(wo, k) => 'data-t="tab" data-tab="' + (Object.keys(T_SEITE).find(t => T_SEITE[t] === k) || 'dash') + '"' }) : '';
+  app.innerHTML = dsShell({attr:'t', sub:'Lehrkraft-Bereich', marke:rahmen, navHTML, nav, active:tTab, title:esc(tabs.find(x => x[0] === tTab)[1]),
+    ctx:'<span class="ds-chip strong">' + ic('people') + esc(T.className) + '</span>' + (rahmen ? '<span class="ds-chip"><img src="icons/icon-192.png" alt="" style="width:18px;height:18px;border-radius:5px;vertical-align:-4px">Mathemonster</span>' : '') + (cloudOn() ? '<span class="ds-chip" id="tcloud">☁️ verbunden</span>' : '<span class="ds-chip">nur auf diesem Gerät</span>'),
+    actions:cloudOn() ? acctChipHTML() : '', foot:(rahmen ? '' : platSideLink('lehrkraft')) + (rahmen ? '' : dsSideBtn('t', 'tab', 'question', 'Anleitung', ' data-tab="start"')) +   /* mit Konto: Hilfe zentral in der Seitenleiste (Abschnitt Mathemonster) */
+    dsSideBtn('t', 'toKids', 'play', 'Zur Spiel-Ansicht') + (cloudOn() ? dsSideBtn('t', 'tLogout', 'sign-out', 'Abmelden') : ''), body});
   const imp = $('#importFile'); if (imp) imp.addEventListener('change', importTeacher);
 }
 function renderTeacherSetup(){
@@ -5935,12 +5957,12 @@ function calibrate(S){
 function startTabHTML(){
   const steps = [
     ['Rundenzeit einstellen', 'Tab „Einstellungen“ → Sekunden eingeben → „Speichern und an die Klasse senden“. Die Kinder bekommen die neue Zeit über die Cloud, sobald sie das Spiel öffnen.'],
-    ['Welten freischalten', 'Eine neue Welt öffnet sich von selbst, sobald das Kind in der Welt davor den Endboss besiegt und mindestens 38 von 42 Sternen hat. Früher freigeben: Tab „Freischalten“ (ganze Klasse) oder Tab „Klasse“ → Kind antippen → „Welt freischalten“.'],
+    ['Welten freischalten', 'Eine neue Welt öffnet sich von selbst, sobald das Kind in der Welt davor den Endboss besiegt und mindestens 38 von 42 Sternen hat. Früher freigeben: „Einstellungen“ (ganze Klasse) oder „Lernstand“ → „Kinder-Tabelle“ → Kind antippen → „Welt freischalten“.'],
     ['Einmal pro Woche: Wochen-Boss', 'Tab „Wochen-Boss“ → „Wochendaten abrufen“. Die Runden aller Kinder kommen automatisch aus der Cloud, auch offline gespielte, sobald das Gerät wieder online war. Danach „Woche abschließen“ und Auswertung ansehen.'],
-    ['Auswerten', 'Tab „Klasse“: Wer übt wie viel? Tab „Stolpersteine“: Welche Aufgaben fallen der Klasse schwer?'],
-    ['Einzelne Kinder unterstützen', 'Tab „Klasse“ → Kind antippen → „Anpassungen“: Zusatzzeit, ruhiger Übungsmodus ohne Zeitdruck oder weniger Effekte und Musik. Die Anpassung kommt über die Cloud beim Kind an.'],
-    ['Namen ändern', 'Kinder können ihren Namen nicht selbst ändern. Tab „Klasse“ → Kind antippen → „Namen ändern“. Der neue Name kommt über die Cloud beim Kind an.'],
-    ['Tabelle und Ausdruck', 'Tab „Klasse“: Oben stehen Kinder, die länger nicht gespielt haben. Darunter speicherst du die Übersicht als Tabelle oder druckst sie.'],
+    ['Auswerten', '„Übersicht“: Wer übt, wer braucht Hilfe? „Lernstand“: Welche Aufgaben sitzen? „Fehleranalyse“: Welche Aufgaben fallen der Klasse schwer?'],
+    ['Einzelne Kinder unterstützen', '„Lernstand“ → „Kinder-Tabelle“ → Kind antippen → „Anpassungen“: Zusatzzeit, ruhiger Übungsmodus ohne Zeitdruck oder weniger Effekte und Musik. Die Anpassung kommt über die Cloud beim Kind an.'],
+    ['Namen ändern', 'Kinder können ihren Namen nicht selbst ändern. „Lernstand“ → „Kinder-Tabelle“ → Kind antippen → „Namen ändern“. Der neue Name kommt über die Cloud beim Kind an.'],
+    ['Tabelle und Ausdruck', '„Lernstand“ → „Kinder-Tabelle“: Dort speicherst du die Übersicht als Tabelle (CSV) oder druckst sie.'],
     ['Auf dem iPad installieren', 'Seite in Safari öffnen → Teilen-Symbol → „Zum Home-Bildschirm“. Danach startet das Spiel wie eine App und läuft auch ohne WLAN. Die Seite muss mit https geöffnet werden.']
   ];
   return '<section class="tcard"><h3>So nutzt du die Lehrkraft-Ansicht</h3><ol class="tsteps">' + (cloudSteps().concat(steps)).map(([t, d]) => '<li><b>' + t + '</b><span>' + d + '</span></li>').join('') + '</ol><div class="tbtnrow"><button class="tbtn primary" data-t="tab" data-tab="data">Zu den Einstellungen</button><button class="tbtn" data-t="tab" data-tab="scan">Zum Wochen-Boss</button></div></section>';
@@ -6375,7 +6397,7 @@ function classTabHTML(){
     + dbPanel('Noch keine Kinder', cloud ? 'Kinder und ihre Anmelde-Codes legst du in der Lernplattform an (Kinder → Kinder hinzufügen). Danach erscheinen sie hier.' : 'Kinder erscheinen hier automatisch, sobald ihr Code das erste Mal eingelesen wurde.', cloud && platformAvailable() ? '<div class="cl-mgmt"><a class="tbtn primary" href="' + PLATFORM_URL + '#/lehrkraft/kinder">' + ic('person-add') + 'Kinder in der Lernplattform anlegen</a></div>' : mgmt) + '</div>';
   const {M, rows} = clRows(), cnt = {}; CL_FILTERS.forEach(([k]) => { cnt[k] = rows.filter(CL_TEST[k]).length; });
   const chips = CL_FILTERS.filter(([k]) => cloud || k !== 'sync').map(([k, n]) => '<button class="dbchip' + (CL.f === k ? ' on' : '') + '" data-t="clFilter" data-f="' + k + '" aria-pressed="' + (CL.f === k) + '">' + n + ' <span class="cl-cnt">' + cnt[k] + '</span></button>').join('');
-  return '<div class="dash clsv">' + tdHeadHTML(M).replace('Kinder · ', 'Kinder · Klassenverwaltung · ')
+  return '<div class="dash clsv">' + tdHeadHTML(M) + '<section class="dbp ls-tools"><div class="ls-trow">' + lsSegHTML() + '</div></section>'
     + '<section class="dbp cl-tools"><div class="cl-bar"><label class="cl-search">' + ic('search') + '<input id="clQ" type="search" placeholder="Name oder Code suchen" value="' + esc(CL.q) + '" autocomplete="off" aria-label="Kind suchen"></label>'
     + '<label class="cl-sort">' + ic('arrow-switch') + '<select id="clSort" aria-label="Sortieren">' + CL_SORTS.map(([k, n]) => '<option value="' + k + '"' + (CL.sort === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label></div>'
     + '<div class="cl-bar"><div class="dbrange cl-filters" role="group" aria-label="Filter">' + chips + '</div>' + mgmt + '</div></section>'
@@ -6526,7 +6548,7 @@ function studentModal(id){
 const OV_ROWS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 function cloudSteps(){
   if (!cloudOn()) return [];
-  return [['Auf jedem Gerät anmelden', 'Im Spiel auf dem Startbildschirm „👩‍🏫 Lehrkraft-Login“ antippen. Klassenname und Passwort eingeben – fertig. Deine Klassendaten liegen verschlüsselt in der Cloud.'], ['Kinder-Codes', 'Jedes Kind hat einen 8-stelligen Code. Im Tab „Klasse“ trägst du die Codes ein – der Stand wird ohne Scannen geladen. Der Wochen-Boss holt die Runden aller Kinder mit Code per Knopfdruck aus der Cloud.']];
+  return [['Anmelden', 'Du meldest dich in der Lernplattform mit deinem Konto (E-Mail und Passwort) an und wählst deine Klasse. Die Auswertungen aller Spiele erreichst du über die Seitenleiste.'], ['Kinder-Codes', 'Jedes Kind hat einen 8-stelligen Anmelde-Code. Kinder und Codes verwaltest du in der Lernplattform (Kinder) – der Stand wird ohne Scannen geladen. Der Wochen-Boss holt die Runden aller Kinder mit Code per Knopfdruck aus der Cloud.']];
 }
 // ================= Lernstand: zentrale interaktive Übersicht =================
 // Eine Quelle für alle Ansichten: der Spielstand jedes Kindes (fl = Stufe 0–3, fr/fw = richtig/falsch je Aufgabe, errs = häufigste Fehler bei Scan-Codes)
@@ -6642,13 +6664,19 @@ function lsDetail(L){
       + '<div class="tbtnrow"><button class="tbtn" data-t="lsKid" data-id="' + x.st.id + '">Einzelansicht von ' + esc(x.st.name) + '</button></div>'; }
   return '';
 }
+// Ansichten im Lernstand: Klasse (Einmaleins-Tafel), Kinder-Tabelle (Liste aller Kinder, früher Seite „Klasse“), Einzelkind
+function lsSegHTML(){
+  return '<div class="dbrange" role="group" aria-label="Ansicht">' + [['class', 'people', 'Klasse'], ['tabelle', 'table', 'Kinder-Tabelle'], ['kid', 'person', 'Einzelkind']].map(([v, i, t]) =>
+    '<button class="dbchip' + (LS.view === v ? ' on' : '') + '" data-t="lsView" data-v="' + v + '"' + (LS.view === v ? ' aria-pressed="true"' : '') + '>' + ic(i) + ' ' + t + '</button>').join('') + '</div>';
+}
 function lsTabHTML(){
+  if (LS.view === 'tabelle') return classTabHTML();
   const D = tdState(); if (cloudOn() && !D.at && !D.busy) setTimeout(() => tdLoad(), 0);
   const L = lsData();
   if (!L.kids.length) return '<div class="dash lsv"><div class="dbhead"><div><h2>Lernstand</h2><p class="dbsub">' + esc(T.className) + '</p></div></div>' + dbPanel('Noch keine Daten', 'Sobald Kinder eingelesen oder per Code eingetragen sind, siehst du hier ihren Lernstand je Aufgabe und Reihe.', '<div class="tbtnrow"><button class="tbtn primary" data-t="tab" data-tab="class">Zur Klasse</button></div>') + '</div>';
   if (LS.view === 'kid' && !L.kids.some(x => x.st.id === LS.kid)) LS.kid = L.kids[0].st.id;
   const kid = LS.view === 'kid' ? L.kids.find(x => x.st.id === LS.kid) : null, facts = lsFactsShown();
-  const seg = '<div class="dbrange" role="group" aria-label="Ansicht"><button class="dbchip' + (LS.view === 'class' ? ' on' : '') + '" data-t="lsView" data-v="class">' + ic('people') + ' Klasse</button><button class="dbchip' + (LS.view === 'kid' ? ' on' : '') + '" data-t="lsView" data-v="kid">' + ic('person') + ' Einzelkind</button></div>'
+  const seg = lsSegHTML()
     + (kid ? '<label class="cl-sort ls-pick">' + ic('person') + '<select id="lsKidSel" aria-label="Kind wählen">' + L.kids.map(x => '<option value="' + x.st.id + '"' + (x === kid ? ' selected' : '') + '>' + esc(x.st.name) + '</option>').join('') + '</select></label>' : '');
   const rowsF = '<div class="dbrange" role="group" aria-label="Aufgabenreihe"><button class="dbchip' + (!LS.row ? ' on' : '') + '" data-t="lsRow" data-n="0">Alle Reihen</button>' + OV_ROWS.map(n => '<button class="dbchip' + (LS.row === n ? ' on' : '') + '" data-t="lsRow" data-n="' + n + '">' + n + 'er</button>').join('') + '</div>';
   const rangeF = '<div class="dbrange" role="group" aria-label="Zeitraum">' + LS_RANGES.map(([k, n]) => '<button class="dbchip' + (LS.range === k ? ' on' : '') + '" data-t="lsRange" data-r="' + k + '">' + n + '</button>').join('') + '</div>';
@@ -6747,13 +6775,21 @@ function faMore(F){
     + F.probRows.map(r => '<li data-t="faRow" data-n="' + r.row + '" role="button" tabindex="0"><div class="fa-term"><b>' + r.row + 'er-Reihe</b></div><div class="fa-who">' + (r.hitKids.length ? '<span class="fa-cnt">' + r.hitKids.length + (r.hitKids.length === 1 ? ' Kind' : ' Kinder') + ' betroffen</span><span class="dbmuted">' + faNames(r.hitKids, 6) + '</span>' : '<span class="dbmuted">kein einzelnes Kind über einem Drittel</span>') + '</div><div class="fa-q"><b>Ø ' + faPct(r.mean) + ' falsch</b><em>' + dbN(r.ans) + ' Antworten von ' + r.n + (r.n === 1 ? ' Kind' : ' Kindern') + '</em></div><span class="dblink">Lernstand ›</span></li>').join('')
     + (F.areaNote ? '<li class="fa-area"><div class="fa-term"><b>' + esc(F.areaNote.hi.name) + '</b></div><div class="fa-who">' + (F.areaNote.lo ? '<span class="dbmuted">fallen schwerer als ' + esc(F.areaNote.lo.name) + ' (Ø ' + faPct(F.areaNote.lo.mean) + ' falsch)</span>' : '') + (F.areaNote.hi.hitKids.length ? '<span class="dbmuted">betroffen: ' + faNames(F.areaNote.hi.hitKids, 6) + '</span>' : '') + '</div><div class="fa-q"><b>Ø ' + faPct(F.areaNote.hi.mean) + ' falsch</b><em>aus den Runden der letzten ' + TD_WEEKS + ' Wochen</em></div><span></span></li>' : '') + '</ul>', {cls:'fa-more-p'});
 }
+// Klassenverlauf über Wochen (V18): richtig gelöst je Woche aus den geladenen Runden (TD_WEEKS Wochen), gleiche Darstellung wie Kontospiel und Zehnerübergang
+function faVerlauf(){
+  const D = tdState(); if (!window.ZRahmen || !window.ZRahmen.wochenBalken || !cloudOn()) return '';
+  if (!D.at) return dbPanel('Verlauf der Klasse', 'Letzte ' + TD_WEEKS + ' Wochen', '<p class="dbmuted">' + (D.busy ? 'Lade …' : 'Noch keine Runden geladen.') + '</p>');
+  const W = window.ZRahmen.wochen(TD_WEEKS).map(w => ({von:w.von, bis:w.bis, aufgaben:0, gut:0, kinder:0}));
+  Object.values(D.kids || {}).forEach(k => { if (!k || k.out) return; W.forEach(w => { const a = dbAgg(k.rounds || [], w.von, w.bis); if (a.tasks){ w.aufgaben += a.tasks; w.gut += a.correct; w.kinder++; } }); });
+  return dbPanel('Verlauf der Klasse', 'Richtig gelöst je Woche · letzte ' + TD_WEEKS + ' Wochen', window.ZRahmen.wochenBalken(W, {was:'richtig gelöst'}));
+}
 function errorsTabHTML(){
   const D = tdState(); if (cloudOn() && !D.at && !D.busy) setTimeout(() => tdLoad(), 0);
   const F = faData(), head = '<div class="dbhead"><div><h2>Fehleranalyse</h2><p class="dbsub">' + esc(T.className) + ' · Wo hakt es – woran sollten wir arbeiten?</p></div></div>';
   if (!F.kids.length) return '<div class="dash fav">' + head + dbPanel('Noch keine Daten', 'Sobald Kinder eingelesen oder per Code eingetragen sind, siehst du hier, wo es in der Klasse hakt.', '<div class="tbtnrow"><button class="tbtn primary" data-t="tab" data-tab="class">Zur Klasse</button></div>') + '</div>';
   const basis = '<p class="dbmuted fa-basis">Grundlage: ' + dbN(F.ans) + ' Antworten von ' + F.full.length + (F.full.length === 1 ? ' Kind' : ' Kindern') + ' mit Anmelde-Code' + (F.part.length ? ' · ' + faNames(F.part, 4) + ' nur per Scan-Code (ohne vollständige Zähler, nicht eingerechnet)' : '') + (D.busy ? ' · lädt …' : '') + '</p>';
-  if (!F.full.length && !F.needKids.length) return '<div class="dash fav">' + head + dbPanel('Noch keine auswertbaren Antworten', 'Die Fehleranalyse braucht die vollständigen Antwortzähler, die es für Kinder mit Anmelde-Code gibt. Trage im Tab „Klasse“ die Codes der Kinder ein.', '') + '</div>';
-  return '<div class="dash fav">' + head + '<section class="dbp fa-gl"><h3>Auf einen Blick</h3>' + faGlance(F) + basis + '</section>'
+  if (!F.full.length && !F.needKids.length) return '<div class="dash fav">' + head + dbPanel('Noch keine auswertbaren Antworten', 'Die Fehleranalyse braucht die vollständigen Antwortzähler, die es für Kinder mit Anmelde-Code gibt. Kinder und ihre Anmelde-Codes legst du in der Lernplattform an.', '') + '</div>';
+  return '<div class="dash fav">' + head + '<section class="dbp fa-gl"><h3>Auf einen Blick</h3>' + faGlance(F) + basis + '</section>' + faVerlauf()
     + '<div id="faTasks">' + dbPanel('Gemeinsam üben', 'Aufgaben, bei denen ' + (F.minK > 1 ? 'mehrere Kinder' : 'Kinder') + ' mindestens ein Drittel falsch beantworten · Name = Kinderprofil, Zahlen = falsch / Antworten', faTasks(F)) + '</div>'
     + '<div id="faKids">' + dbPanel('Gezielte Hilfe für einzelne Kinder', 'Aufgaben, die das Kind mindestens ' + FA_MIN + '× beantwortet und davon mindestens ein Drittel falsch gelöst hat · Aufgabe antippen für den Lernstand des Kindes', faKids(F)) + '</div>'
     + '<div id="faMore">' + faMore(F) + '</div>'
@@ -6828,7 +6864,7 @@ function renameCloudModal(id){
     {dismissable:true, on:{go:async m => { const n = trimName($('#rnIn', m.el).value); if (!n) return; st.name = n; st.pendingName = n; if (await cmdSend(id, {name:n}, '✔ Neuer Name für ' + n + ' gesendet')){ m.close(); renderTeacher(); } }}});
 }
 function unlockTabHTMLCloud(){
-  return '<section class="tcard"><h3>Welten freischalten</h3><p>Eine neue Welt öffnet sich von selbst, sobald ein Kind in der Welt davor den Endboss besiegt und mindestens 38 von 42 Sternen hat. Du kannst Welten früher freigeben:</p><ul class="tlist"><li><b>Für einzelne Kinder:</b> Tab „Klasse“ → Kind antippen → „Welt freischalten“.</li><li><b>Für die ganze Klasse:</b> hier unten. Alle Kinder mit Anmelde-Code bekommen die Freischaltung, sobald sie das Spiel öffnen.</li></ul>'
+  return '<section class="tcard"><h3>Welten freischalten</h3><p>Eine neue Welt öffnet sich von selbst, sobald ein Kind in der Welt davor den Endboss besiegt und mindestens 38 von 42 Sternen hat. Du kannst Welten früher freigeben:</p><ul class="tlist"><li><b>Für einzelne Kinder:</b> „Lernstand“ → „Kinder-Tabelle“ → Kind antippen → „Welt freischalten“.</li><li><b>Für die ganze Klasse:</b> hier unten. Alle Kinder mit Anmelde-Code bekommen die Freischaltung, sobald sie das Spiel öffnen.</li></ul>'
     + '<div class="tbtnrow">' + UNLOCK_NAMES.map((n, i) => '<button class="tbtn" data-t="unlockAll" data-l="' + i + '">' + n + '</button>').join('') + '</div><p class="small">Kinder ohne Anmelde-Code (altes Spiel) erreichst du so nicht. Sie bekommen ihren Code, sobald sie die neue Version öffnen.</p></section>';
 }
 function unlockTabHTML(){ return cloudOn() ? unlockTabHTMLCloud() : unlockTabHTMLLegacy(); }
@@ -6916,7 +6952,7 @@ async function teacherAction(t, el){
     case 'viewResult': tResultId = +el.dataset.id; tPhase = 'boss'; renderTeacher(); break;
     case 'student': studentModal(el.dataset.id); break;
     case 'exportCsv': exportClassCsv(); break;
-    case 'lsView': LS.view = el.dataset.v === 'kid' ? 'kid' : 'class'; LS.sel = null; renderTeacher(); break;
+    case 'lsView': LS.view = ['kid', 'tabelle'].includes(el.dataset.v) ? el.dataset.v : 'class'; LS.sel = null; renderTeacher(); break;
     case 'lsKid': LS.view = 'kid'; LS.kid = el.dataset.id; LS.sel = null; renderTeacher(); window.scrollTo({top:0}); break;
     case 'lsRow': LS.row = +el.dataset.n || 0; renderTeacher(); break;
     case 'lsRange': { LS.range = el.dataset.r || 'all'; const D = tdState(); if (LS.range !== 'all' && cloudOn() && dbRange({r:LS.range}).from < D.from) tdLoad(true); renderTeacher(); break; }
@@ -7233,7 +7269,7 @@ const ic = (n, cls) => { const p = DS_ICONS[n]; return p ? '<svg class="ic' + (c
 const DS_UNI = {plumi:'#0e9384', mudi:'#6a4ce2', brudi:'#2f7fd6'}, DS_UNI_MORE = ['#c2410c', '#be185d', '#4d7c0f', '#0369a1', '#7c3aed'];
 const dsUniColor = uid => DS_UNI[uid] || DS_UNI_MORE[[...String(uid)].reduce((a, c) => a + c.charCodeAt(0), 0) % DS_UNI_MORE.length];
 const uniBadge = (uid, title, big) => '<span class="ds-uni' + (big ? ' big' : '') + '" style="--u:' + dsUniColor(uid) + '" aria-hidden="true">' + esc(String(title || uid).replace(/[^A-Za-zÄÖÜäöü]/g, '').slice(0, 2) || '·') + '</span>';
-const DS_LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="dslg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a63f0"/><stop offset="1" stop-color="#4a36c9"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#dslg)"/><circle cx="11.5" cy="14" r="3.4" fill="#fff"/><circle cx="20.5" cy="14" r="3.4" fill="#fff"/><circle cx="12.2" cy="14.6" r="1.5" fill="#2b1f80"/><circle cx="21.2" cy="14.6" r="1.5" fill="#2b1f80"/><path d="M11 21.5q5 3 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+const DS_LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1d2b5c"/><path d="M4.6 17.4A11.6 3.6 0 0 1 27.4 14.6" stroke="#ffd23f" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M16 16V7.4A8.6 8.6 0 0 1 24.6 16Z" fill="#3d8bff"/><path d="M16 16H24.6A8.6 8.6 0 0 1 16 24.6Z" fill="#ff9f1c"/><path d="M16 16V24.6A8.6 8.6 0 0 1 7.4 16Z" fill="#8b6cff"/><path d="M16 16H7.4A8.6 8.6 0 0 1 16 7.4Z" fill="#22c3a6"/><path d="M4.6 17.4A11.6 3.6 0 0 0 27.4 14.6" stroke="#ffd23f" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="16" cy="16" r="3.9" fill="#fff"/><path d="M14.32 14.05 L17.68 14.05 L17.68 15.06 L15.69 16.94 L17.68 16.94 L17.68 17.95 L14.32 17.95 L14.32 16.94 L16.31 15.06 L14.32 15.06Z" fill="#1d2b5c"/><circle cx="26.5" cy="6.2" r="1.7" fill="#ff5c8a"/><circle cx="5.6" cy="26" r="1.2" fill="#fff"/></svg>';
 // ---------- Farbschema: hell, dunkel oder wie das Gerät ----------
 const DS_TKEY = 'mm_ds_theme', DS_RKEY = 'mm_ds_rail';
 let dsTheme = store.get(DS_TKEY, 'auto'), dsRail = !!store.get(DS_RKEY, false);
@@ -7252,9 +7288,9 @@ function dsShell(o){
   const nav = o.nav.filter(g => g.items.length).map(g => '<div class="ds-ng">' + (g.group ? '<div class="ds-ngt">' + esc(g.group) + '</div>' : '') + g.items.map(([k, l, i, b]) =>
     '<button class="ttab ds-ni' + (k === o.active ? ' on' : '') + '" data-' + o.attr + '="tab" data-tab="' + k + '"' + (k === o.active ? ' aria-current="page"' : '') + ' title="' + esc(l) + '">' + ic(i) + '<span class="ds-nl">' + esc(l) + '</span>' + (b ? '<em class="ds-nb" data-n="' + b + '" aria-label="' + b + ' offen"></em>' : '') + '</button>').join('') + '</div>').join('');
   return '<div class="ds-app' + (dsRail ? ' rail' : '') + '">'
-    + '<aside class="ds-side" id="dsSide" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + DS_LOGO + '</span><span class="ds-bt"><b>Mathemonster</b><small>' + esc(o.sub) + '</small></span><button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
+    + '<aside class="ds-side" id="dsSide" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + (o.marke ? window.ZRahmen.LOGO : DS_LOGO) + '</span>' + (o.marke ? window.ZRahmen.marke() : '<span class="ds-bt"><b>Mathemonster</b><small>' + esc(o.sub) + '</small></span>') + '<button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
     + '<div class="ds-unis" aria-hidden="true">' + Object.keys(UNIVERSE_DEFS).map(u => '<i style="background:' + dsUniColor(u) + '"></i>').join('') + '</div>'
-    + '<nav class="ttabs ds-nav">' + nav + '</nav>'
+    + (o.navHTML || '<nav class="ttabs ds-nav">' + nav + '</nav>')
     + '<div class="ds-sfoot">' + (o.foot || '') + dsThemeSwitch() + '<button class="ds-ni ds-railbtn" data-ds="rail" title="Seitenleiste ein- oder ausklappen">' + ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span></button></div></aside>'
     + '<div class="ds-scrim" data-ds="close"></div>'
     + '<div class="ds-main"><header class="ds-top thead"><button class="ds-ibtn ds-menu" data-ds="menu" aria-label="Menü öffnen">' + ic('three-bars') + '</button><div class="ds-title"><h1>' + o.title + '</h1>' + (o.ctx ? '<div class="ds-ctx">' + o.ctx + '</div>' : '') + '</div><div class="ds-actions">' + (o.actions || '') + '</div></header>'
@@ -7531,8 +7567,10 @@ function tdDashHTML(){
     + '<span class="ov-h ' + x.h.k + '">' + (x.h.t ? esc(x.h.t) : '<span class="dbna">–</span>') + '</span></div>';
   const sync = !wait && N - cur ? '<button class="ov-sync" data-t="tab" data-tab="class" title="Ihre Runden erscheinen, sobald das Gerät wieder online war. Fehlende Daten zählen nicht als fehlende Leistung.">' + ic('alert') + (N - cur) + (N - cur === 1 ? ' Kind' : ' Kinder') + ' ohne aktuelle Daten</button>' : '';
   const list = '<section class="dbp ov-list"><div class="ov-head" aria-hidden="true"><span>Kind</span><span>Welt · Insel</span><span class="ov-n">Runden</span><span class="ov-n">Richtig</span><span>Hinweis</span></div>'
-    + (wait ? '<div class="dbskel"></div>' : L.map(row).join('')) + '</section>';
-  return '<div class="dash ov">' + tdHeadHTML(M) + kpis + sync + list + '</div>';
+    + (wait ? '<div class="dbskel"></div>' : (ovNur() ? (help.length ? help.map(row).join('') : '<p class="dbmuted" style="padding:12px">Gerade hat kein Kind einen Hinweis.</p>') : L.map(row).join(''))) + '</section>';
+  // Filter „nur Kinder mit Hinweis“ (je Gerät gemerkt, gleicher Schalter wie in Kontospiel und Zehnerübergang)
+  const filt = '<label class="ov-nur"><input type="checkbox" data-ov-nur' + (ovNur() ? ' checked' : '') + '> Nur Kinder mit Hinweis <span>(' + help.length + ')</span></label>';
+  return '<div class="dash ov">' + tdHeadHTML(M) + kpis + sync + filt + list + '</div>';
 }
 function tdHeadHTML(M){
   const D = M.D;
@@ -8011,7 +8049,9 @@ function route(){
   if (hash === 'abgleich' || hash.indexOf('abgleich/') === 0){ bridgeSync(hash.slice(9)); return; }   // #abgleich/<Klassen-ID> aus der Lernplattform
   const kidLink = /^lehrer\/kind\/([a-z0-9-]{8,9})$/.exec(hash);   // Link aus der Lernplattform: Lernstand eines Kindes
   if (kidLink) kidLinkCode = normCode(kidLink[1]);
-  teacherMode = hash === 'lehrer' || !!kidLink;
+  const tSeite = /^lehrer\/([a-z]+)$/.exec(hash);   // #lehrer/<seite> aus der gemeinsamen Seitenleiste
+  if (tSeite){ const t = Object.keys(T_SEITE).find(k => T_SEITE[k] === tSeite[1]); if (t) tTab = t; }
+  teacherMode = hash === 'lehrer' || !!kidLink || !!tSeite;
   if (hash === 'vorschau' && !PREVIEW){ location.reload(); return; }
   if (teacherMode && !ADM && adminOn()){ tRestoring = true; aRestore(true).catch(() => false).then(ok => { tRestoring = false; if (teacherMode){ if (ok && T && tAuth) acctLoadAcl().then(() => renderTeacher()); else renderTeacher(); } }); }
   if (teacherMode){ tScanHidden = false; applyBg(); renderTeacher(); if (T && kidLinkCode) applyKidLink(); return; }

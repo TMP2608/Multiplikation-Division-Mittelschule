@@ -55,7 +55,11 @@
 <div id="app"></div>
 <script src="../config.js"></script>
 <script src="../plattform/icons.js"></script>
+<script src="../plattform/fehler.js"></script>
 <script src="../plattform/kern.js"></script>
+<script src="../plattform/katalog.js"></script>
+<script src="../plattform/rahmen.js"></script>
+<script src="auswertung.js"></script>
 <script>
 /* =========================================================================
    Kontospiel – Auswertung für Lehrkräfte
@@ -84,21 +88,21 @@
   }
   if (dsMQ && dsMQ.addEventListener) dsMQ.addEventListener('change', () => { if (dsTheme === 'auto') dsApplyTheme(); });
   document.body.classList.add('ds', 'teacher'); dsApplyTheme();
-  const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="pflg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a63f0"/><stop offset="1" stop-color="#4a36c9"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#pflg)"/><path d="M10.5 9.5h11l-6 6.5 6 6.5h-11" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1d2b5c"/><path d="M4.6 17.4A11.6 3.6 0 0 1 27.4 14.6" stroke="#ffd23f" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M16 16V7.4A8.6 8.6 0 0 1 24.6 16Z" fill="#3d8bff"/><path d="M16 16H24.6A8.6 8.6 0 0 1 16 24.6Z" fill="#ff9f1c"/><path d="M16 16V24.6A8.6 8.6 0 0 1 7.4 16Z" fill="#8b6cff"/><path d="M16 16H7.4A8.6 8.6 0 0 1 16 7.4Z" fill="#22c3a6"/><path d="M4.6 17.4A11.6 3.6 0 0 0 27.4 14.6" stroke="#ffd23f" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="16" cy="16" r="3.9" fill="#fff"/><path d="M14.32 14.05 L17.68 14.05 L17.68 15.06 L15.69 16.94 L17.68 16.94 L17.68 17.95 L14.32 17.95 L14.32 16.94 L16.31 15.06 L14.32 15.06Z" fill="#1d2b5c"/><circle cx="26.5" cy="6.2" r="1.7" fill="#ff5c8a"/><circle cx="5.6" cy="26" r="1.2" fill="#fff"/></svg>';
   const themeSwitch = () => '<div class="ds-theme" role="group" aria-label="Farbschema">' + [['light', 'sun', 'Hell'], ['dark', 'moon', 'Dunkel'], ['auto', 'device-desktop', 'Auto']].map(([v, i, t]) => '<button class="' + (dsTheme === v ? 'on' : '') + '" data-ds="theme" data-v="' + v + '" title="' + t + '" aria-pressed="' + (dsTheme === v) + '">' + ic(i) + '<span>' + t + '</span></button>').join('') + '</div>';
   function shell(o) {
-    const item = (go, l, i, on) => '<button class="ttab ds-ni' + (on ? ' on' : '') + '" data-go="' + go + '"' + (on ? ' aria-current="page"' : '') + ' title="' + esc(l) + '">' + ic(i) + '<span class="ds-nl">' + esc(l) + '</span></button>';
     return '<div class="ds-app' + (dsRail ? ' rail' : '') + '">'
-      + '<aside class="ds-side" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + LOGO + '</span><span class="ds-bt"><b>Kontospiel</b><small>Auswertung</small></span><button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
+      + '<aside class="ds-side" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + LOGO + '</span>' + ZRahmen.marke() + '<button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
       + '<div class="ds-unis" aria-hidden="true"><i style="background:#0e9384"></i><i style="background:#6a4ce2"></i><i style="background:#2f7fd6"></i></div>'
-      + '<nav class="ttabs ds-nav"><div class="ds-ng">' + item('#/', 'Übersicht', 'home', o.active === 'uebersicht') + item('#/fehler', 'Fehleranalyse', 'crosshairs', o.active === 'fehler') + '</div></nav>'
-      + '<div class="ds-sfoot"><a class="ds-ni" href="' + ZURUECK + '" title="Zur Lernplattform">' + ic('home') + '<span class="ds-nl">Zur Lernplattform</span></a>' + themeSwitch()
+      + ZRahmen.seitenleiste({ ic, basis: '../', wo: SPIEL, seite: o.active, klasse: C.K.T.className, T: C.K.T, sv: C.istSchulVerwaltung(), eigen: (wo, k) => 'data-go="#/' + (k === 'uebersicht' ? '' : k) + '"' })
+      + '<div class="ds-sfoot">' + themeSwitch()
       + '<button class="ds-ni ds-railbtn" data-ds="rail" title="Seitenleiste ein- oder ausklappen">' + ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span></button></div></aside>'
       + '<div class="ds-scrim" data-ds="close"></div>'
       + '<div class="ds-main"><header class="ds-top thead"><button class="ds-ibtn ds-menu" data-ds="menu" aria-label="Menü öffnen">' + ic('three-bars') + '</button><div class="ds-title"><h1>' + o.title + '</h1><div class="ds-ctx"><span class="ds-chip strong">' + ic('people') + esc(C.K.T.className) + '</span><span class="ds-chip"><img src="icons/icon-192.png" alt="" style="width:18px;height:18px;border-radius:5px;vertical-align:-4px"> Kontospiel</span></div></div>'
       + '<div class="ds-actions"><button class="tbtn icon" id="neuLaden" title="Aktualisieren" aria-label="Aktualisieren"' + (S.laden ? ' disabled' : '') + '>' + ic('sync') + '</button></div></header>'
       + '<main class="tbody ds-body">' + o.body + '</main></div></div>';
   }
+  document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-ov-nur]')) { lsSet('zr_ov_nur', e.target.checked); zeichne(); } });
   document.addEventListener('click', e => {
     const g = e.target.closest && e.target.closest('[data-go]'); if (g) { e.preventDefault(); document.body.classList.remove('ds-nav-open'); location.hash = g.dataset.go; return; }
     const b = e.target.closest && e.target.closest('[data-ds]'); if (!b) return;
@@ -124,34 +128,11 @@
   const zahl = x => x > 0 ? '+' + x : x < 0 ? MINUS + (-x) : '0';
   const kl = x => '(' + zahl(x) + ')';
 
-  /* ---------- Fachliche Bezeichnungen ---------- */
-  const STUFEN = ['', 'Mit Sicherheitsnetz', 'Karten allein legen', 'Rechnen und prüfen', 'Kopfrechnen'];
-  const BEREIT = 7;   // ab 7 von 10 Sternen empfiehlt das Spiel die nächste Stufe
-  // die vier Aufgabentypen (Rechenzeichen + Vorzeichen der Zahl)
-  const FAELLE = [
-    ['++', '+ (+)  Guthaben dazunehmen', 'Kontostand steigt'],
-    ['+-', '+ (−)  Schulden dazunehmen', 'Kontostand sinkt'],
-    ['-+', '− (+)  Guthaben abgeben', 'Kontostand sinkt'],
-    ['--', '− (−)  Schulden abgeben', 'Kontostand steigt']
-  ];
-  const fall = t => t.o + (t.n > 0 ? '+' : '-');
-  const RECHEN = { vz: 'Zahl richtig, Vorzeichen falsch', richtung: 'In die falsche Richtung gerechnet', betraege: 'Nur mit den Beträgen gerechnet', zaehlen: 'Um 1 daneben (verzählt)', sonst: 'Andere falsche Ergebnisse' };
-  const KARTEN = { aktion: 'Nehmen und Abgeben verwechselt', farbe: 'Falsche Kartenfarbe', anzahl: 'Falsche Anzahl Karten', nullpaar: 'Null-Paare zur falschen Zeit oder vergessen', zufrueh: 'Zu früh „Fertig“ getippt' };
-  const FOERDER = {
-    '++': ['Guthaben dazunehmen: + (+)', 'Fehler schon bei der Grundaufgabe – vor allem bei negativem Kontostand. Am Zahlenstrahl zeigen: Ergebnis wird größer, Start bei der negativen Zahl.'],
-    '+-': ['Schulden dazunehmen: + (−)', 'Wer Schulden dazunimmt, wird ärmer. In Stufe 1 oder 2 rote Karten nehmen lassen und beobachten, wie der Kontostand sinkt.'],
-    '-+': ['Guthaben abgeben: − (+)', 'Vor allem, wenn nicht genug Guthaben da ist: Erst alle blauen Karten abgeben, dann Null-Paare holen. Am Zahlenstrahl über die 0 nach links gehen.'],
-    '--': ['Schulden abgeben: − (−)', 'Wer Schulden abgibt, wird reicher. Am Kartenmodell begründen: Rote Karten abgeben lässt den Kontostand steigen. Danach in Stufe 3 erst rechnen, dann prüfen.'],
-    vz: ['Vorzeichen des Ergebnisses', 'Die Zahl stimmt, das Vorzeichen fehlt. Vor der Eingabe fragen: „Liegen am Ende blaue oder rote Karten?“ bzw. „Liegt das Ergebnis über oder unter 0?“'],
-    richtung: ['Rechenrichtung', 'Rechnet in die falsche Richtung, z. B. − (−) wie −. Zuerst Rechenzeichen und Vorzeichen benennen lassen: Wird der Kontostand größer oder kleiner?'],
-    betraege: ['Vorzeichen der Zahlen beachten', 'Rechnet nur mit den Zahlen ohne Vorzeichen. Kontostand vorher einordnen lassen: Im Plus oder im Minus?'],
-    zaehlen: ['Verzählt sich um 1', 'Häufig beim Übergang über die 0. Am Zahlenstrahl die Schritte über die 0 einzeln zeigen.'],
-    aktion: ['Nehmen und Abgeben', 'Verwechselt „Nimm dazu!“ (+) und „Gib ab!“ (−). Das Rechenzeichen vor der Klammer zuerst laut benennen lassen.'],
-    farbe: ['Farbe der Karten', 'Verwechselt Guthaben- und Schuldenkarten. Merksatz: Plus in der Klammer = blau, Minus in der Klammer = rot.'],
-    nullpaar: ['Null-Paare', 'Holt oder gibt Null-Paare zur falschen Zeit ab. In Stufe 1 üben lassen – dort lässt das Spiel nur die richtige Reihenfolge zu.']
-  };
+  /* Bezeichnungen, Auswertung und Förderhinweise: kontospiel/auswertung.js (gemeinsam mit der Lernplattform) */
+  const { STUFEN, BEREIT, MAXHILFE, punkteVon, FAELLE, RECHEN, KARTEN, FOERDER, leer, auswerten, hoechste, empfohlen, hinweise, hinweisTxt } = window.KontoAuswertung;
 
   /* ---------- Daten ---------- */
+
   const S = { tage: lsGet('ks_lk_tage', 7), laden: false, daten: null, fehler: 0 };
   // gemeinsame Kinderliste der Lernplattform (Kern.kinderListe): Plattform + Mathemonster, je Code einmal
   function kinder() {
@@ -160,26 +141,6 @@
     Object.values(T.students || {}).forEach(st => { if (st.code && !codes.has(st.code)) { codes.add(st.code); list.push({ name: st.name || '–', code: st.code }); } });
     Object.values(P.kinder || {}).forEach(k => { if (k.code && !codes.has(k.code)) { codes.add(k.code); list.push({ name: k.name || '–', code: k.code }); } });
     return list.sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
-  }
-  function leer() { return { partien: [], aufgaben: 0, ohne: 0, hilfe: 0, fall: {}, fallF: {}, rf: {}, rfA: {}, kf: {}, fehlerAufg: [], zuletzt: 0, dauer: 0, best: {}, stufen: {} }; }
-  function auswerten(liste) {
-    const a = leer();
-    liste.sort((x, y) => y.t - x.t).forEach(r => {
-      const z = r.z || {}, st = +z.stufe || +r.l || 0;
-      a.partien.push(r); a.zuletzt = Math.max(a.zuletzt, r.t || 0); a.dauer += +z.dauer || 0;
-      if (st) { a.stufen[st] = (a.stufen[st] || 0) + 1; if (!z.abgebrochen) a.best[st] = Math.max(a.best[st] || 0, +(z.sterne != null ? z.sterne : r.s) || 0); }
-      (z.liste || []).forEach(t => {
-        const fa = fall(t), falsch = !t.ok || (t.v || 1) > 1;
-        a.aufgaben++; if (!falsch && !t.h) a.ohne++; if (t.h) a.hilfe++;
-        a.fall[fa] = (a.fall[fa] || 0) + 1; if (falsch) a.fallF[fa] = (a.fallF[fa] || 0) + 1;
-        const ds = Array.from(new Set(t.d || []));
-        (t.d || []).forEach(d => { a.rf[d] = (a.rf[d] || 0) + 1; });
-        ds.forEach(d => { a.rfA[d] = (a.rfA[d] || 0) + 1; });
-        Object.entries(t.k || {}).forEach(([k, n]) => { a.kf[k] = (a.kf[k] || 0) + (+n || 0); });
-        if (falsch || (t.k && Object.keys(t.k).length)) a.fehlerAufg.push(Object.assign({ t: r.t, stufe: st }, t));
-      });
-    });
-    return a;
   }
   async function laden() {
     if (S.laden) return; S.laden = true; S.fehler = 0; zeichne();
@@ -198,27 +159,15 @@
   // „So wird gerechnet“ – wie im Mathemonster (einheitlich in allen Auswertungen)
   const SO_GERECHNET = '<details class="dbp fa-how noprint"><summary><b>So wird gerechnet</b></summary><ul>'
     + '<li><b>Grundlage</b> sind die Partien im gewählten Zeitraum. Jede Partie meldet ihre Aufgaben. Bei abgebrochenen Partien zählen die schon gelösten Aufgaben mit, für Bestwerte nur beendete Partien.</li>'
-    + '<li><b>Ohne Fehler</b> heißt: beim ersten Versuch richtig und ohne Hilfe (Tipp, Karten zeigen).</li>'
+    + '<li><b>Punkt:</b> Das Kind bekommt einen Punkt, wenn die erste Eingabe stimmt. Hilfen kosten keinen Punkt.</li>'
+    + '<li><b>Hilfe</b> = Tipp, Karten zeigen, abgefangener Schritt in Stufe 1, Hinweis nach falsch gelegten Karten oder nach falscher Eingabe.</li>'
+    + '<li><b>Ohne Fehler</b> heißt: beim ersten Versuch richtig und ohne Hilfe.</li>'
     + '<li><b>Aufgabentypen</b> richten sich nach Rechenzeichen und Vorzeichen der Zahl: + (+), + (−), − (+), − (−).</li>'
-    + '<li><b>Stufen:</b> Ab ' + BEREIT + ' von 10 Sternen empfiehlt das Spiel die nächste Stufe. Empfohlene Stufe = eine über der höchsten Stufe mit mindestens ' + BEREIT + ' Sternen.</li>'
+    + '<li><b>Stufen:</b> Das Spiel empfiehlt die nächste Stufe nach einer Partie mit mindestens ' + BEREIT + ' von 10 Punkten und höchstens ' + MAXHILFE + ' Runden mit Hilfe. Empfohlene Stufe = eine über der höchsten Stufe, in der das geschafft wurde.</li>'
     + '<li><b>Förderhinweis</b> bei einem Aufgabentyp ab 2 Fehlern, die mindestens 30 % der Aufgaben dieses Typs ausmachen; bei Rechen- und Kartenfehlern ab 2-mal. „Förderbedarf“ zeigt je Kind den wichtigsten Hinweis.</li>'
     + '<li>Einzelne Fehler sind normal. Hinweise erscheinen erst, wenn sich ein Fehler wiederholt.</li></ul></details>';
   const mitErklaerung = b => b.replace(/<\/div>$/, SO_GERECHNET + '</div>');
-  const hoechste = a => { const s = Object.keys(a.stufen).map(Number); return s.length ? Math.max(...s) : 0; };
-  // Empfehlung wie im Spiel: eine Stufe über der höchsten mit mindestens 7 Sternen
-  const empfohlen = a => { let hi = 0; Object.entries(a.best).forEach(([s, n]) => { if (n >= BEREIT) hi = Math.max(hi, +s); }); return Math.min(hi + 1, 4); };
 
-  // Förderhinweise: Aufgabentyp mit mind. 2 Fehlern und 30 % Fehlerquote; Fehlerarten ab 2 Aufgaben
-  function hinweise(a) {
-    const h = [];
-    if (!a || !a.aufgaben) return h;
-    FAELLE.forEach(([k]) => { const n = a.fallF[k] || 0, m = a.fall[k] || 0; if (n >= 2 && n / m >= 0.3) h.push({ k, n, von: m, w: n / m + 0.1 }); });
-    ['vz', 'richtung', 'betraege', 'zaehlen'].forEach(k => { const n = a.rfA[k] || 0; if (n >= 2) h.push({ k, n, w: n / a.aufgaben + 0.05, mal: true }); });
-    ['aktion', 'farbe', 'nullpaar'].forEach(k => { const n = a.kf[k] || 0; if (n >= 2) h.push({ k, n, w: n / a.aufgaben, mal: true }); });
-    h.sort((x, y) => y.w - x.w);
-    return h.slice(0, 3);
-  }
-  const hinweisTxt = (x, kurz) => x.mal ? x.n + '×' : x.n + ' von ' + x.von + (kurz ? '' : ' Aufgaben');
   function hinweisHTML(a) {
     if (!a || !a.aufgaben) return '<p class="dbmuted">Noch keine Aufgaben im gewählten Zeitraum.</p>';
     const h = hinweise(a);
@@ -263,6 +212,8 @@
     const aktiv = L.filter(x => x.n), hilfe = L.filter(x => x.h.k === 'warn');
     let auf = 0, ohne = 0; L.forEach(x => { if (x.a) { auf += x.a.aufgaben; ohne += x.a.ohne; } });
     L.sort((x, y) => ((y.h.k === 'warn') - (x.h.k === 'warn')) || String(x.k.name).localeCompare(String(y.k.name), 'de'));
+    const nur = !!lsGet('zr_ov_nur', false), sicht = nur ? L.filter(x => x.h.k === 'warn') : L;   // Filter „nur Kinder mit Hinweis“ (je Gerät gemerkt)
+    const filt = ks.length ? '<label class="ov-nur"><input type="checkbox" data-ov-nur' + (nur ? ' checked' : '') + '> Nur Kinder mit Hinweis <span>(' + hilfe.length + ')</span></label>' : '';
     const kz = (l, v, cls, go, tip) => '<button class="ov-k' + (cls ? ' ' + cls : '') + '" data-go="' + go + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span>' + l + '</span><b>' + v + '</b></button>';
     const kpis = '<div class="ov-kpis">'
       + kz('Haben geübt', W(aktiv.length + '<small> von ' + ks.length + '</small>'), '', '#/', zeitText())
@@ -275,12 +226,12 @@
       + '<span class="ov-n">' + (D && x.a ? x.n : dash) + '</span>'
       + '<span class="ov-n">' + (D && x.a && x.a.aufgaben ? pct(x.a.ohne, x.a.aufgaben) + ' %' : dash) + '</span>'
       + '<span class="ov-h ' + x.h.k + '">' + (x.h.t ? esc(x.h.t) : dash) + '</span></div>';
-    const liste = ks.length ? '<section class="dbp ov-list"><div class="ov-head" aria-hidden="true"><span>Kind</span><span>' + o.posKopf + '</span><span class="ov-n">' + o.nKopf + '</span><span class="ov-n">Ohne Fehler</span><span>Hinweis</span></div>' + L.map(row).join('') + '</section>'
+    const liste = ks.length ? '<section class="dbp ov-list"><div class="ov-head" aria-hidden="true"><span>Kind</span><span>' + o.posKopf + '</span><span class="ov-n">' + o.nKopf + '</span><span class="ov-n">Ohne Fehler</span><span>Hinweis</span></div>' + (sicht.length ? '' : '<p class="uz-leer">Gerade hat kein Kind einen Hinweis.</p>') + sicht.map(row).join('') + '</section>'
       : '<section class="dbp"><p class="uz-leer">In dieser Klasse sind noch keine Kinder. Kinder legst du im Lehrkraftbereich der Lernplattform an.</p></section>';
     const body = '<div class="dash ov">'
       + '<div class="dbhead uz-top"><div><h2>' + esc(C.K.T.className) + '</h2><p class="dbsub">' + ks.length + ' Kinder · ' + zeitText() + ' · ' + stand() + '</p></div>' + zeitraum() + '</div>'
       + (S.fehler ? '<p class="dbnote">' + ic('alert') + ' Für ' + S.fehler + ' Kinder konnten keine Daten geladen werden. Bitte Internet prüfen und aktualisieren.</p>' : '')
-      + kpis + liste + '</div>';
+      + kpis + filt + liste + '</div>';
     return shell({ active: 'uebersicht', title: 'Übersicht', body });
   }
 
@@ -288,10 +239,25 @@
     return ovSeite({ posKopf: 'Stufe', nKopf: 'Partien', zeile: (k, a) => {
       if (!a) return { n: 0, pos: '', h: { t: '', k: '' } };
       if (!a.partien.length) return { n: 0, pos: '', h: { t: S.tage ? 'in den letzten ' + S.tage + ' Tagen nicht gespielt' : 'noch nicht gespielt', k: 'warn' } };
-      const hs = hoechste(a), e = empfohlen(a), b = a.best[hs] || 0, h = hinweise(a)[0];
-      const pos = '<span><b>Stufe ' + hs + '</b> · ' + b + ' von 10 ★</span><span class="ov-pm"><span class="dbmeter"><i style="width:' + b * 10 + '%"></i></span><em>' + esc(STUFEN[hs]) + '</em></span>';
-      return { n: a.partien.length, pos, h: h ? { t: FOERDER[h.k][0] + ' · ' + hinweisTxt(h, true), k: 'warn' } : e > hs ? { t: 'bereit für Stufe ' + e, k: 'ok' } : { t: '', k: '' } };
+      const u = window.KontoAuswertung.ueberblick(a);   // gleiche Regel wie in der Übersicht der Lernplattform
+      const pos = '<span><b>Stufe ' + u.stufe + '</b> · ' + u.punkte + ' von 10 Punkten</span><span class="ov-pm"><span class="dbmeter"><i style="width:' + u.punkte * 10 + '%"></i></span><em>' + esc(u.stufeName) + '</em></span>';
+      return { n: u.n, pos, h: u.hinweis };
     } });
+  }
+  /* Klassenverlauf über Wochen (V18): Anteil ohne Fehler je Woche, letzte 8 Wochen – unabhängig vom gewählten Zeitraum */
+  const VL = { at: 0, laeuft: false, wochen: null, klasse: '' };
+  async function verlaufLaden() {
+    if (VL.laeuft) return; VL.laeuft = true;
+    const W = window.ZRahmen.wochen(8), seit = W[0].von, ks = kinder(), je = W.map(w => ({ von: w.von, bis: w.bis, aufgaben: 0, gut: 0, kinder: 0 })); let i = 0;
+    async function arbeiter() { while (i < ks.length) { const k = ks[i++];
+      try { const rs = Object.values((await C.readActs(k.code, seit)) || {}).filter(r => r && r.g === SPIEL && r.t);
+        je.forEach(w => { const a = auswerten(rs.filter(r => r.t >= w.von && r.t <= w.bis)); if (a.aufgaben) { w.aufgaben += a.aufgaben; w.gut += a.ohne; w.kinder++; } }); } catch (e) { /* Kind fehlt im Verlauf */ } } }
+    await Promise.all([arbeiter(), arbeiter(), arbeiter(), arbeiter()]);
+    VL.wochen = je; VL.at = Date.now(); VL.klasse = C.K && C.K.id; VL.laeuft = false; zeichne();
+  }
+  function verlaufHTML() {
+    if (!VL.wochen || VL.klasse !== (C.K && C.K.id) || Date.now() - VL.at > 5 * 60000) { if (!VL.laeuft) setTimeout(verlaufLaden, 0); if (!VL.wochen) return panel(ic('graph') + ' Verlauf der Klasse', 'Letzte 8 Wochen', '<p class="dbmuted">' + ic('hourglass') + ' Lade …</p>'); }
+    return panel(ic('graph') + ' Verlauf der Klasse', 'Ohne Fehler gelöst je Woche · letzte 8 Wochen', window.ZRahmen.wochenBalken(VL.wochen, { was: 'ohne Fehler gelöst' }));
   }
   function seiteFehler() {
     const ks = kinder(), D = S.daten;
@@ -313,24 +279,25 @@
       + '</div>';
     // Stufen: wie viele Kinder spielen gerade auf welcher Stufe, wie viele haben sie gemeistert
     const stufen = '<div class="ks-stufen">' + [1, 2, 3, 4].map(s => {
-      const auf = aktiv.filter(k => hoechste(datenVon(k.code)) === s).length, gem = aktiv.filter(k => (datenVon(k.code).best[s] || 0) >= BEREIT).length;
-      return '<div class="ks-stufe"><em>Stufe ' + s + '</em><span>' + esc(STUFEN[s]) + '</span><b>' + (D ? auf : '…') + '</b><span>Kinder mit dieser höchsten Stufe</span><span style="margin-top:4px">' + (D ? gem : '…') + ' mit mindestens ' + BEREIT + ' ★</span></div>';
+      const auf = aktiv.filter(k => hoechste(datenVon(k.code)) === s).length, gem = aktiv.filter(k => !!datenVon(k.code).bereit[s]).length;
+      return '<div class="ks-stufe"><em>Stufe ' + s + '</em><span>' + esc(STUFEN[s]) + '</span><b>' + (D ? auf : '…') + '</b><span>Kinder mit dieser höchsten Stufe</span><span style="margin-top:4px">' + (D ? gem : '…') + ' bereit für die nächste Stufe</span></div>';
     }).join('') + '</div>';
     const bedarf = aktiv.map(k => ({ k, h: hinweise(datenVon(k.code))[0] })).filter(x => x.h);
     const bedarfHTML = bedarf.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Kind</th><th>Schwerpunkt</th><th>Häufigkeit</th></tr></thead><tbody>'
       + bedarf.map(x => '<tr class="uz-kid" data-go="#/kind/' + esc(x.k.code) + '" tabindex="0"><td>' + esc(x.k.name) + '</td><td>' + esc(FOERDER[x.h.k][0]) + '</td><td>' + hinweisTxt(x.h, true) + '</td></tr>').join('') + '</tbody></table></div>'
       : '<p class="dbmuted">' + (D && aktiv.length ? 'Kein Kind mit wiederholtem Fehlerschwerpunkt.' : 'Noch keine Daten.') + '</p>';
     const nie = D ? ks.filter(k => { const a = datenVon(k.code); return a && !a.partien.length; }) : [];
-    const body = '<div class="dash">'
+    let body = '<div class="dash">'
       + '<div class="dbhead uz-top"><div><h2>Fehleranalyse</h2><p class="dbsub">' + esc(C.K.T.className) + ' · ' + zeitText() + ' · ' + stand() + '</p></div>' + zeitraum() + '</div>'
       + (S.fehler ? '<p class="dbnote">' + ic('alert') + ' Für ' + S.fehler + ' Kinder konnten keine Daten geladen werden. Bitte Internet prüfen und aktualisieren.</p>' : '')
-      + panel(ic('milestone') + ' Stufen', 'Ab ' + BEREIT + ' von 10 Sternen empfiehlt das Spiel die nächste Stufe.', stufen)
+      + panel(ic('milestone') + ' Stufen', 'Nächste Stufe ab ' + BEREIT + ' von 10 Punkten und höchstens ' + MAXHILFE + ' Runden mit Hilfe.', stufen)
       + '<div class="dbgrid g2">'
       + panel(ic('crosshairs') + ' Wo hakt es in der Klasse?', 'Fehler nach Aufgabentyp', D ? faelleHTML(sum, kidsMit) : '<p class="dbmuted">…</p>')
       + panel(ic('light-bulb') + ' Förderbedarf', 'Wiederholte Fehler je Kind', bedarfHTML)
       + panel(ic('alert') + ' Typische Fehler', 'Wie die Kinder sich vertun', D ? fehlerArtenHTML(sum) : '<p class="dbmuted">…</p>')
       + (nie.length ? panel(ic('people') + ' Noch nicht gespielt', zeitText(), '<p>' + nie.map(k => esc(k.name)).join(', ') + '</p>') : '')
       + '</div></div>';
+    const vlauf = verlaufHTML(); body = body.replace(/<\/div>$/, vlauf + '</div>');
     return shell({ active: 'fehler', title: 'Fehleranalyse', body: mitErklaerung(body) });
   }
 
@@ -358,19 +325,19 @@
       + panel(ic('light-bulb') + ' Förderhinweise', 'Aus wiederholten Fehlern abgeleitet', D ? hinweisHTML(A) : '<p class="dbmuted">…</p>')
       + panel(ic('crosshairs') + ' Fehler nach Aufgabentyp', '', D ? faelleHTML(A) : '<p class="dbmuted">…</p>')
       + panel(ic('alert') + ' Typische Fehler', '', D ? fehlerArtenHTML(A) : '<p class="dbmuted">…</p>')
-      + panel(ic('trophy') + ' Beste Sterne je Stufe', 'Nur ganze Partien', '<div class="dbhb">' + [1, 2, 3, 4].map(s => '<div class="dbhb-r"><span class="dbhb-l">Stufe ' + s + ' · ' + esc(STUFEN[s]) + '</span><span class="dbhb-t"><i style="width:' + ((A.best[s] || 0) * 10) + '%;background:' + ((A.best[s] || 0) >= BEREIT ? 'var(--db-s3)' : 'var(--db-s1)') + '"></i></span><b>' + (A.best[s] != null ? A.best[s] + ' ★' : '–') + '</b></div>').join('') + '</div>')
+      + panel(ic('trophy') + ' Beste Punkte je Stufe', 'Nur ganze Partien · grün = bereit für die nächste Stufe', '<div class="dbhb">' + [1, 2, 3, 4].map(s => '<div class="dbhb-r"><span class="dbhb-l">Stufe ' + s + ' · ' + esc(STUFEN[s]) + '</span><span class="dbhb-t"><i style="width:' + ((A.best[s] || 0) * 10) + '%;background:' + (A.bereit[s] ? 'var(--db-s3)' : 'var(--db-s1)') + '"></i></span><b>' + (A.best[s] != null ? A.best[s] + ' Punkte' : '–') + '</b></div>').join('') + '</div>')
       + '</div>';
     const fa = A.fehlerAufg;
-    body += panel(ic('x-circle') + ' Aufgaben mit Fehlern', fa.length ? fa.length + ' Aufgaben · neueste zuerst' : '',
+    body += panel(ic('x-circle') + ' Aufgaben mit Fehlern oder Hilfe', fa.length ? fa.length + ' Aufgaben · neueste zuerst' : '',
       fa.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Aufgabe</th><th>Falsche Eingaben</th><th>Fehlerart</th><th>Stufe</th><th>Datum</th></tr></thead><tbody>'
         + fa.slice(0, 60).map(t => '<tr><td class="uz-auf">' + aufgTxt(t) + '</td><td class="uz-in">' + ((t.e || []).length ? t.e.map(x => esc(kl(x))).join(', ') : '<span class="dbmuted">–</span>') + '</td>'
-          + '<td>' + [].concat(Array.from(new Set(t.d || [])).map(d => esc(RECHEN[d] || d)), Object.keys(t.k || {}).map(x => esc(KARTEN[x] || x))).join(', ') + (t.ok ? '' : ' ' + tag('warn', 'Lösung gezeigt')) + (t.h ? ' ' + tag('off', 'Hilfe') : '') + '</td>'
+          + '<td>' + [].concat(Array.from(new Set(t.d || [])).map(d => esc(RECHEN[d] || d)), Object.keys(t.k || {}).map(x => esc(KARTEN[x] || x))).join(', ') + (t.ok ? '' : ' ' + tag('warn', 'Lösung gezeigt')) + ((t.v || 1) > 1 ? ' ' + tag('off', t.v + ' Versuche') : '') + (t.h ? ' ' + tag('off', (+t.h > 1 ? t.h + ' Hilfen' : 'Hilfe')) : '') + '</td>'
           + '<td>' + stufeTag(t.stufe) + '</td><td>' + fmtD(t.t) + '</td></tr>').join('')
         + '</tbody></table></div>' + (fa.length > 60 ? '<p class="dbmuted small">Es werden die neuesten 60 angezeigt.</p>' : '')
-        : '<p class="dbmuted">' + (D ? 'Keine Aufgabe mit Fehlern.' : '…') + '</p>');
+        : '<p class="dbmuted">' + (D ? 'Keine Aufgabe mit Fehlern oder Hilfe.' : '…') + '</p>');
     body += panel(ic('history') + ' Partien', '',
-      A.partien.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Datum</th><th>Stufe</th><th>Aufgaben</th><th>Richtig</th><th>Sterne</th><th>Dauer</th><th></th></tr></thead><tbody>'
-        + A.partien.map(r => { const z = r.z || {}, st = +z.stufe || +r.l || 0; return '<tr><td>' + fmtDT(r.t) + '</td><td>' + (st ? st + ' · ' + esc(STUFEN[st]) : '–') + '</td><td>' + (z.gespielt || r.n || '–') + '</td><td>' + (r.c || 0) + '</td><td>' + (z.sterne != null ? z.sterne : r.s != null ? r.s : '–') + ' ★</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') : '') + (!z.liste ? tag('off', 'ohne Aufgaben (ältere Version)') : '') + '</td></tr>'; }).join('')
+      A.partien.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Datum</th><th>Stufe</th><th>Aufgaben</th><th>Punkte</th><th>Runden mit Hilfe</th><th>Dauer</th><th></th></tr></thead><tbody>'
+        + A.partien.map(r => { const z = r.z || {}, st = +z.stufe || +r.l || 0; return '<tr><td>' + fmtDT(r.t) + '</td><td>' + (st ? st + ' · ' + esc(STUFEN[st]) : '–') + '</td><td>' + (z.gespielt || r.n || '–') + '</td><td>' + (z.punkte != null || z.sterne != null || r.s != null ? punkteVon(z, r) : (r.c || 0)) + '</td><td>' + (z.hilfe != null ? z.hilfe : '–') + (z.bereit ? ' ' + tag('ok', 'bereit') : '') + '</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') : '') + (!z.liste ? tag('off', 'ohne Aufgaben (ältere Version)') : '') + '</td></tr>'; }).join('')
         + '</tbody></table></div>' : '<p class="dbmuted">…</p>');
     body += '</div>';
     return shell({ active: 'uebersicht', title: esc(k.name), body: mitErklaerung(body) });

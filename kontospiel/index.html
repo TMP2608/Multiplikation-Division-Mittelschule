@@ -1,18 +1,19 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="zr-spiel">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Das Kontospiel</title>
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="../plattform/spiele.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: freundlicher Bankschalter für Siebtklässler – klar, ermutigend, wenige Knöpfe
    IDEA: ein Spieltisch: links die gezogenen Karten und die Rechnung, rechts das eigene Konto
    PICTURE: das Konto – Reihen aus blauen Guthaben- und roten Schulden-Karten, die wachsen und schrumpfen
-   COLOUR and TYPE: Bankblau, Rot für Schulden, Gold nur für Hinweise und Sterne; Baloo 2 + Nunito
+   COLOUR and TYPE: Bankblau, Rot für Schulden, Gold nur für Hinweise und Punkte; Baloo 2 + Nunito
    LAYOUT: alles auf einem Bildschirm; quer zwei Spalten, hochkant oben Zug, unten Konto */
 :root{color-scheme:light dark;
 --bg:light-dark(#e8eef7,#0f1520);--paper:light-dark(#fff,#18212f);--ink:light-dark(#152033,#e8eef7);
@@ -31,10 +32,9 @@ button:disabled{opacity:.35;cursor:default}
 .pri{background:var(--blue);border-color:var(--blue);color:#fff}
 .big{font-size:20px;padding:10px 26px;min-height:58px}
 /* Kopfzeile */
-header{flex:none;background:var(--blue);color:#fff;display:flex;align-items:center;gap:10px;padding:8px max(2vw,12px);flex-wrap:wrap}
-header h1{font-size:26px;margin-right:auto}
-.pill{background:rgba(255,255,255,.16);border-radius:12px;padding:7px 12px;font-weight:800;white-space:nowrap}
-header button{background:transparent;border-color:rgba(255,255,255,.55);color:#fff;min-height:42px}
+/* Kopfleiste: gemeinsam für alle normalen Spiele (plattform/spiele.css) */
+header.zr-kopf{flex:none}
+@media(max-width:560px){#hudMode{display:none}}   /* schmal: Stufe steht auf der Startseite */
 /* Spieltisch */
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(310px,4fr) minmax(0,8fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"nl nl" "zug konto";gap:12px;padding:12px max(2vw,12px)}
 .nl{grid-area:nl;padding:4px 12px;height:clamp(62px,9vh,80px);position:relative}
@@ -59,7 +59,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(310px,4fr) mi
 .eq .p{color:var(--blue)}.eq .n{color:var(--red)}
 .ans{min-width:3.2em;text-align:center;border:3px solid var(--line);border-radius:12px;padding:0 6px;background:var(--bg)}
 .ans.empty{color:var(--mute)}
-.stage{grid-area:stage;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:0}
+.stage{grid-area:stage;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;min-height:0}
 .todo{font:800 clamp(20px,3.4vh,26px)/1.2 "Baloo 2",sans-serif;text-align:center}
 .todo small{display:block;font:700 15px Nunito,system-ui,sans-serif;color:var(--mute);margin-top:6px}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(100%,260px)}
@@ -102,8 +102,33 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(310px,4fr) mi
 .b .side .t{background:var(--blue);border-color:var(--blue);color:#fff}.b .side .g{border-color:var(--blue);color:var(--blue)}
 .r .side .t{background:var(--red);border-color:var(--red);color:#fff}.r .side .g{border-color:var(--red);color:var(--red)}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
+/* Paket 3: Meldungen stehen beim Legen der Karten direkt im Konto, beim Rechnen unter der Rechnung */
+.msgslot:empty{display:none}.msgslot .msg{min-height:0;border:2px solid currentColor;border-radius:14px}.msgslot .msg.empty{display:none}
+.msgslot .msg.coach{border-color:var(--gold)}
+.msg{position:relative}.msg .laut{position:absolute;top:6px;right:6px}.msg #msgText{padding-right:40px}
+.laut{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;display:inline-grid;place-items:center;font-size:17px;flex:none;background:var(--paper);border:2px solid var(--line);color:var(--ink)}
+.todo{display:flex;align-items:center;justify-content:center;gap:10px}
+/* Paket 4: Rückblick nach einer gelösten Runde */
+.rb{width:100%;max-width:440px;background:var(--paper);border:2px solid var(--ok);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.rb[hidden]{display:none}
+.rb-h{display:flex;align-items:center;gap:8px;font:800 20px/1.1 "Baloo 2",sans-serif;color:var(--ok)}.rb-h small{font:700 13px/1.2 inherit;color:var(--mute);margin-left:auto}
+.rb-k{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;align-items:flex-end}
+.rb-g{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--mute)}
+.rb-row{display:flex;flex-wrap:wrap;gap:3px;max-width:170px;justify-content:center}
+.mk{width:14px;height:19px;border-radius:3px;display:inline-block}.mk.b{background:var(--blue)}.mk.r{background:var(--red)}
+.mk.weg{background:transparent;border:1.5px dashed var(--mute)}.mk.weg.b{border-color:var(--blue)}.mk.weg.r{border-color:var(--red)}
+.mk.neu{box-shadow:0 0 0 2px var(--gold)}
+.rb-p{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;gap:3px}
+.rb-nl svg{width:100%;height:70px;display:block}.rb-nl .cap{text-align:center;font-size:13px;font-weight:700;color:var(--mute)}
+.rb-s{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;border-top:1px solid var(--line);padding-top:8px}
+.nlpulse{animation:nlpuls 1s ease-in-out infinite}@keyframes nlpuls{50%{opacity:.25}}
 .tools button{flex:1 1 110px}.tools .done{flex:2 1 180px}
-.bankrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bankrow{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:stretch}
+.bankrow button{position:relative}.bankrow .badge{position:absolute;top:-9px;right:-6px;margin:0}
+.bankrow .pinfo{width:46px;min-height:46px;border-radius:50%;padding:0;font-size:22px;font-weight:800;align-self:center}
+.pile .tk{font-size:11px;line-height:1.15;margin-bottom:2px}.pile .tk b{display:block;font:800 18px/1 "Baloo 2",sans-serif;color:var(--ink)}.pile .tk.zero0 b{color:var(--mute)}
+.paarbild{display:flex;align-items:center;justify-content:center;gap:8px;font:800 26px/1 "Baloo 2",sans-serif;margin:4px 0 10px}.paarbild .c{--w:42px;position:static}.paarbild b{font-size:34px}
+#paarOv p{margin:6px 0}
 .bankrow button{border-color:var(--gold);min-height:46px;background:var(--goldS)}
 .tools .done{flex:1 1 140px;font-size:19px}
 .k3{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--bg);border-radius:16px;text-align:center;padding:10px}
@@ -132,8 +157,8 @@ body:not(.l1) .lane{grid-template-columns:minmax(0,1fr)}body:not(.l1) .pile{disp
 .home-pick .choices{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
 .home-pick .choice{min-height:clamp(118px,17vh,160px);background:var(--paper)}
 .home-foot{margin:4px 0 0;text-align:center}
-body.at-home main,body.at-home #hudRound,body.at-home #hudStars,body.at-home #hudMode,body.at-home #logBtn,body.at-home #abortBtn{display:none!important}
-header .abort{display:inline-flex;align-items:center;gap:6px}
+body.at-home main,body.at-home #hudRound,body.at-home #hudStars,body.at-home #hudMode,body.at-home #logBtn,body.at-home #abortBtn,body.at-home .zr-balken{display:none!important}
+
 .box.small{max-width:480px}
 button.danger{background:var(--red);border-color:var(--red);color:#fff}
 @media (orientation:portrait){.home{grid-template-columns:minmax(0,1fr);align-content:center}.home-hero{flex-direction:row;align-items:center}.home-art{width:42%;flex:none}}
@@ -144,7 +169,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 .box p{margin:6px 0 12px}
 .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:14px 0}
 .choice{text-align:left;display:flex;flex-direction:column;gap:4px;padding:14px;min-height:120px;border-width:3px}
-.choice b{font:800 22px "Baloo 2",sans-serif}.choice b{hyphens:manual;font-size:19px!important;line-height:1.15}@media(max-width:980px){.pill .nm{display:none}}.choice{position:relative}
+.choice b{font:800 22px "Baloo 2",sans-serif}.choice b{hyphens:manual;font-size:19px!important;line-height:1.15}@media(max-width:980px){.zr-chip .nm{display:none}}.choice{position:relative}
 .choice .tag{position:absolute;top:-11px;right:10px;background:var(--gold);color:#1a1400;font-weight:800;font-size:13px;border-radius:10px;padding:2px 10px}
 .choice.rec{border-color:var(--gold)}
 .choice .best{margin-top:auto;font-size:13px;font-weight:800;color:var(--ink)}
@@ -159,7 +184,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 .res .bf{font-size:40px}
 .log{margin:6px 0 14px;padding-left:28px;columns:2 240px;column-gap:30px}
 .log li{font:700 19px/1.65 "Baloo 2",sans-serif;break-inside:avoid}
-.log .s{color:var(--gold)}.log .x{color:var(--red)}.log .o{color:var(--ok)}
+.log .s{color:var(--gold);font-weight:800}.rb-pkt{color:#9a6b00;background:#fff4cc;border-radius:10px;padding:0 8px;font-size:.8em;margin-left:4px}.log .x{color:var(--red)}.log .o{color:var(--ok)}
 /* Niedrige Querformat-Bildschirme (Laptop) */
 @media (orientation:landscape) and (max-height:760px){
  main{gap:10px;padding:10px max(2vw,12px)}
@@ -193,10 +218,10 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
  .konto{gap:8px}
 }
 /* sehr kleine Bildschirme: scrollen erlaubt */
-@media (max-height:520px),(max-width:560px){body{overflow:auto;height:auto;min-height:100dvh}main{grid-template-columns:1fr}.lane{min-height:150px}.side{width:110px}header h1{font-size:22px}}
+@media (max-height:520px),(max-width:560px){body{overflow:auto;height:auto;min-height:100dvh}main{grid-template-columns:1fr}.lane{min-height:150px}.side{width:110px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* Plattform-Einstellungen (kern/einstellungen.js) */
-header .gear{min-width:46px;padding:0 10px;display:grid;place-items:center}
+
 [data-pe-bewegung="wenig"] *{animation:none!important;transition:none!important}
 .msg .why,.msg .do,.msg .err{font-size:calc(1em * var(--pe-schrift-faktor,1))}
 .msg .do{font-size:calc(17px * var(--pe-schrift-faktor,1))}
@@ -207,15 +232,18 @@ header .gear{min-width:46px;padding:0 10px;display:grid;place-items:center}
 </style>
 </head>
 <body class="l1">
-<header>
-  <h1>Das Kontospiel</h1>
-  <span class="pill" id="hudMode">Einführung</span>
-  <span class="pill" id="hudRound">Runde 0/4</span>
-  <span class="pill" id="hudStars">★ 0</span>
-  <button id="logBtn">Protokoll</button>
-  <button id="abortBtn" class="abort" aria-label="Partie abbrechen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Abbrechen</span></button>
-  <button id="setBtn" class="gear" hidden aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+<header class="zr-kopf mit-infos">
+  <button id="abortBtn" class="zr-knopf abort" aria-label="Partie beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span class="zr-weg">Beenden</span></button>
+  <h1 class="zr-kopf-titel">Kontospiel</h1>
+  <div class="zr-kopf-infos">
+    <span class="zr-chip" id="hudMode">Einführung</span>
+    <span class="zr-chip" id="hudRound">Runde 0/4</span>
+    <span class="zr-chip" id="hudStars">0 Punkte</span>
+    <button class="zr-chip" id="logBtn" aria-label="Meine Rechnungen">Rechnungen</button>
+  </div>
+  <button id="setBtn" class="gear zr-rund" hidden aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
 </header>
+<div class="zr-balken" aria-hidden="true"><i id="hudBar"></i></div>
 
 <main>
   <section class="panel nl" aria-label="Zahlenstrahl"><svg id="nlSvg" role="img" aria-label="Zahlenstrahl mit Kontostand"></svg></section>
@@ -235,6 +263,7 @@ header .gear{min-width:46px;padding:0 10px;display:grid;place-items:center}
         <button data-a="pad" data-k="pm" class="pm" aria-label="Vorzeichen plus oder minus">+/−</button><button data-a="pad" data-k="0">0</button><button data-a="pad" data-k="del" aria-label="Zurück: letzte Ziffer löschen">⌫</button>
         <button data-a="pad" data-k="ok" class="pri ok">OK</button>
       </div>
+      <div class="rb" id="rueck" hidden></div>
       <button class="pri big" id="nextBtn" data-a="next" hidden>Nächste Runde</button>
     </div>
     <div class="msg" id="msg" role="status"><div id="msgText"></div><div class="err" id="msgErr"></div><div class="btns" id="msgBtns"></div></div>
@@ -245,23 +274,25 @@ header .gear{min-width:46px;padding:0 10px;display:grid;place-items:center}
     <div class="lane b" id="laneB">
       <div class="area"><div class="lbl">Guthaben-Karten · jede zählt +1</div><div class="cardsArea" id="cardsB"></div></div>
       <div class="pile" id="pileB" aria-live="polite"></div>
-      <div class="side"><button class="t" id="takeB" data-a="takeB">+ nehmen</button><button class="g" id="giveB" data-a="giveB">− abgeben</button></div>
+      <div class="side"><button class="t" id="takeB" data-a="takeB">↓ nehmen</button><button class="g" id="giveB" data-a="giveB">↑ abgeben</button></div>
     </div>
     <div class="bankrow" id="bankRow">
-      <button id="pairBtn" data-a="pair">Null-Paar holen</button>
-      <button id="pairOutBtn" data-a="pairOut">Null-Paar abgeben <span class="badge" id="pairBadge" hidden></span></button>
+      <button id="pairBtn" data-a="pair">Guthaben-Schulden-Paar nehmen <span class="badge" id="pairInBadge" hidden></span></button>
+      <button id="pairOutBtn" data-a="pairOut">Guthaben-Schulden-Paar abgeben <span class="badge" id="pairBadge" hidden></span></button>
+      <button id="pairInfo" class="pinfo" type="button" aria-label="Was ist ein Guthaben-Schulden-Paar?" title="Was ist ein Guthaben-Schulden-Paar?">?</button>
     </div>
     <div class="lane r" id="laneR">
       <div class="area"><div class="lbl">Schulden-Karten · jede zählt −1</div><div class="cardsArea" id="cardsR"></div></div>
       <div class="pile" id="pileR" aria-live="polite"></div>
-      <div class="side"><button class="t" id="takeR" data-a="takeR">+ nehmen</button><button class="g" id="giveR" data-a="giveR">− abgeben</button></div>
+      <div class="side"><button class="t" id="takeR" data-a="takeR">↓ nehmen</button><button class="g" id="giveR" data-a="giveR">↑ abgeben</button></div>
     </div>
     <div class="k3" id="k3" hidden>
       <div>Kontostand</div><div class="bf" id="k3num"></div>
-      <button id="showBtn" data-a="show">Karten zeigen (kostet den ★)</button>
+      <button id="showBtn" data-a="show">Karten zeigen</button>
     </div>
+    <div class="msgslot" id="kontoMsg"></div>
     <div class="tools">
-      <button id="undoBtn" data-a="undo" aria-label="Rückgängig">↶ Zurück</button>
+      <button id="undoBtn" data-a="undo" aria-label="Letzten Schritt zurücknehmen">↶ Schritt zurück</button>
       <button id="tipBtn" data-a="tip">Tipp</button>
       <button class="pri done" id="doneBtn" data-a="done">Fertig ✓</button>
     </div>
@@ -271,9 +302,8 @@ header .gear{min-width:46px;padding:0 10px;display:grid;place-items:center}
 <div id="fx" aria-hidden="true"></div>
 <div class="ov" id="startOv"><div class="box">
   <h2>Das Kontospiel</h2>
-  <p>Blaue Karten sind <b>Guthaben</b> (+1), rote Karten sind <b>Schulden</b> (−1). Mit ihnen lernst du, mit negativen Zahlen zu rechnen.</p>
-  <p>Spiele zuerst die kurze <b>Einführung</b>: Wir spielen Schritt für Schritt das Beispiel von Anja nach.</p>
-  <p style="color:var(--mute)">Diese Frage kommt nur beim ersten Mal. Später findest du die Einführung in den Einstellungen (Zahnrad).</p>
+  <p>Blaue Karten sind <b>Guthaben</b> (+1), rote Karten sind <b>Schulden</b> (−1).</p>
+  <p>Die <b>Einführung</b> zeigt dir in 4 Runden, wie es geht.</p>
   <div class="row"><button class="pri big" id="tutBtn">Einführung starten</button><button class="big" id="skipBtn">Überspringen</button></div>
 </div></div>
 
@@ -299,7 +329,7 @@ header .gear{min-width:46px;padding:0 10px;display:grid;place-items:center}
         <li><i class="c b">+</i>Blaue Karte = +1</li>
         <li><i class="c r">−</i>Rote Karte = −1</li>
         <li><b>10</b>Runden pro Partie, Start bei (+5)</li>
-        <li><b>★</b>für jede Runde ohne Hilfe</li>
+        <li><b>+1</b>Punkt, wenn deine Lösung gleich stimmt</li>
       </ul>
     </div>
   </div>
@@ -319,6 +349,14 @@ header .gear{min-width:46px;padding:0 10px;display:grid;place-items:center}
   </div>
 </section>
 
+<div class="ov" id="paarOv" hidden><div class="box small" role="dialog" aria-modal="true" aria-labelledby="paarTitle">
+  <h2 id="paarTitle">Guthaben-Schulden-Paar</h2>
+  <div class="paarbild" aria-hidden="true"><i class="c b">+</i><span>+</span><i class="c r">−</i><span>=</span><b>0</b></div>
+  <p>Ein Paar ist <b>0</b> wert. Der Kontostand bleibt gleich.</p>
+  <p><b>Nehmen:</b> Du sollst Karten abgeben, hast aber keine mehr.</p>
+  <p><b>Abgeben:</b> Blaue und rote Karten liegen zusammen im Konto.</p>
+  <div class="row"><button class="pri big" id="paarZu">Verstanden</button></div>
+</div></div>
 <div class="ov" id="abortOv" hidden><div class="box small" role="alertdialog" aria-labelledby="abortTitle" aria-describedby="abortText">
   <h2 id="abortTitle">Partie abbrechen?</h2>
   <p id="abortText"></p>
@@ -326,7 +364,7 @@ header .gear{min-width:46px;padding:0 10px;display:grid;place-items:center}
 </div></div>
 
 <div class="ov" id="logOv" hidden><div class="box">
-  <h2>Mein Rechenprotokoll</h2>
+  <h2>Meine Rechnungen</h2>
   <ol class="log" id="logList"></ol>
   <p id="logEmpty">Noch keine Rechnungen.</p>
   <button class="pri big" id="logClose">Schließen</button>
@@ -335,8 +373,8 @@ header .gear{min-width:46px;padding:0 10px;display:grid;place-items:center}
 <div class="ov" id="endOv" hidden><div class="box">
   <h2>Abrechnung!</h2>
   <div class="res">
-    <div><div>Endkontostand</div><div class="bf" id="endBal"></div></div>
-    <div><div>Sterne</div><div class="bf" id="endStars"></div></div>
+    <div><div>Punkte</div><div class="bf" id="endStars"></div></div>
+    <div><div>Ohne Hilfe</div><div class="bf" id="endOhne"></div></div>
   </div>
   <p id="endText"></p>
   <p class="endrec" id="endRec"></p>
@@ -356,47 +394,74 @@ const sysReduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let reduce=sysReduce;
 const sleep=ms=>new Promise(r=>setTimeout(r,reduce?Math.min(ms,40):ms));
 let S,T=null,busy=false,level=1;
+/* Vorlesen (Browser-Sprachausgabe, ohne Internet) */
+const TTS=('speechSynthesis' in window)&&typeof SpeechSynthesisUtterance!='undefined';
+function sprechText(t){
+  return String(t).replace(/\(\+(\d+)\)/g,'plus $1').replace(/\(−(\d+)\)/g,'minus $1').replace(/\(0\)/g,'null')
+    .replace(/ \+ /g,' plus ').replace(/ − /g,' minus ').replace(/ = /g,' ist ').replace(/\+1 Punkt/g,'plus 1 Punkt').replace(/[★↓↑↶✓„“"]/g,'').replace(/\s+/g,' ').trim();
+}
+function vorlesen(t){
+  if(!TTS||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(sprechText(t));u.lang='de-DE';u.rate=.9;
+    const v=speechSynthesis.getVoices().find(x=>/^de/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}
+}
+const lautBtn=w=>TTS?`<button class="laut" type="button" data-laut="${w}" aria-label="Vorlesen" title="Vorlesen">🔊</button>`:'';
 const NAMES=['','Mit Sicherheitsnetz','Karten allein legen','Rechnen und prüfen','Kopfrechnen'];
 
-/* ---------- Einführung: Anjas Spielverlauf ---------- */
+/* ---------- Einführung: 4 feste Runden ---------- */
 const mal=x=>x==1?'einmal':x+'-mal';
 const STEPS=[
- {next:'Weiter',w:'Wir spielen zusammen 4 Runden – genau wie Anja im Beispiel. Der gelb leuchtende Knopf zeigt dir immer, wo du tippen musst.',t:'Tippe auf „Weiter“.'},
+ {next:'Weiter',w:'Wir spielen zusammen 4 Runden. Der gelb leuchtende Knopf zeigt dir, wo du tippen musst.',t:'Tippe auf „Weiter“.'},
  {next:'Weiter',hl:'kontoPanel',w:'Das ist dein Konto. Blaue Karte = +1. Rote Karte = −1. Du hast 5 blaue Karten. Dein Kontostand ist also (+5).',t:'Tippe auf „Weiter“.'},
  {hl:'drawBtn',allow:['draw'],w:'Runde 1',t:'Tippe auf „Karten ziehen“.',done:()=>S.phase=='act'},
- {hl:'takeB',allow:['takeB'],w:'+ heißt „Nimm dazu!“. (+3) heißt: 3 blaue Karten.',t:()=>`Tippe noch ${mal(3-S.t.tb)} auf das blaue „+ nehmen“.`,done:()=>S.t.tb==3},
+ {hl:'takeB',allow:['takeB'],w:'+ heißt „Nimm dazu!“. (+3) heißt: 3 blaue Karten.',t:()=>`Tippe noch ${mal(3-S.t.tb)} auf das blaue „↓ nehmen“.`,done:()=>S.t.tb==3},
  {hl:'doneBtn',allow:['done'],w:'Du hast jetzt 8 blaue Karten.',t:'Tippe auf „Fertig ✓“.',done:()=>S.phase=='calc'},
  {hl:'pad',allow:['pad'],w:'Rechne: (+5) + (+3). Zähle deine blauen Karten.',t:'Tippe die Zahl ein. Dann tippe auf „OK“.',done:()=>S.phase=='next'},
  {hl:'nextBtn',allow:['next'],w:'Lösung: (+5) + (+3) = (+8).',t:'Tippe auf „Nächste Runde“.',done:()=>S.phase=='draw'},
  {hl:'drawBtn',allow:['draw'],w:'Runde 2',t:'Tippe auf „Karten ziehen“.',done:()=>S.phase=='act'},
- {hl:'takeR',allow:['takeR'],w:'+ heißt „Nimm dazu!“. (−6) heißt: 6 rote Karten.',t:()=>`Tippe noch ${mal(6-S.t.tr)} auf das rote „+ nehmen“.`,done:()=>S.t.tr==6},
- {hl:'pairOutBtn',allow:['pairOut'],w:'1 blaue und 1 rote Karte sind zusammen 0. Das ist ein Null-Paar. Null-Paare gibst du an die Bank zurück.',t:()=>`Tippe noch ${mal(6-S.t.q)} auf „Null-Paar abgeben“.`,done:()=>S.t.q==6},
+ {hl:'takeR',allow:['takeR'],w:'+ heißt „Nimm dazu!“. (−6) heißt: 6 rote Karten.',t:()=>`Tippe noch ${mal(6-S.t.tr)} auf das rote „↓ nehmen“.`,done:()=>S.t.tr==6},
+ {hl:'pairOutBtn',allow:['pairOut'],w:'Blau (+1) und Rot (−1) sind zusammen 0. Das ist ein Guthaben-Schulden-Paar. Gib die Paare ab.',t:()=>`Tippe noch ${mal(6-S.t.q)} auf „Guthaben-Schulden-Paar abgeben“.`,done:()=>S.t.q==6},
  {hl:'doneBtn',allow:['done'],w:'Jetzt liegt nur noch eine Farbe im Konto.',t:'Tippe auf „Fertig ✓“.',done:()=>S.phase=='calc'},
  {hl:'pad',allow:['pad'],w:'Rechne: (+8) + (−6). Zähle die Karten, die übrig sind.',t:'Tippe die Zahl ein. Dann tippe auf „OK“.',done:()=>S.phase=='next'},
  {hl:'nextBtn',allow:['next'],w:'Lösung: (+8) + (−6) = (+2).',t:'Tippe auf „Nächste Runde“.',done:()=>S.phase=='draw'},
  {hl:'drawBtn',allow:['draw'],w:'Runde 3',t:'Tippe auf „Karten ziehen“.',done:()=>S.phase=='act'},
- {hl:'giveB',allow:['giveB'],w:'− heißt „Gib ab!“. (+8) heißt: 8 blaue Karten. Du hast aber nur 2. Gib zuerst diese 2 ab.',t:()=>`Tippe noch ${mal(2-S.t.gb)} auf das blaue „− abgeben“.`,done:()=>S.t.gb==2},
- {hl:'pairBtn',allow:['pair'],w:'Du hast keine blauen Karten mehr, sollst aber noch 6 abgeben. Hol dir 6 Null-Paare. Sie ändern deinen Kontostand nicht.',t:()=>`Tippe noch ${mal(6-S.t.p)} auf „Null-Paar holen“.`,done:()=>S.t.p==6},
- {hl:'giveB',allow:['giveB'],w:'Jetzt hast du 6 blaue Karten. Gib die restlichen 6 ab.',t:()=>`Tippe noch ${mal(8-S.t.gb)} auf das blaue „− abgeben“.`,done:()=>S.t.gb==8},
+ {hl:'giveB',allow:['giveB'],w:'− heißt „Gib ab!“. (+8) heißt: 8 blaue Karten. Du hast aber nur 2. Gib zuerst diese 2 ab.',t:()=>`Tippe noch ${mal(2-S.t.gb)} auf das blaue „↑ abgeben“.`,done:()=>S.t.gb==2},
+ {hl:'pairBtn',allow:['pair'],w:'Keine blauen Karten mehr, aber du musst noch 6 abgeben. Nimm 6 Paare. Ein Paar ist 0 wert.',t:()=>`Tippe noch ${mal(6-S.t.p)} auf „Guthaben-Schulden-Paar nehmen“.`,done:()=>S.t.p==6},
+ {hl:'giveB',allow:['giveB'],w:'Jetzt hast du 6 blaue Karten. Gib die restlichen 6 ab.',t:()=>`Tippe noch ${mal(8-S.t.gb)} auf das blaue „↑ abgeben“.`,done:()=>S.t.gb==8},
  {hl:'doneBtn',allow:['done'],w:'Jetzt bleiben 6 rote Schulden-Karten übrig.',t:'Tippe auf „Fertig ✓“.',done:()=>S.phase=='calc'},
  {hl:'pad',allow:['pad'],w:'Rechne: (+2) − (+8). Es sind nur rote Karten übrig. Das Ergebnis ist also negativ.',t:'Tippe die Zahl ein. Tippe dann auf „+/−“ und auf „OK“.',done:()=>S.phase=='next'},
  {hl:'nextBtn',allow:['next'],w:'Lösung: (+2) − (+8) = (−6).',t:'Tippe auf „Nächste Runde“.',done:()=>S.phase=='draw'},
  {hl:'drawBtn',allow:['draw'],w:'Runde 4',t:'Tippe auf „Karten ziehen“.',done:()=>S.phase=='act'},
- {hl:'giveR',allow:['giveR'],w:'− heißt „Gib ab!“. (−5) heißt: 5 rote Karten.',t:()=>`Tippe noch ${mal(5-S.t.gr)} auf das rote „− abgeben“.`,done:()=>S.t.gr==5},
+ {hl:'giveR',allow:['giveR'],w:'− heißt „Gib ab!“. (−5) heißt: 5 rote Karten.',t:()=>`Tippe noch ${mal(5-S.t.gr)} auf das rote „↑ abgeben“.`,done:()=>S.t.gr==5},
  {hl:'doneBtn',allow:['done'],w:'Schulden abgeben macht reicher!',t:'Tippe auf „Fertig ✓“.',done:()=>S.phase=='calc'},
  {hl:'pad',allow:['pad'],w:'Rechne: (−6) − (−5). Zähle die roten Karten, die übrig sind.',t:'Tippe die Zahl ein. Tippe dann auf „+/−“ und auf „OK“.',done:()=>S.phase=='next'},
  {next:'Zum Spiel',end:true,w:'Lösung: (−6) − (−5) = (−1). Geschafft!',t:'Tippe auf „Zum Spiel“ und wähle eine Stufe.'}
 ];
 
+/* Karten einer Partie: 5× „+“, 5× „−“, jede Zahl ±1…±10 höchstens einmal.
+   Es werden nur Reihenfolgen genommen, bei denen der Kontostand immer zwischen −20 und +20 bleibt
+   (gezogen wird von hinten mit pop). Ohne diese Grenze lag er in jeder zweiten Partie darüber. */
+const GRENZE=20;
+function partieZiehen(nums){
+  for(let v=0;v<2000;v++){
+    const ops=shuffle(['+','+','+','+','+','−','−','−','−','−']),ns=shuffle(nums.slice());
+    let b=5,ok=true;
+    for(let i=0;i<10;i++){const o=ops[ops.length-1-i],n=ns[ns.length-1-i];b+=o=='+'?n:-n;if(Math.abs(b)>GRENZE){ok=false;break}}
+    if(ok)return{ops,nums:ns};
+  }
+  const ops=[],ns=[];let b=5;const frei=nums.slice(),opsFrei=['+','+','+','+','+','−','−','−','−','−'];   // Notlösung (praktisch nie nötig): Schritt für Schritt passend wählen
+  for(let i=0;i<10;i++){let best=null;for(const o of new Set(opsFrei))for(const n of frei){const r=b+(o=='+'?n:-n);if(Math.abs(r)<=GRENZE&&(!best||Math.random()<.3))best={o,n,r}}
+    if(!best){const o=opsFrei[0],n=frei.reduce((a,x)=>Math.abs(b+(o=='+'?x:-x))<Math.abs(b+(o=='+'?a:-a))?x:a);best={o,n,r:b+(o=='+'?n:-n)}}
+    ops.unshift(best.o);ns.unshift(best.n);opsFrei.splice(opsFrei.indexOf(best.o),1);frei.splice(frei.indexOf(best.n),1);b=best.r}
+  return{ops,nums:ns};
+}
 function newGame(tut){
   if(S&&!T&&!S.gemeldet&&S.log&&S.log.length)ergebnisMelden(true);
   T=tut?{i:0}:null;
   if(tut)level=2;
   const nums=[];for(let i=1;i<=10;i++)nums.push(i,-i);
   S={path:[5],round:0,max:tut?4:10,b:5,r:0,
-     ops:tut?['−','−','+','+']:shuffle(['+','+','+','+','+','−','−','−','−','−']),
-     nums:tut?[-5,8,-6,3]:shuffle(nums),
-     cur:null,phase:'draw',t:{tb:0,tr:0,gb:0,gr:0,p:0,q:0},hist:[],stars:0,tries:0,help:false,actErr:false,shown:false,input:'',log:[],start:5};
+     ...(tut?{ops:['−','−','+','+'],nums:[-5,8,-6,3]}:partieZiehen(nums)),
+     cur:null,phase:'draw',t:{tb:0,tr:0,gb:0,gr:0,p:0,q:0},hist:[],punkte:0,ohneHilfe:0,tries:0,help:false,hilfen:0,actErr:false,shown:false,input:'',log:[],start:5};
   ['opCard','numCard'].forEach(id=>{$(id).className='pc back';$(id).textContent='?'});
   document.body.className='l'+(level<=2?1:level)+(level==1&&!T?' guided':'');
   if(T)coach();else say('Dein Kontostand ist (+5).','','Tippe auf „Karten ziehen“.');
@@ -410,11 +475,16 @@ function say(head,k='',act=''){
   if(!head&&!act){m.className='msg empty';$('msgText').innerHTML='';return}
   m.className='msg '+k;
   $('msgText').innerHTML=(head?`<div class="why">${head}</div>`:'')+(act?`<div class="do">${act}</div>`:'');
+  lautSetzen();
 }
+function lautSetzen(){const m=$('msg');m.querySelector('.laut')?.remove();if(TTS&&$('msgText').textContent.trim())m.insertAdjacentHTML('afterbegin',lautBtn('msg'))}
+/* Meldung dorthin, wo das Kind gerade handelt: Karten legen → im Konto, sonst unter der Rechnung */
+function msgPlatz(){const m=$('msg'),inKonto=S&&S.phase=='act'&&level<=2,ziel=inKonto?$('kontoMsg'):document.querySelector('.zug');if(m.parentNode!==ziel)ziel.append(m)}
 function coach(){
   const st=STEPS[T.i],f=x=>typeof x=='function'?x():x;
   $('msg').className='msg coach';
   $('msgText').innerHTML=(st.w?`<div class="why">${f(st.w)}</div>`:'')+`<div class="do">${f(st.t)}</div>`;
+  lautSetzen();
   $('msgBtns').innerHTML=(st.next?`<button class="pri" id="coachNext">${st.next}</button>`:'')+(st.end?'':'<button class="link" id="coachSkip">Einführung überspringen</button>');
   document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));
   if(st.hl&&$(st.hl))$(st.hl).classList.add('hl');
@@ -435,14 +505,14 @@ function guide(){
   if(ph=='act'){
     if(op=='+'){
       const tk=t['t'+c];
-      if(tk<k)return{allow:['take'+C],hl:$('take'+C),w:tk==0?`${opWord} ${mean} Du nimmst sie von der Bank dazu.`:`Du nimmst ${k} ${col} Karten dazu. ${tk} hast du schon.`,t:`Tippe noch ${mal(k-tk)} auf das ${col} „+ nehmen“.`};
+      if(tk<k)return{allow:['take'+C],hl:$('take'+C),w:tk==0?`${opWord} ${mean} Du nimmst sie von der Bank dazu.`:`Du nimmst ${k} ${col} Karten dazu. ${tk} hast du schon.`,t:`Tippe noch ${mal(k-tk)} auf das ${col} „↓ nehmen“.`};
       const p=Math.min(S.b,S.r);
-      if(p)return{allow:['pairOut'],hl:$('pairOutBtn'),w:`Jetzt liegen blaue und rote Karten im Konto. 1 blaue Karte (+1) und 1 rote Karte (−1) ergeben zusammen 0. Das ist ein Null-Paar. Null-Paare gibst du an die Bank zurück. Noch ${p} Null-Paar${p>1?'e':''} im Konto.`,t:`Tippe noch ${mal(p)} auf „Null-Paar abgeben“.`};
+      if(p)return{allow:['pairOut'],hl:$('pairOutBtn'),w:`Blau (+1) und Rot (−1) sind zusammen 0. Gib die Paare ab.`,t:`Tippe noch ${mal(p)} auf „Guthaben-Schulden-Paar abgeben“.`};
     }else{
       const have0=S.sc[c],g1=Math.min(k,have0),need=k-g1,gave=t['g'+c];
-      if(gave<g1)return{allow:['give'+C],hl:$('give'+C),w:have0>=k?`${opWord} ${mean} Du hast ${have0} ${col} Karten. Das reicht.`:`${opWord} ${mean} Du hast aber nur ${have0}. Darum gibst du zuerst alle ${have0} ab.`,t:`Tippe noch ${mal(g1-gave)} auf das ${col} „− abgeben“.`};
-      if(t.p<need)return{allow:['pair'],hl:$('pairBtn'),w:`${have0?`Du hast jetzt keine ${col}n Karten mehr.`:`${opWord} ${mean} Du hast aber keine ${col}n Karten.`} Du musst noch ${need} abgeben. Dafür holst du ${need} Null-Paar${need>1?'e':''} von der Bank: 1 blaue + 1 rote Karte = 0. Dein Kontostand ändert sich dadurch nicht.`,t:`Tippe noch ${mal(need-t.p)} auf „Null-Paar holen“.`};
-      if(gave<k)return{allow:['give'+C],hl:$('give'+C),w:`Jetzt hast du ${need} ${col} Karte${need>1?'n':''} von der Bank. Gib die restlichen ${k-gave} ab.`,t:`Tippe noch ${mal(k-gave)} auf das ${col} „− abgeben“.`};
+      if(gave<g1)return{allow:['give'+C],hl:$('give'+C),w:have0>=k?`${opWord} ${mean} Du hast ${have0} ${col} Karten. Das reicht.`:`${opWord} ${mean} Du hast aber nur ${have0}. Darum gibst du zuerst alle ${have0} ab.`,t:`Tippe noch ${mal(g1-gave)} auf das ${col} „↑ abgeben“.`};
+      if(t.p<need)return{allow:['pair'],hl:$('pairBtn'),w:`${have0?`Du hast jetzt keine ${col}n Karten mehr.`:`${opWord} ${mean} Du hast aber keine ${col}n Karten.`} Du musst noch ${need} abgeben. Nimm ${need} Paar${need>1?'e':''}. Ein Paar ist 0 wert.`,t:`Tippe noch ${mal(need-t.p)} auf „Guthaben-Schulden-Paar nehmen“.`};
+      if(gave<k)return{allow:['give'+C],hl:$('give'+C),w:`Jetzt hast du ${need} ${col} Karte${need>1?'n':''} von der Bank. Gib die restlichen ${k-gave} ab.`,t:`Tippe noch ${mal(k-gave)} auf das ${col} „↑ abgeben“.`};
     }
     const tot=S.b+S.r,left=S.b?`${S.b} blaue Guthaben-Karte${S.b>1?'n':''}`:S.r?`${S.r} rote Schulden-Karte${S.r>1?'n':''}`:'keine Karten';
     return{allow:['done'],hl:$('doneBtn'),w:`Geschafft! Jetzt ${tot==1?'bleibt':'bleiben'} ${left} übrig.`,t:'Tippe auf „Fertig ✓“.'};
@@ -471,14 +541,14 @@ function blockReason(a){
   if(kind=='take')return t['t'+c]>=k?`Du hast schon alle ${k} ${col} Karten genommen.`:'';
   if(kind=='give'){
     if(t['g'+c]>=k)return `Du hast schon alle ${k} ${col} Karten abgegeben.`;
-    if(!S[c])return `Du hast keine ${coln} Karten mehr.`;
+    if(!S[c])return `Keine ${coln} Karten mehr. Nimm zuerst ein Guthaben-Schulden-Paar.`;
     return '';}
   if(kind=='pair'){
-    if(op=='+')return 'Bei „Nimm dazu!“ brauchst du keine Null-Paare.';
-    if(S[c]>0)return `Du hast noch ${col} Karten. Gib zuerst die ab, die du hast.`;
-    return `Du hast schon genug Null-Paare.`;}
+    if(op=='+')return 'Bei „Nimm dazu!“ brauchst du kein Paar.';
+    if(S[c]>0)return `Gib zuerst deine ${col}n Karten ab.`;
+    return `Du hast genug Paare.`;}
   if(kind=='pairOut'){
-    if(!(S.b&&S.r))return `Für ein Null-Paar brauchst du 1 blaue und 1 rote Karte.`;
+    if(!(S.b&&S.r))return `Dafür brauchst du 1 blaue und 1 rote Karte.`;
     if(op=='+'&&t['t'+c]<k)return `Nimm zuerst alle ${k} ${n>0?'blauen':'roten'} Karten dazu.`;
     return 'Gib zuerst alle Karten ab, die du abgeben sollst.';}
   if(kind=='done')return 'Du bist noch nicht fertig.';
@@ -487,7 +557,7 @@ function blockReason(a){
 function allowed(a){
   if(G()&&S.phase=='act'&&!['tip'].includes(a)){
     if(guide().allow.includes(a))return true;
-    S.actErr=true;kartenFehler(blockArt(a));say(blockReason(a)||'Das ist jetzt nicht der richtige Schritt.','bad','Überlege noch einmal oder tippe auf „Tipp“.');return false}if(!T)return true;const al=STEPS[T.i].allow||[];if(al.includes(a))return true;$('msgErr').textContent='Tippe auf den gelb leuchtenden Knopf.';return false}
+    if(!T)S.hilfen++;kartenFehler(blockArt(a));say(blockReason(a)||'Das ist jetzt nicht der richtige Schritt.','bad','Überlege noch einmal oder tippe auf „Tipp“.');return false}if(!T)return true;const al=STEPS[T.i].allow||[];if(al.includes(a))return true;$('msgErr').textContent='Tippe auf den gelb leuchtenden Knopf.';return false}
 function endTut(){introGesehen();goHome()}
 
 /* ---------- Anzeige ---------- */
@@ -537,6 +607,7 @@ function drawLine(){
   if(path.length>1)h+=`<circle cx="${x(st)}" cy="${y}" r="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>`;
   const mc=cur>0?'var(--blue)':cur<0?'var(--red)':'var(--ink)';
   h+=`<g transform="translate(${x(cur)},${y})"><path d="M0 -4 L-8 -18 H8 Z" fill="${mc}"/><circle r="7" fill="${mc}" stroke="var(--paper)" stroke-width="2.5"/></g>`;
+  if(S.nlHint&&S.phase=='calc')h+=`<circle class="nlpulse" cx="${x(S.start)}" cy="${y}" r="13" fill="none" stroke="var(--gold)" stroke-width="4"/><text x="${x(S.start)}" y="${y-24}" text-anchor="middle" class="flash">Start</text>`;
   if(nlFlashTxt)h+=`<text x="${x(cur)}" y="${y-24}" text-anchor="middle" class="flash">${nlFlashTxt}</text>`;
   svg.innerHTML=h;
 }
@@ -544,13 +615,13 @@ function drawLine(){
 function renderPiles(){
   const on=S.cur&&level<=2&&['act','calc','next'].includes(S.phase);
   for(const c of ['b','r']){
-    const n=on?S.t['g'+c]:0,el=$('pile'+c.toUpperCase()),sym=c=='b'?'+':'−';
+    const n=on?S.t['g'+c]+S.t.q:0,tk=on?S.t['t'+c]+S.t.p:0,el=$('pile'+c.toUpperCase()),sym=c=='b'?'+':'−',W=c=='b'?'Guthaben':'Schulden';
     let st='';for(let i=0;i<Math.min(n,3);i++)st+=`<i class="c ${c}" style="transform:translate(${i*3}px,${-i*3}px) rotate(${(i-1)*6}deg)">${sym}</i>`;
     el.className='pile'+(n?'':' empty')+(S.bump==c?' bump':'');
-    el.innerHTML=`<div class="stk">${st}</div><div class="pn">${n}</div><div>abgegeben</div>`;
-    el.setAttribute('aria-label',`${n} ${c=='b'?'Guthaben':'Schulden'}-Karten in diesem Zug abgegeben`);
+    el.innerHTML=`<div class="tk${tk?'':' zero0'}"><b>${tk}</b> genommen</div><div class="stk">${st}</div><div class="pn">${n}</div><div>abgegeben</div>`;
+    el.setAttribute('aria-label',`In diesem Zug: ${tk} ${W}-Karten genommen, ${n} abgegeben (mit Paaren)`);
   }
-  const q=on?S.t.q:0;$('pairBadge').hidden=!q;$('pairBadge').textContent=q;
+  const q=on?S.t.q:0,pp=on?S.t.p:0;$('pairBadge').hidden=!q;$('pairBadge').textContent=q;$('pairInBadge').hidden=!pp;$('pairInBadge').textContent=pp;
 }
 function renderKonto(fresh={}){
   syncPath();drawLine();
@@ -570,7 +641,8 @@ function renderAll(){
   const ph=S.phase,act=ph=='act'&&level<=2;
   $('hudMode').innerHTML=T?'Einführung':`Stufe ${level}<span class="nm"> · ${NAMES[level]}</span>`;
   $('hudRound').textContent=`Runde ${S.round}/${S.max}`;
-  $('hudStars').textContent='★ '+S.stars;$('hudStars').hidden=!!T;
+  $('hudBar').style.width=(S.max?Math.max(0,Math.min(1,(S.round-(ph=='next'?0:1))/S.max))*100:0)+'%';   // Fortschritt der Partie (gemeinsame Kopfleiste)
+  $('hudStars').textContent=S.punkte+(S.punkte==1?' Punkt':' Punkte');$('hudStars').hidden=!!T;
   $('drawBtn').hidden=ph!='draw';$('todo').hidden=ph!='act';$('pad').hidden=ph!='calc';$('nextBtn').hidden=ph!='next';
   $('nextBtn').textContent=S.round>=S.max&&!T?'Zur Abrechnung':'Nächste Runde';
   const en={draw:ph=='draw',takeB:act,giveB:act,takeR:act,giveR:act,pair:act,pairOut:act&&S.b>0&&S.r>0,undo:act&&S.hist.length>0,tip:act,done:act,pad:ph=='calc',next:ph=='next',show:level==4&&ph=='calc'&&!S.shown};
@@ -578,6 +650,8 @@ function renderAll(){
   document.querySelectorAll('[data-a]').forEach(b=>{const a=b.dataset.a;let on=!busy&&en[a];if(T)on=on&&(STEPS[T.i].allow||[]).includes(a);if(g)on=on&&g.allow.includes(a)&&(a!='pad'||b.dataset.k==g.key);b.disabled=!on});
   if(g)showGuide(g);
   if(T&&STEPS[T.i].end)$('nextBtn').hidden=true;
+  msgPlatz();
+  $('rueck').hidden=ph!='next'||!S.rb;$('msg').style.display=ph=='next'&&S.rb&&!(T&&STEPS[T.i].end)?'none':'';
   renderEq();renderKonto();
 }
 function todoText(){const {op,n}=S.cur,k=Math.abs(n),w=n>0?'Guthaben':'Schulden';
@@ -587,14 +661,14 @@ function todoText(){const {op,n}=S.cur,k=Math.abs(n),w=n>0?'Guthaben':'Schulden'
 function draw(){
   if(busy||!allowed('draw'))return;
   S.round++;S.cur={op:S.ops.pop(),n:S.nums.pop()};S.start=bal();S.sc={b:S.b,r:S.r};S.path=[S.start];
-  Object.assign(S,{t:{tb:0,tr:0,gb:0,gr:0,p:0,q:0},hist:[],tries:0,help:false,actErr:false,shown:false,input:'',falsch:[],kf:{}});
+  Object.assign(S,{t:{tb:0,tr:0,gb:0,gr:0,p:0,q:0},hist:[],tries:0,help:false,hilfen:0,actErr:false,shown:false,input:'',falsch:[],kf:{},nlHint:false,rb:null});
   if(!S.t0)S.t0=Date.now();
   const {op,n}=S.cur,o=$('opCard'),c=$('numCard');
   o.className='pc op flip';o.innerHTML=`${op}<small>${op=='+'?'Nimm dazu!':'Gib ab!'}</small>`;
   c.className='pc flip '+(n>0?'pos':'neg')+(Math.abs(n)>=10?' long':'');c.textContent=br(n);
-  $('todo').textContent=todoText();
+  $('todo').innerHTML=`<span>${todoText()}</span>`+lautBtn('todo');
   if(level<=2){S.phase='act';say('')}
-  else{S.phase='calc';say(level==4?'Hilfe: „Karten zeigen“ (dann gibt es keinen ★).':'','','Rechne im Kopf. Tippe das Ergebnis ein und dann „OK“.')}
+  else{S.phase='calc';say('','',level==3?'Rechne zuerst. Danach prüfen die Karten. Tippe das Ergebnis ein und dann „OK“.':'Rechne im Kopf. Tippe das Ergebnis ein und dann „OK“.')}
   renderAll();tutCheck();
 }
 const snap=()=>S.hist.push({b:S.b,r:S.r,t:{...S.t},path:[...S.path]});
@@ -602,7 +676,7 @@ function take(c){if(busy||S.phase!='act'||!allowed('take'+c.toUpperCase()))retur
 async function give(c){
   if(busy||S.phase!='act'||!allowed('give'+c.toUpperCase()))return;
   const col=c=='b'?'blaue':'rote',W=c=='b'?'Guthaben':'Schulden';
-  if(!S[c]){say(`Du hast keine ${col}n Karten mehr.`,'bad','Tippe zuerst auf „Null-Paar holen“.');return}
+  if(!S[c]){say(`Keine ${col}n Karten mehr.`,'bad','Nimm zuerst ein Guthaben-Schulden-Paar.');return}
   snap();
   const all=document.querySelectorAll(`#cards${c.toUpperCase()} .c`),el=all[all.length-1],pile=$('pile'+c.toUpperCase()).querySelector('.stk');
   let cl=null,a,bx;
@@ -617,7 +691,7 @@ async function give(c){
 function pair(){if(busy||!allowed('pair'))return;snap();S.b++;S.r++;S.t.p++;say('');renderAll();renderKonto({b:1,r:1});nlFlash('±0');tutCheck()}
 function pairOut(){
   if(busy||S.phase!='act'||!allowed('pairOut'))return;
-  if(!(S.b&&S.r)){say(`Für ein Null-Paar brauchst du 1 blaue und 1 rote Karte. Du hast nur ${S.b?'blaue':'rote'}.`,'bad');return}
+  if(!(S.b&&S.r)){say('Dafür brauchst du 1 blaue und 1 rote Karte.','bad');return}
   const vis=c=>[...document.querySelectorAll(`#cards${c} .c`)].filter(e=>e.style.visibility!='hidden');
   const b=vis('B').pop(),r=vis('R').pop();
   snap();S.b--;S.r--;S.t.q++;nlFlash('±0');
@@ -652,27 +726,27 @@ function undo(){if(busy||!S.hist.length||!allowed('undo'))return;const h=S.hist.
 function nextStep(){
   const {op,n}=S.cur,k=Math.abs(n),c=n>0?'b':'r',oc=n>0?'r':'b',col=n>0?'blaue':'rote',t=S.t;
   const wrongDir=op=='+'?(t.gb+t.gr):(t.tb+t.tr),wrongCol=t[(op=='+'?'t':'g')+oc],done=t[(op=='+'?'t':'g')+c];
-  if(wrongDir)return[op=='+'?'Bei „Nimm dazu!“ gibst du keine Karten ab.':'Bei „Gib ab!“ nimmst du keine Karten dazu.',`Tippe ${mal(wrongDir)} auf „↶ Zurück“.`];
-  if(wrongCol)return[`${br(n)} bedeutet ${col} Karten.`,`Tippe ${mal(wrongCol)} auf „↶ Zurück“.`];
-  if(done>k)return[`Es sollen genau ${k} ${col} Karten sein.`,`Tippe ${mal(done-k)} auf „↶ Zurück“.`];
+  if(wrongDir)return[op=='+'?'Bei „Nimm dazu!“ gibst du keine Karten ab.':'Bei „Gib ab!“ nimmst du keine Karten dazu.',`Tippe ${mal(wrongDir)} auf „↶ Schritt zurück“.`];
+  if(wrongCol)return[`${br(n)} bedeutet ${col} Karten.`,`Tippe ${mal(wrongCol)} auf „↶ Schritt zurück“.`];
+  if(done>k)return[`Es sollen genau ${k} ${col} Karten sein.`,`Tippe ${mal(done-k)} auf „↶ Schritt zurück“.`];
   if(done<k){const rest=k-done;
-    if(op=='+')return['',`Tippe noch ${mal(rest)} auf das ${col} „+ nehmen“.`];
+    if(op=='+')return['',`Tippe noch ${mal(rest)} auf das ${col} „↓ nehmen“.`];
     const have0=S.sc[c],g1=Math.min(k,have0);
-    if(t.p==0&&done<g1)return[have0<k?`Du sollst ${k} ${col} Karten abgeben, hast aber nur ${have0}. Gib zuerst ${have0==1?'diese eine':'alle '+have0} ab.`:'',`Tippe noch ${mal(g1-done)} auf das ${col} „− abgeben“.`];
-    if(S[c]<rest)return[S[c]?`Du brauchst noch ${rest-S[c]} Null-Paar${rest-S[c]>1?'e':''}, damit du ${rest} ${col} Karten abgeben kannst.`:`Du hast keine ${col}n Karten mehr, sollst aber noch ${rest} abgeben. Hol dir Null-Paare.`,`Tippe ${mal(rest-S[c])} auf „Null-Paar holen“.`];
-    return['',`Tippe noch ${mal(rest)} auf das ${col} „− abgeben“.`]}
+    if(t.p==0&&done<g1)return[have0<k?`Du sollst ${k} ${col} Karten abgeben, hast aber nur ${have0}. Gib zuerst ${have0==1?'diese eine':'alle '+have0} ab.`:'',`Tippe noch ${mal(g1-done)} auf das ${col} „↑ abgeben“.`];
+    if(S[c]<rest)return[`${S[c]?'Zu wenig '+col:'Keine '+col+'n'} Karten. Ein Paar ist 0 wert und bringt dir eine ${col} Karte.`,`Tippe ${mal(rest-S[c])} auf „Guthaben-Schulden-Paar nehmen“.`];
+    return['',`Tippe noch ${mal(rest)} auf das ${col} „↑ abgeben“.`]}
   const p=Math.min(S.b,S.r);
-  if(p)return['Blaue und rote Karten liegen noch zusammen im Konto.',`Tippe ${mal(p)} auf „Null-Paar abgeben“.`];
+  if(p)return['Blau und Rot zusammen sind 0.',`Tippe ${mal(p)} auf „Guthaben-Schulden-Paar abgeben“.`,'paare'];
   return['','Tippe auf „Fertig ✓“.'];
 }
-function tip(){if(!allowed('tip'))return;S.help=true;const [w,d]=nextStep();w?say('Tipp: '+w,'',d):say('','','Tipp: '+d)}
-/* Paare heben sich auf: jede blaue Karte trifft die rote Karte direkt darunter, beide werden zu einer 0,
-   die Nullen wandern zurück zur Bank */
+function tip(){if(!allowed('tip'))return;S.help=true;if(!T)S.hilfen++;const [w,d]=nextStep();w?say('Tipp: '+w,'',d):say('','','Tipp: '+d)}
+/* Paare heben sich auf: wie beim Ablegen werden immer die zuletzt gelegten Karten genommen (die letzte blaue mit der letzten roten),
+   beide werden zu einer 0, die Nullen wandern zurück zur Bank */
 async function cancelPairs(){
   const p=Math.min(S.b,S.r);if(!p)return;
-  say(`Je 1 blaue Karte (+1) und 1 rote Karte (−1) ergeben 0. ${p} Paar${p>1?'e':''} gehen zurück zur Bank.`);
+  say(`Blau + Rot = 0: ${p} Paar${p>1?'e werden':' wird'} abgegeben.`);
   if(reduce){await sleep(600);S.b-=p;S.r-=p;renderKonto();return}
-  const bs=[...document.querySelectorAll('#cardsB .c')].slice(0,p),rs=[...document.querySelectorAll('#cardsR .c')].slice(0,p);
+  const bs=[...document.querySelectorAll('#cardsB .c')].slice(-p).reverse(),rs=[...document.querySelectorAll('#cardsR .c')].slice(-p).reverse();
   [...bs,...rs].forEach(e=>e.classList.add('pairhl'));
   await sleep(700);
   const lb=$('laneB').getBoundingClientRect(),lr=$('laneR').getBoundingClientRect(),yMid=(lb.bottom+lr.top)/2;
@@ -685,7 +759,7 @@ async function cancelPairs(){
   const ar=$('cardsB').getBoundingClientRect(),zd=Math.max(26,Math.min(bs[0].getBoundingClientRect().width,(ar.width-(p-1)*6)/p));
   const one=async i=>{
     const rb=bs[i].getBoundingClientRect(),rr=rs[i].getBoundingClientRect();
-    const cb=clone(bs[i],rb),cr=clone(rs[i],rr),cx=ar.left+zd/2+i*(zd+6);
+    const cb=clone(bs[i],rb),cr=clone(rs[i],rr),cx=(rb.left+rb.width/2+rr.left+rr.width/2)/2;
     const tb=`translate(${cx-(rb.left+rb.width/2)}px,${yMid-rb.bottom+1}px)`,tr=`translate(${cx-(rr.left+rr.width/2)}px,${yMid-rr.top-1}px)`;
     const ease={duration:520,easing:'cubic-bezier(.6,0,.4,1)',fill:'forwards'};
     cb.animate([{transform:'none'},{transform:tb}],ease);
@@ -707,9 +781,9 @@ async function cancelPairs(){
 }
 async function checkAct(){
   if(busy||!allowed('done'))return;
-  const [w,d]=nextStep();
+  const [w,d,art]=nextStep();
   if(d!='Tippe auf „Fertig ✓“.'){
-    if(!w.startsWith('Blaue und rote'))S.actErr=true;kartenFehler(pruefArt());
+    if(art!='paare'){S.actErr=true;if(!T)S.hilfen++;kartenFehler(pruefArt())}   // nur übrig gebliebene Paare: Hinweis, kein Fehler
     say('Noch nicht fertig. '+w,'bad',d);return}
   S.phase='calc';say('Gut gelegt! Wie ist dein Kontostand jetzt?','good','Tippe die Zahl ein und dann „OK“.');renderAll();tutCheck();
 }
@@ -722,7 +796,7 @@ async function animate(){
     const out=async m=>{for(let i=0;i<m;i++){const all=document.querySelectorAll(`#cards${c.toUpperCase()} .c`);all[all.length-1]?.classList.add('out');await sleep(190);S[c]--;renderKonto()}};
     const g1=Math.min(k,S[c]),p=k-g1;
     if(g1){say(p?`Zuerst werden alle ${g1} ${w}-Karten abgegeben …`:`${k} ${w}-Karten werden abgegeben …`);await out(g1);await sleep(350)}
-    if(p){say(`Es fehlen noch ${p} ${w}-Karten: ${p} Null-Paar${p>1?'e':''} kommen dazu …`);
+    if(p){say(`Es fehlen ${p} ${w}-Karten: ${p} Paar${p>1?'e kommen':' kommt'} dazu (Wert 0) …`);
       for(let i=0;i<p;i++){S.b++;S.r++;renderKonto({b:1,r:1});await sleep(170)}await sleep(450);
       say(`Jetzt werden die restlichen ${p} ${w}-Karten abgegeben …`);await out(p)}
   }
@@ -765,7 +839,7 @@ function pruefArt(){        // Stufe 2: Fehler beim Tippen auf „Fertig“
 }
 function stepsHint(){
   const {op,n}=S.cur,ch=op=='+'?n:-n;
-  return `Starte auf dem Zahlenstrahl bei ${br(S.start)}. Gehe ${Math.abs(ch)} Schritte nach ${ch>0?'rechts':'links'}.`;
+  return `Starte bei ${br(S.start)}. Geh ${Math.abs(ch)} Schritt${Math.abs(ch)>1?'e':''} nach ${ch>0?'rechts':'links'}.`;
 }
 async function checkCalc(){
   const {op,n}=S.cur,sol=S.start+(op=='+'?n:-n),s=S.input;
@@ -775,27 +849,67 @@ async function checkCalc(){
   if(v===sol){
     if(level==3&&!S.shown)await animate();
     if(level==4&&!S.shown){S.b=Math.max(sol,0);S.r=Math.max(-sol,0)}
-    finish(true,S.tries==1&&!S.help&&!S.actErr,sol);return}
-  if(level==3&&!S.shown){say('Leider falsch. Schau zu, was die Karten machen …','bad');S.help=true;S.input='';renderEq();await animate();say('Zähle die Karten im Konto. Blau = plus, rot = minus.','bad','Tippe die Zahl ein und dann „OK“.');return}
-  if(S.tries>=2){if(level==4&&!S.shown){S.b=Math.max(sol,0);S.r=Math.max(-sol,0)}finish(false,false,sol);return}
-  S.input='';renderEq();
-  const sol2=S.start+(S.cur.op=='+'?S.cur.n:-S.cur.n);
-  if(v===-sol2&&sol2!==0)say('Fast! Die Zahl stimmt, aber das Vorzeichen nicht.','bad','Tippe die Zahl ein, dann „+/−“ und „OK“.');
-  else say('Leider falsch. '+(level<=2?'Zähle die Karten im Konto. Blau = plus, rot = minus.':stepsHint()),'bad','Versuche es noch einmal.');
+    finish(true,S.tries==1,sol);return}
+  S.input='';renderEq();if(!T)S.hilfen++;   // jede falsche Eingabe bekommt einen Hinweis
+  const f=S.tries;   // so viele falsche Versuche
+  if(f==1){   // 1. Hinweis zur Fehlerart
+    const art=rechenFehler(v,S.start,op,n,sol);
+    if(art=='vz')say('Die Zahl stimmt, das Vorzeichen nicht.','bad','Tippe die Zahl, dann „+/−“ und „OK“.');
+    else say(art=='richtung'?'Falsche Richtung.':'Noch nicht richtig.','bad','Versuch es noch einmal.');
+    return}
+  S.help=true;
+  if(f==2){S.nlHint=true;drawLine();say(stepsHint(),'bad','Schau auf den Zahlenstrahl. Versuch es noch einmal.');return}   // 2. Zahlenstrahl
+  if(level>=3&&!S.shown){say('Schau dir die Karten an …','bad');await animate()}   // 3. Karten: zeigen, das Kind zählt selbst
+  document.querySelectorAll('#cardsB .c,#cardsR .c').forEach(e=>{e.classList.remove('pairhl');void e.offsetWidth;e.classList.add('pairhl')});
+  say('Zähle die Karten. Blau = plus, rot = minus.','bad','Tippe die Zahl ein und dann „OK“.');
 }
-async function showHelp(){if(busy||!allowed('show'))return;S.help=true;S.input='';await animate();say('Zähle die Karten im Konto. Blau = plus, rot = minus.','','Tippe die Zahl ein und dann „OK“.')}
-function finish(ok,star,sol){
-  const {op,n}=S.cur;if(star&&!T)S.stars++;
+async function showHelp(){if(busy||!allowed('show'))return;S.help=true;if(!T)S.hilfen++;S.input='';await animate();say('Zähle die Karten im Konto. Blau = plus, rot = minus.','','Tippe die Zahl ein und dann „OK“.')}
+function finish(ok,punkt,sol){
+  const {op,n}=S.cur;if(!T){if(punkt)S.punkte++;if(punkt&&!S.hilfen)S.ohneHilfe++}
   S.input=fmt(sol);S.path=[sol];
-  S.log.push({t:`${br(S.start)} ${op} ${br(n)} = ${br(sol)}`,ok,star:star&&!T});
-  if(!T){const a={s:S.start,o:op=='+'?'+':'-',n,r:sol,ok,v:S.tries,h:S.help?1:0};
-    if(S.falsch.length){a.e=S.falsch.slice(0,4);a.d=S.falsch.slice(0,4).map(x=>rechenFehler(x,S.start,op,n,sol))}
+  S.log.push({t:`${br(S.start)} ${op} ${br(n)} = ${br(sol)}`,ok,punkt:punkt&&!T,v:S.tries,h:S.hilfen});
+  if(!T){const a={s:S.start,o:op=='+'?'+':'-',n,r:sol,ok,v:S.tries,h:S.hilfen};   // h = Anzahl der Hilfen in dieser Runde
+    if(S.falsch.length){a.e=S.falsch.slice(0,6);a.d=S.falsch.slice(0,6).map(x=>rechenFehler(x,S.start,op,n,sol))}
     if(Object.keys(S.kf).length)a.k=S.kf;
     S.aufg=(S.aufg||[]).concat([a])}
-  S.phase='next';
-  if(ok)say(star?'Richtig! ★':'Richtig! (mit Hilfe, darum kein ★)','good','Tippe auf „'+(S.round>=S.max&&!T?'Zur Abrechnung':'Nächste Runde')+'“.');
+  S.phase='next';S.rb=rueckblick(sol,punkt&&!T);$('rueck').innerHTML=S.rb.html;
+  if(ok)say(punkt&&!T?'Richtig! +1 Punkt':'Richtig!','good','Tippe auf „'+(S.round>=S.max&&!T?'Zur Abrechnung':'Nächste Runde')+'“.');
   else{const ch=op=='+'?n:-n;say(`Die Lösung ist ${br(sol)}: von ${br(S.start)} aus ${Math.abs(ch)} Schritte nach ${ch>0?'rechts':'links'}.`,'bad','Tippe auf „'+(S.round>=S.max&&!T?'Zur Abrechnung':'Nächste Runde')+'“.')}
   renderAll();tutCheck();
+}
+/* Rückblick: was mit den Karten passiert ist (Standardweg), der Weg auf dem Zahlenstrahl und ein kurzer Satz */
+function rueckblick(sol,punkt){
+  const {op,n}=S.cur,k=Math.abs(n),s0=S.start,c=n>0?'b':'r',oc=c=='b'?'r':'b',W={b:'Guthaben',r:'Schulden'};
+  const has={b:Math.max(s0,0),r:Math.max(-s0,0)},restC=sol>0?'b':'r',restN=Math.abs(sol);
+  const mk=(col,st,m)=>Array.from({length:m},()=>`<i class="mk ${col}${st?' '+st:''}"></i>`).join('');
+  const grp=(inner,cap)=>`<div class="rb-g"><div class="rb-row">${inner}</div>${cap}</div>`;
+  const paar=(m,unten)=>`<div class="rb-g"><div class="rb-p">${Array.from({length:m},()=>`<i class="mk b weg"></i><i class="mk r ${unten}"></i>`).join('')}</div>${m} Paar${m>1?'e':''}</div>`;
+  const P=(m,t)=>m+' '+t+(m>1?'e':'');
+  let g='',satz;
+  if(op=='+'){
+    if(!has[oc]){g=(has[c]?grp(mk(c,'',has[c]),has[c]+' hattest du'):'')+grp(mk(c,'neu',k),k+' dazu');satz=`${k} ${W[c]} dazu. Jetzt: ${br(sol)}.`}
+    else{const p=Math.min(k,has[oc]);
+      g=`<div class="rb-g"><div class="rb-p">${Array.from({length:p},()=>`<i class="mk b weg"></i><i class="mk r weg"></i>`).join('')}</div>${P(p,'Paar')} = 0</div>`+(restN?grp(mk(restC,'',restN),restN+' bleiben'):'');
+      satz=`${k} ${W[c]} dazu. ${P(p,'Paar')} ${p>1?'sind':'ist'} 0. `+(restN?`Es bleiben ${restN} ${W[restC]}: ${br(sol)}.`:`Es bleibt nichts: ${br(sol)}.`)}
+  }else{
+    const g1=Math.min(k,has[c]),p=k-g1;
+    if(!p){g=grp(mk(c,'weg',k),k+' weg')+(restN?grp(mk(restC,'',restN),restN+' bleiben'):'');satz=`${k} ${W[c]} abgegeben. Jetzt: ${br(sol)}.`}
+    else{const alt=has[oc];
+      g=(g1?grp(mk(c,'weg',g1),g1+' hattest du'):'')+paar(p,'')+(alt?grp(mk(oc,'',alt),alt+' hattest du'):'');
+      satz=(g1?`${g1} ${W[c]} hattest du, ${p} ${p>1?'kamen':'kam'} aus Paaren.`:`Keine ${W[c]} da: ${p} ${p>1?'kamen':'kam'} aus Paaren.`)+` Es bleiben ${restN} ${W[oc]}: ${br(sol)}.`}
+  }
+  // Zahlenstrahl im Kleinen
+  const lo=Math.min(s0,sol,0)-1,hi=Math.max(s0,sol,0)+1,Wd=300,pad=14,u=(Wd-2*pad)/(hi-lo),X=v=>pad+(v-lo)*u,y=48,ch=sol-s0,col=ch>0?'var(--blue)':'var(--red)';
+  let sv=`<line x1="4" y1="${y}" x2="${Wd-4}" y2="${y}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  for(let v=lo;v<=hi;v++)sv+=`<line x1="${X(v)}" y1="${y-(v==0?6:3)}" x2="${X(v)}" y2="${y+(v==0?6:3)}" stroke="${v==0?'var(--ink)':'var(--mute)'}" stroke-width="${v==0?2:1}"/>`;
+  for(const v of new Set([s0,sol,0]))sv+=`<text x="${X(v)}" y="${y+17}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${v>0?'+'+v:v<0?'−'+(-v):'0'}</text>`;
+  sv+=`<path d="M${X(s0)} ${y-2} Q${(X(s0)+X(sol))/2} ${y-46} ${X(sol)} ${y-2}" fill="none" stroke="${col}" stroke-width="2.5"/><circle cx="${X(s0)}" cy="${y}" r="4" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${X(sol)}" cy="${y}" r="5" fill="${sol>0?'var(--blue)':sol<0?'var(--red)':'var(--ink)'}"/>`;
+  if(level==4&&!S.shown)satz=`Von ${br(s0)} ${Math.abs(ch)} Schritt${Math.abs(ch)>1?'e':''} nach ${ch>0?'rechts':'links'}: ${br(sol)}.`;
+  const head=`<div class="rb-h">Richtig!${punkt?' <span class="rb-pkt">+1 Punkt</span>':''}<small>${S.tries>1?S.tries+' Versuche':S.hilfen?(S.hilfen==1?'1 Hilfe':S.hilfen+' Hilfen'):''}</small></div>`;
+  const karten=level<4||S.shown?`<div class="rb-k" aria-label="Was mit den Karten passiert ist">${g}</div>`:'';
+  const html=head+karten+`<div class="rb-nl"><svg viewBox="0 0 ${Wd} 70" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Zahlenstrahl von ${br(s0)} nach ${br(sol)}">${sv}</svg><div class="cap">${Math.abs(ch)} Schritt${Math.abs(ch)>1?'e':''} nach ${ch>0?'rechts':'links'}</div></div>`
+    +`<div class="rb-s">${lautBtn('rb')}<span>${satz}</span></div>`;
+  return{html,satz};
 }
 function next(){
   if(busy||!allowed('next'))return;
@@ -804,28 +918,42 @@ function next(){
   ['opCard','numCard'].forEach(id=>{$(id).className='pc back';$(id).textContent='?'});
   say(`Dein Kontostand ist ${br(bal())}.`,'','Tippe auf „Karten ziehen“.');renderAll();tutCheck();
 }
-const logHTML=l=>l.map(x=>`<li>${x.t} <span class="${x.star?'s':x.ok?'o':'x'}">${x.star?'★':x.ok?'✓':'✗'}</span></li>`).join('');
+const logHTML=l=>l.map(x=>`<li>${x.t} <span class="${x.punkt?'s':x.ok?'o':'x'}">${x.punkt?'+1':x.ok?'✓':'✗'}</span>${x.v>1?` <small>${x.v} Versuche</small>`:x.h?` <small>${x.h==1?'1 Hilfe':x.h+' Hilfen'}</small>`:''}</li>`).join('');
 function endGame(){
-  const b=bal();$('endBal').textContent=br(b);$('endStars').textContent=S.stars+' / '+S.max;
-  $('endText').textContent=S.stars>=9?'Super! Du rechnest sicher mit negativen Zahlen.':S.stars>=6?'Gut gemacht! Mit etwas Übung klappt es bald fehlerfrei.':'Übe weiter – in Stufe 1 und 2 siehst du genau, was mit den Karten passiert.';
+  const b=bal(),P=S.punkte,mitHilfe=S.max-S.ohneHilfe;
+  $('endStars').textContent=P+' / '+S.max;$('endOhne').textContent=S.ohneHilfe+' / '+S.max;
+  $('endText').textContent=P>=9?'Super! Du rechnest sicher mit negativen Zahlen.':P>=6?'Gut gemacht! Mit etwas Übung klappt es bald fehlerfrei.':(level<=2?'Übe weiter – mit jeder Partie wird es leichter.':'Übe weiter – in Stufe 2 legst du die Karten selbst und siehst genau, was passiert.');
   $('endLog').innerHTML=logHTML(S.log);
+  const ready=bereit(P,mitHilfe);
   let best=null;try{best=JSON.parse(localStorage.getItem(bestKey(level)))}catch(e){}
-  const better=!best||S.stars>best.s||(S.stars==best.s&&b>best.b);
-  if(better)try{localStorage.setItem(bestKey(level),JSON.stringify({s:S.stars,b}))}catch(e){}
-  $('endBest').textContent=better?`Neuer Bestwert in Stufe ${level} (${NAMES[level]})!`:`Dein Bestwert in Stufe ${level} (${NAMES[level]}): ${best.s} Sterne, Kontostand ${br(best.b)}.`;
-  const ready=S.stars>=READY;
-  $('endRec').textContent=level==4?(ready?'Du hast die höchste Stufe gemeistert!':`Spiel diese Stufe noch einmal. Ziel: mindestens ${READY} Sterne.`)
-    :ready?`Du bist bereit für Stufe ${level+1}: „${NAMES[level+1]}“!`:`Spiel diese Stufe noch einmal. Ab ${READY} Sternen bist du bereit für Stufe ${level+1}.`;
+  // Bestwert: mehr Punkte; bei gleich vielen Punkten weniger Runden mit Hilfe. „bereit“ bleibt erhalten, wenn es einmal erreicht wurde.
+  const better=!best||P>best.s||(P==best.s&&mitHilfe<(best.h??99));
+  const r=ready||istBereit(best),neu=better?{s:P,h:mitHilfe,r,b}:r&&!best.r?Object.assign({},best,{r:true}):null;
+  if(neu)try{localStorage.setItem(bestKey(level),JSON.stringify(neu))}catch(e){}
+  $('endBest').textContent=better?`Neuer Bestwert in Stufe ${level} (${NAMES[level]})!`:`Dein Bestwert in Stufe ${level} (${NAMES[level]}): ${best.s} Punkte.`;
+  const fastBereit=P>=READY&&!ready;   // genug Punkte, aber noch zu oft Hilfe
+  $('endRec').textContent=level==4?(ready?'Du hast die höchste Stufe gemeistert!':fastBereit?'Viele Punkte! Versuch es jetzt mit weniger Hilfe.':`Spiel diese Stufe noch einmal. Ziel: mindestens ${READY} Punkte.`)
+    :ready?`Du bist bereit für Stufe ${level+1}: „${NAMES[level+1]}“!`:fastBereit?`Viele Punkte! Schaffst du es mit weniger Hilfe? Dann bist du bereit für Stufe ${level+1}.`:`Spiel diese Stufe noch einmal. Ab ${READY} Punkten bist du bereit für Stufe ${level+1}.`;
   $('endRec').className='endrec'+(ready?' ready':'');
   $('upBtn').hidden=level==4;
   $('upBtn').className='big'+(ready?' pri':'');$('againBtn').className='big'+(ready?'':' pri');
-  $('endOv').hidden=false;(ready&&level<4?$('upBtn'):$('againBtn')).focus();
   ergebnisMelden();
+  // Gemeinsame Endseite der Plattform (plattform/endseite.js): nur Zahl der richtigen Aufgaben und Lob.
+  // Empfehlung und Bestwert stehen auf der Startseite des Spiels. Ohne Baustein: alte Abrechnung.
+  if(window.ZEndseite){
+    const k=[{text:'Nochmal üben',aktion:()=>newGame(false)}];
+    if(level<4)k.push({text:'Nächste Stufe',aktion:()=>{level=level+1;newGame(false)}});
+    k.push({text:'Zur Startseite',aktion:goHome});
+    window.ZEndseite.zeigen({richtig:P,gesamt:S.max,name:aktuellesKind().name||'',knoepfe:k});
+    return}
+  $('endOv').hidden=false;(ready&&level<4?$('upBtn'):$('againBtn')).focus();
 }
-/* Empfehlung statt Sperre: ab 7 Sternen wird die nächste Stufe empfohlen */
-const READY=7;
+/* Empfehlung statt Sperre: nächste Stufe ab 7 Punkten und höchstens 3 Runden mit Hilfe (Tipp, Karten zeigen, Hinweis nach Fehler) */
+const READY=7,MAXHILFE=3;
+const bereit=(p,mitHilfe)=>p>=READY&&mitHilfe<=MAXHILFE;
+const istBereit=b=>!!b&&(b.r!=null?!!b.r:b.s>=READY);   // alte Bestwerte (Sterne) galten ohne Hilfe
 function bestOf(l){try{return JSON.parse(localStorage.getItem(bestKey(l)))}catch(e){return null}}
-function recLevel(){let hi=0;for(let l=1;l<=4;l++){const b=bestOf(l);if(b&&b.s>=READY)hi=l}return Math.min(hi+1,4)}
+function recLevel(){let hi=0;for(let l=1;l<=4;l++){const b=bestOf(l);if(istBereit(b))hi=l}return Math.min(hi+1,4)}
 function renderMenu(){
   const rec=recLevel();
   document.querySelectorAll('.choice').forEach(c=>{
@@ -833,7 +961,7 @@ function renderMenu(){
     c.querySelectorAll('.tag,.best').forEach(e=>e.remove());
     c.classList.toggle('rec',l==rec);
     if(l==rec)c.insertAdjacentHTML('afterbegin','<span class="tag">Empfohlen</span>');
-    if(b)c.insertAdjacentHTML('beforeend',`<span class="best">Bestwert: ${b.s} ★</span>`);
+    if(b)c.insertAdjacentHTML('beforeend',`<span class="best">Bestwert: ${b.s} ${b.s==1?'Punkt':'Punkte'}</span>`);
   });
   $('askBox').hidden=true;$('choices').hidden=false;
   const k=aktuellesKind();$('homeHallo').textContent=k.name?`Hallo ${k.name}!`:'Willkommen!';
@@ -842,7 +970,7 @@ function renderMenu(){
 }
 /* ---------- Startseite ---------- */
 const atHome=()=>!$('home').hidden;
-function goHome(){
+function goHome(){if(window.ZEndseite)window.ZEndseite.schliessen();
   T=null;document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));
   ['endOv','abortOv','logOv','startOv'].forEach(id=>$(id).hidden=true);
   renderMenu();$('home').hidden=false;document.body.classList.add('at-home');
@@ -868,14 +996,15 @@ function introSchonGesehen(){try{return !!localStorage.getItem(introKey())}catch
 function introGesehen(){try{localStorage.setItem(introKey(),'1')}catch(e){}}
 /* ---------- Partie abbrechen (mit Rückfrage) ---------- */
 let nachAbbruch=null;
-const laeuft=()=>!atHome()&&$('endOv').hidden;
+const endOffen=()=>!!(window.ZEndseite&&window.ZEndseite.offen());
+const laeuft=()=>!atHome()&&$('endOv').hidden&&!endOffen();
 function abbrechenFragen(danach){
   if(busy)return;
   if(!laeuft()){(danach||goHome)();return}
   nachAbbruch=danach||goHome;
   $('abortTitle').textContent=T?'Einführung beenden?':'Partie abbrechen?';
   $('abortText').textContent=T?'Du kannst die Einführung später in den Einstellungen (Zahnrad) nochmal spielen.'
-    :`Deine Partie in Stufe ${level} ist noch nicht fertig (Runde ${S.round} von ${S.max}). Wenn du abbrichst, gibt es für diese Partie keine Sterne. Die Aufgaben, die du schon gelöst hast, werden gespeichert.`;
+    :`Deine Partie in Stufe ${level} ist noch nicht fertig (Runde ${S.round} von ${S.max}). Wenn du abbrichst, gibt es für diese Partie keine Punkte. Die Aufgaben, die du schon gelöst hast, werden gespeichert.`;
   $('abortYes').textContent=T?'Ja, beenden':'Ja, abbrechen';
   $('abortOv').hidden=false;$('abortNo').focus();
 }
@@ -896,7 +1025,9 @@ $('msgBtns').addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key=='Escape'&&!$('abortOv').hidden){$('abortOv').hidden=true;return}
-  if(atHome()||!$('startOv').hidden||!$('abortOv').hidden||!$('endOv').hidden||!$('logOv').hidden)return;
+  if(e.key=='Escape'&&!$('paarOv').hidden){$('paarOv').hidden=true;return}
+  if(!$('paarOv').hidden)return;
+  if(atHome()||endOffen()||!$('startOv').hidden||!$('abortOv').hidden||!$('endOv').hidden||!$('logOv').hidden)return;
   if(S.phase=='calc'){if(/^\d$/.test(e.key))key(e.key);else if(e.key=='-'||e.key=='+')key('pm');else if(e.key=='Backspace')key('del');else if(e.key=='Enter')key('ok')}
 });
 $('tutBtn').onclick=startTut;
@@ -904,6 +1035,10 @@ $('skipBtn').onclick=()=>{introGesehen();$('startOv').hidden=true};
 document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>chooseLevel(+b.dataset.l));
 $('tutAgain').onclick=startTut;
 $('abortBtn').onclick=()=>abbrechenFragen();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-laut]');if(!b)return;e.stopPropagation();const w=b.dataset.laut;vorlesen(w=='todo'?todoText():w=='rb'?S.rb?.satz:$('msgText').innerText)},true);
+$('pairInfo').onclick=()=>{$('paarOv').hidden=false;$('paarZu').focus()};
+$('paarZu').onclick=()=>{$('paarOv').hidden=true;$('pairInfo').focus()};
+$('paarOv').onclick=e=>{if(e.target.id=='paarOv')$('paarOv').hidden=true};
 $('abortNo').onclick=()=>{$('abortOv').hidden=true;nachAbbruch=null};
 $('abortYes').onclick=abbrechenJa;
 $('logBtn').onclick=()=>{$('logList').innerHTML=logHTML(S.log);$('logEmpty').hidden=S.log.length>0;$('logOv').hidden=false};
@@ -917,12 +1052,12 @@ const ro2=new ResizeObserver(()=>drawLine());ro2.observe($('nlSvg'));
    Wo liegt das Spiel? Im eigenen Ordner kontospiel/ neben plattform.html,
    deshalb liegen Plattform, config.js und Bausatz eine Ebene höher. */
 const BASIS='../';
-const SPIEL={name:'Kontospiel',version:'1.4.1',id:'kontospiel'};
+const SPIEL={name:'Kontospiel',version:'1.10.0',id:'kontospiel'};
 
 /* ---------- Ergebnisse an die Plattform (Cloud) ----------
    Wie beim Mathemonster: jede gespielte Partie (10 Runden) landet zuerst im
    Postausgang auf dem Gerät und wird übertragen, sobald Internet da ist.
-   act/<Code>/<Schlüssel>           eine Partie: g, t, v, c (richtig), f (falsch), z (Stufe, Sterne, Aufgaben mit Fehlerarten)
+   act/<Code>/<Schlüssel>           eine Partie: g, t, v, c (richtig), f (falsch), z (Stufe, Punkte, Runden mit Hilfe, bereit, Aufgaben mit Fehlerarten und Hilfen)
    sync/<Code>/games/kontospiel     Summen wie bei allen Spielen (runden, richtig, falsch, lastRound, v)
    Ohne Lernpunkte (lp), damit der Wochen-Boss des Mathemonsters unberührt bleibt.
    Einführung und Spiele ohne Kindercode werden nicht gemeldet. */
@@ -946,9 +1081,9 @@ function schluessel(t){   // wie Kern.rundenSchluessel: Zeit (Basis 36, 9 Stelle
 function ergebnisMelden(abgebrochen){
   const kind=aktuellesKind();if(!kind.code||T||!S||S.gemeldet)return;S.gemeldet=true;
   const aufg=S.aufg||[];if(!aufg.length)return;
-  const c=aufg.filter(x=>x.ok).length,now=Date.now();
+  const c=aufg.filter(x=>x.ok&&(x.v||1)==1).length,now=Date.now();   // richtig = beim ersten Versuch
   const daten={g:SPIEL.id,t:now,v:SPIEL.version,c,f:aufg.length-c,
-    z:{stufe:level,anzahl:S.max,gespielt:aufg.length,sterne:S.stars,abgebrochen:!!abgebrochen,dauer:Math.round((now-(S.t0||now))/1000),ende:bal(),liste:aufg}};
+    z:{stufe:level,anzahl:S.max,gespielt:aufg.length,punkte:S.punkte,hilfe:aufg.filter(x=>x.h>0||(x.v||1)>1).length,bereit:!abgebrochen&&bereit(S.punkte,S.max-S.ohneHilfe),abgebrochen:!!abgebrochen,dauer:Math.round((now-(S.t0||now))/1000),ende:bal(),liste:aufg}};
   const pa=postausgang();pa.push({code:kind.code,key:schluessel(now),daten});setPostausgang(pa);
   window.PlattformEinstellungen?.statusGeaendert?.();
   uebertragen();
@@ -1003,6 +1138,7 @@ async function nameLaden(){
     const cmd=await get('cmds/'+k.code);let name=cmd&&cmd.name?String(cmd.name):'';
     if(!name){const sv=await get('saves/'+k.code);name=sv&&sv.b?nameAusSpielstand(sv.b):''}
     if(name){localStorage.setItem('kontospiel_name:'+k.code,name);window.PlattformEinstellungen?.neuLesen?.()}
+    if(window.ZSperre&&await window.ZSperre.pruefen(cmd,get))window.ZSperre.zeigen(name);   // Lizenz der Schule gesperrt (plattform/sperre.js)
   }catch(e){}
 }
 function bestKey(l){const c=aktuellesKind().code;return c?`kontospiel-${c}-${l}`:'kontospiel-'+l}
@@ -1039,6 +1175,8 @@ function peInit(){
 function ladeSkript(pfade,ok){if(!pfade.length)return;const sc=document.createElement('script');sc.src=BASIS+pfade[0];sc.onload=ok;sc.onerror=()=>{sc.remove();ladeSkript(pfade.slice(1),ok)};document.head.append(sc)}
 ladeSkript(['plattform/einstellungen.js','kern/einstellungen.js'],peInit);
 /* Verbindung zur Datenbank aus derselben config.js wie Plattform und Mathemonster */
+ladeSkript(['plattform/sperre.js'],()=>{});
+ladeSkript(['plattform/endseite.js'],()=>{});   // gemeinsame Endseite der normalen Spiele
 ladeSkript(['config.js'],()=>{const fertig=()=>{uebertragen();nameLaden()};ladeSkript(['plattform/kern.js'],fertig);setTimeout(()=>{if(!window.Kern)fertig()},2500)});
 addEventListener('online',()=>uebertragen());
 setTimeout(()=>uebertragen(),1500);

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8">
+<html lang="de" class="zr-spiel"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Übung Zehnerübergang</title>
 <style>
@@ -159,7 +159,7 @@ body:has(.play){height:100dvh;overflow:hidden;overscroll-behavior:none}
  .play{gap:4px;--fh:32px;--fb:36px;--lh:16px;--nlh:64px;--dmax:16px}
  #app:has(.play){padding:6px 10px 8px}
  .play .head{margin-bottom:4px}.play .bar{margin-bottom:5px;height:5px}
- .play .k{height:34px;font-size:20px}.play .pad{gap:5px}
+ .play .k{height:40px;font-size:21px}.play .pad{gap:5px}
  .play .help,.play .next{min-height:34px;padding:5px 4px}.play .tools{margin-bottom:5px}
  .play .msg{min-height:38px;margin-top:5px;font-size:13.5px;padding:3px 6px}
  .play .card{padding:8px 8px 6px}
@@ -179,18 +179,41 @@ body:has(.play){height:100dvh;overflow:hidden;overscroll-behavior:none}
  .play .steps{font-size:clamp(16px,min(3.4vw,6vh),26px);margin-top:2px}.play .st{margin:1px 0}
  .play .card{padding-top:8px;padding-bottom:4px}.play .nlw{margin-top:0}
 }
+/* Zahnrad: Symbol nicht zusammendrücken (Kopfzeilen-Knöpfe haben seitlichen Innenabstand) */
+.play .head .gear,.mtop .gear{padding:0}.gear svg{flex:none}
+/* Ja/Nein-Frage (Geführt, Gemischt) */
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}
+.ynb{height:clamp(90px,22vh,200px);min-height:70px;border-radius:14px;border:3px solid var(--acc);background:var(--card);color:var(--acc);font-size:clamp(26px,5vh,40px);font-weight:800;box-shadow:0 5px 0 var(--acc)}
+.ynb:active{transform:translateY(2px);box-shadow:0 2px 0 var(--acc)}
+/* Vorlese-Knopf in der Begrüßung (Einführung) */
+.say.big,.play .say.big{width:auto;height:46px;padding:0 16px;border-radius:23px;font-size:17px;font-weight:700;gap:6px;white-space:nowrap}
+/* Ruhiger Hintergrund beim Rechnen: keine Zahlen und Rechenzeichen hinter der Aufgabe */
+body:has(.play){--pat:none}
+/* Frei: „teilen“ und „✕ Teilung“ besser sichtbar */
+.play .cap{font-size:15px}
+.tbx{font-weight:600;color:var(--ink)}
+@media (min-width:420px){.tbx{font-size:15px;padding:5px 10px}}
+@media (max-width:359px){.tbx{font-size:12px;padding:2px 5px;right:0}}
+/* Größerer Zahlenstrahl auf Tablet und Laptop */
+@media (min-width:700px) and (orientation:portrait) and (min-height:900px){.play{--nlh:clamp(80px,15vh,150px)}.nls{max-width:640px}}
+/* Querformat: feste Höhe, damit auch ein Zahlenstrahl mit drei Beschriftungszeilen (z. B. 11 − 2) in die Karte passt */
+@media (min-width:700px) and (orientation:landscape) and (min-height:765px){.play{--nlh:clamp(80px,13vh,150px)}.nls{max-width:640px;height:var(--nlh)}}
 @media print{body{background:#fff;color:#000}.noprint{display:none!important}h1{color:#000;background:none}}
-</style></head><body>
+#app>.zr-kopf.voll{margin-top:-16px}#app>.zr-balken.voll{margin-bottom:14px}#app:has(.play)>.zr-kopf.voll{margin-top:-8px}#app:has(.play)>.zr-balken.voll{margin-bottom:8px}#app>.zr-kopf.voll+:not(.zr-balken){margin-top:14px}
+@media (max-height:560px){#app:has(.play)>.zr-kopf.voll{margin-top:-6px;min-height:48px;padding-top:4px;padding-bottom:4px}#app:has(.play)>.zr-balken.voll{margin-bottom:5px}}
+</style><link rel="stylesheet" href="../plattform/spiele.css"></head><body>
 <div id="app"></div>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <script src="../config.js"></script>
 <script src="../plattform/kern.js"></script>
+<script src="../plattform/sperre.js"></script>
 <script src="../plattform/einstellungen.js"></script>
+<script src="../plattform/endseite.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),app=$('#app'),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const MINUS='−',RG=[20,100,1000],NUM=[5,10,15,20],OPS=['Plus','Minus','Gemischt'];
+const MINUS='−',RG=[20,100,1000],NUM=[5,10,15,20],OPS=['Plus','Minus','Plus und Minus'];
 const DIAG={zeichen:'Plus und Minus verwechselt',einer:'Bei Minus die Einer vertauscht (z. B. 7 − 3 statt 3 − 7)',zehner:'Zehner beim Übergang nicht verändert',zaehlen:'Um 1 daneben (verzählt)'};
 const def={mode:0,op:0,rg:0,cross:0,n:10};
 let S;try{S=Object.assign({},def,JSON.parse(localStorage.getItem('rt4')||'{}'))}catch(e){S=Object.assign({},def)}
@@ -203,7 +226,7 @@ const PF_URL='../plattform.html#/kind';
  Zahnrad in der Kopfzeile (wie beim Kontospiel). Ton und Musik ausgeblendet: Das Spiel hat keine Töne.
  Zahlenstrahl/Punkte bleiben nur im Spiel. Kind: Code aus der Plattform-Sitzung (Name, falls die Plattform ihn mitgibt). */
 const PE=window.PlattformEinstellungen||null;
-const SPIEL_ID='rechentrainer',SPIEL_VERSION='1.2.1';
+const SPIEL_ID='rechentrainer',SPIEL_VERSION='1.5.0';
 const URLP=new URLSearchParams(location.search);
 const kindJetzt=()=>({code:(PF&&PF.code)||URLP.get('code')||'',name:(PF&&PF.name)||URLP.get('name')||''});
 if(PE)PE.init({
@@ -266,13 +289,14 @@ function vgAnwenden(){
 async function vgLaden(){
  const code=window.Kern&&window.Kern.normCode(kindJetzt().code);if(!code||!window.Kern.validCode(code))return;
  let cmd;try{cmd=await window.Kern.readCmd(code)}catch(e){return}
+ if(window.ZSperre&&await window.ZSperre.pruefen(cmd,p=>window.Kern.cTry(p)))window.ZSperre.zeigen(kindJetzt().name);   // Lizenz der Schule gesperrt (plattform/sperre.js)
  const v=cmd&&cmd.vorgaben&&cmd.vorgaben[SPIEL_ID]||null;
  const vorher=localStorage.getItem(VG_KEY());
  try{if(v)localStorage.setItem(VG_KEY(),JSON.stringify(v));else localStorage.removeItem(VG_KEY())}catch(e){}
  if(vorher!==localStorage.getItem(VG_KEY())&&!G)menu()}
 setTimeout(()=>senden(false),1500);
 vgLaden();
-const zahnrad=()=>PE?'<button class="gear noprint" id="gear" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>':'';
+const zahnrad=()=>PE?'<button class="gear zr-rund noprint" id="gear" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>':'';
 const wenigBewegung=()=>document.documentElement.getAttribute('data-pe-bewegung')=='wenig'||matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Zahnrad öffnet die Einstellungen (Klick an beliebiger Stelle, da die Seiten neu gezeichnet werden)
 document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#gear');if(g&&PE){e.preventDefault();PE.oeffnen()}});
@@ -280,7 +304,8 @@ const canSpeak='speechSynthesis' in window&&typeof SpeechSynthesisUtterance=='fu
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- Aufgaben (die zweite Zahl ist immer einstellig) ---------- */
-const low=m=>m==20?1:m==100?11:101;
+// Kleinste erste Zahl und kleinstes Ergebnis je Zahlenraum: Bei „bis 100“ keine Aufgaben, die ganz im Zahlenraum bis 20 liegen, bei „bis 1000“ keine bis 100.
+const low=m=>m==20?1:m==100?21:101,minR=m=>m==20?0:m==100?20:100;
 // Zehnerübergang: Die Einer gehen über den nächsten Zehner hinaus (genau auf dem Zehner landen zählt nicht).
 const crosses=(a,b,k)=>{const o=a%10;return k=='+'?o+b>10:o>0&&b>o};
 // z = nächster Zehner, c = blauer Teil (macht den Zehner voll), rest = oranger Teil
@@ -289,20 +314,26 @@ function mk(a,b,k){
  // Geführte Version: genaues Schema
  t.steps=t.cross?[{s:'zehn',ans:z},{s:'t1',ans:c},{s:'t2',ans:b-c},{s:'s1',ans:z},{s:'s2',ans:r}]:[{s:'zehn',ans:z},{s:'direkt',ans:r}];
  return t}
-function gen1(k,cross){
+function gen1(k,cross,bMax=9){
  const m=RG[S.rg],L=low(m);
  for(let n=0;n<800;n++){
-  const b=R(2,9);let a;
+  const b=R(2,bMax);let a;
   if(k=='+')a=R(L,m-b);else{a=R(Math.max(L,b+1),m);if(a%10==0)continue}
   if(crosses(a,b,k)!==cross)continue;
+  const r=k=='+'?a+b:a-b;if(r<minR(m))continue;
+  // Bis 1000 kein Hunderterübergang (z. B. 397 + 5); genau auf dem Hunderter landen ist erlaubt
+  if(m==1000&&Math.floor(a/100)!==Math.floor(r/100)&&r%100!==0)continue;
   return mk(a,b,k)}
  return k=='+'?mk(8,5,'+'):mk(13,5,MINUS)}
+// Leichte Aufgaben zuerst: Das erste Drittel der Runde hat eine kleine zweite Zahl (bis 5),
+// danach wird nach der Größe der zweiten Zahl sortiert (mit etwas Zufall, damit es nicht starr wirkt).
+// Aufgaben mit und ohne Übergang bleiben gemischt.
 function newTasks(){
- const L=[],seen=new Set();
+ const L=[],seen=new Set(),leicht=Math.ceil(S.n/3);
  for(let i=0;i<S.n;i++){let t,tries=0;const cross=S.cross==0||Math.random()<.65;
-  do{t=gen1(S.op==2?(Math.random()<.5?'+':MINUS):S.op==0?'+':MINUS,cross);tries++}while(seen.has(t.a+t.k+t.b)&&tries<40);
-  seen.add(t.a+t.k+t.b);L.push(t)}
- return L}
+  do{t=gen1(S.op==2?(Math.random()<.5?'+':MINUS):S.op==0?'+':MINUS,cross,i<leicht?5:9);tries++}while(seen.has(t.a+t.k+t.b)&&tries<40);
+  seen.add(t.a+t.k+t.b);t.d=t.b+Math.random()*2.5;L.push(t)}
+ return L.sort((x,y)=>x.d-y.d)}
 
 /* ---------- Texte der geführten Version ---------- */
 function instr(st,t){const {a,b,k,z,c,rest}=t,p=k=='+';switch(st.s){
@@ -311,11 +342,11 @@ function instr(st,t){const {a,b,k,z,c,rest}=t,p=k=='+';switch(st.s){
  case 't2':return p?`Du hast schon ${c} hergegeben. Wie viel bleibt von der ${b} noch übrig?`:`Du hast schon ${c} weggenommen. Wie viel bleibt von der ${b} noch übrig?`;
  case 's1':return `Rechne nun ${a} ${k} ${c}.`;
  case 's2':return `Rechne nun ${z} ${k} ${rest}.`;
- case 'direkt':return (b==c?`Du kommst genau bis zur ${z}.`:`Du kommst nicht über die ${z}.`)+' Rechne direkt.'}
+ case 'direkt':return (b==c?`Du kommst genau bis zur ${z}.`:p?`Du kommst nicht über die ${z}.`:`Du kommst nicht unter die ${z}.`)+' Rechne direkt.'}
  return ''}
 function gHints(st,t){const {a,b,k,z,c,rest,r}=t,p=k=='+',lo=p?z-10:z;switch(st.s){
  case 'zehn':return[`Die ${a} liegt zwischen ${lo} und ${lo+10}. Welcher Zehner kommt ${p?'danach':'davor'}?`,`Der nächste Zehner ist die ${z}. Tippe darauf.`];
- case 't1':return[G.vis=='dots'?(p?'Wie viele Plätze sind in der oberen Reihe noch frei?':'Wie viele Punkte liegen in der unteren Reihe?'):`Schau auf den Zahlenstrahl. Wie weit ist es von der ${a} bis zur ${z}?`,`${a} ${k} ${c} = ${z}. Schreib ${c} in das blaue Feld.`];
+ case 't1':return[G.vis=='dots'?(p?'Wie viele Plätze sind in der oberen Reihe noch frei?':'Wie viele Punkte liegen in der unteren Reihe?'):(G.vis=='nl'?`Schau auf den Zahlenstrahl. Wie weit ist es von der ${a} bis zur ${z}?`:(p?`Wie viel brauchst du von der ${a} bis zur ${z}?`:`Wie viel musst du wegnehmen, um von der ${a} auf die ${z} zu kommen?`)),`${a} ${k} ${c} = ${z}. Schreib ${c} in das blaue Feld.`];
  case 't2':return[`Die ${b} besteht aus ${c} und noch einer Zahl. Welche?`,`${c} + ${rest} = ${b}. Schreib ${rest} in das orange Feld.`];
  case 's1':return[`Rechne ${a} ${k} ${c}.`,`${a} ${k} ${c} = ${z}.`];
  case 's2':return[`Rechne ${z} ${k} ${rest}.`,`${z} ${k} ${rest} = ${r}.`];
@@ -339,7 +370,7 @@ function doneText(t){
 /* ---------- Hilfen der freien Version (drei Stufen, passend zum Stand) ---------- */
 function fHints(){
  const t=G.t,{a,b,k,z,c,rest,r}=t,p=k=='+';
- if(!t.cross)return[`Du kommst nicht über den Zehner. Rechne direkt.`,`Rechne nur die Einer: ${a%10} ${k} ${b}. Die Zehner bleiben gleich.`,`${a} ${k} ${b} = ${r}.`];
+ if(!t.cross)return[`Du kommst nicht ${p?'über':'unter'} den Zehner. Rechne direkt.`,`Rechne nur die Einer: ${a%10} ${k} ${b}. Die Zehner bleiben gleich.`,`${a} ${k} ${b} = ${r}.`];
  if(!G.open)return[`Teile die ${b} in zwei Zahlen. Tippe auf die ${b}.`,`Mach zuerst den Zehner voll: ${a} ${k} ? = ${z}.`,`Teile die ${b} in ${c} und ${rest}.`];
  if(!G.solved.t1)return[`Die zwei Zahlen müssen zusammen ${b} ergeben.`,`Eine Zahl macht den Zehner voll: ${a} ${k} ? = ${z}.`,`Du brauchst ${c} und ${rest}.`];
  if(!G.solved.s1)return[`Rechne nun ${a} ${k} ${c}.`,`${a} ${k} ${c} = ${z}.`];
@@ -402,7 +433,7 @@ function taskModel(){
  const ring=t.cross&&(sv.zehn||sv.t1||all)?t.z:G.guided&&sv.zehn?t.z:null,range=[t.a,t.z,t.r];
  // Falscher blauer Teil: Der Sprung wird gestrichelt in Rot gezeigt, damit das Kind sieht, wo es landen würde.
  if(G.ghost){const land=t.k=='+'?t.a+G.ghost:t.a-G.ghost;pts.push({v:land,col:'var(--err)'});jumps.push({from:t.a,to:land,col:'var(--err)',dash:true});range.push(land)}
- return{pts,jumps,ring,taps:G.guided&&!G.done&&step().s=='zehn'&&!(G.intro&&!G.intro.go),range}}
+ return{pts,jumps,ring,taps:G.guided&&!G.done&&!G.frage&&step().s=='zehn'&&!(G.intro&&!G.intro.go),range}}
 
 /* ---------- Punkte (Zwanzigerfeld) ----------
  Obere Reihe = der Zehner von L bis L+10, untere Reihe = L+10 bis L+20.
@@ -468,13 +499,13 @@ const step=()=>G.t.steps[G.si];
 const STEPF={t1:'f1',t2:'f2',s1:'s1',s2:'s2',direkt:'ans'};
 /* ---------- Einführung (beim ersten Mal, überspringbar, Vorlesen per 🔊) ----------
  Das Kind rechnet selbst die Übungsaufgabe 8 + 5. Der aktuelle Schritt ergibt sich aus dem Spielstand. */
-const HI={id:'hi',text:'Hallo! Wir rechnen zusammen eine Aufgabe. Tippe auf 🔊, dann lese ich dir vor.',done:g=>g.intro.go,target:'#sp'};
+const HI={id:'hi',text:'Hallo! Wir rechnen zusammen eine Aufgabe. Ich kann dir alles vorlesen.',done:g=>g.intro.go,target:'#sp'};
 const INTRO={
  g:[HI,
   {id:'zehn',text:'Tippe auf die 10. Das ist der nächste Zehner.',done:g=>g.solved.zehn||g.done,target:'.tz[data-z="10"]'},
   {id:'t1',text:'Jetzt teilst du die 5. Wie viel brauchst du von der 8 bis zur 10? Tippe die Zahl. Dann OK.',done:g=>g.solved.t1||g.done,target:'#tw1 .fld'},
   {id:'t2',text:'Gut! Wie viel bleibt von der 5 übrig? Das kommt in das orange Feld.',done:g=>g.solved.t2||g.done,target:'#tw2 .fld'},
-  {id:'s1',text:'Super! Mach jetzt den Zehner voll. Rechne 8 + 2.',done:g=>g.solved.s1||g.done,target:'.st:nth-child(1) .fld'},
+  {id:'s1',text:'Super! Rechne nun 8 + 2.',done:g=>g.solved.s1||g.done,target:'.st:nth-child(1) .fld'},
   {id:'s2',text:'Rechne jetzt noch 10 + 3.',done:g=>g.done,target:'.st:nth-child(2) .fld'},
   {id:'end',text:'Geschafft! Du kannst das Ergebnis auch gleich oben eintippen. Mit 💡 bekommst du Hilfe.',done:()=>false,target:'#ix'}],
  f:[HI,
@@ -484,25 +515,40 @@ const INTRO={
   {id:'s2',text:'Rechne jetzt noch 10 + 3.',done:g=>g.done,target:'.st:nth-child(2) .fld'},
   {id:'end',text:'Geschafft! Du kannst das Ergebnis auch gleich eintippen. Mit 💡 bekommst du Hilfe.',done:()=>false,target:'#ix'}]};
 let introSeen={};try{introSeen=JSON.parse(localStorage.getItem('rt4_intro')||'{}')}catch(e){}
-function startIntro(ret){G={tasks:[mk(8,5,'+')],i:0,res:[],diag:{},guided:S.mode==0,retry:false,vis:lastVis[S.mode],intro:{ret,go:false,last:null}};load()}
+function startIntro(ret){G={tasks:[mk(8,5,'+')],i:0,res:[],diag:{},guided:S.mode==0,retry:false,vis:S.mode==0?'nl':lastVis[S.mode],intro:{ret,go:false,last:null}};load()}
 function finishIntro(){
  const ret=G.intro.ret;introSeen[S.mode]=1;try{localStorage.setItem('rt4_intro',JSON.stringify(introSeen))}catch(e){}
  if(canSpeak)speechSynthesis.cancel();
  if(ret=='menu')menu();else start()}
 const introStep=()=>INTRO[G.guided?'g':'f'].find(x=>!x.done(G));
 // Die gewählte Ansicht bleibt auch für weitere Runden erhalten (je Version)
-const lastVis={0:'nl',1:''};
+const lastVis={0:'',1:''};
 function start(tasks){vgAnwenden();if(!tasks&&!introSeen[S.mode])return startIntro('play');G={tasks:tasks||newTasks(),i:0,res:[],diag:{},guided:S.mode==0,retry:!!tasks,vis:lastVis[S.mode],t0:Date.now()};load()}
 function load(){
  const t=G.tasks[G.i];
- Object.assign(G,{ghost:null,demo:false,t,v:{ans:'',f1:'',f2:'',s1:'',s2:''},si:0,solved:{},open:false,done:false,errs:0,sf:{},se:[],wrong:[],helped:false,usedSplit:false,hi:0,stage:'',exq:false,act:''});
- if(G.guided&&!G.vis)G.vis='nl';
+ Object.assign(G,{ghost:null,demo:false,t,v:{ans:'',f1:'',f2:'',s1:'',s2:''},si:0,solved:{},open:false,done:false,errs:0,zehnAuto:false,frage:G.guided&&S.cross==1&&!G.intro,sf:{},se:[],wrong:[],helped:false,usedSplit:false,hi:0,stage:'',exq:false,act:''});
  skipZehn();
  G.act=defAct();
- G.msg=[G.guided?instr(step(),t):`Rechne. Du kannst die ${t.b} antippen und teilen.`,'info'];
+ G.msg=[G.frage?frageText(t):G.guided?instr(step(),t):`Rechne. Du kannst die ${t.b} antippen und teilen.`,'info'];
  draw()}
-// In der Punkt-Ansicht wird der nächste Zehner nicht angetippt: Die volle Reihe zeigt ihn.
-function skipZehn(){if(G.guided&&G.vis=='dots'&&!G.done&&step().s=='zehn'){G.solved.zehn=true;G.si++;G.hi=0;G.act=defAct();return true}return false}
+/* ---------- Ja/Nein-Frage: Kommst du über den Zehner? ----------
+ Nur in „Geführt“ bei „Gemischt“. Das Kind entscheidet selbst, ob die Aufgabe über den Zehner geht. */
+const frageText=t=>`Kommst du ${t.k=='+'?'über':'unter'} den Zehner?`;
+function frageGrund(t){const {k,z,b,c}=t,p=k=='+';
+ return (p?`Bis zur ${z} fehlen ${c}.`:`Bis zur ${z} sind es ${c}.`)+' '+(b>c?`Die ${b} ist größer.`:b<c?`Die ${b} ist kleiner.`:`Die ${b} passt genau.`)}
+function antwort(ja){
+ if(!G||!G.frage||G.done)return;
+ const t=G.t,richtig=ja===t.cross,wort=t.k=='+'?'über':'unter';
+ if(!richtig){G.errs++;sfPlus('entscheiden',ja?'ja':'nein');
+  return say(`Schau noch mal: ${frageGrund(t)} Du kommst ${t.cross?'':'nicht '}${wort} die ${t.z}.`,'err')}
+ G.frage=false;G.hi=0;
+ // Ohne Übergang ist der Zehner geklärt: gleich direkt rechnen
+ if(!t.cross&&step().s=='zehn'){G.solved.zehn=true;G.si++;G.act=defAct()}
+ say(`Richtig! ${frageGrund(t)} `+(t.cross?instr(step(),t):'Rechne direkt.'),'ok')}
+// Den nächsten Zehner tippt man nur am Zahlenstrahl an. Mit Punkten oder ohne Hilfsbild entfällt der Schritt.
+function skipZehn(){if(G.guided&&G.vis!='nl'&&!(G.intro&&!G.intro.go)&&!G.done&&step().s=='zehn'){G.solved.zehn=true;G.zehnAuto=true;G.si++;G.hi=0;G.act=defAct();return true}return false}
+// Wählt das Kind den Zahlenstrahl, bevor es etwas eingegeben hat, kommt das Antippen des Zehners zurück.
+function zehnZurueck(){if(G.guided&&G.vis=='nl'&&G.zehnAuto&&!G.done&&G.si==1&&!G.errs&&!Object.values(G.v).some(x=>x)){G.solved.zehn=false;G.zehnAuto=false;G.si=0;G.hi=0;G.act=defAct();return true}return false}
 // Welche Felder gerade beschreibbar sind. Das Ergebnisfeld geht immer: Die Kinder dürfen auch direkt rechnen.
 function editable(f){
  if(G.done)return false;const sv=G.solved;
@@ -569,24 +615,25 @@ function checkSplit(){
  G.solved.t1=G.solved.t2=true;G.usedSplit=true;G.flash=['f1','f2'];G.act=defAct();
  say(`Richtig geteilt! Rechne nun ${a} ${k} ${c}.`,'ok')}
 function tapZ(v){
- if(!G||G.done||!G.guided||step().s!='zehn'||G.intro&&!G.intro.go)return;
+ if(!G||G.done||G.frage||!G.guided||step().s!='zehn'||G.intro&&!G.intro.go)return;
  const t=G.t;
  if(v==t.z){G.solved.zehn=true;G.si++;G.hi=0;G.act=defAct();return say('Richtig! '+instr(step(),t),'ok')}
  G.errs++;sfPlus('zehn',v);
  say(t.k=='+'?(v<t.a?'Das ist nicht der nächste Zehner. Bei Plus geht es nach rechts.':v==t.a?'Da stehst du schon. Welcher Zehner kommt danach?':'Zu weit. Welcher Zehner kommt zuerst?'):(v>t.a?'Das ist nicht der nächste Zehner. Bei Minus geht es nach links.':'Zu weit. Welcher Zehner kommt zuerst?'),'err')}
 function openSplit(){
  if(G.done)return;
- if(!G.t.cross)return say('Hier kommst du nicht über den Zehner. Rechne direkt.','info');
+ if(!G.t.cross)return say(`Hier kommst du nicht ${G.t.k=='+'?'über':'unter'} den Zehner. Rechne direkt.`,'info');
  if(!G.open){G.open=true;G.act='f1';G.msg=[`Teile die ${G.t.b} in zwei Zahlen. Mit der einen Zahl machst du den Zehner voll.`,'info']}
  draw()}
 function help(){
  if(G.done)return;G.helped=true;G.ghost=null;
  let L;
- if(G.guided){L=gHints(step(),G.t);const sg='g'+G.si;if(G.stage!==sg){G.stage=sg;G.hi=0}}
+ if(G.frage){const t=G.t;L=[t.k=='+'?`Wie viel fehlt von der ${t.a} bis zur ${t.z}?`:`Wie weit ist es von der ${t.a} bis zur ${t.z}?`,`${frageGrund(t).split('. ')[0]}. Ist die ${t.b} größer?`];if(G.stage!=='frage'){G.stage='frage';G.hi=0}}
+ else if(G.guided){L=gHints(step(),G.t);const sg='g'+G.si;if(G.stage!==sg){G.stage=sg;G.hi=0}}
  else{L=fHints();const sg=''+G.open+!!G.solved.t1+!!G.solved.s1;if(G.stage!==sg){G.stage=sg;G.hi=0}}
  const h=L[Math.min(G.hi,L.length-1)];G.hi++;say('Hilfe: '+h,'hint')}
 function key(k){
- if(!G||G.intro&&!G.intro.go)return;if(k=='ok')return check();if(G.done)return;
+ if(!G||G.intro&&!G.intro.go)return;if(G.frage)return say(frageText(G.t)+' Tippe auf Ja oder Nein.','info');if(k=='ok')return check();if(G.done)return;
  G.ghost=null;
  if(!editable(G.act))G.act='ans';
  const f=G.act;if(k=='x')G.v[f]=G.v[f].slice(0,-1);else if(G.v[f].length<4)G.v[f]=(G.v[f]=='0'?'':G.v[f])+k;
@@ -600,7 +647,8 @@ function fld(name,cls=''){
 function taskCard(){
  const t=G.t,{a,b,k}=t,sv=G.solved;
  // Teilung: geführt nach dem Antippen des Zehners, frei nach dem Antippen der zweiten Zahl. Sie bleibt bis zum Ende sichtbar.
- const tree=t.cross&&(G.guided?sv.zehn:G.open);
+ // Während der Ja/Nein-Frage keine Teilung zeigen – sie würde die Antwort verraten
+ const tree=t.cross&&!G.frage&&(G.guided?sv.zehn:G.open);
  const colored=G.guided||sv.t1;
  const bHTML=!G.guided&&!G.done&&!tree?`<span class="bw"><button class="n sp" id="bb" aria-label="Zahl ${b} teilen">${b}</button><small class="cap">teilen</small></span>`:`<span class="n${tree?' split':''}" id="bb">${b}</span>`;
  let h=`<div class="eq${!G.guided&&!G.done&&!tree?' hascap':''}" aria-label="${a} ${k=='+'?'plus':'minus'} ${b}"><span class="n">${a}</span><span class="op">${k}</span>${bHTML}<span class="op">=</span>${fld('ans')}</div>`;
@@ -616,7 +664,8 @@ function taskCard(){
 function draw(){
  if(!G)return;
  const t=G.t,tree=!G.guided&&G.open;
- const pad=`<div class="pad ${G.done?'off':''}" aria-label="Tastenfeld">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="k" data-k="${n}">${n}</button>`).join('')}<button class="k" data-k="x" aria-label="Löschen">⌫</button><button class="k" data-k="0">0</button><button class="k ok" data-k="ok">OK</button></div>`;
+ const pad=`<div class="pad ${G.done||G.frage?'off':''}" aria-label="Tastenfeld">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="k" data-k="${n}">${n}</button>`).join('')}<button class="k" data-k="x" aria-label="Löschen">⌫</button><button class="k" data-k="0">0</button><button class="k ok" data-k="ok">OK</button></div>`;
+ const yn=`<div class="yn" role="group" aria-label="${esc(frageText(t))}"><button class="ynb" id="ja" type="button">Ja</button><button class="ynb" id="nein" type="button">Nein</button></div>`;
  const tools=`<div class="tools" style="--tc:3"><button class="help" id="hp">💡 Hilfe</button><button class="help" id="vnl" aria-pressed="${G.vis=='nl'}">Zahlenstrahl</button><button class="help" id="vdt" aria-pressed="${G.vis=='dots'}">Punkte</button></div>`;
  // Einführung: Anleitungstext des aktuellen Schritts (Fehler- und Hilfetexte bleiben stehen)
  const ist=G.intro?introStep():null;
@@ -626,20 +675,22 @@ function draw(){
   else if(prev!='err'&&prev!='hint')G.msg=[ist.text,G.done?'ok':'info']}
  const [mt,mc0]=G.msg||['','info'],mc=mc0=='ok'&&!G.done&&Date.now()>=(G.okUntil||0)?'info':mc0;
  const before=captureDots(),key0=G.i+'|'+G.vis;
- app.innerHTML=`<div class="play"><div class="pl"><div class="head noprint">${G.intro?'<button id="skip">Überspringen</button><span>Einführung</span>':`<button id="ex" class="${G.exq?'warn':''}">${G.exq?'Wirklich?':'Beenden'}</button><span>Aufgabe ${G.i+1} von ${G.tasks.length}</span>`}<span class="hr"><span class="md">${G.guided?'Geführt':'Frei'}</span>${zahnrad()}</span></div><div class="bar" aria-hidden="true"><i style="width:${G.intro?INTRO[G.guided?'g':'f'].indexOf(ist)/(INTRO[G.guided?'g':'f'].length-1)*100:G.i/G.tasks.length*100}%"></i></div>
+ app.innerHTML=`${G.intro?kopf(`<button id="skip" class="zr-knopf">Überspringen</button>`,['Einführung',G.guided?'Geführt':'Frei']):kopf(`<button id="ex" class="zr-knopf${G.exq?' warn':''}" aria-label="${G.exq?'Wirklich beenden?':'Beenden'}">${X_ICON}<span class="zr-weg">${G.exq?'Wirklich?':'Beenden'}</span></button>`,[`Aufgabe ${G.i+1} von ${G.tasks.length}`,G.guided?'Geführt':'Frei'])}<div class="zr-balken voll" aria-hidden="true"><i style="width:${G.intro?INTRO[G.guided?'g':'f'].indexOf(ist)/(INTRO[G.guided?'g':'f'].length-1)*100:G.i/G.tasks.length*100}%"></i></div><div class="play"><div class="pl">
  <div class="card">${taskCard()}</div>
- <div class="msg ${mc}" id="msg" aria-live="polite"><span>${esc(mt)}</span>${canSpeak?'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>':''}</div></div>
- <div class="pr">${ist&&ist.id=='hi'?'<button class="next" id="ig">Los geht\'s!</button>'+pad.replace('class="pad ','class="pad off '):G.done?(G.intro?'<button class="next" id="ix">Jetzt geht\'s los!</button>':`<button class="next" id="nx">${G.i+1<G.tasks.length?'Nächste Aufgabe':'Fertig'}</button>`):tools}${ist&&ist.id=='hi'?'':pad}</div></div>`;
+ <div class="msg ${mc}" id="msg" aria-live="polite"><span>${esc(mt)}</span>${canSpeak?(ist&&ist.id=='hi'?'<button class="say big" id="sp" aria-label="Vorlesen">🔊 Vorlesen</button>':'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>'):''}</div></div>
+ <div class="pr">${ist&&ist.id=='hi'?'<button class="next" id="ig">Los geht\'s!</button>'+pad.replace('class="pad ','class="pad off '):G.done?(G.intro?'<button class="next" id="ix">Jetzt geht\'s los!</button>':`<button class="next" id="nx">${G.i+1<G.tasks.length?'Nächste Aufgabe':'Fertig'}</button>`):tools}${ist&&ist.id=='hi'?'':G.frage&&!G.done?yn:pad}</div></div>`;
  if($('#skip'))$('#skip').onclick=finishIntro;
  if($('#ig'))$('#ig').onclick=()=>{G.intro.go=true;draw()};
  if($('#ix'))$('#ix').onclick=finishIntro;
  if($('#ex'))$('#ex').onclick=()=>{if(G.exq){rundeMerken(true);return menu()}G.exq=true;draw();setTimeout(()=>{if(G&&G.exq){G.exq=false;draw()}},3000)};
  if($('#sp'))$('#sp').onclick=()=>speak(mt);
  if($('#hp'))$('#hp').onclick=help;
+ if($('#ja'))$('#ja').onclick=()=>antwort(true);
+ if($('#nein'))$('#nein').onclick=()=>antwort(false);
  if($('#nx'))$('#nx').onclick=nextTask;
  if($('#bb')&&!G.guided)$('#bb').onclick=openSplit;
  // Darstellung wechseln. Geführt: immer eine sichtbar. Frei: auch ganz ausblendbar.
- const setVis=v=>{G.vis=G.vis==v&&!G.guided?'':v;lastVis[S.mode]=G.vis;if(skipZehn())G.msg=[instr(step(),G.t),'info'];draw()};
+ const setVis=v=>{G.vis=G.vis==v?'':v;lastVis[S.mode]=G.vis;if(skipZehn()||zehnZurueck())G.msg=[instr(step(),G.t),'info'];draw()};
  if($('#vnl'))$('#vnl').onclick=()=>setVis('nl');
  if($('#vdt'))$('#vdt').onclick=()=>setVis('dots');
  if($('#un'))$('#un').onclick=()=>{G.open=false;G.solved={};G.v.f1=G.v.f2=G.v.s1=G.v.s2='';G.act='ans';G.msg=null;draw()};
@@ -664,51 +715,50 @@ function nextTask(){G.i++;if(G.i>=G.tasks.length)return end();load()}
 
 /* ---------- Startmenü ---------- */
 function seg(label,c,cls,key,opts){return `<h2 style="--c:${c}">${label}</h2><div class="seg ${cls}" role="group" aria-label="${label}">${opts.map(([v,t])=>`<button class="sg" data-s="${key}" data-v="${v}" aria-pressed="${S[key]==v}" style="--c:${c}">${t}</button>`).join('')}</div>`}
+// Gemeinsame Kopfleiste der normalen Spiele: links Beenden, Spielname, Infokästchen, rechts Zahnrad (plattform/spiele.css)
+const kopf=(links,infos)=>`<header class="zr-kopf voll noprint${infos.length?' mit-infos':''}">${links||''}<h1 class="zr-kopf-titel">Zehnerübergang</h1><span class="zr-kopf-infos">${infos.map(t=>`<span class="zr-chip">${t}</span>`).join('')}</span>${zahnrad()}</header>`;
+const X_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';
 function menu(){
  G=null;if(canSpeak)speechSynthesis.cancel();vgAnwenden();
  if(vgFest()){
-  app.innerHTML=`<div class="mtop"><h1>Übung Zehnerübergang</h1>${zahnrad()}</div>
+  app.innerHTML=`${kopf('',[])}
  <div class="vgbox"><p>Deine Lehrkraft hat die Übung für dich eingestellt.</p>
  <div class="vgchips"><span>${S.mode==0?'Geführt':'Frei'}</span><span>${OPS[S.op]}</span><span>bis ${RG[S.rg]}</span><span>${S.n} Aufgaben</span></div></div>
  <p class="note kid">${S.mode==0?'Ich helfe dir Schritt für Schritt.':'Du rechnest allein. Hilfe gibt es, wenn du sie brauchst.'}</p>
  <button class="primary" id="go">Starten</button>
  <button class="sec" id="in">Einführung ansehen</button>`;
   $('#go').onclick=()=>start();$('#in').onclick=()=>startIntro('menu');return}
- app.innerHTML=`<div class="mtop"><h1>Übung Zehnerübergang</h1>${zahnrad()}</div>
+  app.innerHTML=`${kopf('',[])}
  ${seg('Version','#1f8a4c','s2','mode',[[0,'Geführt'],[1,'Frei']])}
  <p class="note kid">${S.mode==0?'Ich helfe dir Schritt für Schritt.':'Du rechnest allein. Hilfe gibt es, wenn du sie brauchst.'}</p>
  ${seg('Rechenart','var(--acc)','s3','op',OPS.map((o,i)=>[i,o]))}
- ${seg('Zahlenraum','#d9640f','s3','rg',RG.map((r,i)=>[i,'bis '+r]))}
- ${seg('Aufgaben','#8a45c7','s2','cross',[[0,'alle mit Zehnerübergang'],[1,'gemischt']])}
- ${seg('Anzahl der Aufgaben','#1f8a4c','s4','n',NUM.map(n=>[n,n]))}
+ ${seg('Zahlen','#d9640f','s3','rg',RG.map((r,i)=>[i,'bis '+r]))}
+ ${seg('Aufgaben','#8a45c7','s2','cross',[[0,'Immer über den Zehner'],[1,'Gemischt']])}
+ ${seg('Wie viele Aufgaben?','#1f8a4c','s4','n',NUM.map(n=>[n,n]))}
  <button class="primary" id="go">Starten</button>
  <button class="sec" id="in">Einführung ansehen</button>`;
  app.querySelectorAll('.sg').forEach(b=>b.onclick=()=>{S[b.dataset.s]=+b.dataset.v;save();menu()});
  $('#go').onclick=()=>start();$('#in').onclick=()=>startIntro('menu')}
 
-/* ---------- Auswertung ---------- */
+/* ---------- Endseite (gemeinsam für die normalen Spiele: plattform/endseite.js) ----------
+ Nur die Zahl der richtig gelösten Aufgaben und ein Lob. Richtig = ohne Fehler gelöst. */
 function end(){
  if(canSpeak)speechSynthesis.cancel();
  if(!G.gemeldet)rundeMerken(false);
- const R2=G.res,n=R2.length,ok=R2.filter(x=>!x.errs).length,noHelp=R2.filter(x=>!x.errs&&!x.helped).length;
- const dg=Object.keys(DIAG).filter(k=>G.diag[k]).map(k=>`<li>${DIAG[k]}: ${G.diag[k]}×</li>`).join('');
- const errT=R2.filter(x=>x.errs).map(x=>x.t);
- const set=`${G.guided?'Geführt':'Frei'}, ${OPS[S.op]}, bis ${RG[S.rg]}, ${S.cross?'gemischt':'alle mit Zehnerübergang'}${G.retry?' · Wiederholung der Fehler-Aufgaben':''}`;
- const g=G;
- app.innerHTML=`<div class="mtop"><h1>Geschafft!</h1>${zahnrad()}</div>
- <p class="stars">⭐ ${ok} von ${n} Aufgaben ohne Fehler</p>
- <p class="meta">${set} · ${new Date().toLocaleDateString('de-DE')}<br>${ok} von ${n} ohne Fehler, davon ${noHelp} ohne Hilfe.</p>
- <table><thead><tr><th>Aufgabe</th><th>Ergebnis</th><th>Lösungsweg</th><th>Fehler</th></tr></thead><tbody>${R2.map(x=>`<tr><td>${x.t.a} ${x.t.k} ${x.t.b}${x.t.cross?'':' <small>(ohne Übergang)</small>'}</td><td>${x.t.r}</td><td>${x.how}${x.helped?', mit Hilfe':''}</td><td>${x.errs?x.errs+(x.wrong.length?` <small>(eingegeben: ${x.wrong.join(', ')})</small>`:''):'–'}</td></tr>`).join('')}</tbody></table>
- ${dg?`<h3>Typische Fehler beim direkten Rechnen</h3><ul class="rep">${dg}</ul>`:''}
- ${errT.length?'<button class="primary noprint" id="fe">Fehler-Aufgaben noch einmal üben</button>':''}
- <button class="${errT.length?'sec':'primary'} noprint" id="ag">Neue Aufgaben</button><button class="sec noprint" id="mn">Zurück zum Startmenü</button>`;
- if($('#fe'))$('#fe').onclick=()=>start(errT);
- $('#ag').onclick=()=>start();$('#mn').onclick=menu;
- G=null}
+ const R2=G.res,n=R2.length,ok=R2.filter(x=>!x.errs).length,errT=R2.filter(x=>x.errs).map(x=>x.t);
+ G=null;menu();
+ const knoepfe=[{text:'Nochmal üben',aktion:()=>start()}];
+ if(errT.length)knoepfe.push({text:'Fehler-Aufgaben üben',aktion:()=>start(errT)});
+ knoepfe.push({text:'Zur Startseite',aktion:()=>menu()});
+ if(window.ZEndseite)return window.ZEndseite.zeigen({richtig:ok,gesamt:n,name:kindJetzt().name,knoepfe});
+ // Falls der Baustein fehlt: einfache Ersatzseite
+ app.innerHTML=`${kopf('',[])}<h1>Geschafft!</h1><p class="stars">${ok} von ${n} richtig</p>`+knoepfe.map((k,i)=>`<button class="${i?'sec':'primary'}" data-e="${i}">${esc(k.text)}</button>`).join('');
+ app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>knoepfe[+b.dataset.e].aktion())}
 
 addEventListener('keydown',e=>{
  if(PE&&PE.istOffen())return;
  if(!G||!$('.play'))return;
+ if(G.frage&&/^[jn]$/i.test(e.key)){antwort(e.key.toLowerCase()=='j');return}
  if(/^\d$/.test(e.key)){key(e.key);return}
  if(e.key=='Backspace'){e.preventDefault();key('x');return}
  if(e.key=='Enter'){e.preventDefault();if(G.intro&&!G.intro.go){G.intro.go=true;draw()}else if(G.intro&&G.done)finishIntro();else if(G.done)nextTask();else check()}});

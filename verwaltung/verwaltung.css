@@ -155,3 +155,15 @@ body.ds .modal a.btn{text-decoration:none;display:inline-flex;align-items:center
 .vw-tpf>summary::-webkit-details-marker{display:none}
 .vw-tpf>summary::after{content:"";width:7px;height:7px;margin-left:4px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg) translateY(-2px);transition:transform .15s}
 .vw-tpf[open]>summary::after{transform:rotate(-135deg)}
+
+/* ===== Paket 5: Suche, Nutzung je Schule ================================ */
+body.ds .vw-suche{display:flex;margin:0}
+body.ds .vw-suche .tinput{width:min(260px,40vw);min-height:34px;margin:0}
+@media (max-width:640px){body.ds .vw-suche .tinput{width:150px}}
+body.ds .vw-nutz{display:flex;flex-direction:column;font-size:13.5px;white-space:nowrap}
+body.ds .vw-nutz b{font-size:15px}
+body.ds .vw-kpis3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:6px}
+body.ds .vw-kpis3>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column}
+body.ds .vw-kpis3 b{font-size:24px;line-height:1.2}
+body.ds .vw-kpis3 span{font-size:12.5px;color:var(--ink2)}
+body.ds .vw-acts{display:inline-flex;gap:8px;flex-wrap:wrap;margin-left:auto}

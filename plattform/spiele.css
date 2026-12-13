@@ -1,0 +1,56 @@
+/* =========================================================================
+   Zahlorama – gemeinsames Aussehen der normalen Spiele (alle außer dem Mathemonster)
+   Entscheidung Betreiber 13.12.2026: Hintergrund „sanfter Verlauf“ (wie die gemeinsame
+   Endseite) und eine helle Kopfleiste mit festem Aufbau:
+     links „Beenden“ · Spielname · Infokästchen · rechts Zahnrad · darunter Fortschrittsbalken.
+   Farben, die im Spiel etwas bedeuten (z. B. Plus/Minus), bleiben in den Spielen.
+   Einbau: <link rel="stylesheet" href="../plattform/spiele.css">, <html class="zr-spiel">,
+   Kopfleiste mit den Klassen unten. Dunkel: Systemeinstellung oder data-theme="dark";
+   data-theme="light" erzwingt hell. Starker Kontrast (data-pe-kontrast="hoch"): weiß.
+   ========================================================================= */
+:root{
+  --zr-g1:#ffe9d2;--zr-g2:#e6f1ff;--zr-g3:#efe3ff;--zr-b1:rgba(255,170,100,.5);--zr-b2:rgba(110,160,255,.42);
+  --zr-kopf:rgba(255,255,255,.86);--zr-linie:#cfd7e0;--zr-text:#1d2733;--zr-leise:#5b6773;--zr-akzent:#1f63c9;
+  --zr-chip:#e6f1ff;--zr-chip-text:#1f4f9c;--zr-knopf:#fff;--zr-balken:rgba(29,39,51,.12);--zr-warn:#b8321f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --zr-g1:#1b2233;--zr-g2:#182a45;--zr-g3:#2a2149;--zr-b1:rgba(255,140,70,.18);--zr-b2:rgba(90,130,255,.22);
+  --zr-kopf:rgba(34,42,51,.88);--zr-linie:#44505c;--zr-text:#eef2f6;--zr-leise:#a7b2bd;--zr-akzent:#6aa5ff;
+  --zr-chip:#1d2c45;--zr-chip-text:#b9d3ff;--zr-knopf:#222a33;--zr-balken:rgba(255,255,255,.12);--zr-warn:#ff8a78}}
+:root[data-theme="dark"]{
+  --zr-g1:#1b2233;--zr-g2:#182a45;--zr-g3:#2a2149;--zr-b1:rgba(255,140,70,.18);--zr-b2:rgba(90,130,255,.22);
+  --zr-kopf:rgba(34,42,51,.88);--zr-linie:#44505c;--zr-text:#eef2f6;--zr-leise:#a7b2bd;--zr-akzent:#6aa5ff;
+  --zr-chip:#1d2c45;--zr-chip-text:#b9d3ff;--zr-knopf:#222a33;--zr-balken:rgba(255,255,255,.12);--zr-warn:#ff8a78}
+:root[data-pe-kontrast="hoch"]{
+  --zr-g1:#fff;--zr-g2:#fff;--zr-g3:#fff;--zr-b1:transparent;--zr-b2:transparent;
+  --zr-kopf:#fff;--zr-linie:#4b5563;--zr-text:#000;--zr-leise:#1f2933;--zr-akzent:#0039a6;--zr-chip:#fff;--zr-chip-text:#000;--zr-knopf:#fff;--zr-balken:#c9d1db;--zr-warn:#8a0000}
+
+/* ---------- Hintergrund ---------- */
+html.zr-spiel{background:var(--zr-g2)}
+html.zr-spiel body{overflow-x:clip;background:radial-gradient(circle at 10% 6%,var(--zr-b1),transparent 40%),radial-gradient(circle at 92% 92%,var(--zr-b2),transparent 42%),linear-gradient(155deg,var(--zr-g1),var(--zr-g2) 52%,var(--zr-g3));background-attachment:fixed;background-color:var(--zr-g2)}
+
+/* ---------- Kopfleiste ---------- */
+.zr-kopf{display:flex;align-items:center;gap:8px;min-height:58px;padding:7px max(2vw,12px);background:var(--zr-kopf);border-bottom:1px solid var(--zr-linie);color:var(--zr-text);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-sizing:border-box;font-size:16px;line-height:1.2}
+.zr-kopf.voll{width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}
+.zr-kopf .zr-kopf-titel{margin:0;font-size:21px;font-weight:800;color:var(--zr-akzent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;background:none;-webkit-text-fill-color:currentColor}
+.zr-kopf .zr-kopf-infos{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-left:auto;min-width:0}
+.zr-kopf .zr-chip{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:5px 11px;border-radius:10px;background:var(--zr-chip);color:var(--zr-chip-text);font-size:15px;font-weight:700;white-space:nowrap;border:0}
+.zr-kopf button.zr-chip{cursor:pointer;font:inherit;font-size:15px;font-weight:700;box-shadow:none;margin:0;min-width:0}
+.zr-kopf .zr-knopf{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:42px;min-width:0;margin:0;padding:6px 13px;border-radius:12px;border:2px solid var(--zr-linie);background:var(--zr-knopf);color:var(--zr-text);font:inherit;font-size:16px;font-weight:700;cursor:pointer;box-shadow:none;white-space:nowrap}
+.zr-kopf .zr-knopf svg{width:16px;height:16px;flex:none}
+.zr-kopf .zr-knopf.warn{border-color:var(--zr-warn);color:var(--zr-warn)}
+.zr-kopf .zr-rund{flex:none;display:grid;place-items:center;width:44px;height:44px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:2px solid var(--zr-linie);background:var(--zr-knopf);color:var(--zr-text);cursor:pointer;box-shadow:none}
+.zr-kopf .zr-rund svg{width:22px;height:22px}
+.zr-kopf .zr-knopf:focus-visible,.zr-kopf .zr-rund:focus-visible,.zr-kopf button.zr-chip:focus-visible{outline:3px solid var(--zr-akzent);outline-offset:2px}
+.zr-balken{height:6px;background:var(--zr-balken);overflow:hidden}
+.zr-balken.voll{width:100vw;margin-left:calc(50% - 50vw)}
+.zr-balken>i{display:block;height:100%;width:0;background:var(--zr-akzent);border-radius:0 6px 6px 0;transition:width .4s}
+[data-pe-bewegung="wenig"] .zr-balken>i{transition:none}
+[data-pe-kontrast="hoch"] .zr-kopf .zr-knopf,[data-pe-kontrast="hoch"] .zr-kopf .zr-rund,[data-pe-kontrast="hoch"] .zr-kopf .zr-chip{border:3px solid #000}
+[data-pe-kontrast="hoch"] .zr-kopf{-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom-width:3px;border-color:#000}
+[data-pe-schrift="gross"] .zr-kopf{font-size:18px}[data-pe-schrift="gross"] .zr-kopf .zr-chip,[data-pe-schrift="gross"] .zr-kopf .zr-knopf{font-size:18px}
+/* schmal: Spielname weg, sobald Infos in der Leiste stehen; sehr schmal: nur Symbol im Beenden-Knopf */
+@media (max-width:640px){.zr-kopf.mit-infos .zr-kopf-titel{display:none}.zr-kopf .zr-chip{font-size:14px;padding:4px 8px;min-height:30px}}
+@media (max-width:480px){.zr-kopf .zr-kopf-infos{gap:4px}.zr-kopf .zr-chip,.zr-kopf button.zr-chip{font-size:13px;padding:4px 7px}}
+@media (max-width:400px){.zr-kopf{gap:5px;padding:6px 8px}.zr-kopf .zr-knopf .zr-weg{display:none}.zr-kopf .zr-knopf{padding:6px 10px}.zr-kopf .zr-rund{width:38px;height:38px}}
+@media print{.zr-kopf,.zr-balken{display:none}}

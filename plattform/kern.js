@@ -30,7 +30,13 @@
   const TS = { '.sv': 'timestamp' };
   const cUrl = p => CLOUD_URL + '/' + p + '.json';
 
+  /* Lizenz abgelaufen und gesperrt: Lehrkräfte können nur noch ansehen (Paket 5, V15). Schreiben ist dann gesperrt,
+     außer dem eigenen Konto (members/<uid>), Ereignissen und dem, was in trotzSperre() läuft (Kinder entfernen). */
+  let nurLesen = false, sperreAus = 0;
+  const lizenzFehler = () => { const e = new Error('Die Lizenz eurer Schule ist abgelaufen. Nichts wurde geändert. Du kannst Auswertungen ansehen und drucken; zum Verlängern wende dich an die Schul-Verwaltung.'); e.lizenz = true; return e; };
+  async function trotzSperre(fn) { sperreAus++; try { return await fn(); } finally { sperreAus--; } }
   async function cReq(method, p, body, query) {
+    if (nurLesen && !sperreAus && method !== 'GET' && body !== null && !/^(members|events|auditLog)\//.test(p)) throw lizenzFehler();
     const q = [await authQ(), query || ''].filter(Boolean).join('&');
     const r = await fetch(cUrl(p) + (q ? '?' + q : ''), {
       method, cache: 'no-store',
@@ -207,6 +213,8 @@
   async function bestaetigungSenden() { await fresh(); await authPost('accounts:sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: ADM.idToken }); }
   async function passwortLink(email) { await authPost('accounts:sendOobCode', { requestType: 'PASSWORD_RESET', email: String(email || '').trim() }); }
   function logout() { ADM = null; MFA = null; sessSet('mm_adm', null); }
+  // Überall abmelden: alle Anmeldungen vor jetzt werden ungültig (Regel validAfter), danach auch hier abmelden
+  async function ueberallAbmelden() { if (!ADM) return; await cPut('members/' + ADM.uid + '/validAfter', TS); logout(); }
   const can = p => !!(ADM && ADM.perms && ADM.perms[p]);
   const istSchulVerwaltung = () => !!(ADM && ADM.state === 'ok' && ADM.acc && ADM.acc.role === SCHOOL_ADMIN);
   const istAdmin = () => !!(ADM && ADM.state === 'ok' && PERMS.some(p => p !== 'classes_own' && can(p)));
@@ -228,7 +236,7 @@
   // schon angemeldet, aber noch ohne Profil (z. B. Bestätigung in einem anderen Browser): nur das Profil anlegen
   async function profilAbschliessen(d) {
     if (!ADM) throw new Error('Bitte zuerst anmelden.');
-    try { await profilAnlegen(d); } catch (e) { throw new Error(e.denied ? 'Das Profil konnte nicht gespeichert werden. Bitte melde dich ab und wieder an und versuche es erneut.' : 'Keine Verbindung. Bitte Internet prüfen.'); }
+    try { await profilAnlegen(d); } catch (e) { if (e.lizenz) throw e; throw new Error(e.denied ? 'Das Profil konnte nicht gespeichert werden. Bitte melde dich ab und wieder an und versuche es erneut.' : 'Keine Verbindung. Bitte Internet prüfen.'); }
     return kontoPruefen();
   }
   // d: {vorname, nachname, anrede, sid, email, passwort}
@@ -324,7 +332,7 @@
   }
   async function klasseOeffnen(cid) {
     if (!ADM || !ADM.me) throw new Error('Bitte zuerst mit deinem Konto anmelden.');
-    let doc; try { doc = await cGet('klassen/' + cid); } catch (e) { throw new Error(e.denied ? 'Du hast keinen Zugang zu dieser Klasse.' : 'Keine Verbindung zur Cloud. Bitte Internet prüfen.'); }
+    let doc; try { doc = await cGet('klassen/' + cid); } catch (e) { if (e.lizenz) throw e; throw new Error(e.denied ? 'Du hast keinen Zugang zu dieser Klasse.' : 'Keine Verbindung zur Cloud. Bitte Internet prüfen.'); }
     if (!doc || !doc.d) throw new Error('Diese Klasse ist noch nicht umgezogen oder wurde aufgelöst.');
     K = { id: cid, name: '', lastT: doc.t, T: parseT(doc), acl: null, meta: null, sid: '', schoolName: '' };
     await loadAcl();
@@ -342,7 +350,7 @@
       await cPut('classAcl/' + cid + '/' + ADM.uid, { perms: CLASS_OWNER_PERMS, owner: true, name, at: TS, by: ADM.uid });
       await cPut('klassen/' + cid, { t: Date.now(), d: JSON.stringify(T) });
       await cPut('members/' + ADM.uid + '/classes/' + cid, name);
-    } catch (e) { throw new Error(e.denied ? 'Dir fehlt das Recht, an dieser Schule Klassen anzulegen.' : 'Anlegen hat nicht geklappt. Bitte Internet prüfen.'); }
+    } catch (e) { if (e.lizenz) throw e; throw new Error(e.denied ? 'Dir fehlt das Recht, an dieser Schule Klassen anzulegen.' : 'Anlegen hat nicht geklappt. Bitte Internet prüfen.'); }
     await klasseOeffnen(cid);
     await schulKlasseEintragen().catch(() => {});
     await audit('Klasse angelegt', name + ' · ' + schuljahr).catch(() => {});
@@ -371,7 +379,7 @@
     const now = await cGet('klassen/' + K.id + '/t');   // kurz vor dem Speichern nochmals prüfen
     if (now !== K.lastT) throw Object.assign(new Error('Die Klasse wurde gerade an einem anderen Gerät geändert. Bitte noch einmal versuchen.'), { conflict: true });
     try { await pushT(T); }
-    catch (e) { throw new Error(e.denied ? 'Dir fehlt das Recht, diese Klasse zu ändern.' : 'Speichern hat nicht geklappt. Bitte Internet prüfen.'); }
+    catch (e) { if (e.lizenz) throw e; throw new Error(e.denied ? 'Dir fehlt das Recht, diese Klasse zu ändern.' : 'Speichern hat nicht geklappt. Bitte Internet prüfen.'); }
     return res;
   }
   async function reloadClass() { if (!K) throw new Error('Keine Klasse geöffnet'); return klasseOeffnen(K.id); }
@@ -452,13 +460,15 @@
   /* ---------------- Klassenrechte ---------------- */
   const tPerm = p => !!(K && K.acl && K.acl.perms && K.acl.perms[p]);
   async function loadAcl() {
-    if (!K) return; K.acl = null; K.meta = null; K.sid = ''; K.schoolName = '';
+    if (!K) return; K.acl = null; K.meta = null; K.sid = ''; K.schoolName = ''; K.lizenz = { art: 'ok' }; nurLesen = false;
     if (!ADM || !ADM.me) return;
     K.acl = await cTry('classAcl/' + K.id + '/' + ADM.uid);
     if (!K.acl) return;
     K.meta = (await cTry('classMeta/' + K.id)) || {};
     K.sid = K.meta.school || '';
-    K.schoolName = K.sid ? ((await cTry('schoolIndex/' + K.sid)) || (await cTry('schools/' + K.sid)) || {}).name || '' : '';
+    const ix = K.sid ? ((await cTry('schoolIndex/' + K.sid)) || (await cTry('schools/' + K.sid)) || {}) : {};
+    K.schoolName = ix.name || '';
+    K.lizenz = lizenzStand(ix); nurLesen = K.lizenz.art === 'gesperrt';
   }
   async function linkKids(codes) {
     if (!K || !K.sid || !tPerm('kids_manage')) return { ok: 0, foreign: [] };
@@ -485,7 +495,7 @@
     try {
       await cPut('classAcl/' + K.id + '/' + uid, { perms: MIT_PERMS, name: K.name, at: TS, by: ADM.uid });
       await cPut('members/' + uid + '/classes/' + K.id, K.name);
-    } catch (e) { throw new Error(e.denied ? 'Diese Lehrkraft kann nicht hinzugefügt werden (nicht freigeschaltet oder an einer anderen Schule).' : 'Hinzufügen hat nicht geklappt. Bitte Internet prüfen.'); }
+    } catch (e) { if (e.lizenz) throw e; throw new Error(e.denied ? 'Diese Lehrkraft kann nicht hinzugefügt werden (nicht freigeschaltet oder an einer anderen Schule).' : 'Hinzufügen hat nicht geklappt. Bitte Internet prüfen.'); }
     await audit('Mitlehrkraft hinzugefügt', K.name + ' · ' + uid).catch(() => {});
   }
   async function teamEntfernen(uid) {
@@ -502,7 +512,7 @@
     try {
       await cPut('classAcl/' + K.id + '/' + uid, { perms: CLASS_OWNER_PERMS, owner: true, name: K.name, at: TS, by: ADM.uid });
       await cPut('classAcl/' + K.id + '/' + ADM.uid, { perms: MIT_PERMS, name: K.name, at: TS, by: ADM.uid, nach: uid });
-    } catch (e) { throw new Error(e.denied ? 'Übergabe nicht möglich: Die Lehrkraft muss freigeschaltet und an dieser Schule sein.' : 'Übergabe hat nicht geklappt. Bitte Internet prüfen.'); }
+    } catch (e) { if (e.lizenz) throw e; throw new Error(e.denied ? 'Übergabe nicht möglich: Die Lehrkraft muss freigeschaltet und an dieser Schule sein.' : 'Übergabe hat nicht geklappt. Bitte Internet prüfen.'); }
     const p = K.sid ? ((await cTry('schoolTeachers/' + K.sid + '/' + uid)) || {}) : {};
     if (K.sid) await cPatch('schoolClasses/' + K.sid + '/' + K.id, { leitung: String(p.name || 'Lehrkraft').slice(0, 60) }).catch(() => {});
     await audit('Klassenleitung übergeben', K.name + ' · an ' + uid).catch(() => {});
@@ -610,7 +620,7 @@
       if (!acl) await cPut('classAcl/' + id + '/' + ADM.uid, { perms: CLASS_OWNER_PERMS, owner: true, name: klName, at: TS, by: ADM.uid });
       await cPut('klassen/' + id, { t: Date.now(), d: JSON.stringify(T) });
       await cPut('members/' + ADM.uid + '/classes/' + id, klName);
-    } catch (e) { throw new Error(e.denied ? 'Diese Klasse gehört schon einer anderen Lehrkraft. Bitte die Klassenleitung, dich hinzuzufügen.' : 'Umzug hat nicht geklappt. Bitte Internet prüfen.'); }
+    } catch (e) { if (e.lizenz) throw e; throw new Error(e.denied ? 'Diese Klasse gehört schon einer anderen Lehrkraft. Bitte die Klassenleitung, dich hinzuzufügen.' : 'Umzug hat nicht geklappt. Bitte Internet prüfen.'); }
     await klasseOeffnen(id);
     await schulKlasseEintragen().catch(() => {});
     await audit('Alte Klasse umgezogen', klName).catch(() => {});
@@ -642,6 +652,18 @@
 
   /* ---------------- Lesen von Spieldaten ---------------- */
   const readCmd = code => cTry('cmds/' + code);
+  /* Lizenzstand aus dem Schulverzeichnis: {art: 'ok'|'bald'|'kulanz'|'gesperrt', bis, ab}
+     bald = höchstens 30 Tage bis Ablauf · kulanz = abgelaufen, läuft noch bis ab · gesperrt = ab erreicht */
+  function lizenzStand(ix) {
+    const bis = ix && +ix.lizBis, ab = ix && +ix.sperrAb, jetzt = Date.now();
+    if (!bis || !ab) return { art: 'ok' };
+    if (jetzt >= ab) return { art: 'gesperrt', bis, ab };
+    if (jetzt >= bis) return { art: 'kulanz', bis, ab };
+    if (bis - jetzt <= 30 * 86400000) return { art: 'bald', bis, ab };
+    return { art: 'ok', bis, ab };
+  }
+  // Für Kinder: Schule aus der Nachricht der Lehrkraft (cmds/<Code>.pf.sid) → gesperrt?
+  async function kindGesperrt(cmd) { const sid = cmd && cmd.pf && cmd.pf.sid; if (!sid) return false; try { return lizenzStand(await cTry('schoolIndex/' + sid)).art === 'gesperrt'; } catch (e) { return false; } }
   const readSync = code => cTry('sync/' + code);
   const readMoved = async code => (await cTry('moved/' + code)) === true;
   async function readActs(code, sinceMs) {
@@ -755,7 +777,7 @@
       try {
         if (patch.name) { await sendCmd(k.code, { name: patch.name }); r.repariert.push('Name „' + patch.name + '“ an das Kind gesendet'); cmd = Object.assign({}, cmd, { name: patch.name }); }
         if (pf) {
-          const ist = cmd && cmd.pf ? JSON.stringify({ s: cmd.pf.spiele || [], a: cmd.pf.auftrag || null }) : '', soll = JSON.stringify({ s: pf.spiele || [], a: pf.auftrag || null });
+          const ist = cmd && cmd.pf ? JSON.stringify({ s: cmd.pf.spiele || [], a: cmd.pf.auftrag || null, sid: cmd.pf.sid || '' }) : '', soll = JSON.stringify({ s: pf.spiele || [], a: pf.auftrag || null, sid: pf.sid || '' });
           if (ist !== soll) { await sendPlatform(k.code, pf); if (cmd && cmd.pf && !opt.pfGewollt) r.repariert.push('Freigaben und Auftrag aktualisiert'); }
         }
         const V = P.vorgaben && typeof P.vorgaben === 'object' ? P.vorgaben : {};
@@ -789,12 +811,12 @@
 
   window.Kern = {
     esc, trimName, fmtCode, normCode, validCode, freeCode, nameFromSave, TS,
-    accountsOn, login, loginMfa, restore, logout, can, get ADM() { return ADM; }, loadMe, kontoPruefen, neuPruefen, bestaetigungSenden, passwortLink,
+    accountsOn, login, loginMfa, restore, logout, ueberallAbmelden, can, get ADM() { return ADM; }, loadMe, kontoPruefen, neuPruefen, bestaetigungSenden, passwortLink,
     istSchulVerwaltung, istAdmin, anzeigeName, schulVerzeichnis, registrieren, profilAbschliessen, meineSchulen, kollegium, lkSetzen, audit, emailKey,
     meineKlassen, klasseOeffnen, klasseAnlegen, schuljahrJetzt, schuljahrNach, zielSchuljahr, wechselStand, heute, versetzen, ohneKlasse, svSchuljahr, svFreigeben, JAHR_MS, klassenName, stufeText, stufeLesen, naechsteStufe, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
     tPerm, loadAcl, linkKids, unlinkKid, team, teamHinzu, teamEntfernen, leitungUebergeben, klasseVerlassen, schulKlasseEintragen,
     schulKinder, schulKlassen, schulEintrag, schulEintragName, schulEintragWeg, abgeben, holen, schulAbgleich, altUebernehmen,
-    sendCmd, sendPlatform, readCmd, readSync, readMoved, readActs, readSaveName, readPlatform, cTry,
+    sendCmd, sendPlatform, readCmd, lizenzStand, kindGesperrt, trotzSperre, get nurLesen() { return nurLesen; }, readSync, readMoved, readActs, readSaveName, readPlatform, cTry,
     rundenSchluessel, rundeMelden, sendVorgabe,
     kinderListe, nameKey, protokollRein, abgleich, ereignisMelden, fehlerText
   };

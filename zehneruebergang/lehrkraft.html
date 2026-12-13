@@ -46,7 +46,11 @@
 <div id="app"></div>
 <script src="../config.js"></script>
 <script src="../plattform/icons.js"></script>
+<script src="../plattform/fehler.js"></script>
 <script src="../plattform/kern.js"></script>
+<script src="../plattform/katalog.js"></script>
+<script src="../plattform/rahmen.js"></script>
+<script src="auswertung.js"></script>
 <script>
 /* =========================================================================
    Übung Zehnerübergang – Auswertung für Lehrkräfte (Stufe 3a)
@@ -73,21 +77,21 @@
   }
   if (dsMQ && dsMQ.addEventListener) dsMQ.addEventListener('change', () => { if (dsTheme === 'auto') dsApplyTheme(); });
   document.body.classList.add('ds', 'teacher'); dsApplyTheme();
-  const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="pflg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a63f0"/><stop offset="1" stop-color="#4a36c9"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#pflg)"/><path d="M10.5 9.5h11l-6 6.5 6 6.5h-11" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1d2b5c"/><path d="M4.6 17.4A11.6 3.6 0 0 1 27.4 14.6" stroke="#ffd23f" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M16 16V7.4A8.6 8.6 0 0 1 24.6 16Z" fill="#3d8bff"/><path d="M16 16H24.6A8.6 8.6 0 0 1 16 24.6Z" fill="#ff9f1c"/><path d="M16 16V24.6A8.6 8.6 0 0 1 7.4 16Z" fill="#8b6cff"/><path d="M16 16H7.4A8.6 8.6 0 0 1 16 7.4Z" fill="#22c3a6"/><path d="M4.6 17.4A11.6 3.6 0 0 0 27.4 14.6" stroke="#ffd23f" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="16" cy="16" r="3.9" fill="#fff"/><path d="M14.32 14.05 L17.68 14.05 L17.68 15.06 L15.69 16.94 L17.68 16.94 L17.68 17.95 L14.32 17.95 L14.32 16.94 L16.31 15.06 L14.32 15.06Z" fill="#1d2b5c"/><circle cx="26.5" cy="6.2" r="1.7" fill="#ff5c8a"/><circle cx="5.6" cy="26" r="1.2" fill="#fff"/></svg>';
   const themeSwitch = () => '<div class="ds-theme" role="group" aria-label="Farbschema">' + [['light', 'sun', 'Hell'], ['dark', 'moon', 'Dunkel'], ['auto', 'device-desktop', 'Auto']].map(([v, i, t]) => '<button class="' + (dsTheme === v ? 'on' : '') + '" data-ds="theme" data-v="' + v + '" title="' + t + '" aria-pressed="' + (dsTheme === v) + '">' + ic(i) + '<span>' + t + '</span></button>').join('') + '</div>';
   function shell(o) {
-    const item = (go, l, i, on) => '<button class="ttab ds-ni' + (on ? ' on' : '') + '" data-go="' + go + '"' + (on ? ' aria-current="page"' : '') + ' title="' + esc(l) + '">' + ic(i) + '<span class="ds-nl">' + esc(l) + '</span></button>';
     return '<div class="ds-app' + (dsRail ? ' rail' : '') + '">'
-      + '<aside class="ds-side" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + LOGO + '</span><span class="ds-bt"><b>Zehnerübergang</b><small>Auswertung</small></span><button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
+      + '<aside class="ds-side" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + LOGO + '</span>' + ZRahmen.marke() + '<button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
       + '<div class="ds-unis" aria-hidden="true"><i style="background:#0e9384"></i><i style="background:#6a4ce2"></i><i style="background:#2f7fd6"></i></div>'
-      + '<nav class="ttabs ds-nav"><div class="ds-ng">' + item('#/', 'Übersicht', 'home', o.active === 'uebersicht') + item('#/fehler', 'Fehleranalyse', 'crosshairs', o.active === 'fehler') + '</div><div class="ds-ng"><div class="ds-ngt">Steuerung</div>' + item('#/vorgaben', 'Vorgaben', 'gear', o.active === 'vorgaben') + '</div></nav>'
-      + '<div class="ds-sfoot"><a class="ds-ni" href="' + ZURUECK + '" title="Zur Lernplattform">' + ic('home') + '<span class="ds-nl">Zur Lernplattform</span></a>' + themeSwitch()
+      + ZRahmen.seitenleiste({ ic, basis: '../', wo: SPIEL, seite: o.active, klasse: C.K.T.className, T: C.K.T, sv: C.istSchulVerwaltung(), eigen: (wo, k) => 'data-go="#/' + (k === 'uebersicht' ? '' : k) + '"' })
+      + '<div class="ds-sfoot">' + themeSwitch()
       + '<button class="ds-ni ds-railbtn" data-ds="rail" title="Seitenleiste ein- oder ausklappen">' + ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span></button></div></aside>'
       + '<div class="ds-scrim" data-ds="close"></div>'
       + '<div class="ds-main"><header class="ds-top thead"><button class="ds-ibtn ds-menu" data-ds="menu" aria-label="Menü öffnen">' + ic('three-bars') + '</button><div class="ds-title"><h1>' + o.title + '</h1><div class="ds-ctx"><span class="ds-chip strong">' + ic('people') + esc(C.K.T.className) + '</span><span class="ds-chip">🔟 Übung Zehnerübergang</span></div></div>'
       + '<div class="ds-actions"><button class="tbtn icon" id="neuLaden" title="Aktualisieren" aria-label="Aktualisieren"' + (S.laden ? ' disabled' : '') + '>' + ic('sync') + '</button></div></header>'
       + '<main class="tbody ds-body">' + o.body + '</main></div></div>';
   }
+  document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-ov-nur]')) { lsSet('zr_ov_nur', e.target.checked); zeichne(); } });
   document.addEventListener('click', e => {
     const g = e.target.closest && e.target.closest('[data-go]'); if (g) { e.preventDefault(); document.body.classList.remove('ds-nav-open'); location.hash = g.dataset.go; return; }
     const b = e.target.closest && e.target.closest('[data-ds]'); if (!b) return;
@@ -111,37 +115,11 @@
   const MINUS = '−';
 
   /* ---------- Fachliche Bezeichnungen ---------- */
-  // Reihenfolge = Reihenfolge der Strategie
-  const SCHRITTE = [
-    ['zehn', 'Nächsten Zehner finden', 'geführt'],
-    ['blau', 'Bis zum Zehner ergänzen', 'blaues Feld'],
-    ['orange', 'Rest bestimmen', 'oranges Feld'],
-    ['teilen', 'Zweite Zahl teilen', 'frei'],
-    ['schritt1', 'Schritt 1: bis zum Zehner', 'z. B. 8 + 2'],
-    ['schritt2', 'Schritt 2: vom Zehner weiter', 'z. B. 10 + 3'],
-    ['ergebnis', 'Ergebnis direkt eingegeben', 'ohne Teilen'],
-    ['direkt', 'Aufgabe ohne Zehnerübergang', '']
-  ];
-  const SNAME = Object.fromEntries(SCHRITTE.map(s => [s[0], s[1]]));
-  const SKURZ = { zehn: 'Zehner', blau: 'blau', orange: 'orange', teilen: 'geteilt', schritt1: 'Schritt 1', schritt2: 'Schritt 2', ergebnis: 'Ergebnis', direkt: 'Ergebnis' };
+  /* Strategieschritte, typische Fehler, Förderhinweise, Auswertung: zehneruebergang/auswertung.js (gemeinsam mit der Lernplattform) */
+  const { SCHRITTE, SNAME, SKURZ, DIAG, FOERDER, leer, auswerten, hinweise } = window.ZehnerAuswertung;
   // falsche Eingaben einer Aufgabe: mit Schritt (se), bei älteren Runden nur Ergebnisse (eingaben)
   const eingabenTxt = t => Array.isArray(t.se) && t.se.length ? t.se.map(x => '<span title="' + esc(SNAME[x[0]] || x[0]) + '">' + esc(SKURZ[x[0]] || x[0]) + ': <b>' + esc(String(x[1])) + '</b></span>').join(' · ')
     : (t.eingaben || []).length ? (t.eingaben || []).map(x => esc(String(x))).join(', ') : '<span class="dbmuted">–</span>';
-  const DIAG = { zeichen: 'Plus und Minus verwechselt', einer: 'Bei Minus die Einer vertauscht (z. B. 7 − 3 statt 3 − 7)', zehner: 'Zehner beim Übergang nicht verändert', zaehlen: 'Um 1 daneben (verzählt)' };
-  const FOERDER = {
-    zehn: ['Nachbarzehner finden', 'Zu einer Zahl den nächsten Zehner bestimmen (Zahlenstrahl, Zwanzigerfeld). Bei Minus: den Zehner darunter.'],
-    blau: ['Ergänzen bis zum Zehner', 'Zahlzerlegungen bis 10 festigen („verliebte Zahlen“): 8 + ? = 10. Erst dann wieder mit Zehnerübergang üben.'],
-    orange: ['Zerlegen der zweiten Zahl', 'Zahlzerlegungen üben (Zahlenhaus, Schüttelbox): 5 = 2 + 3. Fragen: „Wie viel bleibt übrig?“'],
-    teilen: ['Passend teilen', 'Teilt die zweite Zahl noch nicht so, dass ein Teil den Zehner voll macht. Die geführte Version zeigt das Schritt für Schritt.'],
-    schritt1: ['Bis zum Zehner rechnen', 'Rechnet den Schritt bis zum Zehner falsch. Ergänzen und Abziehen bis zum Zehner wiederholen.'],
-    schritt2: ['Vom Zehner aus weiterrechnen', 'Aufgaben wie 10 + 3 oder 20 − 4 sind noch nicht sicher. Zehner-Einer-Aufgaben gezielt üben.'],
-    ergebnis: ['Rechnet direkt und liegt oft falsch', 'Den Rechenweg mit Teilen nutzen lassen: In der Version „Geführt“ üben oder die zweite Zahl antippen.'],
-    direkt: ['Aufgaben ohne Zehnerübergang', 'Fehler auch ohne Zehnerübergang: Grundaufgaben im Zahlenraum wiederholen.'],
-    zeichen: ['Rechenzeichen beachten', 'Plus und Minus werden verwechselt. Rechenzeichen vor dem Rechnen benennen oder farbig markieren lassen.'],
-    einer: ['Minus mit Zehnerübergang', 'Rechnet bei Minus „größere minus kleinere Einer“ (z. B. 13 − 7 → 7 − 3). Abziehen über den Zehner am Zahlenstrahl zeigen.'],
-    zehner: ['Zehner wechselt nicht mit', 'Vergisst, dass sich der Zehner beim Übergang ändert. Am Zwanzigerfeld zeigen, wie ein neuer Zehner voll wird.'],
-    zaehlen: ['Verzählt sich um 1', 'Hinweis auf zählendes Rechnen. Zerlegen statt Weiterzählen fördern.']
-  };
   const WEGE = [['direkt', 'direkt gelöst', 'var(--db-s3)'], ['direkt (nach Teilen)', 'nach Teilen direkt', 'var(--db-s2)'], ['mit Teilen', 'mit Teilen', 'var(--db-s1)']];
   const ver = z => z.version === 'frei' ? 'Frei' : 'Geführt';
   const art = z => ({ plus: 'Plus', minus: 'Minus', gemischt: 'Plus und Minus' })[z.rechenart] || '–';
@@ -155,21 +133,6 @@
     Object.values(T.students || {}).forEach(st => { if (st.code && !codes.has(st.code)) { codes.add(st.code); list.push({ name: st.name || '–', code: st.code }); } });
     Object.values(P.kinder || {}).forEach(k => { if (k.code && !codes.has(k.code)) { codes.add(k.code); list.push({ name: k.name || '–', code: k.code }); } });
     return list.sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
-  }
-  function leer() { return { runden: [], aufgaben: 0, ohne: 0, hilfe: 0, sf: {}, sfA: {}, tf: {}, wege: {}, fehlerAufg: [], zuletzt: 0, dauer: 0 }; }
-  function auswerten(rundenListe) {
-    const a = leer();
-    rundenListe.sort((x, y) => y.t - x.t).forEach(r => {
-      const z = r.z || {}; a.runden.push(r); a.zuletzt = Math.max(a.zuletzt, r.t || 0); a.dauer += +z.dauer || 0;
-      Object.entries(z.typischeFehler || {}).forEach(([k, n]) => { a.tf[k] = (a.tf[k] || 0) + (+n || 0); });
-      (z.liste || []).forEach(t => {
-        a.aufgaben++; if (!t.fehler) a.ohne++; if (t.hilfe) a.hilfe++;
-        a.wege[t.weg] = (a.wege[t.weg] || 0) + 1;
-        Object.entries(t.sf || {}).forEach(([k, n]) => { a.sf[k] = (a.sf[k] || 0) + (+n || 0); if (n > 0) a.sfA[k] = (a.sfA[k] || 0) + 1; });
-        if (t.fehler) a.fehlerAufg.push(Object.assign({ t: r.t, version: z.version }, t));
-      });
-    });
-    return a;
   }
   async function laden() {
     if (S.laden) return; S.laden = true; S.fehler = 0; zeichne();
@@ -190,19 +153,11 @@
     + '<li><b>Grundlage</b> sind die Runden im gewählten Zeitraum. Die Einführungsrunde zählt nicht. Wird eine Runde beendet, zählen die schon gelösten Aufgaben mit.</li>'
     + '<li><b>Ohne Fehler</b> heißt: ohne falsche Eingabe gelöst. Hilfe (🔊/Tipp) wird getrennt gezählt.</li>'
     + '<li><b>Strategieschritte:</b> Bei jeder falschen Eingabe merkt sich das Spiel, in welchem Schritt sie passiert ist. Gezählt werden Aufgaben mit Fehler in diesem Schritt.</li>'
+    + '<li><b>Über den Zehner? (Ja/Nein):</b> In „Geführt“ mit gemischten Aufgaben entscheidet das Kind zuerst, ob die Aufgabe über den Zehner geht. Eine falsche Antwort zählt als Fehler in diesem Schritt.</li>'
     + '<li><b>Förderhinweis</b> bei einem Strategieschritt ab 2 Aufgaben und mindestens 20 % aller Aufgaben; typische Fehler (an der falschen Eingabe erkannt) ab 2-mal. „Förderbedarf“ zeigt je Kind den wichtigsten Hinweis.</li>'
     + '<li>Über 90 % ohne Fehler: nächster Schritt (Version „Frei“, größerer Zahlenraum oder gemischte Aufgaben).</li></ul></details>';
   const mitErklaerung = b => b.replace(/<\/div>$/, SO_GERECHNET + '</div>');
 
-  // Förderhinweise: Schritte/Fehler, die bei mindestens 2 Aufgaben und mindestens 20 % der Aufgaben auftreten
-  function hinweise(a) {
-    const h = [];
-    if (!a || !a.aufgaben) return h;
-    SCHRITTE.forEach(([k]) => { const n = a.sfA[k] || 0; if (n >= 2 && n / a.aufgaben >= 0.2) h.push({ k, n, w: n / a.aufgaben }); });
-    Object.keys(DIAG).forEach(k => { const n = a.tf[k] || 0; if (n >= 2) h.push({ k, n, w: n / a.aufgaben + 0.05, diag: true }); });
-    h.sort((x, y) => y.w - x.w);
-    return h.slice(0, 3);
-  }
   function hinweisHTML(a) {
     const h = hinweise(a);
     if (!a || !a.aufgaben) return '<p class="dbmuted">Noch keine Aufgaben im gewählten Zeitraum.</p>';
@@ -246,6 +201,8 @@
     const aktiv = L.filter(x => x.n), hilfe = L.filter(x => x.h.k === 'warn');
     let auf = 0, ohne = 0; L.forEach(x => { if (x.a) { auf += x.a.aufgaben; ohne += x.a.ohne; } });
     L.sort((x, y) => ((y.h.k === 'warn') - (x.h.k === 'warn')) || String(x.k.name).localeCompare(String(y.k.name), 'de'));
+    const nur = !!lsGet('zr_ov_nur', false), sicht = nur ? L.filter(x => x.h.k === 'warn') : L;   // Filter „nur Kinder mit Hinweis“ (je Gerät gemerkt)
+    const filt = ks.length ? '<label class="ov-nur"><input type="checkbox" data-ov-nur' + (nur ? ' checked' : '') + '> Nur Kinder mit Hinweis <span>(' + hilfe.length + ')</span></label>' : '';
     const kz = (l, v, cls, go, tip) => '<button class="ov-k' + (cls ? ' ' + cls : '') + '" data-go="' + go + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span>' + l + '</span><b>' + v + '</b></button>';
     const kpis = '<div class="ov-kpis">'
       + kz('Haben geübt', W(aktiv.length + '<small> von ' + ks.length + '</small>'), '', '#/', zeitText())
@@ -258,12 +215,12 @@
       + '<span class="ov-n">' + (D && x.a ? x.n : dash) + '</span>'
       + '<span class="ov-n">' + (D && x.a && x.a.aufgaben ? pct(x.a.ohne, x.a.aufgaben) + ' %' : dash) + '</span>'
       + '<span class="ov-h ' + x.h.k + '">' + (x.h.t ? esc(x.h.t) : dash) + '</span></div>';
-    const liste = ks.length ? '<section class="dbp ov-list"><div class="ov-head" aria-hidden="true"><span>Kind</span><span>' + o.posKopf + '</span><span class="ov-n">' + o.nKopf + '</span><span class="ov-n">Ohne Fehler</span><span>Hinweis</span></div>' + L.map(row).join('') + '</section>'
+    const liste = ks.length ? '<section class="dbp ov-list"><div class="ov-head" aria-hidden="true"><span>Kind</span><span>' + o.posKopf + '</span><span class="ov-n">' + o.nKopf + '</span><span class="ov-n">Ohne Fehler</span><span>Hinweis</span></div>' + (sicht.length ? '' : '<p class="uz-leer">Gerade hat kein Kind einen Hinweis.</p>') + sicht.map(row).join('') + '</section>'
       : '<section class="dbp"><p class="uz-leer">In dieser Klasse sind noch keine Kinder. Kinder legst du im Lehrkraftbereich der Lernplattform an.</p></section>';
     const body = '<div class="dash ov">'
       + '<div class="dbhead uz-top"><div><h2>' + esc(C.K.T.className) + '</h2><p class="dbsub">' + ks.length + ' Kinder · ' + zeitText() + ' · ' + stand() + '</p></div>' + zeitraum() + '</div>'
       + (S.fehler ? '<p class="dbnote">' + ic('alert') + ' Für ' + S.fehler + ' Kinder konnten keine Daten geladen werden. Bitte Internet prüfen und aktualisieren.</p>' : '')
-      + kpis + liste + '</div>';
+      + kpis + filt + liste + '</div>';
     return shell({ active: 'uebersicht', title: 'Übersicht', body });
   }
 
@@ -271,10 +228,25 @@
     return ovSeite({ posKopf: 'Zuletzt geübt', nKopf: 'Runden', zeile: (k, a) => {
       if (!a) return { n: 0, pos: '', h: { t: '', k: '' } };
       if (!a.runden.length) return { n: 0, pos: '', h: { t: S.tage ? 'in den letzten ' + S.tage + ' Tagen nicht geübt' : 'noch nicht geübt', k: 'warn' } };
-      const z = a.runden[0].z || {}, h = hinweise(a)[0], sicher = a.aufgaben >= 10 && a.ohne / a.aufgaben >= 0.9;
-      const pos = '<span><b>' + esc(art(z)) + ' bis ' + esc(String(z.zahlenraum || '–')) + '</b></span><span class="ov-pm"><em>' + (z.version === 'frei' ? 'frei rechnen' : 'geführt mit Strategie') + ' · ' + fmtD(a.zuletzt) + '</em></span>';
-      return { n: a.runden.length, pos, h: h ? { t: FOERDER[h.k][0] + ' · ' + h.n + (h.diag ? '×' : ' von ' + a.aufgaben), k: 'warn' } : sicher ? { t: 'rechnet sicher', k: 'ok' } : { t: '', k: '' } };
+      const u = window.ZehnerAuswertung.ueberblick(a);   // gleiche Regel wie in der Übersicht der Lernplattform
+      const pos = '<span><b>' + esc(u.art) + ' bis ' + esc(String(u.zahlenraum || '–')) + '</b></span><span class="ov-pm"><em>' + (u.frei ? 'frei rechnen' : 'geführt mit Strategie') + ' · ' + fmtD(u.zuletzt) + '</em></span>';
+      return { n: u.n, pos, h: u.hinweis };
     } });
+  }
+  /* Klassenverlauf über Wochen (V18): Anteil ohne Fehler je Woche, letzte 8 Wochen – unabhängig vom gewählten Zeitraum */
+  const VL = { at: 0, laeuft: false, wochen: null, klasse: '' };
+  async function verlaufLaden() {
+    if (VL.laeuft) return; VL.laeuft = true;
+    const W = window.ZRahmen.wochen(8), seit = W[0].von, ks = kinder(), je = W.map(w => ({ von: w.von, bis: w.bis, aufgaben: 0, gut: 0, kinder: 0 })); let i = 0;
+    async function arbeiter() { while (i < ks.length) { const k = ks[i++];
+      try { const rs = Object.values((await C.readActs(k.code, seit)) || {}).filter(r => r && r.g === SPIEL && r.t);
+        je.forEach(w => { const a = auswerten(rs.filter(r => r.t >= w.von && r.t <= w.bis)); if (a.aufgaben) { w.aufgaben += a.aufgaben; w.gut += a.ohne; w.kinder++; } }); } catch (e) { /* Kind fehlt im Verlauf */ } } }
+    await Promise.all([arbeiter(), arbeiter(), arbeiter(), arbeiter()]);
+    VL.wochen = je; VL.at = Date.now(); VL.klasse = C.K && C.K.id; VL.laeuft = false; zeichne();
+  }
+  function verlaufHTML() {
+    if (!VL.wochen || VL.klasse !== (C.K && C.K.id) || Date.now() - VL.at > 5 * 60000) { if (!VL.laeuft) setTimeout(verlaufLaden, 0); if (!VL.wochen) return panel(ic('graph') + ' Verlauf der Klasse', 'Letzte 8 Wochen', '<p class="dbmuted">' + ic('hourglass') + ' Lade …</p>'); }
+    return panel(ic('graph') + ' Verlauf der Klasse', 'Ohne Fehler gelöst je Woche · letzte 8 Wochen', window.ZRahmen.wochenBalken(VL.wochen, { was: 'ohne Fehler gelöst' }));
   }
   function seiteFehler() {
     const ks = kinder(), D = S.daten;
@@ -300,7 +272,7 @@
       + bedarf.map(x => '<tr class="uz-kid" data-go="#/kind/' + esc(x.k.code) + '"><td>' + esc(x.k.name) + '</td><td>' + esc(FOERDER[x.h.k][0]) + '</td><td>' + x.h.n + (x.h.diag ? '×' : ' von ' + datenVon(x.k.code).aufgaben) + '</td></tr>').join('') + '</tbody></table></div>'
       : '<p class="dbmuted">' + (D && aktiv.length ? 'Kein Kind mit wiederholtem Fehlerschwerpunkt.' : 'Noch keine Daten.') + '</p>';
     const nie = D ? ks.filter(k => { const a = datenVon(k.code); return a && !a.runden.length; }) : [];
-    const body = '<div class="dash">'
+    let body = '<div class="dash">'
       + '<div class="dbhead uz-top"><div><h2>Fehleranalyse</h2><p class="dbsub">' + esc(C.K.T.className) + ' · ' + zeitText() + ' · ' + stand() + '</p></div>' + zeitraum() + '</div>'
       + (S.fehler ? '<p class="dbnote">' + ic('alert') + ' Für ' + S.fehler + ' Kinder konnten keine Daten geladen werden. Bitte Internet prüfen und aktualisieren.</p>' : '')
       + '<div class="dbgrid g2">'
@@ -311,6 +283,7 @@
       + '</div>'
       + (nie.length ? panel('Noch nicht geübt', zeitText(), '<p>' + nie.map(k => esc(k.name)).join(', ') + '</p>') : '')
       + '</div>';
+    const vlauf = verlaufHTML(); body = body.replace(/<\/div>$/, vlauf + '</div>');
     return shell({ active: 'fehler', title: 'Fehleranalyse', body: mitErklaerung(body) });
   }
 
@@ -420,7 +393,7 @@
         if (E.ziel === 'klasse') r.klasse = v; else if (v) r.kinder[E.ziel] = v; else delete r.kinder[E.ziel];
       });
     } catch (e) {
-      E.ok = false; E.msg = e.denied ? 'Speichern nicht erlaubt: Dir fehlt das Recht, diese Klasse zu ändern.' : 'Speichern hat nicht geklappt. Bitte Internet prüfen.';
+      E.ok = false; E.msg = e.denied ? 'Speichern nicht erlaubt: Dir fehlt das Recht, diese Klasse zu ändern.' : (window.ZFehler ? ZFehler.text(e) : 'Speichern hat nicht geklappt. Bitte Internet prüfen.');
       return zeichne();
     }
     const ziele = E.ziel === 'klasse' ? kinder().map(k => k.code) : [E.ziel]; let fehler = 0;

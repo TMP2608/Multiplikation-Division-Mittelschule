@@ -96,14 +96,16 @@
   function kontospiel(d) {
     const ps = d.acts.filter(r => r.g === 'kontospiel').sort((a, b) => b.t - a.t);
     if (!ps.length) return null;
-    const best = {}, gespielt = {};
-    ps.forEach(r => { const z = r.z || {}, s = +z.stufe || 0; if (!s) return; gespielt[s] = (gespielt[s] || 0) + 1; if (!z.abgebrochen) best[s] = Math.max(best[s] || 0, +z.sterne || 0); });
-    const aktuell = +(ps[0].z || {}).stufe || 0, geschafft = [1, 2, 3, 4].filter(s => (best[s] || 0) >= KS_ZIEL);
+    const best = {}, gespielt = {}, bereit = {};
+    // Punkte ab Kontospiel 1.8.0 (vorher Sterne); „bereit“ = ≥ 7 Punkte und ≤ 3 Runden mit Hilfe
+    const pkt = z => +(z.punkte != null ? z.punkte : z.sterne) || 0, ok = z => z.bereit != null ? !!z.bereit : z.punkte != null ? z.punkte >= KS_ZIEL && (+z.hilfe || 0) <= 3 : (+z.sterne || 0) >= KS_ZIEL;
+    ps.forEach(r => { const z = r.z || {}, s = +z.stufe || 0; if (!s) return; gespielt[s] = (gespielt[s] || 0) + 1; if (!z.abgebrochen) { best[s] = Math.max(best[s] || 0, pkt(z)); if (ok(z)) bereit[s] = true; } });
+    const aktuell = +(ps[0].z || {}).stufe || 0, geschafft = [1, 2, 3, 4].filter(s => bereit[s]);
     const fortschritt = {
-      wert: 'Stufe ' + aktuell + ' von 4', anteil: geschafft.length / 4, text: geschafft.length + ' von 4 Stufen geschafft (ab ' + KS_ZIEL + ' Sternen)',
-      aktuell: 'Stufe ' + aktuell + ' „' + (KS_STUFEN[aktuell] || '') + '“' + (best[aktuell] != null ? ', Bestwert ' + best[aktuell] + ' Sterne' : ''),
-      abgeschlossen: geschafft.map(s => 'Stufe ' + s + ' „' + KS_STUFEN[s] + '“ (' + best[s] + ' Sterne)'),
-      offen: [1, 2, 3, 4].filter(s => !geschafft.includes(s)).map(s => 'Stufe ' + s + ' „' + KS_STUFEN[s] + '“' + (gespielt[s] ? ' – Bestwert ' + (best[s] || 0) + ' von ' + KS_ZIEL + ' Sternen' : ' – noch nicht gespielt'))
+      wert: 'Stufe ' + aktuell + ' von 4', anteil: geschafft.length / 4, text: geschafft.length + ' von 4 Stufen geschafft (ab ' + KS_ZIEL + ' Punkten, höchstens 3 Runden mit Hilfe)',
+      aktuell: 'Stufe ' + aktuell + ' „' + (KS_STUFEN[aktuell] || '') + '“' + (best[aktuell] != null ? ', Bestwert ' + best[aktuell] + ' Punkte' : ''),
+      abgeschlossen: geschafft.map(s => 'Stufe ' + s + ' „' + KS_STUFEN[s] + '“ (' + best[s] + ' Punkte)'),
+      offen: [1, 2, 3, 4].filter(s => !geschafft.includes(s)).map(s => 'Stufe ' + s + ' „' + KS_STUFEN[s] + '“' + (gespielt[s] ? ' – Bestwert ' + (best[s] || 0) + ' Punkte, Ziel ' + KS_ZIEL + ' Punkte mit wenig Hilfe' : ' – noch nicht gespielt'))
     };
     // Aufgaben: richtig = beim ersten Versuch richtig und ohne Hilfe
     let auf = 0, gut = 0; const fall = {}, fallF = {}, fallG = {}, rfA = {}, kf = {};
@@ -180,5 +182,48 @@
   }
 
   const ANALYSE = { 'mudi-arena': monster, kontospiel, rechentrainer: zehner };
-  window.Lernstand = { analyse: (id, d) => (ANALYSE[id] || (x => allgemein(x, id)))(d), MIN, MIN_WOCHE };
+
+  /* ---------- Kurzfassung je Kind und Spiel für die Übersicht der Lernplattform ----------
+     d = {sync, acts} (wie im Kind-Fenster), von/bis = Zeitraum (ms).
+     Liefert {imZeitraum, pos, sub, hinweis:{t, k}, richtig, aufgaben, runden} oder null (noch nie gespielt).
+     Kontospiel und Zehnerübergang: dieselben Regeln wie ihre eigenen Übersichten (kontospiel/auswertung.js,
+     zehneruebergang/auswertung.js). Mathemonster: Regeln der Monster-Übersicht, berechnet aus dem, was das
+     Spiel an die Plattform meldet (Inselstand, Lernstand je Aufgabe, Runden). */
+  const imZ = (r, von, bis) => r.t >= von && r.t <= bis;
+  function kurzMonster(d, von, bis) {
+    const g = d.sync['mudi-arena'] || null, st = d.monster || null, pos = (g && g.pos) || (st && st.pos) || null, ls = (g && g.ls) || (st && st.ls) || null;
+    const alle = d.acts.filter(r => (r.g || 'mudi-arena') === 'mudi-arena'), rs = alle.filter(r => imZ(r, von, bis));
+    if (!((g && +g.rounds > 0) || alle.length || (st && st.latest && +st.latest.rounds > 0))) return null;
+    const c = summe(rs.map(r => r.c)), f = summe(rs.map(r => r.f)), tasks = c + f, neu = summe(rs.map(r => r.n));
+    const p = pos ? (pos.all ? 'Alle Welten geschafft' : 'Welt ' + pos.w + ' · Insel ' + pos.i + '/' + pos.n) : 'Mathemonster';
+    if (!rs.length) return { imZeitraum: false, pos: p, sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: 0 };
+    const a = (ls && ls.a) || [0, 0, 0, 0], bearb = a[1] + a[2] + a[3], wd = (ls && ls.wd) || [], ok = summe(wd.map(x => x[0])), allesI = summe(wd.map(x => x[2]));
+    const weak = ls && ls.r ? Object.keys(ls.r).map(Number).filter(n => (ls.r[n][1] || 0) >= 2).sort((x, y) => x - y) : [];
+    const wTxt = weak.length ? ': ' + weak.slice(0, 3).map(n => n + 'er').join(', ') : '';
+    let h = { t: '', k: '' };
+    if (allesI && ok / allesI >= 0.25 && bearb >= 20 && a[3] / bearb < 0.5) h = { t: 'weit im Spiel, aber unsicher' + wTxt, k: 'warn' };
+    else if (tasks >= 20 && c / tasks < 0.7) h = { t: 'viele Fehler' + (weak.length ? ' · unsicher' + wTxt : ''), k: 'warn' };
+    else if (weak.length >= 2 || a[1] >= 5) h = { t: 'unsicher' + (wTxt || ' bei ' + a[1] + ' Aufgaben'), k: 'warn' };
+    else if (neu > 0) h = { t: '+' + neu + (neu === 1 ? ' Aufgabe' : ' Aufgaben') + ' neu sicher', k: 'ok' };
+    return { imZeitraum: true, pos: p, sub: tasks ? pct(c / tasks) + ' richtig' : rs.length + (rs.length === 1 ? ' Runde' : ' Runden'), hinweis: h, richtig: c, aufgaben: tasks, runden: rs.length };
+  }
+  function kurzKonto(d, von, bis) {
+    const KA = window.KontoAuswertung, alle = d.acts.filter(r => r.g === 'kontospiel'); if (!alle.length || !KA) return alle.length ? { imZeitraum: true, pos: 'Kontospiel', sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: alle.length } : null;
+    const u = KA.ueberblick(KA.auswerten(alle.filter(r => imZ(r, von, bis))));
+    if (!u) { const z = (alle.sort((x, y) => y.t - x.t)[0].z || {}); return { imZeitraum: false, pos: 'Stufe ' + (+z.stufe || '–'), sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: 0 }; }
+    return { imZeitraum: true, pos: 'Stufe ' + u.stufe + ' · ' + (u.punkte != null ? u.punkte : u.sterne) + ' Punkte', sub: u.n + (u.n === 1 ? ' Partie' : ' Partien'), hinweis: u.hinweis, richtig: u.ohne, aufgaben: u.aufgaben, runden: u.n };
+  }
+  function kurzZehner(d, von, bis) {
+    const ZA = window.ZehnerAuswertung, alle = d.acts.filter(r => r.g === 'rechentrainer' && r.z); if (!alle.length || !ZA) return alle.length ? { imZeitraum: true, pos: 'Zehnerübergang', sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: alle.length } : null;
+    const u = ZA.ueberblick(ZA.auswerten(alle.filter(r => imZ(r, von, bis))));
+    if (!u) { const z = alle.sort((x, y) => y.t - x.t)[0].z || {}; return { imZeitraum: false, pos: ZA.art(z) + ' bis ' + (z.zahlenraum || '–'), sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: 0 }; }
+    return { imZeitraum: true, pos: u.art + ' bis ' + (u.zahlenraum || '–') + ' · ' + (u.frei ? 'frei' : 'geführt'), sub: u.aufgaben ? pct(u.ohne / u.aufgaben) + ' ohne Fehler' : u.n + ' Runden', hinweis: u.hinweis, richtig: u.ohne, aufgaben: u.aufgaben, runden: u.n };
+  }
+  function kurzAllgemein(d, id, von, bis) {
+    const alle = d.acts.filter(r => r.g === id); if (!alle.length) return null;
+    const rs = alle.filter(r => imZ(r, von, bis)), c = summe(rs.map(r => r.c)), f = summe(rs.map(r => r.f));
+    return { imZeitraum: !!rs.length, pos: rs.length + (rs.length === 1 ? ' Runde' : ' Runden'), sub: c + f ? pct(c / (c + f)) + ' richtig' : '', hinweis: { t: '', k: '' }, richtig: c, aufgaben: c + f, runden: rs.length };
+  }
+  const KURZ = { 'mudi-arena': kurzMonster, kontospiel: kurzKonto, rechentrainer: kurzZehner };
+  window.Lernstand = { analyse: (id, d) => (ANALYSE[id] || (x => allgemein(x, id)))(d), kurz: (id, d, von, bis) => (KURZ[id] ? KURZ[id](d, von, bis) : kurzAllgemein(d, id, von, bis)), MIN, MIN_WOCHE };
 })();
