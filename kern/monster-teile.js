@@ -189,6 +189,8 @@ I('title','vulkanbaendiger','Vulkanbändiger',1,'P3'); I('title','feuerherz','Fe
 // ---- Neu ab 1.34: Titel der Meisterschaftsränge im Mathemonster (Herkunft 'R:mm<Rang>') ----
 I('title','mmbronze','Einmaleins-Bronze',0,'R:mm1'); I('title','mmsilber','Einmaleins-Silber',1,'R:mm2'); I('title','mmgold','Einmaleins-Gold',1,'R:mm3');
 I('title','mmdiamant','Einmaleins-Diamant',2,'R:mm4'); I('title','mmmeister','Einmaleins-Meister',2,'R:mm5');
+// PluMiverse-Gegenstände: nur wenn monster-plumi.js geladen ist (hinten angehängt)
+if (typeof window !== 'undefined' && window.PLUMI_MONSTER) window.PLUMI_MONSTER.items(I);
 }
 // Level-Gegenstände (Zahl = ab Level): ab 1.32 auf die Kurve bis Level 50 verteilt (bisheriges Level × 5/3)
 COS.forEach(c => { if (typeof c.src === 'number') c.src = Math.min(50, Math.max(2, Math.round(c.src * 5 / 3))); });

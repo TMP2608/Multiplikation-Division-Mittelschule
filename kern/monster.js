@@ -21,7 +21,7 @@ const stageFor = L => STAGE_LEVELS.reduce((s, v, i) => (L || 1) >= v ? i : s, 0)
 // Lieblingsanimation (ab 1.34): wird mit dem Level freigeschaltet und läuft, wenn das Monster in Ruhe gezeigt wird (Klasse manim-<k>)
 const ANIMS = [{k:'', n:'Keine', lv:1}, {k:'huepfer', n:'Hüpfer', lv:20}, {k:'tanz', n:'Freudentanz', lv:30}, {k:'schweben', n:'Schweben', lv:50}];
 
-const {monsterSVG, petArtSVG, swatchBg, lookItem, colorFill, monsterStage, kulisseCSS, FORM_BODY, FORM_ORDER, EXPR} = (() => {
+const {monsterSVG, petArtSVG, handArtSVG, swatchBg, lookItem, colorFill, monsterStage, kulisseCSS, FORM_BODY, FORM_ORDER, EXPR} = (() => {
 let svgUid = 0;   // eigener Zähler für eindeutige SVG-Kennungen (m1, m2, …)
 function shade(hex, f){ const n = parseInt(hex.slice(1), 16); return '#' + [(n>>16)&255, (n>>8)&255, n&255].map(v => Math.round(v * f).toString(16).padStart(2,'0')).join(''); }
 // ---------- Zeichnen ----------
@@ -125,6 +125,7 @@ Object.assign(BODIES, {
   hawaiishirt:TSHIRT('#17b8a6', '#fff7d6', '🌺'), surfshirt:TSHIRT('#2f8fe8', '#ffffff', '🏄'), palmenshirt:TSHIRT('#ffd23f', '#0f7a43', '🌴'),
   pharaoshirt:TSHIRT('#e0a400', '#3a2a00', '🏺'), piratenshirt:TSHIRT('#1b1b24', '#ffffff', '☠️'), aztekenshirt:TSHIRT('#b5651d', '#ffe9b0', '🗿')
 });
+const HAND_ART = {};   // gezeichnete Gegenstände in der Hand (statt Emoji)
 const BODY_BEHIND = {umhang:'umhangB', heldenumhang:'heldenumhangB'};
 // ---------- Neu ab 1.30: Zeichnungen für die Pass-Kapitel Dschungel, Eis, Vulkan ----------
 {
@@ -280,7 +281,8 @@ function monsterSVG(o){
   if (st >= 4) s += '<text x="22" y="54" font-size="22" fill="#fff6a8">✦</text><text x="160" y="42" font-size="17" fill="#fff6a8">✦</text><text x="172" y="98" font-size="13" fill="#fff6a8">✦</text>';
   if (hd.e) s += '<text x="100" y="' + (st >= 1 ? 56 : 60) + '" font-size="52" text-anchor="middle">' + hd.e + '</text>';
   else if (!hd.behind && HEADS[hd.k]) s += HEADS[hd.k](ctx);
-  if (hn.e) s += '<text x="172" y="162" font-size="40" text-anchor="middle">' + hn.e + '</text>';
+  if (hn.art && HAND_ART[hn.art]) s += HAND_ART[hn.art](ctx);
+  else if (hn.e) s += '<text x="172" y="162" font-size="40" text-anchor="middle">' + hn.e + '</text>';
   if (pt.art) s += '<g class="petx" transform="translate(-56 132) scale(.94)">' + PET_ART[pt.art]() + '</g>';
   else if (pt.e) s += '<text class="petx" x="-14" y="204" font-size="88" text-anchor="middle">' + pt.e + '</text>';
   if (X && X.extra) s += X.extra(ctx);
@@ -361,5 +363,7 @@ const PET_ART = (() => {
   };
 })();
 const petArtSVG = k => '<svg class="petart" viewBox="-4 -6 108 90" aria-hidden="true">' + PET_ART[k]() + '</svg>';
-return {monsterSVG, petArtSVG, swatchBg, lookItem, colorFill, monsterStage, kulisseCSS, FORM_BODY, FORM_ORDER, EXPR};
+const handArtSVG = k => '<svg class="petart" viewBox="146 108 56 72" aria-hidden="true">' + HAND_ART[k]() + '</svg>';
+if (typeof window !== 'undefined' && window.PLUMI_MONSTER) window.PLUMI_MONSTER.art({HEADS, EYES, FACES, BODIES, BODY_BEHIND, PATTERNS, PET_ART, HAND_ART});
+return {monsterSVG, petArtSVG, handArtSVG, swatchBg, lookItem, colorFill, monsterStage, kulisseCSS, FORM_BODY, FORM_ORDER, EXPR};
 })();

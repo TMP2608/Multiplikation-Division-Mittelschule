@@ -1,0 +1,89 @@
+/* =========================================================================
+   Vorzeichen-Labor – Auswertung der Runden (gemeinsam für vorzeichen-labor/lehrkraft.html
+   und die Übersicht der Lernplattform). Bezeichnungen, Stufen, Förderhinweise.
+   Eine Runde = Eintrag in act/<Code> mit g: 'vorzeichen-labor' und
+   z: {stufe, anzahl, gespielt, punkte, hilfe, bereit, abgebrochen, dauer, liste, regel}.
+   regel (ab 2.0, nur Stufe 2): {gleich, versch} = Regel beim ersten Antippen richtig.
+   Liste je Aufgabe: a, b (Faktoren), r (Ergebnis), ok (am Ende gelöst; ab Version 1.2 immer true, weil bis zur Lösung gespielt wird), v (Versuche), h (Hilfen),
+   e (falsche Eingaben), d (Fehlerarten: vz, add (ab 2.0: plus statt mal gerechnet), eins, beides), k (falsch eingestellt: blick, lauf, zahl).
+   Ab 2.0 kommen auch Aufgaben mit 1 oder −1 als Faktor vor (ab Stufe 2).
+   ========================================================================= */
+(function () {
+  'use strict';
+  const SPIEL = 'vorzeichen-labor';
+  const STUFEN = ['', 'Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Roboter'];
+  const BEREIT = 7, MAXHILFE = 3;   // nächste Stufe ab 7 von 10 Punkten und höchstens 3 Aufgaben mit Hilfe
+  const punkteVon = z => +z.punkte || 0;
+  const istBereit = z => !z.abgebrochen && (z.bereit != null ? !!z.bereit : punkteVon(z) >= BEREIT && (+z.hilfe || 0) <= MAXHILFE);
+  // die vier Aufgabentypen nach den Vorzeichen der beiden Faktoren
+  const FAELLE = [
+    ['pp', '(+) · (+)', 'rechts schauen, vorwärts springen: Ergebnis positiv'],
+    ['np', '(−) · (+)', 'links schauen, vorwärts springen: Ergebnis negativ'],
+    ['pn', '(+) · (−)', 'rechts schauen, rückwärts springen: Ergebnis negativ'],
+    ['nn', '(−) · (−)', 'links schauen, rückwärts springen: Ergebnis positiv']
+  ];
+  const fall = t => (t.a < 0 ? 'n' : 'p') + (t.b < 0 ? 'n' : 'p');
+  const RECHEN = { vz: 'Zahl richtig, Vorzeichen falsch', add: 'Plus statt mal gerechnet', eins: 'Vorzeichen richtig, Zahl falsch', beides: 'Vorzeichen und Zahl falsch' };
+  const EINSTELLEN = { blick: 'Blickrichtung falsch eingestellt (erste Zahl)', lauf: 'Laufrichtung falsch eingestellt (zweite Zahl)', zahl: 'Sprunglänge oder Anzahl falsch eingestellt' };
+  const FOERDER = {
+    pp: ['Plus mal Plus: (+) · (+)', 'Fehler schon ohne negative Zahlen. Zuerst das Einmaleins prüfen. In Stufe 1 den Roboter nach rechts schauen und vorwärts fahren lassen.'],
+    np: ['Minus mal Plus: (−) · (+)', 'Der Roboter schaut nach links und springt vorwärts, also nach links ins Minus. In Stufe 1 oder 2 einstellen und beobachten lassen.'],
+    pn: ['Plus mal Minus: (+) · (−)', 'Der Roboter schaut nach rechts und springt rückwärts, also nach links ins Minus. Auf das Warnlicht beim Rückwärtsspringen achten lassen.'],
+    nn: ['Minus mal Minus: (−) · (−)', 'Der Roboter schaut nach links und springt rückwärts, also nach rechts ins Plus. Vor dem Rechnen fragen: „Wohin schaut er? Springt er vor oder zurück?“ Danach in Stufe 3 erst rechnen, dann prüfen.'],
+    vz: ['Vorzeichen des Ergebnisses', 'Die Zahl stimmt, das Vorzeichen nicht. Vor der Eingabe fragen: „Landet der Roboter links oder rechts von 0?“'],
+    add: ['Plus statt mal', 'Addiert die Zahlen, z. B. (−3) · (−4) = −7. Am Roboter zeigen: 4-mal springen, jedes Mal 3 weit. Mal heißt: wie oft · wie weit.'],
+    eins: ['Einmaleins', 'Das Vorzeichen stimmt, die Zahl nicht. Einmaleins wiederholen. In Stufe 1 oder 2 die Sprünge am Zahlenstrahl mitzählen lassen.'],
+    beides: ['Vorzeichen und Zahl', 'Vorzeichen und Zahl sind falsch. Zurück in Stufe 1 oder 2 und jede Aufgabe mit dem Roboter einstellen lassen.'],
+    blick: ['Blickrichtung (erste Zahl)', 'Stellt die Blickrichtung falsch ein. Merksatz: + heißt nach rechts schauen, − heißt nach links schauen.'],
+    lauf: ['Laufrichtung (zweite Zahl)', 'Stellt die Laufrichtung falsch ein. Merksatz: + heißt vorwärts, − heißt rückwärts.'],
+    zahl: ['Sprunglänge und Anzahl', 'Stellt Sprunglänge oder Anzahl falsch ein. Die erste Zahl sagt, wie weit ein Sprung ist, die zweite, wie oft der Roboter springt.'],
+    regel: ['Vorzeichenregel', 'Hat am Ende von Stufe 2 die Regel nicht gleich gefunden. Mit der Regel-Tafel besprechen: gleiche Vorzeichen ergeben plus, verschiedene ergeben minus.']
+  };
+
+  function leer() { return { runden: [], aufgaben: 0, ohne: 0, punkte: 0, hilfe: 0, hilfen: 0, bereit: {}, fall: {}, fallF: {}, rf: {}, rfA: {}, kf: {}, kfA: {}, fehlerAufg: [], zuletzt: 0, dauer: 0, best: {}, stufen: {}, regelN: 0, regelF: 0 }; }
+  function auswerten(liste) {
+    const a = leer();
+    liste.filter(r => r && r.g === SPIEL).sort((x, y) => y.t - x.t).forEach(r => {
+      const z = r.z || {}, st = +z.stufe || 0;
+      a.runden.push(r); a.zuletzt = Math.max(a.zuletzt, r.t || 0); a.dauer += +z.dauer || 0;
+      if (z.regel) { a.regelN++; if (!z.regel.gleich || !z.regel.versch) a.regelF++; }
+      if (st) { a.stufen[st] = (a.stufen[st] || 0) + 1; if (!z.abgebrochen) a.best[st] = Math.max(a.best[st] || 0, punkteVon(z)); if (istBereit(z)) a.bereit[st] = true; }
+      (z.liste || []).forEach(t => {
+        const fa = fall(t), erst = !!t.ok && (t.v || 1) === 1, falsch = !erst;
+        a.aufgaben++; if (erst) a.punkte++; if (erst && !t.h) a.ohne++; if (t.h || (t.v || 1) > 1) { a.hilfe++; a.hilfen += +t.h || 0; }
+        a.fall[fa] = (a.fall[fa] || 0) + 1; if (falsch) a.fallF[fa] = (a.fallF[fa] || 0) + 1;
+        (t.d || []).forEach(d => { a.rf[d] = (a.rf[d] || 0) + 1; });
+        Array.from(new Set(t.d || [])).forEach(d => { a.rfA[d] = (a.rfA[d] || 0) + 1; });
+        Object.entries(t.k || {}).forEach(([k, n]) => { a.kf[k] = (a.kf[k] || 0) + (+n || 0); a.kfA[k] = (a.kfA[k] || 0) + 1; });
+        if (falsch || t.h || (t.k && Object.keys(t.k).length)) a.fehlerAufg.push(Object.assign({ t: r.t, stufe: st }, t));
+      });
+    });
+    return a;
+  }
+  const hoechste = a => { const s = Object.keys(a.stufen).map(Number); return s.length ? Math.max(...s) : 0; };
+  // Empfehlung wie im Spiel: eine Stufe über der höchsten, in der eine Runde „bereit“ war
+  const empfohlen = a => { let hi = 0; Object.keys(a.bereit).forEach(s => { hi = Math.max(hi, +s); }); return Math.min(hi + 1, 4); };
+
+  // Förderhinweise: Aufgabentyp mit mind. 2 Fehlern und 30 % Fehlerquote; Fehlerarten und Einstellfehler ab 2 Aufgaben
+  function hinweise(a) {
+    const h = [];
+    if (!a || !a.aufgaben) return h;
+    FAELLE.forEach(([k]) => { const n = a.fallF[k] || 0, m = a.fall[k] || 0; if (n >= 2 && n / m >= 0.3) h.push({ k, n, von: m, w: n / m + 0.1 }); });
+    ['vz', 'add', 'eins', 'beides'].forEach(k => { const n = a.rfA[k] || 0; if (n >= 2) h.push({ k, n, w: n / a.aufgaben + 0.05, mal: true }); });
+    ['blick', 'lauf', 'zahl'].forEach(k => { const n = a.kfA[k] || 0; if (n >= 2) h.push({ k, n, w: n / a.aufgaben, mal: true }); });
+    if (a.regelF >= 2) h.push({ k: 'regel', n: a.regelF, w: 0.2, mal: true, runden: true });
+    h.sort((x, y) => y.w - x.w);
+    return h.slice(0, 3);
+  }
+  const hinweisTxt = (x, kurz) => x.runden ? 'in ' + x.n + ' Runden' : x.mal ? 'bei ' + x.n + ' Aufgaben' : x.n + ' von ' + x.von + (kurz ? '' : ' Aufgaben');
+
+  /* Kurzfassung je Kind für Übersichten (Zeile mit Stand und genau einem Hinweis).
+     a = auswerten(Runden im Zeitraum). Liefert null, wenn im Zeitraum nicht gespielt. */
+  function ueberblick(a) {
+    if (!a || !a.runden.length) return null;
+    const hs = hoechste(a), e = empfohlen(a), b = a.best[hs] || 0, h = hinweise(a)[0];
+    return { n: a.runden.length, stufe: hs, punkte: b, bereit: !!a.bereit[hs], stufeName: STUFEN[hs] || '', aufgaben: a.aufgaben, ohne: a.ohne, zuletzt: a.zuletzt,
+      hinweis: h ? { t: FOERDER[h.k][0] + ' · ' + hinweisTxt(h, true), k: 'warn' } : e > hs ? { t: 'bereit für Stufe ' + e, k: 'ok' } : { t: '', k: '' } };
+  }
+  window.RLAuswertung = { SPIEL, STUFEN, BEREIT, MAXHILFE, punkteVon, istBereit, FAELLE, RECHEN, EINSTELLEN, FOERDER, fall, leer, auswerten, hoechste, empfohlen, hinweise, hinweisTxt, ueberblick };
+})();

@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Bruch-Pizzeria – Auswertung</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="../plattform/ds.css">
+<link rel="stylesheet" href="../plattform/style.css">
+<style>
+/* Ergänzungen nur für diese Seite (Designsystem der Plattform) */
+.uz-steps .dbhb-r{grid-template-columns:minmax(150px,42%) 1fr auto}
+.uz-steps .dbhb-l{white-space:normal;line-height:1.25}
+.uz-steps .dbhb-l small{display:block;color:var(--db-ink2);font-size:12px}
+.uz-hint{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--db-line);margin:0 0 8px}
+.uz-hint:last-child{margin-bottom:0}
+.uz-hint b{display:block;font-size:14px}
+.uz-hint span{font-size:13px;color:var(--db-ink2)}
+.uz-hint .ic{flex:none;margin-top:2px;color:var(--warn)}
+.uz-hint.gut .ic{color:var(--ok)}
+.uz-wege{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line2);margin:6px 0}
+.uz-wege i{display:block;height:100%}
+.uz-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--db-ink2)}
+.uz-leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.uz-kid{cursor:pointer}
+.uz-kid:hover td{background:var(--hover)}
+.uz-kid td:first-child{font-weight:650}
+.uz-auf{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:650}
+.uz-in{font-variant-numeric:tabular-nums;color:var(--bad)}
+.uz-mini{width:90px;display:inline-block;vertical-align:middle;margin-right:6px}
+.uz-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.uz-leer{padding:18px;color:var(--db-ink2);text-align:center}
+.uz-feld{margin:0 0 14px}
+.uz-feld>span{display:block;font-size:13px;font-weight:650;color:var(--db-ink2);margin:0 0 6px}
+.uz-feld .dbrange{display:inline-flex;flex-wrap:wrap;gap:4px}
+.uz-feld .dbchip small{opacity:.7;margin-left:4px}
+.uz-check{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;border:1px solid var(--db-line);background:var(--surface);margin:4px 0 14px;cursor:pointer}
+.uz-check input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--acc)}
+.uz-check b{display:block;font-size:14px}.uz-check span{font-size:13px;color:var(--db-ink2)}
+.uz-aus{opacity:.45;pointer-events:none}
+.uz-msg{margin:10px 0 0;font-size:13px;font-weight:600}.uz-msg.ok{color:var(--ok)}.uz-msg.bad{color:var(--bad)}
+.bp-ber{display:flex;flex-direction:column;gap:14px}
+.bp-ber-z>b{display:block;font-size:14px;margin:0 0 6px}
+.bp-st{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.bp-sc{display:flex;flex-direction:column;gap:2px;border:1px solid var(--db-line);border-radius:10px;padding:8px 10px;background:var(--surface);font-size:13px;font-weight:650;line-height:1.25}
+.bp-sc em{font-style:normal;font-size:12px;color:var(--db-ink2);font-weight:600}.bp-sc i{font-style:normal;font-size:12px;color:var(--db-ink2);font-weight:600}
+@media print{.ds-side,.ds-top,.dbrange,.noprint{display:none!important}.ds-main{margin:0!important}}
+.ks-fall .dbhb-r{grid-template-columns:minmax(170px,46%) 1fr auto}
+.ks-fall .dbhb-l{white-space:normal;line-height:1.25}
+.ks-fall .dbhb-l small{display:block;color:var(--db-ink2);font-size:12px}
+.ks-stufen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ks-stufe{border:1px solid var(--db-line);border-radius:10px;padding:10px;background:var(--surface)}
+.ks-stufe b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.ks-stufe span{display:block;font-size:12px;color:var(--db-ink2);line-height:1.3}
+.ks-stufe em{font-style:normal;font-weight:650;font-size:13px}
+@media(max-width:700px){.ks-stufen{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../config.js"></script>
+<script src="../plattform/icons.js"></script>
+<script src="../plattform/fehler.js"></script>
+<script src="../plattform/kern.js"></script>
+<script src="../plattform/katalog.js"></script>
+<script src="../plattform/rahmen.js"></script>
+<script src="auswertung.js"></script>
+<script>
+/* =========================================================================
+   Bruch-Pizzeria – Auswertung und Vorgaben für Lehrkräfte
+   Liest die Runden aus act/<Code> (g = 'bruch-pizzeria'). Jede Runde meldet
+   ihre Aufgaben mit Versuchen, Hilfen und erkannten Fehlerarten.
+   Anmeldung: dieselbe Klassen-Sitzung wie im Lehrkraftbereich der Lernplattform
+   (gleicher Tab). Schreibt nur die Vorgaben (Nenner, Bereiche, Laden), wie im Zehnerübergang.
+   Aufbau und Design wie die Auswertung des Prozent-Ladens.
+   ========================================================================= */
+(function () {
+  'use strict';
+  const C = window.Kern, esc = C.esc, app = document.getElementById('app');
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const SPIEL = 'bruch-pizzeria', DAY = 86400000, ZURUECK = '../plattform.html#/lehrkraft';
+
+  /* ---------- Designsystem wie im Lehrkraftbereich ---------- */
+  const ic = (n, cls) => { const p = (window.DS_ICONS || {})[n]; return p ? '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + p.map(d => '<path d="' + d + '"/>').join('') + '</svg>' : ''; };
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* */ } };
+  let dsTheme = lsGet('mm_ds_theme', 'auto'), dsRail = !!lsGet('mm_ds_rail', false);
+  const dsMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function dsApplyTheme() {
+    const t = dsTheme === 'auto' ? (dsMQ && dsMQ.matches ? 'dark' : 'light') : dsTheme;
+    document.documentElement.setAttribute('data-ds-theme', t);
+    $$('[data-ds="theme"]').forEach(b => { const on = b.dataset.v === dsTheme; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  }
+  if (dsMQ && dsMQ.addEventListener) dsMQ.addEventListener('change', () => { if (dsTheme === 'auto') dsApplyTheme(); });
+  document.body.classList.add('ds', 'teacher'); dsApplyTheme();
+  const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1d2b5c"/><path d="M4.6 17.4A11.6 3.6 0 0 1 27.4 14.6" stroke="#ffd23f" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M16 16V7.4A8.6 8.6 0 0 1 24.6 16Z" fill="#3d8bff"/><path d="M16 16H24.6A8.6 8.6 0 0 1 16 24.6Z" fill="#ff9f1c"/><path d="M16 16V24.6A8.6 8.6 0 0 1 7.4 16Z" fill="#8b6cff"/><path d="M16 16H7.4A8.6 8.6 0 0 1 16 7.4Z" fill="#22c3a6"/><path d="M4.6 17.4A11.6 3.6 0 0 0 27.4 14.6" stroke="#ffd23f" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="16" cy="16" r="3.9" fill="#fff"/><path d="M14.32 14.05 L17.68 14.05 L17.68 15.06 L15.69 16.94 L17.68 16.94 L17.68 17.95 L14.32 17.95 L14.32 16.94 L16.31 15.06 L14.32 15.06Z" fill="#1d2b5c"/><circle cx="26.5" cy="6.2" r="1.7" fill="#ff5c8a"/><circle cx="5.6" cy="26" r="1.2" fill="#fff"/></svg>';
+  const themeSwitch = () => '<div class="ds-theme" role="group" aria-label="Farbschema">' + [['light', 'sun', 'Hell'], ['dark', 'moon', 'Dunkel'], ['auto', 'device-desktop', 'Auto']].map(([v, i, t]) => '<button class="' + (dsTheme === v ? 'on' : '') + '" data-ds="theme" data-v="' + v + '" title="' + t + '" aria-pressed="' + (dsTheme === v) + '">' + ic(i) + '<span>' + t + '</span></button>').join('') + '</div>';
+  function shell(o) {
+    return '<div class="ds-app' + (dsRail ? ' rail' : '') + '">'
+      + '<aside class="ds-side" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + LOGO + '</span>' + ZRahmen.marke() + '<button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
+      + '<div class="ds-unis" aria-hidden="true"><i style="background:#0e9384"></i><i style="background:#6a4ce2"></i><i style="background:#2f7fd6"></i></div>'
+      + ZRahmen.seitenleiste({ ic, basis: '../', wo: SPIEL, seite: o.active, klasse: C.K.T.className, T: C.K.T, sv: C.istSchulVerwaltung(), eigen: (wo, k) => 'data-go="#/' + (k === 'uebersicht' ? '' : k) + '"' })
+      + '<div class="ds-sfoot">' + themeSwitch()
+      + '<button class="ds-ni ds-railbtn" data-ds="rail" title="Seitenleiste ein- oder ausklappen">' + ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span></button></div></aside>'
+      + '<div class="ds-scrim" data-ds="close"></div>'
+      + '<div class="ds-main"><header class="ds-top thead"><button class="ds-ibtn ds-menu" data-ds="menu" aria-label="Menü öffnen">' + ic('three-bars') + '</button><div class="ds-title"><h1>' + o.title + '</h1><div class="ds-ctx"><span class="ds-chip strong">' + ic('people') + esc(C.K.T.className) + '</span><span class="ds-chip"><img src="icons/icon-192.png" alt="" style="width:18px;height:18px;border-radius:5px;vertical-align:-4px"> Bruch-Pizzeria</span></div></div>'
+      + '<div class="ds-actions"><button class="tbtn icon" id="neuLaden" title="Aktualisieren" aria-label="Aktualisieren"' + (S.laden ? ' disabled' : '') + '>' + ic('sync') + '</button></div></header>'
+      + '<main class="tbody ds-body">' + o.body + '</main></div></div>';
+  }
+  document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-ov-nur]')) { lsSet('zr_ov_nur', e.target.checked); zeichne(); } });
+  document.addEventListener('click', e => {
+    const g = e.target.closest && e.target.closest('[data-go]'); if (g) { e.preventDefault(); document.body.classList.remove('ds-nav-open'); location.hash = g.dataset.go; return; }
+    const b = e.target.closest && e.target.closest('[data-ds]'); if (!b) return;
+    const a = b.dataset.ds;
+    if (a === 'menu') document.body.classList.add('ds-nav-open');
+    else if (a === 'close') document.body.classList.remove('ds-nav-open');
+    else if (a === 'theme') { dsTheme = b.dataset.v; lsSet('mm_ds_theme', dsTheme); dsApplyTheme(); }
+    else if (a === 'rail') { dsRail = !dsRail; lsSet('mm_ds_rail', dsRail); const el = $('.ds-app'); if (el) el.classList.toggle('rail', dsRail); b.innerHTML = ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span>'; }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('ds-nav-open'); });
+
+  const kpi = o => '<' + (o.go ? 'button' : 'div') + ' class="dbk' + (o.go ? ' click' : '') + '"' + (o.go ? ' data-go="' + o.go + '"' : '') + '><span class="dbk-l"><i aria-hidden="true">' + ic(o.icon) + '</i>' + esc(o.label) + '</span><b class="dbk-v">' + o.value + '</b>'
+    + (o.meter != null ? '<span class="dbmeter' + (o.mtone ? ' ' + o.mtone : '') + '"><i style="width:' + Math.max(0, Math.min(100, Math.round(o.meter * 100))) + '%"></i></span>' : '')
+    + (o.sub ? '<span class="dbk-s">' + o.sub + '</span>' : '') + (o.go ? '<span class="dbk-go" aria-hidden="true">›</span>' : '') + '</' + (o.go ? 'button' : 'div') + '>';
+  const panel = (title, sub, inner, cls) => '<section class="dbp' + (cls ? ' ' + cls : '') + '"><div class="dbp-h"><div><h3>' + title + '</h3>' + (sub ? '<p>' + sub + '</p>' : '') + '</div></div>' + inner + '</section>';
+  const ohneKopf = h => h.replace('<div class="dbp-h"><div><h3></h3></div></div>', '');
+  const tag = (cls, t) => '<span class="dbtag ' + cls + '">' + t + '</span>';
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const fmtD = ms => new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  const fmtDT = ms => fmtD(ms) + ' ' + new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const fmtDauer = s => !s ? '–' : s < 60 ? s + ' s' : Math.round(s / 60) + ' min';
+
+
+  /* Bezeichnungen, Auswertung und Förderhinweise: bruch-pizzeria/auswertung.js (gemeinsam mit der Lernplattform) */
+  const BA = window.BPAuswertung;
+  const { BEREICHE, STUFEN, stufeName, anzahl, STUFEN_GESAMT, NENNER, NENNER_STD, LADEN, BEREIT, MAXHILFE, punkteVon, FAELLE, ART, FEHLER, NAME, foerderText, leer, auswerten, empfohlen, geschafft, hinweise, hinweisTxt, stufeVon } = BA;
+
+  /* ---------- Daten ---------- */
+  const S = { tage: lsGet('bp_lk_tage', 7), laden: false, daten: null, fehler: 0 };
+  // gemeinsame Kinderliste der Lernplattform (Kern.kinderListe): Plattform + Mathemonster, je Code einmal
+  function kinder() {
+    if (C.kinderListe) return C.kinderListe(C.K.T).filter(k => k.code).map(k => ({ name: k.name || '–', code: k.code }));
+    const T = C.K.T, P = C.plat(T), list = [], codes = new Set();
+    Object.values(T.students || {}).forEach(st => { if (st.code && !codes.has(st.code)) { codes.add(st.code); list.push({ name: st.name || '–', code: st.code }); } });
+    Object.values(P.kinder || {}).forEach(k => { if (k.code && !codes.has(k.code)) { codes.add(k.code); list.push({ name: k.name || '–', code: k.code }); } });
+    return list.sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
+  }
+  async function laden() {
+    if (S.laden) return; S.laden = true; S.fehler = 0; zeichne();
+    const seit = S.tage ? Date.now() - S.tage * DAY : 0, ks = kinder(), res = {}; let i = 0;
+    async function arbeiter() {
+      while (i < ks.length) {
+        const k = ks[i++];
+        try { const acts = await C.readActs(k.code, seit); res[k.code] = auswerten(Object.values(acts || {}).filter(r => r && r.g === SPIEL)); }
+        catch (e) { res[k.code] = null; S.fehler++; }
+      }
+    }
+    await Promise.all([arbeiter(), arbeiter(), arbeiter(), arbeiter()]);
+    S.daten = { at: Date.now(), kinder: res }; S.laden = false; zeichne();
+  }
+  const datenVon = code => S.daten && S.daten.kinder[code];
+  // „So wird gerechnet“ – wie im Mathemonster (einheitlich in allen Auswertungen)
+  const SO_GERECHNET = '<details class="dbp fa-how noprint"><summary><b>So wird gerechnet</b></summary><ul>'
+    + '<li><b>Grundlage</b> sind die Runden im gewählten Zeitraum (10 Aufgaben je Runde, dazu bis zu 3 Zwillingsaufgaben). Bei abgebrochenen Runden zählen die schon gelösten Aufgaben mit, für Bestwerte nur beendete Runden. Die zwei Übungsaufgaben beim ersten Start einer Stufe zählen nicht.</li>'
+    + '<li><b>Punkt:</b> Das Kind bekommt einen Punkt, wenn die erste Lösung stimmt. Jede Aufgabe wird bis zur richtigen Lösung gespielt.</li>'
+    + '<li><b>Hilfe</b> = abgefangener Knopf in Stufe 1, „Wie geht das?“ oder ein Hinweis nach einer falschen Eingabe (1. was falsch ist, 2. der Weg, 3. das Bild zählt mit).</li>'
+    + '<li><b>Ohne Fehler</b> heißt: beim ersten Versuch richtig und ohne Hilfe.</li>'
+    + '<li><b>Aufgabentypen:</b> Die Aufgabenarten der fünf Bereiche sind zu Typen zusammengefasst (z. B. Erweitern = feiner schneiden und auf einen Nenner bringen). Aufgaben aus dem Pizzeria-Dienst zählen bei ihrem Typ mit.</li>'
+    + '<li><b>Fehlerarten</b> erkennt das Spiel an der falschen Eingabe (z. B. Zähler und Nenner vertauscht, Nenner mitmultipliziert, Striche statt Sprünge gezählt).</li>'
+    + '<li><b>Stufen:</b> Alle Stufen sind für die Kinder wählbar. Das Spiel empfiehlt die nächste Stufe nach einer Runde mit mindestens ' + BEREIT + ' von 10 Punkten und höchstens ' + MAXHILFE + ' Aufgaben mit Hilfe. Empfohlene Stufe = eine über der höchsten Stufe, in der das geschafft wurde (je Bereich). Die geschafften Stufen gelten auf allen Geräten des Kindes.</li>'
+    + '<li><b>Förderhinweis</b> bei einem Aufgabentyp ab 2 Fehlern, die mindestens 30 % der Aufgaben dieses Typs ausmachen; bei Fehlerarten ab 2 Aufgaben. „Förderbedarf“ zeigt je Kind den wichtigsten Hinweis.</li>'
+    + '<li>Einzelne Fehler sind normal. Hinweise erscheinen erst, wenn sich ein Fehler wiederholt.</li></ul></details>';
+  const mitErklaerung = b => b.replace(/<\/div>$/, SO_GERECHNET + '</div>');
+
+  function hinweisHTML(a) {
+    if (!a || !a.aufgaben) return '<p class="dbmuted">Noch keine Aufgaben im gewählten Zeitraum.</p>';
+    const h = hinweise(a);
+    if (!h.length) {
+      const sicher = a.aufgaben >= 10 && a.ohne / a.aufgaben >= 0.9;
+      return '<div class="uz-hint gut">' + ic('check-circle') + '<div><b>' + (sicher ? 'Rechnet sicher' : 'Kein auffälliger Fehlerschwerpunkt') + '</b><span>'
+        + (sicher ? 'Über 90 % ohne Fehler. Nächster Schritt: die empfohlene Stufe.' : 'Weiter üben lassen. Hinweise erscheinen, sobald sich ein Fehler wiederholt.') + '</span></div></div>';
+    }
+    return h.map(x => '<div class="uz-hint">' + ic('light-bulb') + '<div><b>' + esc(NAME(x.k)) + ' <small class="dbmuted">· ' + hinweisTxt(x) + '</small></b><span>' + esc(foerderText(x.k)) + '</span></div></div>').join('');
+  }
+  function faelleHTML(a, kidsMit) {
+    if (!a.aufgaben) return '<p class="dbmuted">Noch keine Aufgaben.</p>';
+    const fs = FAELLE.filter(([k]) => a.fall[k]);
+    return '<div class="dbhb ks-fall">' + fs.map(([k, l, s]) => {
+      const m = a.fall[k] || 0, n = a.fallF[k] || 0, q = m ? n / m : 0;
+      return '<div class="dbhb-r"><span class="dbhb-l">' + esc(l) + ' <small>' + esc(s) + ' · ' + m + ' Aufgaben</small></span><span class="dbhb-t"><i style="width:' + Math.round(q * 100) + '%;background:' + (q >= 0.3 ? 'var(--bad)' : q >= 0.15 ? 'var(--warn)' : 'var(--db-s3)') + '"></i></span><b>' + (m ? pct(n, m) + ' %' : '–') + (kidsMit && kidsMit[k] ? ' <small class="dbmuted">(' + kidsMit[k] + ' K.)</small>' : '') + '</b></div>';
+    }).join('') + '</div><p class="dbmuted small" style="margin:10px 0 0">Anteil der Aufgaben, die nicht im ersten Versuch richtig waren' + (kidsMit ? ' (in Klammern: Kinder mit mindestens 2 Fehlern)' : '') + '. Nur Typen, die gespielt wurden.</p>';
+  }
+  function balken(obj, namen, farbe) {
+    const z = Object.keys(namen).filter(k => obj[k] && k !== 'beides').sort((x, y) => obj[y] - obj[x]).slice(0, 10);
+    if (!z.length) return '';
+    const max = Math.max(...z.map(k => obj[k]));
+    return '<div class="dbhb">' + z.map(k => '<div class="dbhb-r"><span class="dbhb-l" title="' + esc(namen[k]) + '">' + esc(namen[k]) + '</span><span class="dbhb-t"><i style="width:' + Math.round(obj[k] / max * 100) + '%;background:' + farbe + '"></i></span><b>' + obj[k] + '×</b></div>').join('') + '</div>';
+  }
+  function fehlerArtenHTML(a) {
+    const r = balken(a.rfA, FEHLER, 'var(--bad)');
+    if (!r) return '<p class="dbmuted">' + (a.aufgaben ? 'Keine typischen Fehler erkannt.' : 'Noch keine Aufgaben.') + '</p>';
+    return r + '<p class="dbmuted small" style="margin:10px 0 0">Anzahl der Aufgaben mit diesem Fehler (die häufigsten 10).</p>';
+  }
+  /* Welche Nenner machen Mühe? */
+  function nennerHTML(a) {
+    const ns = Object.keys(a.nen).map(Number).sort((x, y) => x - y);
+    if (!ns.length) return '<p class="dbmuted">Noch keine Aufgaben.</p>';
+    return '<div class="dbhb">' + ns.map(n => { const m = a.nen[n], f = a.nenF[n] || 0, q = f / m;
+      return '<div class="dbhb-r"><span class="dbhb-l">Nenner ' + n + ' <small>' + m + ' Aufgaben</small></span><span class="dbhb-t"><i style="width:' + pct(f, m) + '%;background:' + (q >= 0.3 ? 'var(--bad)' : q >= 0.15 ? 'var(--warn)' : 'var(--db-s3)') + '"></i></span><b>' + pct(f, m) + ' %</b></div>'; }).join('')
+      + '</div><p class="dbmuted small" style="margin:10px 0 0">Anteil der Aufgaben mit Fehler oder Hilfe je Nenner. Die Nenner legen Sie unter „Vorgaben“ fest.</p>';
+  }
+  const frTxt = (z, n) => z + '/' + n;
+  function aufgTxt(t) {
+    const f = t.f, a = ART[f] || f;
+    let x = '';
+    if (t.a != null && typeof t.a === 'string') x = t.a + (t.r === 'l' ? ' > ' : t.r === 'r' ? ' < ' : t.r === '=' ? ' = ' : ' ? ') + t.b;
+    else if (f === 'plus') x = frTxt(t.a, t.n) + ' + ' + frTxt(t.c, t.n);
+    else if (f === 'blechMal' || f === 'malBruch') x = frTxt(t.a, t.b) + ' · ' + frTxt(t.c, t.d);
+    else if (f === 'malGanz' || f === 'malGanzR') x = t.k + ' · ' + frTxt(t.z, t.n);
+    else if (f === 'menge' || f === 'mengeGramm') x = frTxt(t.z, t.n) + ' von ' + t.M + (f === 'mengeGramm' ? ' g' : '');
+    else if (f === 'feiner' || f === 'erwNenner') x = frTxt(t.z, t.n) + ' → ' + t.m + 'tel';
+    else if (f === 'rezept') x = 'in ' + t.n + ' Stücke';
+    else if (t.z != null && t.n) x = frTxt(t.z, t.n);
+    return a + (x ? ' · <b>' + esc(x) + '</b>' : '') + (t.dienst ? ' ' + tag('off', 'Dienst') : '') + (t.zw ? ' ' + tag('off', 'Zwilling') : '');
+  }
+  const zeitraum = () => '<div class="dbrange noprint" role="group" aria-label="Zeitraum">' + [[7, '7 Tage'], [30, '30 Tage'], [0, 'Alles']].map(([v, l]) => '<button class="dbchip' + (S.tage === v ? ' on' : '') + '" data-tage="' + v + '" aria-pressed="' + (S.tage === v) + '">' + l + '</button>').join('') + '</div>';
+  const zeitText = () => S.tage ? 'Letzte ' + S.tage + ' Tage' : 'Gesamter Zeitraum';
+  const stand = () => S.laden ? 'Daten werden geladen …' : S.daten ? 'Stand ' + new Date(S.daten.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : '';
+  const bsTag = (b, s) => b === 6 ? tag('off', 'Dienst') : b ? tag('off', 'B' + b + ' · S' + s) : '–';
+
+  /* ---------- Übersicht: drei Zahlen + eine Zeile je Kind (wie im Mathemonster) ---------- */
+  function ovSeite(o) {
+    const ks = kinder(), D = S.daten, W = v => D ? v : '<span class="dbna">…</span>';
+    const L = ks.map(k => { const a = datenVon(k.code); return Object.assign({ k, a }, o.zeile(k, a)); });
+    const aktiv = L.filter(x => x.n), hilfe = L.filter(x => x.h.k === 'warn');
+    let auf = 0, ohne = 0; L.forEach(x => { if (x.a) { auf += x.a.aufgaben; ohne += x.a.ohne; } });
+    L.sort((x, y) => ((y.h.k === 'warn') - (x.h.k === 'warn')) || String(x.k.name).localeCompare(String(y.k.name), 'de'));
+    const nur = !!lsGet('zr_ov_nur', false), sicht = nur ? L.filter(x => x.h.k === 'warn') : L;
+    const filt = ks.length ? '<label class="ov-nur"><input type="checkbox" data-ov-nur' + (nur ? ' checked' : '') + '> Nur Kinder mit Hinweis <span>(' + hilfe.length + ')</span></label>' : '';
+    const kz = (l, v, cls, go, tip) => '<button class="ov-k' + (cls ? ' ' + cls : '') + '" data-go="' + go + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span>' + l + '</span><b>' + v + '</b></button>';
+    const kpis = '<div class="ov-kpis">'
+      + kz('Haben geübt', W(aktiv.length + '<small> von ' + ks.length + '</small>'), '', '#/', zeitText())
+      + kz('Ohne Fehler', W(auf ? pct(ohne, auf) + ' %' : '–'), '', '#/fehler', auf ? ohne + ' von ' + auf + ' Aufgaben ohne Fehler und Hilfe' : '')
+      + kz('Brauchen Hilfe', W(String(hilfe.length)), hilfe.length ? 'warn' : '', '#/fehler', 'Kinder mit einem gelben Hinweis') + '</div>';
+    const dash = '<span class="dbna">–</span>';
+    const row = x => '<div class="ov-row' + (x.h.k === 'warn' ? ' warn' : '') + '" role="button" tabindex="0" data-go="#/kind/' + esc(x.k.code) + '" aria-label="Auswertung von ' + esc(x.k.name) + ' öffnen">'
+      + '<span class="ov-kid"><b>' + esc(x.k.name) + '</b><em>' + esc(C.fmtCode(x.k.code)) + '</em></span>'
+      + '<span class="ov-pos">' + (!D ? '…' : !x.a ? '<span class="dbna">nicht geladen</span>' : (x.pos || '<span class="dbna">keine Runde im Zeitraum</span>')) + '</span>'
+      + '<span class="ov-n">' + (D && x.a ? x.n : dash) + '</span>'
+      + '<span class="ov-n">' + (D && x.a && x.a.aufgaben ? pct(x.a.ohne, x.a.aufgaben) + ' %' : dash) + '</span>'
+      + '<span class="ov-h ' + x.h.k + '">' + (x.h.t ? esc(x.h.t) : dash) + '</span></div>';
+    const liste = ks.length ? '<section class="dbp ov-list"><div class="ov-head" aria-hidden="true"><span>Kind</span><span>' + o.posKopf + '</span><span class="ov-n">' + o.nKopf + '</span><span class="ov-n">Ohne Fehler</span><span>Hinweis</span></div>' + (sicht.length ? '' : '<p class="uz-leer">Gerade hat kein Kind einen Hinweis.</p>') + sicht.map(row).join('') + '</section>'
+      : '<section class="dbp"><p class="uz-leer">In dieser Klasse sind noch keine Kinder. Kinder legst du im Lehrkraftbereich der Lernplattform an.</p></section>';
+    const body = '<div class="dash ov">'
+      + '<div class="dbhead uz-top"><div><h2>' + esc(C.K.T.className) + '</h2><p class="dbsub">' + ks.length + ' Kinder · ' + zeitText() + ' · ' + stand() + '</p></div>' + zeitraum() + '</div>'
+      + (S.fehler ? '<p class="dbnote">' + ic('alert') + ' Für ' + S.fehler + ' Kinder konnten keine Daten geladen werden. Bitte Internet prüfen und aktualisieren.</p>' : '')
+      + kpis + filt + liste + '</div>';
+    return shell({ active: 'uebersicht', title: 'Übersicht', body });
+  }
+
+  function seiteUebersicht() {
+    return ovSeite({ posKopf: 'Zuletzt gespielt', nKopf: 'Runden', zeile: (k, a) => {
+      if (!a) return { n: 0, pos: '', h: { t: '', k: '' } };
+      if (!a.runden.length) return { n: 0, pos: '', h: { t: S.tage ? 'in den letzten ' + S.tage + ' Tagen nicht gespielt' : 'noch nicht gespielt', k: 'warn' } };
+      const u = BA.ueberblick(a);   // gleiche Regel wie in der Übersicht der Lernplattform
+      const pos = '<span><b>' + esc(u.pos) + '</b>' + (u.bereich !== 6 ? ' · ' + u.punkte + ' von 10 Punkten' : '') + '</span><span class="ov-pm"><span class="dbmeter"><i style="width:' + (u.bereich !== 6 ? u.punkte * 10 : 0) + '%"></i></span><em>' + esc(u.stufeName) + '</em></span>';
+      return { n: u.n, pos, h: u.hinweis };
+    } });
+  }
+  /* Klassenverlauf über Wochen: Anteil ohne Fehler je Woche, letzte 8 Wochen – unabhängig vom gewählten Zeitraum */
+  const VL = { at: 0, laeuft: false, wochen: null, klasse: '' };
+  async function verlaufLaden() {
+    if (VL.laeuft) return; VL.laeuft = true;
+    const W = window.ZRahmen.wochen(8), seit = W[0].von, ks = kinder(), je = W.map(w => ({ von: w.von, bis: w.bis, aufgaben: 0, gut: 0, kinder: 0 })); let i = 0;
+    async function arbeiter() { while (i < ks.length) { const k = ks[i++];
+      try { const rs = Object.values((await C.readActs(k.code, seit)) || {}).filter(r => r && r.g === SPIEL && r.t);
+        je.forEach(w => { const a = auswerten(rs.filter(r => r.t >= w.von && r.t <= w.bis)); if (a.aufgaben) { w.aufgaben += a.aufgaben; w.gut += a.ohne; w.kinder++; } }); } catch (e) { /* Kind fehlt im Verlauf */ } } }
+    await Promise.all([arbeiter(), arbeiter(), arbeiter(), arbeiter()]);
+    VL.wochen = je; VL.at = Date.now(); VL.klasse = C.K && C.K.id; VL.laeuft = false; zeichne();
+  }
+  function verlaufHTML() {
+    if (!VL.wochen || VL.klasse !== (C.K && C.K.id) || Date.now() - VL.at > 5 * 60000) { if (!VL.laeuft) setTimeout(verlaufLaden, 0); if (!VL.wochen) return panel(ic('graph') + ' Verlauf der Klasse', 'Letzte 8 Wochen', '<p class="dbmuted">' + ic('hourglass') + ' Lade …</p>'); }
+    return panel(ic('graph') + ' Verlauf der Klasse', 'Ohne Fehler gelöst je Woche · letzte 8 Wochen', window.ZRahmen.wochenBalken(VL.wochen, { was: 'ohne Fehler gelöst' }));
+  }
+  /* Stufen der Klasse: je Bereich, wie viele Kinder jede Stufe geschafft haben */
+  function stufenKlasseHTML(aktiv, D) {
+    return '<div class="bp-ber">' + [1, 2, 3, 4, 5].map(b => '<div class="bp-ber-z"><b>' + b + ' · ' + esc(BEREICHE[b]) + '</b><div class="bp-st">'
+      + STUFEN[b].map((n, i) => { const s = i + 1, gs = aktiv.filter(k => datenVon(k.code).bereit[b + '-' + s]).length, gp = aktiv.filter(k => datenVon(k.code).stufen[b + '-' + s]).length;
+        return '<span class="bp-sc" title="' + esc(n) + '"><em>Stufe ' + s + '</em>' + esc(n) + '<i>' + (D ? gs + ' geschafft · ' + gp + ' gespielt' : '…') + '</i></span>'; }).join('')
+      + '</div></div>').join('') + '</div>';
+  }
+  function seiteFehler() {
+    const ks = kinder(), D = S.daten;
+    const aktiv = ks.filter(k => { const a = datenVon(k.code); return a && a.runden.length; });
+    const sum = leer(), kidsMit = {};
+    aktiv.forEach(k => {
+      const a = datenVon(k.code);
+      sum.aufgaben += a.aufgaben; sum.ohne += a.ohne; sum.hilfe += a.hilfe; sum.runden = sum.runden.concat(a.runden);
+      FAELLE.forEach(([f]) => { sum.fall[f] = (sum.fall[f] || 0) + (a.fall[f] || 0); sum.fallF[f] = (sum.fallF[f] || 0) + (a.fallF[f] || 0); if ((a.fallF[f] || 0) >= 2) kidsMit[f] = (kidsMit[f] || 0) + 1; });
+      Object.entries(a.rf).forEach(([x, n]) => { sum.rf[x] = (sum.rf[x] || 0) + n; });
+      Object.entries(a.rfA).forEach(([x, n]) => { sum.rfA[x] = (sum.rfA[x] || 0) + n; });
+      Object.entries(a.nen).forEach(([x, n]) => { sum.nen[x] = (sum.nen[x] || 0) + n; });
+      Object.entries(a.nenF).forEach(([x, n]) => { sum.nenF[x] = (sum.nenF[x] || 0) + n; });
+    });
+    const W = v => D ? v : '<span class="dbna">…</span>';
+    const kpis = '<div class="dbgrid k4">'
+      + kpi({ icon: 'people', label: 'Kinder mit Übung', value: W(aktiv.length + '<small> / ' + ks.length + '</small>'), meter: D && ks.length ? aktiv.length / ks.length : null, mtone: 'good', sub: zeitText() })
+      + kpi({ icon: 'iterations', label: 'Runden', value: W(String(sum.runden.length)), sub: D && aktiv.length ? 'Ø ' + (Math.round(sum.runden.length / aktiv.length * 10) / 10).toLocaleString('de-DE') + ' je Kind · 10 Aufgaben je Runde' : '' })
+      + kpi({ icon: 'checklist', label: 'Aufgaben', value: W(String(sum.aufgaben)), sub: D ? sum.hilfe + ' mit Hilfe oder mehreren Versuchen' : '' })
+      + kpi({ icon: 'check-circle', label: 'Ohne Fehler', value: W(pct(sum.ohne, sum.aufgaben) + '<small> %</small>'), meter: D && sum.aufgaben ? sum.ohne / sum.aufgaben : null, mtone: 'good', sub: D ? sum.ohne + ' von ' + sum.aufgaben + ' Aufgaben ohne Fehler und Hilfe' : '' })
+      + '</div>';
+    const bedarf = aktiv.map(k => ({ k, h: hinweise(datenVon(k.code))[0] })).filter(x => x.h);
+    const bedarfHTML = bedarf.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Kind</th><th>Schwerpunkt</th><th>Häufigkeit</th></tr></thead><tbody>'
+      + bedarf.map(x => '<tr class="uz-kid" data-go="#/kind/' + esc(x.k.code) + '" tabindex="0"><td>' + esc(x.k.name) + '</td><td>' + esc(NAME(x.h.k)) + '</td><td>' + hinweisTxt(x.h, true) + '</td></tr>').join('') + '</tbody></table></div>'
+      : '<p class="dbmuted">' + (D && aktiv.length ? 'Kein Kind mit wiederholtem Fehlerschwerpunkt.' : 'Noch keine Daten.') + '</p>';
+    const nie = D ? ks.filter(k => { const a = datenVon(k.code); return a && !a.runden.length; }) : [];
+    let body = '<div class="dash">'
+      + '<div class="dbhead uz-top"><div><h2>Fehleranalyse</h2><p class="dbsub">' + esc(C.K.T.className) + ' · ' + zeitText() + ' · ' + stand() + '</p></div>' + zeitraum() + '</div>'
+      + (S.fehler ? '<p class="dbnote">' + ic('alert') + ' Für ' + S.fehler + ' Kinder konnten keine Daten geladen werden. Bitte Internet prüfen und aktualisieren.</p>' : '')
+      + kpis
+      + panel(ic('milestone') + ' Stufen', 'Geschafft = mindestens ' + BEREIT + ' von 10 Punkten und höchstens ' + MAXHILFE + ' Aufgaben mit Hilfe (im gewählten Zeitraum).', stufenKlasseHTML(aktiv, D))
+      + '<div class="dbgrid g2">'
+      + panel(ic('crosshairs') + ' Wo hakt es in der Klasse?', 'Fehler nach Aufgabentyp', D ? faelleHTML(sum, kidsMit) : '<p class="dbmuted">…</p>')
+      + panel(ic('light-bulb') + ' Förderbedarf', 'Wiederholte Fehler je Kind', bedarfHTML)
+      + panel(ic('alert') + ' Typische Fehler', 'Wie die Kinder sich vertun', D ? fehlerArtenHTML(sum) : '<p class="dbmuted">…</p>')
+      + panel(ic('graph-bar-vertical') + ' Welche Nenner machen Mühe?', 'Fehler oder Hilfe je Nenner', D ? nennerHTML(sum) : '<p class="dbmuted">…</p>')
+      + (nie.length ? panel(ic('people') + ' Noch nicht gespielt', zeitText(), '<p>' + nie.map(k => esc(k.name)).join(', ') + '</p>') : '')
+      + '</div></div>';
+    const vlauf = verlaufHTML(); body = body.replace(/<\/div>$/, vlauf + '</div>');
+    return shell({ active: 'fehler', title: 'Fehleranalyse', body: mitErklaerung(body) });
+  }
+
+  function seiteKind(code) {
+    const k = kinder().find(x => x.code === code);
+    if (!k) { location.hash = '#/'; return ''; }
+    const a = datenVon(code), D = S.daten;
+    const W = v => D ? v : '<span class="dbna">…</span>';
+    let body = '<div class="dash">'
+      + '<div class="dbhead uz-top"><div><h2>' + esc(k.name) + '</h2><p class="dbsub">' + esc(C.fmtCode(code)) + ' · ' + zeitText() + ' · ' + stand() + '</p>'
+      + '<p class="dbsub">' + ic('gear') + ' ' + (vgFuer(code) ? 'Vorgabe: ' + esc(vgText(vgFuer(code))) + (vgDaten().kinder[code] ? ' · eigene Vorgabe' : ' · Vorgabe der Klasse') : 'Keine Vorgabe: Standard (' + esc(vgText(STANDARD)) + ').') + ' <a href="#/vorgaben/' + esc(code) + '" class="noprint">Ändern</a></p></div>'
+      + '<div class="tbtnrow noprint" style="margin:0"><button class="tbtn ghost" data-go="#/">' + ic('people') + '<span>Übersicht</span></button><button class="tbtn ghost" id="drucken">' + ic('file') + '<span>Drucken</span></button>' + zeitraum() + '</div></div>';
+    if (D && (!a || !a.runden.length)) {
+      body += ohneKopf(panel('', '', '<p class="uz-leer">' + (a ? esc(k.name) + ' hat im gewählten Zeitraum die Bruch-Pizzeria noch nicht gespielt.' : 'Die Daten konnten nicht geladen werden.') + '</p>')) + '</div>';
+      return shell({ active: 'uebersicht', title: esc(k.name), body });
+    }
+    const A = a || leer(), l = A.letzte || { b: 0, s: 0 };
+    body += '<div class="dbgrid k4">'
+      + kpi({ icon: 'iterations', label: 'Runden', value: W(String(A.runden.length)), sub: D ? 'Spielzeit ' + fmtDauer(A.dauer) + (A.dienst ? ' · ' + A.dienst + ' im Dienst' : '') : '' })
+      + kpi({ icon: 'checklist', label: 'Aufgaben', value: W(String(A.aufgaben)), sub: D ? A.hilfe + ' mit Hilfe oder mehreren Versuchen' : '' })
+      + kpi({ icon: 'check-circle', label: 'Ohne Fehler', value: W(pct(A.ohne, A.aufgaben) + '<small> %</small>'), meter: D && A.aufgaben ? A.ohne / A.aufgaben : null, mtone: 'good', sub: D ? A.ohne + ' von ' + A.aufgaben : '' })
+      + kpi({ icon: 'milestone', label: 'Geschaffte Stufen', value: W(geschafft(A) + '<small> / ' + STUFEN_GESAMT + '</small>'), sub: D ? (l.b === 6 ? 'zuletzt im Dienst' : l.b ? 'zuletzt Bereich ' + l.b + ', Stufe ' + l.s : '') : '' })
+      + '</div>'
+      + '<div class="dbgrid g2">'
+      + panel(ic('light-bulb') + ' Förderhinweise', 'Aus wiederholten Fehlern abgeleitet', D ? hinweisHTML(A) : '<p class="dbmuted">…</p>')
+      + panel(ic('crosshairs') + ' Fehler nach Aufgabentyp', '', D ? faelleHTML(A) : '<p class="dbmuted">…</p>')
+      + panel(ic('alert') + ' Typische Fehler', '', D ? fehlerArtenHTML(A) : '<p class="dbmuted">…</p>')
+      + panel(ic('graph-bar-vertical') + ' Welche Nenner machen Mühe?', '', D ? nennerHTML(A) : '<p class="dbmuted">…</p>')
+      + '</div>'
+      + panel(ic('trophy') + ' Beste Punkte je Stufe', 'Nur ganze Runden im Zeitraum · grün = geschafft · Empfehlung wie im Spiel', '<div class="bp-ber">' + [1, 2, 3, 4, 5].map(b => {
+        const e = empfohlen(A, b), gespieltB = Object.keys(A.stufen).some(x => +x.split('-')[0] === b);
+        return '<div class="bp-ber-z"><b>' + b + ' · ' + esc(BEREICHE[b]) + '</b><div class="dbhb">' + STUFEN[b].map((n, i) => { const s = i + 1, key = b + '-' + s;
+          return '<div class="dbhb-r"><span class="dbhb-l">Stufe ' + s + ' · ' + esc(n) + (s === e && gespieltB ? ' ' + tag('ok', 'empfohlen') : '') + '</span><span class="dbhb-t"><i style="width:' + ((A.best[key] || 0) * 10) + '%;background:' + (A.bereit[key] ? 'var(--db-s3)' : 'var(--db-s1)') + '"></i></span><b>' + (A.best[key] != null ? A.best[key] + ' Punkte' : '–') + '</b></div>'; }).join('') + '</div></div>';
+      }).join('') + '</div>');
+    const fa = A.fehlerAufg;
+    body += panel(ic('x-circle') + ' Aufgaben mit Fehlern oder Hilfe', fa.length ? fa.length + ' Aufgaben · neueste zuerst' : '',
+      fa.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Aufgabe</th><th>Falsche Eingaben</th><th>Fehlerart</th><th>Stufe</th><th>Datum</th></tr></thead><tbody>'
+        + fa.slice(0, 60).map(t => '<tr><td class="uz-auf">' + aufgTxt(t) + '</td><td class="uz-in">' + ((t.e || []).length ? t.e.map(x => esc(String(x))).join(', ') : '<span class="dbmuted">–</span>') + '</td>'
+          + '<td>' + Array.from(new Set(t.d || [])).map(d => esc(FEHLER[d] || d)).join(', ') + ((t.v || 1) > 1 ? ' ' + tag('off', t.v + ' Versuche') : '') + (t.h ? ' ' + tag('off', (+t.h > 1 ? t.h + ' Hilfen' : 'Hilfe')) : '') + '</td>'
+          + '<td>' + bsTag(t.dienst ? 6 : t.ber || t.bereich, t.st || t.stufe) + '</td><td>' + fmtD(t.t) + '</td></tr>').join('')
+        + '</tbody></table></div>' + (fa.length > 60 ? '<p class="dbmuted small">Es werden die neuesten 60 angezeigt.</p>' : '')
+        : '<p class="dbmuted">' + (D ? 'Keine Aufgabe mit Fehlern oder Hilfe.' : '…') + '</p>');
+    body += panel(ic('history') + ' Runden', '',
+      A.runden.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Datum</th><th>Bereich und Stufe</th><th>Aufgaben</th><th>Punkte</th><th>Aufgaben mit Hilfe</th><th>Dauer</th><th></th></tr></thead><tbody>'
+        + A.runden.map(r => { const z = r.z || {}, b = +z.bereich || 0, st = stufeVon(r); return '<tr><td>' + fmtDT(r.t) + '</td><td>' + (b === 6 ? 'Pizzeria-Dienst' + (z.muenzen ? ' · ' + z.muenzen + ' Münzen' : '') : b ? b + '.' + st + ' · ' + esc(stufeName(b, st)) : '–') + '</td><td>' + (z.gespielt || '–') + '</td><td>' + punkteVon(z) + '</td><td>' + (z.hilfe != null ? z.hilfe : '–') + (z.bereit ? ' ' + tag('ok', 'geschafft') : '') + '</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') : '') + '</td></tr>'; }).join('')
+        + '</tbody></table></div>' : '<p class="dbmuted">…</p>');
+    body += '</div>';
+    return shell({ active: 'uebersicht', title: esc(k.name), body: mitErklaerung(body) });
+  }
+
+  /* ---------- Vorgaben der Lehrkraft (Leitfaden Abschnitt 10) ----------
+     Gespeichert in den Klassendaten (verschlüsselt): plattform.vorgaben['bruch-pizzeria'] = {klasse, kinder: {<Code>: v}}
+     und für jedes Kind in cmds/<Code>/vorgaben/bruch-pizzeria (die Kinder können die Klassendaten nicht lesen).
+     v = {nenner: [2…12], bereiche: [1…6] (6 = Dienst), dienstFrei: [1…5], laden: true|false, ladenKat: [Abteilungen] (fehlt = alle), t}.
+     Keine Vorgabe = Halbe bis Achtel ohne Fünftel, alle Bereiche, Laden mit allen Abteilungen.
+     Grundpaket für Förderklassen: Bereiche 1–3 und Dienst, Laden nur Küche, Werkzeuge, Beläge und Rezepte. */
+  const STANDARD = { nenner: NENNER_STD.slice(), bereiche: [1, 2, 3, 4, 5, 6], dienstFrei: [], laden: true, ladenKat: Object.keys(LADEN) };
+  const GRUNDPAKET = { bereiche: [1, 2, 3, 6], ladenKat: ['ofen', 'werkzeug', 'belag', 'rezept'], laden: true };
+  const vgDaten = () => { const P = C.plat(C.K.T), V = P.vorgaben && typeof P.vorgaben === 'object' ? P.vorgaben : {}, r = V[SPIEL] || {}; return { klasse: r.klasse || null, kinder: r.kinder || {} }; };
+  const vgFuer = code => { const d = vgDaten(); return d.kinder[code] || d.klasse || null; };
+  const vgText = v => v ? BA.vgText(v) : '';
+  let ENTWURF = null;   // {ziel: 'klasse' | <Code>, aktiv, werte}
+  function entwurfFuer(ziel) {
+    if (ENTWURF && ENTWURF.ziel === ziel) return ENTWURF;
+    const d = vgDaten(), v = ziel === 'klasse' ? d.klasse : d.kinder[ziel] || null, w = (ziel === 'klasse' ? v : (v || d.klasse)) || {};
+    const liste = (x, alle, std) => Array.isArray(x) && x.filter(y => alle.includes(y)).length ? alle.filter(y => x.map(String).includes(String(y))) : std.slice();
+    ENTWURF = { ziel, aktiv: ziel === 'klasse' ? !!v : true, werte: {
+      nenner: liste(w.nenner, NENNER, STANDARD.nenner), bereiche: liste(w.bereiche, [1, 2, 3, 4, 5, 6], STANDARD.bereiche),
+      dienstFrei: Array.isArray(w.dienstFrei) ? [1, 2, 3, 4, 5].filter(b => w.dienstFrei.map(Number).includes(b)) : [],
+      laden: w.laden !== false, ladenKat: liste(w.ladenKat, Object.keys(LADEN), STANDARD.ladenKat) }, msg: '' };
+    return ENTWURF;
+  }
+  function formHTML(E) {
+    const w = E.werte, chip = (attr, k, on, txt, aus) => '<button type="button" class="dbchip' + (on ? ' on' : '') + '" ' + attr + '="' + k + '" aria-pressed="' + on + '"' + (aus ? ' disabled' : '') + '>' + esc(txt) + '</button>';
+    const grund = GRUNDPAKET.bereiche.join() === w.bereiche.join() && GRUNDPAKET.ladenKat.slice().sort().join() === w.ladenKat.slice().sort().join() && w.laden;
+    return (E.ziel === 'klasse' ? '<label class="uz-check"><input type="checkbox" data-vg="aktiv"' + (E.aktiv ? ' checked' : '') + '><div><b>Vorgaben für die Klasse verwenden</b><span>Aus: Halbe, Drittel, Viertel, Sechstel und Achtel, alle Bereiche, Laden mit allen Abteilungen.</span></div></label>' : '')
+      + '<div class="' + (E.aktiv ? '' : 'uz-aus') + '">'
+      + '<div class="uz-check" style="cursor:default"><div style="flex:1"><b>Grundpaket für Förderklassen</b><span>Nur Bereich 1 bis 3 und der Pizzeria-Dienst. Im Laden nur Küche, Werkzeuge, Beläge und Rezepte. Weniger Ablenkung, klare Ziele.</span></div><button type="button" class="tbtn' + (grund ? '' : ' primary') + '" id="vgGrund"' + (grund ? ' disabled' : '') + '>' + (grund ? ic('check') + '<span>Gewählt</span>' : '<span>Übernehmen</span>') + '</button></div>'
+      + '<div class="uz-feld"><span>Nenner (in so viele Stücke wird geschnitten)</span><div class="dbrange" role="group" aria-label="Nenner">' + NENNER.map(n => chip('data-vgn', n, w.nenner.includes(n), String(n))).join('') + '</div></div>'
+      + '<p class="dbmuted small" style="margin:-6px 0 12px">Mindestens ein Nenner. Gilt in allen Bereichen und im Dienst. Für Vergleiche mit verschiedenen Nennern (Bereich 2, Stufe 2) braucht es zwei Nenner, die keine Vielfachen sind (z. B. 3 und 4).</p>'
+      + '<div class="uz-feld"><span>Sichtbare Bereiche</span><div class="dbrange" role="group" aria-label="Bereiche">' + [1, 2, 3, 4, 5, 6].map(b => chip('data-vgb', b, w.bereiche.includes(b), b === 6 ? 'Dienst' : b + ' · ' + BEREICHE[b])).join('') + '</div></div>'
+      + '<p class="dbmuted small" style="margin:-6px 0 12px">Mindestens ein Bereich. Alle Stufen eines sichtbaren Bereichs sind wählbar; das Spiel empfiehlt die nächste.</p>'
+      + '<div class="uz-feld"><span>Im Dienst auch ohne geschaffte Stufe</span><div class="dbrange" role="group" aria-label="Im Dienst frei">' + [1, 2, 3, 4, 5].map(b => chip('data-vgd', b, w.dienstFrei.includes(b), 'Bereich ' + b, !w.bereiche.includes(b))).join('') + '</div></div>'
+      + '<p class="dbmuted small" style="margin:-6px 0 12px">Normal kommen im Dienst nur Aufgaben aus geschafften Stufen. Hier gewählte Bereiche kommen sofort vor.</p>'
+      + '<div class="uz-feld"><span>Laden und eigene Pizzeria</span><div class="dbrange" role="group" aria-label="Laden">' + chip('data-vgl', '1', w.laden, 'mit Münzen und Laden') + chip('data-vgl', '0', !w.laden, 'ohne Laden') + '</div></div>'
+      + '<div class="uz-feld' + (w.laden ? '' : ' uz-aus') + '"><span>Abteilungen im Laden</span><div class="dbrange" role="group" aria-label="Abteilungen im Laden">' + Object.keys(LADEN).map(k => chip('data-vgk', k, w.ladenKat.includes(k), LADEN[k])).join('') + '</div></div>'
+      + '<p class="dbmuted small" style="margin:6px 0 12px">Nur Sie legen das fest, die Kinder können es im Spiel nicht ändern. Gekaufte Dinge bleiben erhalten.</p>'
+      + '</div><div class="tbtnrow"><button class="tbtn primary" id="vgSpeichern">' + ic('megaphone') + '<span>Speichern und senden</span></button>'
+      + (E.ziel !== 'klasse' && vgDaten().kinder[E.ziel] ? '<button class="tbtn ghost" id="vgWeg">' + ic('undo') + '<span>Eigene Vorgabe entfernen</span></button>' : '')
+      + (E.ziel !== 'klasse' ? '<button class="tbtn ghost" data-go="#/vorgaben">Abbrechen</button>' : '') + '</div>'
+      + (E.msg ? '<p class="uz-msg ' + (E.ok ? 'ok' : 'bad') + '">' + esc(E.msg) + '</p>' : '');
+  }
+  function seiteVorgaben(code) {
+    const ks = kinder(), d = vgDaten();
+    if (code) {
+      const k = ks.find(x => x.code === code); if (!k) { location.hash = '#/vorgaben'; return ''; }
+      const body = '<div class="dash"><div class="dbhead"><div><h2>Vorgabe für ' + esc(k.name) + '</h2><p class="dbsub">Gilt nur für ' + esc(k.name) + ' und ersetzt die Vorgabe der Klasse.</p></div></div>'
+        + panel(ic('person') + ' ' + esc(k.name), d.kinder[code] ? 'Eigene Vorgabe' : d.klasse ? 'Bisher: Vorgabe der Klasse' : 'Bisher: Standard', formHTML(entwurfFuer(code))) + '</div>';
+      return shell({ active: 'vorgaben', title: 'Vorgaben', body });
+    }
+    const zeilen = ks.map(k => { const eig = d.kinder[k.code], v = eig || d.klasse;
+      return '<tr><td><b>' + esc(k.name) + '</b></td><td>' + (eig ? tag('warn', 'eigene Vorgabe') : d.klasse ? tag('ok', 'Klasse') : tag('off', 'Standard')) + '</td><td>' + esc(vgText(v || STANDARD)) + '</td>'
+        + '<td style="text-align:right"><button class="tbtn" data-go="#/vorgaben/' + esc(k.code) + '">' + ic('pencil') + '<span>' + (eig ? 'Ändern' : 'Festlegen') + '</span></button></td></tr>'; }).join('');
+    const body = '<div class="dash"><div class="dbhead"><div><h2>Vorgaben</h2><p class="dbsub">Lege fest, mit welchen Nennern die Kinder üben, welche Bereiche sie sehen und wie der Laden aussieht. Die Kinder sehen die Vorgabe beim nächsten Öffnen des Spiels.</p></div></div>'
+      + '<div class="dbgrid g2">'
+      + panel(ic('people') + ' Ganze Klasse', d.klasse ? 'Aktuell: ' + esc(vgText(d.klasse)) : 'Aktuell: Standard (' + esc(vgText(STANDARD)) + ')', formHTML(entwurfFuer('klasse')))
+      + panel(ic('person') + ' Einzelne Kinder', 'Eine eigene Vorgabe ersetzt die der Klasse, z. B. zum Fördern oder Fordern.',
+        ks.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Kind</th><th>Gilt</th><th>Vorgabe</th><th></th></tr></thead><tbody>' + zeilen + '</tbody></table></div>' : '<p class="dbmuted">Noch keine Kinder in der Klasse.</p>')
+      + '</div><p class="dbmuted small">' + ic('info') + ' Kinder, die du später neu anlegst, erhalten die Vorgabe, sobald du hier noch einmal auf „Speichern und senden“ tippst.</p></div>';
+    return shell({ active: 'vorgaben', title: 'Vorgaben', body });
+  }
+  async function vgSpeichern(entfernen) {
+    const E = ENTWURF, btn = $('#vgSpeichern'); if (!E) return;
+    if (btn) { btn.disabled = true; btn.innerHTML = ic('hourglass') + '<span>Bitte warten …</span>'; }
+    const w = E.werte, alleKat = w.ladenKat.length === Object.keys(LADEN).length;
+    const v = entfernen || !E.aktiv ? null : Object.assign({ nenner: w.nenner.slice(), bereiche: w.bereiche.slice(), dienstFrei: w.dienstFrei.filter(b => w.bereiche.includes(b)), laden: !!w.laden }, alleKat ? {} : { ladenKat: w.ladenKat.slice() }, { t: Date.now() });
+    try {
+      await C.updateClass(T => {
+        const P = C.plat(T); P.vorgaben = P.vorgaben && typeof P.vorgaben === 'object' ? P.vorgaben : {};
+        const r = P.vorgaben[SPIEL] = P.vorgaben[SPIEL] || {}; r.kinder = r.kinder || {};
+        if (E.ziel === 'klasse') r.klasse = v; else if (v) r.kinder[E.ziel] = v; else delete r.kinder[E.ziel];
+      });
+    } catch (e) {
+      E.ok = false; E.msg = e.denied ? 'Speichern nicht erlaubt: Dir fehlt das Recht, diese Klasse zu ändern.' : (window.ZFehler ? ZFehler.text(e) : 'Speichern hat nicht geklappt. Bitte Internet prüfen.');
+      return zeichne();
+    }
+    const ziele = E.ziel === 'klasse' ? kinder().map(k => k.code) : [E.ziel]; let fehler = 0;
+    for (const c of ziele) { try { await C.sendVorgabe(c, SPIEL, vgFuer(c)); } catch (e) { fehler++; } }
+    const name = E.ziel === 'klasse' ? '' : (kinder().find(k => k.code === E.ziel) || {}).name;
+    ENTWURF = null;
+    if (E.ziel !== 'klasse') { location.hash = '#/vorgaben'; }
+    const N = entwurfFuer('klasse');
+    N.ok = !fehler; N.msg = fehler ? 'Gespeichert, aber ' + fehler + ' Kinder wurden nicht erreicht. Bitte später noch einmal senden.'
+      : E.ziel === 'klasse' ? (v ? '✔ Gespeichert und an ' + ziele.length + ' Kinder gesendet.' : '✔ Vorgabe aufgehoben. Es gilt wieder der Standard.')
+      : '✔ ' + (v ? 'Vorgabe für ' : 'Eigene Vorgabe entfernt für ') + name + (v ? ' gespeichert und gesendet.' : '.');
+    zeichne();
+  }
+  document.addEventListener('click', e => {
+    if (!ENTWURF) return;
+    const W = ENTWURF.werte, cl = s => e.target.closest && e.target.closest(s);
+    if (cl('#vgGrund')) { W.bereiche = GRUNDPAKET.bereiche.slice(); W.ladenKat = GRUNDPAKET.ladenKat.slice(); W.laden = true; W.dienstFrei = W.dienstFrei.filter(b => W.bereiche.includes(b)); ENTWURF.msg = ''; zeichne(); return; }
+    const l = cl('[data-vgl]'); if (l) { W.laden = l.dataset.vgl === '1'; ENTWURF.msg = ''; zeichne(); return; }
+    const m = cl('[data-vgn],[data-vgb],[data-vgd],[data-vgk]');
+    if (m) {   // an- und abwählen; Nenner, Bereiche und Abteilungen: mindestens einer bleibt
+      const [feld, k, alle, min] = m.dataset.vgn ? ['nenner', +m.dataset.vgn, NENNER, 1] : m.dataset.vgb ? ['bereiche', +m.dataset.vgb, [1, 2, 3, 4, 5, 6], 1] : m.dataset.vgd ? ['dienstFrei', +m.dataset.vgd, [1, 2, 3, 4, 5], 0] : ['ladenKat', m.dataset.vgk, Object.keys(LADEN), 1];
+      const x = W[feld];
+      if (x.includes(k)) { if (x.length > min) x.splice(x.indexOf(k), 1); } else x.push(k);
+      x.sort((p, q) => alle.indexOf(p) - alle.indexOf(q));
+      if (feld === 'bereiche') W.dienstFrei = W.dienstFrei.filter(b => W.bereiche.includes(b));
+      ENTWURF.msg = ''; zeichne(); return;
+    }
+    if (cl('#vgSpeichern')) { vgSpeichern(false); return; }
+    if (cl('#vgWeg')) { vgSpeichern(true); return; }
+  });
+  document.addEventListener('change', e => {
+    const c = e.target.closest && e.target.closest('[data-vg]');
+    if (c && ENTWURF) { if (c.dataset.vg === 'aktiv') ENTWURF.aktiv = c.checked; ENTWURF.msg = ''; zeichne(); }
+  });
+
+  function zeichne() {
+    if (!C.K) return;
+    const [teil, code] = location.hash.replace(/^#\/?/, '').split('/');
+    if (teil !== 'vorgaben') ENTWURF = null; else if (ENTWURF && ENTWURF.ziel !== (code || 'klasse')) ENTWURF = null;
+    const html = teil === 'vorgaben' ? seiteVorgaben(code) : teil === 'kind' && code ? seiteKind(code) : teil === 'fehler' ? seiteFehler() : seiteUebersicht();
+    if (!html) return;
+    const y = window.scrollY; app.innerHTML = html; dsApplyTheme(); window.scrollTo(0, y);
+    $('#neuLaden').addEventListener('click', () => { S.daten = null; laden(); });
+    $$('[data-tage]').forEach(b => b.addEventListener('click', () => { S.tage = +b.dataset.tage; lsSet('bp_lk_tage', S.tage); S.daten = null; laden(); }));
+    $$('tr.uz-kid, .ov-row').forEach(tr => tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.hash = tr.dataset.go; } }));
+    const dr = $('#drucken'); if (dr) dr.addEventListener('click', () => window.print());
+  }
+  window.addEventListener('hashchange', () => { window.scrollTo(0, 0); zeichne(); });
+
+  function sperre() {
+    app.innerHTML = '<div class="tgate"><div class="tcard narrow"><div class="tlogo big">' + LOGO + 'Bruch-Pizzeria <span>Auswertung</span></div>'
+      + '<h2>Bitte zuerst anmelden</h2><p class="small">Melde dich im Lehrkraftbereich der Lernplattform mit deinem Konto an und öffne deine Klasse. Öffne dann dort unter „Auswertungen der Spiele“ den Eintrag „Bruch-Pizzeria“.</p>'
+      + '<div class="tbtnrow"><a class="tbtn primary big" style="width:100%" href="' + ZURUECK + '">' + ic('sign-out') + '<span>Zum Lehrkraftbereich</span></a></div></div></div>';
+  }
+
+  (async function start() {
+    app.innerHTML = '<div class="tgate"><div class="tcard narrow"><h2>' + ic('hourglass') + ' Anmelden …</h2><p>Die Klassendaten werden geladen.</p></div></div>';
+    if (!C.K) { await C.restore().catch(() => false); if (!(await C.tryAutoLogin().catch(() => false))) return sperre(); }
+    zeichne(); laden();
+  })();
+
+  window.BPL = { S, auswerten, hinweise, empfohlen };   // für Tests
+})();
+</script>
+</body>
+</html>

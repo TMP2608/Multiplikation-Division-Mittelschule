@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="de" class="zr-spiel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vorzeichen-Labor</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="../plattform/spiele.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* Vorzeichen-Labor: Multiplikation negativer Zahlen mit einem Roboter auf dem Zahlenstrahl.
+   Erste Zahl = Blickrichtung (+ rechts, − links) und Sprunglänge.
+   Zweite Zahl = Laufrichtung (+ vorwärts, − rückwärts) und wie oft er springt.
+   Rückwärts fahren zeigt nur das orange Warnlicht am Rücken (keine Töne).
+   Farben wie im Kontospiel: Plus blau, Minus rot, Gold für Hinweise und Punkte. */
+:root{color-scheme:light dark;
+--paper:light-dark(#fff,#18212f);--ink:light-dark(#152033,#e8eef7);--bg:light-dark(#e8eef7,#0f1520);
+--mute:light-dark(#5a6678,#9aa7bb);--line:light-dark(#d3dbe7,#2b3648);
+--blue:light-dark(#1d5fc4,#5b9bf2);--blueS:light-dark(#e1ebfb,#1b2c47);
+--red:light-dark(#cc3333,#f06b6b);--redS:light-dark(#fbe4e4,#3d1e24);
+--gold:#f2b705;--goldS:light-dark(#fff6d6,#3a3112);--ok:light-dark(#1d7a46,#5fd08e);--okS:light-dark(#e3f4ea,#16301f);
+--pur:light-dark(#6b4fd8,#a693ff);--org:#f28c1a;--grau:light-dark(#9aa6bd,#5d6a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+h1,h2,h3,.bf{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;font-weight:800;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--paper);color:var(--ink);padding:6px 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.big{font-size:20px;padding:10px 26px;min-height:58px}
+.p{color:var(--blue)}.n{color:var(--red)}
+header.zr-kopf{flex:none}
+@media(max-width:560px){#hudMode{display:none}}@media(max-width:420px){#hudRound .lang{display:none}}
+
+/* ---------- Spiel ---------- */
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,340px);gap:12px;padding:12px max(2vw,12px)}
+.panel{background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:14px;min-height:0}
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:12px;overflow:hidden}
+.eq{display:flex;align-items:flex-start;justify-content:center;gap:10px;flex-wrap:nowrap}
+.term{display:flex;flex-direction:column;align-items:center;gap:10px}
+.num{padding:2px 16px;border-radius:18px;background:var(--bg);border:3px solid var(--line);font:800 clamp(34px,5.2vh,56px)/1.15 "Baloo 2",sans-serif;color:var(--ink);white-space:nowrap}
+.term.on .num{border-color:var(--ink);box-shadow:0 0 0 6px var(--gold)}
+.num.ans{min-width:2.6em;text-align:center}
+.num .q{color:var(--mute)}.num .alt{opacity:.5}
+.op{font:800 clamp(34px,5.2vh,56px)/1.15 "Baloo 2",sans-serif;padding-top:5px}
+.op.dot{color:var(--pur)}
+.chip{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:2px solid transparent;color:var(--mute);font-size:16px;font-weight:800;min-height:32px;white-space:nowrap}
+.chip svg{width:20px;height:20px;flex:none}
+.term.on .chip{background:var(--goldS);border-color:var(--gold);color:var(--ink)}
+.chip:empty{visibility:hidden}
+.say{background:var(--bg);border-radius:16px;padding:10px 18px;font-size:19px;font-weight:700;text-align:center;max-width:760px;min-height:48px}
+.say b{font-weight:800}
+.track{position:relative;width:100%;max-width:900px;height:250px;flex:none;background:var(--bg);border-radius:18px;overflow:hidden}
+.track svg.line{position:absolute;inset:0;width:100%;height:100%}
+.track text{font-family:Nunito,system-ui,sans-serif;font-weight:800;fill:var(--ink)}
+.track .wert{font-family:"Baloo 2",sans-serif;fill:var(--paper)}
+#robot{position:absolute;left:0;top:59px;width:72px;height:92px;will-change:transform}
+#flip{width:72px;height:92px;transition:transform .3s}
+.glow{opacity:0}
+.rev .lamp{fill:var(--org);animation:blink .55s steps(2,jump-none) infinite}
+.rev .glow{animation:glow .55s ease-in-out infinite alternate}
+@keyframes blink{0%{fill:var(--org)}100%{fill:#ffc266}}
+@keyframes glow{0%{opacity:.15}100%{opacity:.55}}
+body.ohne-roboter .track{display:none}
+
+/* Bedienfeld rechts */
+.bed{display:flex;flex-direction:column;gap:12px;overflow:auto}
+.bed h2{font-size:24px}
+.help{border:2px solid var(--line);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.help .hh{font-size:13px;font-weight:800;color:var(--mute);padding-left:6px}
+.help .hrow{font-size:17px;font-weight:700;padding:3px 6px;border-radius:10px}
+.help .hrow.on{background:var(--goldS)}
+.help .hrow b{font:800 22px/1 "Baloo 2",sans-serif;display:inline-block;width:18px;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wahl{height:88px;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;padding:4px}
+.wahl svg{width:34px;height:34px}
+.wahl .sg{font:800 34px/.9 "Baloo 2",sans-serif}
+.wahl.sel.n{border:4px solid var(--red);background:var(--redS)}
+.wahl.sel.p{border:4px solid var(--blue);background:var(--blueS)}
+.wahl.sel{color:var(--ink)}
+.wackel{animation:wackel .45s}
+@keyframes wackel{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.lbl{font-size:17px;font-weight:800}
+.zahlen{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.zahlen button{min-height:48px;padding:0;font:800 24px/1 "Baloo 2",sans-serif}
+.zahlen button.sel{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sp{flex:1}
+.los{width:100%;min-height:60px;font-size:22px}
+.msg{position:relative;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;border:2px solid currentColor;background:var(--bg);color:var(--ink)}
+.msg.bad{background:var(--redS);color:var(--red)}.msg.good{background:var(--okS);color:var(--ok)}
+.msg .why{font-weight:600;font-size:16px}.msg .why b{font-weight:800}.msg .do{font-weight:800;font-size:17px}
+.msg .why,.msg .do{font-size:calc(1em * var(--pe-schrift-faktor,1))}
+[data-pe-kontrast="hoch"] .msg{border-width:3px}
+@media (orientation:portrait){.wahl{height:70px}.msg{padding:7px 12px;gap:4px}.bed{gap:10px}}
+.say.gut{background:var(--okS);color:var(--ok)}
+.fbz{font-weight:700;color:var(--mute);margin-top:-6px}
+.steps{font:800 52px/1 "Baloo 2",sans-serif;text-align:center}
+.steps small{display:block;font:800 17px Nunito,sans-serif;color:var(--mute);margin-top:6px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(100%,280px);margin:0 auto}
+.pad button{min-height:clamp(44px,6.4vh,56px);font-size:22px;padding:0}
+.pad .ok{grid-column:span 2}
+.pad .vz{font:800 30px/1 "Baloo 2",sans-serif}
+.pad .vz.p{color:var(--blue)}.pad .vz.n{color:var(--red)}
+.pad .vz.p.sel{background:var(--blueS);border:4px solid var(--blue)}.pad .vz.n.sel{background:var(--redS);border:4px solid var(--red)}
+.frage{margin:0;font-size:18px;font-weight:700}
+/* Vorlesen (wie im Kontospiel) */
+.laut{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;display:inline-grid;place-items:center;font-size:17px;flex:none;background:var(--paper);border:2px solid var(--line);color:var(--ink)}
+.lesbar{position:relative;padding-right:46px!important}.lesbar>.laut{position:absolute;top:6px;right:6px}
+.say.lesbar>.laut{top:50%;transform:translateY(-50%)}
+/* Rückblick-Satz und Regel-Tafel */
+.rb{background:var(--bg);border-radius:14px;padding:10px 12px;font-size:17px;font-weight:700;margin:0}
+.rb b{font:800 21px "Baloo 2",sans-serif}
+.tafel{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tafel .hh{grid-column:1/-1;font-size:13px;font-weight:800;color:var(--mute)}
+.tafel div.z{border:2px solid var(--line);border-radius:12px;padding:4px 8px;font:800 20px/1.2 "Baloo 2",sans-serif;text-align:center;white-space:nowrap}
+.tafel div.z.neu{border-color:var(--gold);background:var(--goldS)}
+.tafel .q{color:var(--mute)}
+.regel-frage{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.regel-frage .two button{height:72px;font-size:20px;display:flex;align-items:center;justify-content:center;gap:8px}
+.regel-frage .two .sg{font:800 34px/.9 "Baloo 2",sans-serif}
+.regel-ok{background:var(--okS);color:var(--ok);border-radius:14px;padding:10px 12px;font-weight:800}
+.regel-bad{background:var(--redS);color:var(--red);border-radius:14px;padding:10px 12px;font-weight:700}
+.fb{display:flex;align-items:center;gap:10px;font:800 30px/1.1 "Baloo 2",sans-serif}
+.fb.good{color:var(--ok)}.fb.bad{color:var(--ink)}
+.fb .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--ok)}
+.fb.bad .ic{background:var(--mute)}
+.fb .ic svg{width:26px;height:26px}
+.pkt{color:#9a6b00;background:#fff4cc;border-radius:10px;padding:0 8px;font-size:.6em;align-self:center}
+.fbt{margin:0;font-size:18px;font-weight:700}
+.fbt b{font:800 22px "Baloo 2",sans-serif}
+
+/* ---------- Startseite (wie Kontospiel) ---------- */
+.home{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(14px,2.5vw,32px);padding:clamp(14px,3vh,32px) max(3vw,14px);align-items:center;max-width:1240px;margin:0 auto;width:100%;overflow:auto}
+.home-hero{display:flex;flex-direction:column;gap:14px}
+.home-art{width:min(100%,400px)}.home-art svg{width:100%;height:auto;display:block}
+.home-art text{font:800 15px Nunito,sans-serif;fill:var(--ink)}
+.home-txt h2{font-size:clamp(32px,5vh,46px)}
+.home-txt p{margin:6px 0 12px;font-size:18px}
+.home-info{background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:10px 14px 12px;max-width:520px}
+.home-info .hh{font-size:13px;font-weight:800;color:var(--mute);margin-bottom:2px}
+.home-info p{margin:0 0 8px!important;font-size:16px!important}
+.home-facts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.home-facts li{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;padding:3px 0}
+.home-facts li>b{flex:none;min-width:26px;text-align:center;font:800 18px "Baloo 2",sans-serif}
+.home-facts svg{width:30px;height:30px;flex:none}
+.home-pick h3{font-size:24px;margin:0 0 4px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.choice{position:relative;text-align:left;display:flex;flex-direction:column;gap:4px;padding:14px;min-height:clamp(118px,17vh,160px);border-width:3px;background:var(--paper)}
+.choice b{font:800 19px/1.15 "Baloo 2",sans-serif}
+.choice small{font-weight:800;color:var(--blue);font-size:13px}.choice span{font-weight:600;color:var(--mute)}
+.choice .tag{position:absolute;top:-11px;right:10px;background:var(--gold);color:#1a1400;font-weight:800;font-size:13px;border-radius:10px;padding:2px 10px}
+.choice.rec{border-color:var(--gold)}
+.choice .best{margin-top:auto;font-size:13px;font-weight:800;color:var(--ink)}
+.choice:hover{border-color:var(--blue)}
+.ask{background:var(--goldS);border:2px solid var(--gold);border-radius:16px;padding:14px 16px;margin:14px 0}
+.ask p{margin:0 0 12px;font-weight:700;font-size:17px}
+body.at-home main,body.at-home #hudRound,body.at-home #hudPkt,body.at-home #hudMode,body.at-home #logBtn,body.at-home #abortBtn,body.at-home .zr-balken{display:none!important}
+@media (orientation:portrait){.home{grid-template-columns:minmax(0,1fr);align-content:center}.home-hero{flex-direction:row;align-items:center}.home-art{width:44%;flex:none}}
+@media (max-width:560px){.home-hero{flex-direction:column}.home-art{width:90%}.home-facts{grid-template-columns:1fr}.choices{grid-template-columns:1fr}.choice{min-height:0}}
+
+/* ---------- Fenster ---------- */
+.ov{position:fixed;inset:0;background:rgba(10,18,32,.62);display:grid;place-items:center;padding:14px;z-index:9}
+.box{background:var(--paper);border-radius:22px;max-width:720px;width:100%;max-height:94dvh;overflow:auto;padding:clamp(18px,3vw,30px)}
+.box.small{max-width:480px}
+.box h2{font-size:clamp(28px,5vh,38px);margin-bottom:8px}
+.box p{margin:6px 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button.danger{background:var(--red);border-color:var(--red);color:#fff}
+.log{margin:6px 0 14px;padding-left:28px;columns:2 240px;column-gap:30px}
+.log li{font:700 19px/1.65 "Baloo 2",sans-serif;break-inside:avoid}
+.log .s{color:#9a6b00;font-weight:800}.log .x{color:var(--red)}.log .o{color:var(--ok)}
+.log small{font:700 13px Nunito,sans-serif;color:var(--mute)}
+.res{font:800 44px "Baloo 2",sans-serif;text-align:center;margin:10px 0}
+
+/* ---------- Anpassung an die Bildschirme ---------- */
+@media (orientation:landscape) and (max-height:760px){
+ .track{height:240px}.say{font-size:17px;padding:8px 14px;min-height:0}
+ .num,.op{font-size:clamp(30px,5.4vh,46px)}.term{gap:6px}
+ .wahl{height:74px}.zahlen button{min-height:42px}.los{min-height:52px}.bed{gap:9px}
+}
+@media (orientation:portrait){
+ body{overflow:auto;height:auto;min-height:100dvh}
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;flex:1 0 auto}
+ .stage{gap:10px}
+}
+@media (max-width:560px),(max-height:520px){
+ body{overflow:auto;height:auto;min-height:100dvh}
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;padding:8px}
+ .num,.op{font-size:30px}.num{padding:2px 8px;border-radius:14px}.num.ans{min-width:2.2em}
+ .eq{gap:5px}.term{gap:6px}.chip{font-size:13px;padding:2px 6px;min-height:28px}.chip svg{display:none}
+ .say{font-size:16px;padding:8px 10px}
+ .stage{padding:10px}.panel{padding:12px}
+}
+@media (max-width:360px){.num,.op{font-size:26px}.chip{font-size:12px}}
+@media (max-height:520px) and (orientation:landscape){main{grid-template-columns:minmax(0,1fr) minmax(280px,320px);grid-template-rows:auto}.track{height:240px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rev .lamp{fill:var(--org)}.rev .glow{opacity:.4}}
+/* Plattform-Einstellungen */
+[data-pe-bewegung="wenig"] *{animation:none!important;transition:none!important}
+[data-pe-bewegung="wenig"] .rev .lamp{fill:var(--org)}[data-pe-bewegung="wenig"] .rev .glow{opacity:.4}
+.say,.bed,.box,.home-txt,.home-pick{zoom:var(--pe-schrift-faktor,1)}
+:root[data-pe-kontrast="hoch"]{--mute:light-dark(#1d1d1d,#e6e6e6);--line:light-dark(#2a2a2a,#c8c8c8);--paper:light-dark(#fff,#000);--bg:light-dark(#f2f2f2,#111);--blueS:light-dark(#d4e2fa,#13284a);--redS:light-dark(#f8d6d6,#4a1717)}
+[data-pe-kontrast="hoch"] button{border-width:3px}
+[data-pe-kontrast="hoch"] .say,[data-pe-kontrast="hoch"] .track{border:2px solid var(--ink)}
+</style>
+</head>
+<body>
+<header class="zr-kopf mit-infos">
+  <button id="abortBtn" class="zr-knopf" aria-label="Runde beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span class="zr-weg">Beenden</span></button>
+  <h1 class="zr-kopf-titel">Vorzeichen-Labor</h1>
+  <div class="zr-kopf-infos">
+    <span class="zr-chip" id="hudMode">Stufe 1</span>
+    <span class="zr-chip" id="hudRound"><span class="lang">Aufgabe </span><span id="hudNr">1/10</span></span>
+    <span class="zr-chip" id="hudPkt">0 Punkte</span>
+    <button class="zr-chip" id="logBtn" aria-label="Meine Rechnungen">Rechnungen</button>
+  </div>
+  <button id="gear" class="zr-rund" hidden aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+</header>
+<div class="zr-balken" aria-hidden="true"><i id="hudBar"></i></div>
+
+<main>
+  <section class="panel stage" aria-label="Aufgabe">
+    <div class="eq" aria-live="polite">
+      <div class="term" id="t1"><div class="num" id="n1"></div><div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Blickrichtung</div></div>
+      <div class="op dot" aria-label="mal">·</div>
+      <div class="term" id="t2"><div class="num" id="n2"></div><div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="16" r="3.2"/><circle cx="17" cy="16" r="3.2"/><path d="M3 10h18"/></svg>Laufrichtung</div></div>
+      <div class="op">=</div>
+      <div class="term" id="t3"><div class="num ans" id="n3"></div><div class="chip"></div></div>
+    </div>
+    <div class="say" id="say" role="status"></div>
+    <div class="track" id="track">
+      <svg class="line" id="line" aria-hidden="true"></svg>
+      <div id="robot"><div id="flip"></div></div>
+    </div>
+  </section>
+  <section class="panel bed" id="bed" aria-label="Bedienung"></section>
+</main>
+
+<section class="home" id="home" hidden aria-label="Startseite">
+  <div class="home-hero">
+    <div id="homeArt" class="home-art"></div>
+    <div class="home-txt">
+      <h2 id="homeHallo">Willkommen!</h2>
+      <div class="home-info lesbar" aria-label="So geht es"><div class="hh">So geht es</div>
+      <p>Ein Roboter springt auf dem Zahlenstrahl. So rechnest du mit <b class="n">negativen</b> Zahlen mal.</p>
+      <ul class="home-facts">
+        <li><b>1.</b>Erste Zahl: Wohin schaut er? Wie weit springt er?</li>
+        <li><b>2.</b>Zweite Zahl: vorwärts oder rückwärts? Wie oft?</li>
+        <li><b>10</b>Aufgaben pro Runde</li>
+        <li><b class="p">+1</b>Punkt, wenn deine Lösung gleich stimmt</li>
+      </ul>
+      </div>
+    </div>
+  </div>
+  <div class="home-pick">
+    <h3>Wähle deine Stufe</h3>
+    <div class="choices" id="choices">
+      <button class="choice" data-l="1"><small>Stufe 1</small><b>Mit Sicherheits&shy;netz</b><span>Die Hilfe zeigt, was + und − heißen. Falsche Knöpfe lässt das Spiel nicht zu.</span></button>
+      <button class="choice" data-l="2"><small>Stufe 2</small><b>Selbst einstellen</b><span>Du stellst den Roboter allein ein. Am Ende findest du die Regel.</span></button>
+      <button class="choice" data-l="3"><small>Stufe 3</small><b>Rechnen und prüfen</b><span>Du rechnest zuerst: plus oder minus? Dann prüft der Roboter.</span></button>
+      <button class="choice" data-l="4"><small>Stufe 4</small><b>Ohne Roboter</b><span>Du rechnest ganz ohne Roboter.</span></button>
+    </div>
+    <div class="ask" id="askBox" hidden>
+      <p id="askText"></p>
+      <div class="row"><button class="pri big" id="askYes"></button><button class="big" id="askNo"></button></div>
+    </div>
+  </div>
+</section>
+
+<div class="ov" id="abortOv" hidden><div class="box small" role="alertdialog" aria-labelledby="abortTitle" aria-describedby="abortText">
+  <h2 id="abortTitle">Runde abbrechen?</h2>
+  <p id="abortText"></p>
+  <div class="row"><button class="pri big" id="abortNo">Weiterspielen</button><button class="big danger" id="abortYes">Ja, abbrechen</button></div>
+</div></div>
+
+<div class="ov" id="logOv" hidden><div class="box" role="dialog" aria-labelledby="logTitle">
+  <h2 id="logTitle">Meine Rechnungen</h2>
+  <ol class="log" id="logList"></ol>
+  <p id="logEmpty">Noch keine Rechnungen.</p>
+  <button class="pri big" id="logClose">Schließen</button>
+</div></div>
+
+<div class="ov" id="regelOv" hidden><div class="box small" role="dialog" aria-labelledby="regelTitle">
+  <h2 id="regelTitle">Findest du die Regel?</h2>
+  <div id="regelInhalt"></div>
+</div></div>
+
+<div class="ov" id="endOv" hidden><div class="box small" role="dialog" aria-labelledby="endTitle">
+  <h2 id="endTitle">Geschafft!</h2>
+  <div class="res" id="endPkt"></div>
+  <div class="row" id="endBtns"></div>
+</div></div>
+
+<script src="../config.js"></script>
+<script src="../plattform/kern.js"></script>
+<script src="../plattform/sperre.js"></script>
+<script src="../plattform/einstellungen.js"></script>
+<script src="../plattform/endseite.js"></script>
+<script>
+'use strict';
+{
+const SPIEL_ID='vorzeichen-labor',SPIEL_NAME='Vorzeichen-Labor',SPIEL_VERSION='2.0.0';
+const $=id=>document.getElementById(id);
+const N=10,PAD=36;
+let TRACK_H=250,LINEY=180;   // aus der Höhe der Bahn (CSS); der Roboter steht über den Strichen
+const NAMES=['','Mit Sicherheitsnetz','Selbst einstellen','Rechnen und prüfen','Ohne Roboter'];
+const MAXF=[0,5,5,10,10];   // größter Faktor je Stufe
+
+/* ---------- Kind (Abschnitt 5 des Leitfadens) ---------- */
+const PF=(()=>{try{const v=JSON.parse(sessionStorage.getItem('pf_kind')||'null');return v&&v.code?v:null}catch(e){return null}})();
+const URLP=new URLSearchParams(location.search);
+const gueltig=c=>window.Kern?Kern.validCode(Kern.normCode(c)):/^[A-HJ-NP-Z2-9]{8}$/.test(String(c).toUpperCase());
+function kindJetzt(){
+  const roh=(PF&&PF.code)||URLP.get('code')||'',code=String(roh).toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!gueltig(code))return{code:'',name:''};
+  let name=(PF&&PF.name)||URLP.get('name')||'';
+  if(!name)try{name=localStorage.getItem('rl_name:'+code)||''}catch(e){}
+  return{code,name:String(name)};
+}
+
+/* ---------- Hilfsfunktionen ---------- */
+const sg=v=>v<0?-1:1;
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const zt=v=>v===0?'0':(v<0?'−':'+')+Math.abs(v);                                  // Text
+const zh=v=>v===0?'0':`<span class="${v<0?'n':'p'}">${v<0?'−':'+'}</span>${Math.abs(v)}`;   // HTML, Vorzeichen farbig
+const kl=v=>`(${zh(v)})`;
+const wenig=()=>document.documentElement.getAttribute('data-pe-bewegung')=='wenig'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,wenig()?Math.min(ms,30):ms));
+const mal=x=>x==1?'einmal':x+'-mal';
+/* Vorlesen (Browser-Sprachausgabe auf Knopfdruck, wie im Kontospiel; sonst keine Töne) */
+const TTS=('speechSynthesis' in window)&&typeof SpeechSynthesisUtterance!='undefined';
+function sprechText(t){
+  return String(t).replace(/🔊/g,'').replace(/\(([+−])\)/g,(m,z)=>z=='+'?'plus':'minus')
+    .replace(/\(([+−])(\d+)\)/g,(m,z,d)=>(z=='+'?'plus ':'minus ')+d).replace(/([+−])(\d+)/g,(m,z,d)=>(z=='+'?'plus ':'minus ')+d)
+    .replace(/ · /g,' mal ').replace(/·/g,' mal ').replace(/ = /g,' ist ').replace(/ \+ /g,' plus ').replace(/[„“"…→]/g,'').replace(/\s+/g,' ').trim();
+}
+function vorlesen(t){
+  if(!TTS||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(sprechText(t));u.lang='de-DE';u.rate=.9;
+    const v=speechSynthesis.getVoices().find(x=>/^de/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}
+}
+const lautBtn=()=>TTS?'<button class="laut" type="button" data-laut aria-label="Vorlesen" title="Vorlesen">🔊</button>':'';
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-laut]');if(!b)return;e.stopPropagation();e.preventDefault();
+  const box=b.closest('.lesbar');if(box){const c=box.cloneNode(true);c.querySelectorAll('.laut,button').forEach(x=>x.remove());vorlesen(c.innerText||c.textContent)}},true);
+/* Fehlerart einer falschen Antwort: vz = nur Vorzeichen falsch, add = plus statt mal gerechnet (z. B. (−3)·(−4) = −7),
+   eins = Vorzeichen richtig, Zahl falsch, beides */
+function fehlerArt(v,r,a,b){
+  if(v===r)return'ok';if(Math.abs(v)===Math.abs(r))return'vz';
+  if(a!=null&&(v===a+b||Math.abs(v)===Math.abs(a)+Math.abs(b)))return'add';
+  if(v!==0&&sg(v)===sg(r))return'eins';return'beides'}
+const gleich=t=>sg(t.a)===sg(t.b);
+const REGEL='Gleiche Vorzeichen ergeben <b class="p">plus</b>. Verschiedene Vorzeichen ergeben <b class="n">minus</b>.';
+
+/* 10 Aufgaben: die vier Fälle (+·+, −·+, +·−, −·−) je zwei- bis dreimal, keine Aufgabe doppelt.
+   Ab Stufe 2 je Runde eine Aufgabe mit 1 als erster Zahl und eine mit 1 als zweiter Zahl (mal (−1) = umdrehen). */
+function aufgabenZiehen(st){
+  const mx=MAXF[st],benutzt=new Set(),f=['pp','np','pn','nn'];
+  const faelle=shuffle(shuffle(f.concat(f,f)).slice(0,N));
+  const eins=st>=2?shuffle([...Array(N).keys()]).slice(0,2):[];
+  return faelle.map((c,i)=>{let a,b,k,n=0;
+    do{a=i===eins[0]?1:rnd(2,mx);b=i===eins[1]?1:rnd(2,mx);k=a+'x'+b+c;n++}while(benutzt.has(k)&&n<80);
+    benutzt.add(k);return{a:c[0]=='n'?-a:a,b:c[1]=='n'?-b:b}});
+}
+
+/* ---------- Roboter ---------- */
+const ROBOT=`<svg viewBox="0 0 100 128" width="72" height="92" aria-hidden="true">
+<line x1="34" y1="16" x2="28" y2="4" stroke="#152033" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="5" r="4" fill="#f2b705"/>
+<rect x="24" y="14" width="62" height="42" rx="13" fill="#e8eef7" stroke="#152033" stroke-width="3"/>
+<rect x="32" y="21" width="47" height="28" rx="8" fill="#152033"/>
+<circle cx="60" cy="34" r="5" fill="#5ee0f0"/><circle cx="72" cy="34" r="5" fill="#5ee0f0"/><path d="M60 42 q6 4 12 0" stroke="#5ee0f0" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<rect x="48" y="56" width="12" height="8" fill="#8c98b0"/>
+<circle class="glow" cx="17" cy="63" r="15" fill="#f28c1a"/>
+<rect class="lamp" x="10" y="57" width="14" height="13" rx="4" fill="#b9c1d0" stroke="#152033" stroke-width="2"/>
+<rect x="8" y="70" width="18" height="30" rx="5" fill="#8c98b0" stroke="#152033" stroke-width="3"/>
+<rect x="22" y="64" width="66" height="44" rx="12" fill="#e8eef7" stroke="#152033" stroke-width="3"/>
+<circle cx="66" cy="84" r="7" fill="#6b4fd8"/>
+<circle cx="38" cy="116" r="10" fill="#152033"/><circle cx="38" cy="116" r="4" fill="#9aa6bd"/>
+<circle cx="72" cy="116" r="10" fill="#152033"/><circle cx="72" cy="116" r="4" fill="#9aa6bd"/></svg>`;
+const PFEIL_L='<svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>';
+const PFEIL_R='<svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>';
+const HAKEN='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+const NOCHMAL='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg>';
+const LOESCHEN='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-6 6M11 9l6 6"/></svg>';
+
+const robot={pos:0,hop:0,el:$('robot'),flip:$('flip'),
+  place(){this.el.style.transform=`translate(${X(this.pos)-36}px,${this.hop}px)`},
+  face(d){this.flip.style.transform=d<0?'scaleX(-1)':'none'},
+  rev(an){this.el.classList.toggle('rev',!!an)},
+  move(von,nach,ms){if(wenig())ms=1;return new Promise(fertig=>{const t0=performance.now();
+    const f=jetzt=>{const k=Math.min(1,(jetzt-t0)/ms),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+      this.pos=von+(nach-von)*e;this.hop=-Math.sin(Math.PI*k)*14;this.place();
+      if(k<1)requestAnimationFrame(f);else{this.pos=nach;this.hop=0;this.place();fertig()}};
+    requestAnimationFrame(f)})}};
+robot.flip.innerHTML=ROBOT;
+
+/* ---------- Zustand ---------- */
+let S=null,level=1;
+const aufgabe=()=>S&&S.tasks[S.i];
+const loesung=()=>aufgabe().a*aufgabe().b;
+const mitRoboter=()=>level<4||!!(S&&S.zeigeRoboter);
+let W=760;
+const X=v=>PAD+(v+S.R)/(2*S.R)*(W-2*PAD);
+const bereich=v=>Math.max(10,Math.ceil(v/5)*5+5);
+
+function neueRunde(){
+  if(S&&!S.gemeldet&&S.liste.length)ergebnisMelden(true);
+  S={tasks:aufgabenZiehen(level),i:0,punkte:0,liste:[],log:[],t0:Date.now(),gemeldet:false,tafel:{},regel:null};
+  neueAufgabe();
+}
+function neueAufgabe(){
+  const t=aufgabe();
+  Object.assign(S,{set:{dir:0,size:0,lauf:0,count:0},inp:{sign:'',d:''},tries:0,falsch:[],h:0,k:{},
+    getippt:null,spur:[],gelandet:false,wertZeigen:false,msg:null,shown:false,zeigeRoboter:false,lauft:0,busy:false,step:0,
+    punkt:false,wackel:null,neuFall:null});
+  document.body.classList.toggle('ohne-roboter',!mitRoboter());
+  S.R=bereich(Math.abs(t.a*t.b));
+  S.phase=level>=3?'answer':'blick';
+  robot.pos=0;robot.hop=0;robot.face(1);robot.rev(false);
+  render();layout();
+}
+function hilfe(art){S.h++;if(art)S.k[art]=(S.k[art]||0)+1}
+
+/* ---------- Zahlenstrahl ---------- */
+const ROBOT_TOP=()=>LINEY-112;   // Räder enden knapp über dem längsten Strich (bei 0)
+function layout(){if(!S||!aufgabe()||!mitRoboter()||!$('home').hidden)return;W=$('track').clientWidth||760;TRACK_H=$('track').clientHeight||250;LINEY=TRACK_H-70;$('robot').style.top=ROBOT_TOP()+'px';zeichne();robot.place()}
+new ResizeObserver(layout).observe($('track'));
+function zeichne(){
+  /* Striche: bei genug Platz jede Zahl, sonst im Abstand der Sprunglänge (dann liegt jede Landestelle auf einem Strich) */
+  const R=S.R,einheit=(W-2*PAD)/(2*R),A=Math.abs(aufgabe().a)||1,strich=einheit>=6?1:A;
+  let lab;if(strich===1)lab=[1,2,5,10,20,25,50].find(s=>einheit*s>=46)||50;else{let m=1;while(einheit*A*m<46)m++;lab=A*m}
+  let s=`<rect x="${PAD-14}" y="${LINEY-3}" width="${W-2*PAD+28}" height="6" rx="3" fill="var(--ink)"/>`;
+  for(let v=-Math.floor(R/strich)*strich;v<=R;v+=strich){
+    const x=X(v),gross=v%lab===0,null0=v===0,h=null0?34:gross?26:14;
+    s+=`<rect x="${x-1.5}" y="${LINEY-h/2}" width="3" height="${h}" rx="1.5" fill="var(--ink)"/>`;
+    if(gross)s+=`<text x="${x}" y="${LINEY+38}" text-anchor="middle" font-size="${null0?19:16}">${v<0?'−'+(-v):v>0?'+'+v:'0'}</text>`;
+  }
+  for(const t of S.spur){
+    const a=X(t.von),b=X(t.nach),h=Math.min(60,14+Math.abs(b-a)*.45),alt=false,c=alt?'var(--grau)':'var(--pur)';
+    s+=`<path d="M${a} ${LINEY-6} Q${(a+b)/2} ${LINEY-6-2*h} ${b} ${LINEY-6}" fill="none" stroke="${c}" stroke-width="${alt?3:4}" ${alt?'stroke-dasharray="7 7"':''} stroke-linecap="round"/><circle cx="${b}" cy="${LINEY}" r="5" fill="${c}"/>`;
+  }
+  if(S.gelandet){
+    const x=X(loesung());
+    s+=`<polygon points="${x},${LINEY+44} ${x-10},${LINEY+60} ${x+10},${LINEY+60}" fill="var(--pur)"/>`;
+    if(S.wertZeigen){const txt=zt(loesung()),w=20+txt.length*14,cx=Math.max(PAD+w/2,Math.min(W-PAD-w/2,x)),y=Math.max(4,ROBOT_TOP()-54);
+      s+=`<rect x="${cx-w/2}" y="${y}" width="${w}" height="36" rx="18" fill="var(--ink)"/><text class="wert" x="${cx}" y="${y+26}" text-anchor="middle" font-size="24">${txt}</text>`}
+  }
+  const svg=$('line');svg.setAttribute('viewBox',`0 0 ${W} ${TRACK_H}`);svg.innerHTML=s;
+}
+
+/* ---------- Anzeige ---------- */
+function sagText(){
+  const p=S.phase;
+  if(p=='blick')return level==3?'Der Roboter zeigt dir den Weg. Schau auf die <b>erste Zahl</b>.':'Schau auf die <b>erste Zahl</b>. Wohin schaut der Roboter? Wie weit springt er?';
+  if(p=='lauf')return 'Schau auf die <b>zweite Zahl</b>. Springt der Roboter vorwärts oder rückwärts? Wie oft?';
+  if(p=='run')return 'Der Roboter springt.';
+  if(p=='answer'){
+    if(level<=2||S.shown)return 'Wo steht der Roboter? Tippe die Zahl ein.';
+    if(level==3)return S.inp.sign?'Rechne. Tippe die Zahl ein.':'Rechne zuerst. Wird das Ergebnis plus oder minus?';
+    return 'Rechne. Tippe das Ergebnis ein.';
+  }
+  return 'Richtig! Gut gemacht!';
+}
+function antwortHtml(){
+  const p=S.phase;
+  if(p=='answer'){const {sign,d}=S.inp;if(!sign&&!d)return'<span class="q">?</span>';
+    return(sign?`<span class="${sign=='−'?'n':'p'}">${sign}</span>`:'')+(d||'<span class="q">_</span>')}
+  if(p=='feedback')return zh(loesung());
+  if(S.getippt!==null)return`<span class="alt">${zh(S.getippt)}</span>`;
+  return'<span class="q">?</span>';
+}
+function hud(){
+  $('hudMode').textContent='Stufe '+level;
+  $('hudNr').textContent=`${Math.min(S.i+1,N)}/${N}`;
+  $('hudPkt').textContent=S.punkte+(S.punkte==1?' Punkt':' Punkte');
+  $('hudBar').style.width=(S.i/N*100)+'%';
+}
+/* Meldung wie im Kontospiel: oben, was los ist – darunter fett, was das Kind jetzt tun soll. Mit 🔊. */
+function msgHtml(){
+  const m=S.msg;if(!m||(!m.why&&!m.tun))return'';
+  return`<div class="msg ${m.k} lesbar" role="status">${lautBtn()}${m.why?`<div class="why">${m.why}</div>`:''}${m.tun?`<div class="do">${m.tun}</div>`:''}</div>`;
+}
+function render(){
+  const t=aufgabe();if(!t)return;
+  hud();
+  $('n1').innerHTML=kl(t.a);$('n2').innerHTML=kl(t.b);$('n3').innerHTML=antwortHtml();
+  $('t1').classList.toggle('on',S.phase=='blick');
+  $('t2').classList.toggle('on',S.phase=='lauf');
+  $('t3').classList.toggle('on',S.phase=='answer');
+  $('say').innerHTML=lautBtn()+sagText();
+  $('say').className='say lesbar'+(S.phase=='feedback'?' gut':'');
+  $('bed').innerHTML={blick:pBlick,lauf:pLauf,run:pRun,answer:pAntwort,feedback:pFeedback}[S.phase]();
+  if(S.wackel){const b=$('bed').querySelector(`[data-a="${S.wackel[0]}"][data-v="${S.wackel[1]}"]`);if(b)b.classList.add('wackel');S.wackel=null}
+  if(mitRoboter())zeichne();
+}
+const hilfeKasten=zeilen=>`<div class="help"><div class="hh">Hilfe</div>${zeilen.map(([s,txt,an])=>`<div class="hrow${an?' on':''}"><b class="${s=='+'?'p':'n'}">${s}</b> heißt: ${txt}</div>`).join('')}</div>`;
+const zahlKnoepfe=(a,sel)=>Array.from({length:MAXF[level]},(_,i)=>`<button data-a="${a}" data-v="${i+1}" class="${sel===i+1?'sel':''}">${i+1}</button>`).join('');
+function pBlick(){
+  const t=aufgabe(),s=S.set;
+  return`<h2>Blickrichtung</h2>
+  ${level==1?hilfeKasten([['+','nach rechts schauen',t.a>0],['−','nach links schauen',t.a<0]]):''}
+  <div class="two">
+    <button class="wahl${s.dir===-1?' sel n':''}" data-a="dir" data-v="-1">${PFEIL_L}nach links</button>
+    <button class="wahl${s.dir===1?' sel p':''}" data-a="dir" data-v="1">${PFEIL_R}nach rechts</button>
+  </div>
+  <div class="lbl">Sprunglänge</div>
+  <div class="zahlen">${zahlKnoepfe('size',s.size)}</div>
+  <div class="sp"></div>
+  ${msgHtml()}
+  <button class="pri los" data-a="weiter" ${s.dir&&s.size?'':'disabled'}>Weiter</button>`;
+}
+function pLauf(){
+  const t=aufgabe(),s=S.set;
+  return`<h2>Laufrichtung</h2>
+  ${level==1?hilfeKasten([['+','vorwärts springen',t.b>0],['−','rückwärts springen',t.b<0]]):''}
+  <div class="two">
+    <button class="wahl${s.lauf===1?' sel p':''}" data-a="lauf" data-v="1"><span class="sg p">+</span>vorwärts</button>
+    <button class="wahl${s.lauf===-1?' sel n':''}" data-a="lauf" data-v="-1"><span class="sg n">−</span>rückwärts</button>
+  </div>
+  <div class="lbl">Wie oft springt er?</div>
+  <div class="zahlen">${zahlKnoepfe('count',s.count)}</div>
+  <div class="sp"></div>
+  ${msgHtml()}
+  <button class="pri los" data-a="los" ${s.lauf&&s.count?'':'disabled'}>Los!</button>`;
+}
+function pRun(){
+  const n=S.lauft||S.set.count;
+  return`<h2>Der Roboter springt</h2>
+  <div class="steps" id="steps">${S.step}<small>von ${n} ${n==1?'Sprung':'Sprüngen'}</small></div>
+  <div class="sp"></div>${msgHtml()}`;
+}
+/* Tippfeld: 1–9, darunter „+“ (blau), 0, „−“ (rot), darunter Löschen und OK.
+   Stufe 3: Zuerst entscheidet das Kind „plus oder minus?“, dann tippt es die Zahl. */
+function pAntwort(){
+  if(level==3&&!S.shown&&!S.inp.sign&&!S.inp.d)return`<h2>Plus oder minus?</h2>
+  <p class="frage">Wird das Ergebnis plus oder minus?</p>
+  <div class="two">
+    <button class="wahl" data-a="key" data-v="+"><span class="sg p">+</span>plus</button>
+    <button class="wahl" data-a="key" data-v="−"><span class="sg n">−</span>minus</button>
+  </div>
+  <div class="sp"></div>${msgHtml()}`;
+  const k=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="key" data-v="${n}">${n}</button>`).join(''),sgn=S.inp.sign;
+  return`<h2>${level<=2||S.shown?'Wo steht der Roboter?':'Ergebnis'}</h2>
+  <div class="sp"></div>
+  <div class="pad">${k}
+    <button class="vz p${sgn=='+'?' sel':''}" data-a="key" data-v="+" aria-label="plus">+</button>
+    <button data-a="key" data-v="0">0</button>
+    <button class="vz n${sgn=='−'?' sel':''}" data-a="key" data-v="−" aria-label="minus">−</button>
+    <button data-a="key" data-v="del" aria-label="Löschen">${LOESCHEN}</button>
+    <button class="pri ok" data-a="ok">OK</button>
+  </div>
+  ${msgHtml()}`;
+}
+/* Rückblick-Satz nach jeder Aufgabe: verbindet das Bild mit der Regel */
+function rueckblick(){
+  const t=aufgabe(),r=loesung(),erg=`Das Ergebnis ist <b>${zh(r)}</b>.`;
+  if(mitRoboter())return`Er schaut nach ${links(t.a)} (${vzS(t.a<0?'−':'+')}) und springt ${vorrueck(t.b)} (${vzS(t.b<0?'−':'+')}). Er landet ${links(r)} von 0. ${erg}`;
+  return`${gleich(t)?'Gleiche':'Verschiedene'} Vorzeichen: Das Ergebnis ist ${r<0?'<b class="n">minus</b>':'<b class="p">plus</b>'}. ${erg}`;
+}
+const FALL_TXT={pp:['+','+'],pn:['+','−'],np:['−','+'],nn:['−','−']};
+const vzS=z=>`<span class="${z=='+'?'p':'n'}">${z}</span>`;
+function tafelHtml(neu){
+  return`<div class="tafel"><div class="hh">Deine Regel-Tafel</div>${['pp','pn','np','nn'].map(f=>{const [x,y]=FALL_TXT[f],e=S.tafel[f];
+    return`<div class="z${f===neu?' neu':''}">(${vzS(x)}) · (${vzS(y)}) → ${e?vzS(e):'<span class="q">?</span>'}</div>`}).join('')}</div>`;
+}
+function pFeedback(){
+  const zus=S.tries>1?S.tries+' Versuche':S.h?(S.h==1?'1 Hilfe':S.h+' Hilfen'):'';
+  return`<div class="fb good"><span class="ic">${HAKEN}</span>Richtig!${S.punkt?'<span class="pkt">+1 Punkt</span>':''}</div>
+  ${zus?`<div class="fbz">${zus}</div>`:''}
+  <p class="rb lesbar">${lautBtn()}${rueckblick()}</p>
+  ${level<=2?tafelHtml(S.neuFall):''}
+  <div class="sp"></div>
+  <button class="pri los" data-a="weiterA">${S.i>=N-1?'Fertig':'Nächste Aufgabe'}</button>`;
+}
+
+/* ---------- Eingaben ---------- */
+const links=v=>v<0?'links':'rechts',vorrueck=v=>v<0?'rückwärts':'vorwärts';
+/* Stufe 1: falsche Knöpfe werden abgefangen und kurz begründet (wie im Kontospiel) */
+function abfangen(a,v,art,grund){hilfe(art);S.wackel=[a,v];S.msg={why:grund,k:'bad',tun:'Überlege noch einmal.'};render()}
+$('bed').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled||!S||S.busy)return;
+  const a=b.dataset.a,v=b.dataset.v,n=+v,t=aufgabe(),s=S.set,netz=level==1;
+  if(a!='key')S.msg=null;
+  if(a=='dir'){
+    if(netz&&n!==sg(t.a))return abfangen(a,v,'blick',`Die erste Zahl ist ${kl(t.a)}. <b class="${t.a<0?'n':'p'}">${t.a<0?'−':'+'}</b> heißt nach ${links(t.a)} schauen.`);
+    s.dir=n;robot.face(n);
+  }else if(a=='size'){
+    if(netz&&n!==Math.abs(t.a))return abfangen(a,v,'zahl',`Die erste Zahl ist ${kl(t.a)}. Jeder Sprung ist ${Math.abs(t.a)} weit.`);
+    s.size=n;
+  }else if(a=='weiter'){S.phase='lauf';
+  }else if(a=='lauf'){
+    if(netz&&n!==sg(t.b))return abfangen(a,v,'lauf',`Die zweite Zahl ist ${kl(t.b)}. <b class="${t.b<0?'n':'p'}">${t.b<0?'−':'+'}</b> heißt ${vorrueck(t.b)} springen.`);
+    s.lauf=n;robot.rev(n<0);
+  }else if(a=='count'){
+    if(netz&&n!==Math.abs(t.b))return abfangen(a,v,'zahl',`Die zweite Zahl ist ${kl(t.b)}. Der Roboter springt ${mal(Math.abs(t.b))}.`);
+    s.count=n;
+  }else if(a=='los'){return los();
+  }else if(a=='key'){return taste(v);
+  }else if(a=='ok'){return pruefen();
+  }else if(a=='weiterA'){return naechste()}
+  render();
+});
+function taste(k){
+  if(!S||S.busy||S.phase!='answer')return;
+  const p=S.inp;
+  if(k=='ok')return pruefen();
+  if(k=='+'||k=='−'){p.sign=k;return render()}   // eigene Tasten für plus und minus
+  if(k=='del'){if(p.d)p.d=p.d.slice(0,-1);else if(p.sign){p.sign='';return render()}}
+  else if(p.d.length<3)p.d=p.d=='0'?k:p.d+k;
+  $('n3').innerHTML=antwortHtml();
+}
+/* Stufe 2 (und Stufe 3 nach einer falschen Rechnung): Prüfung beim Tippen auf „Los!“. Der erste Fehler wird genannt,
+   mit dem Knopf, auf den das Kind tippen soll. Erst wenn alles stimmt, springt der Roboter. */
+function einstellFehler(){
+  const t=aufgabe(),s=S.set,A=Math.abs(t.a),B=Math.abs(t.b);
+  if(s.dir!==sg(t.a))return['blick','blick',`Die erste Zahl ist ${kl(t.a)}. <b class="${t.a<0?'n':'p'}">${t.a<0?'−':'+'}</b> heißt nach ${links(t.a)} schauen.`,`Tippe auf „nach ${links(t.a)}“.`];
+  if(s.size!==A)return['zahl','blick',`Die erste Zahl ist ${kl(t.a)}. Jeder Sprung ist ${A} weit.`,`Tippe bei „Sprunglänge“ auf die ${A}.`];
+  if(s.lauf!==sg(t.b))return['lauf','lauf',`Die zweite Zahl ist ${kl(t.b)}. <b class="${t.b<0?'n':'p'}">${t.b<0?'−':'+'}</b> heißt ${vorrueck(t.b)} springen.`,`Tippe auf „${vorrueck(t.b)}“.`];
+  if(s.count!==B)return['zahl','lauf',`Die zweite Zahl ist ${kl(t.b)}. Der Roboter springt ${mal(B)}.`,`Tippe bei „Wie oft springt er?“ auf die ${B}.`];
+  return null;
+}
+async function los(){
+  const f=einstellFehler();
+  if(f){hilfe(f[0]);S.phase=f[1];S.msg={why:'Noch nicht richtig eingestellt. '+f[2],k:'bad',tun:f[3]};return render()}
+  await fahren();if(!S||S.phase!='run')return;
+  S.busy=false;
+  S.phase='answer';S.msg={why:'Gut eingestellt! Wo steht der Roboter jetzt?',k:'good',tun:'Tippe die Zahl ein und dann „OK“.'};render();
+}
+/* Roboter springt mit den richtigen Werten (nach „Los!“, zur Bestätigung in Stufe 3 oder als Hilfe in Stufe 4) */
+async function fahren(){
+  const t=aufgabe(),A=Math.abs(t.a),B=Math.abs(t.b),g=S;
+  if(!mitRoboter()){S.zeigeRoboter=true;document.body.classList.remove('ohne-roboter')}
+  S.spur=[];robot.pos=0;S.R=bereich(A*B);layout();
+  S.busy=true;S.phase='run';S.step=0;S.lauft=B;render();
+  await strecke(sg(t.a),A,sg(t.b),B,false);
+  if(S!==g)return;
+  S.gelandet=true;S.shown=true;zeichne();
+  await wait(300);
+}
+async function pruefen(){
+  const p=S.inp;
+  if(!p.d){S.msg={why:'',k:'bad',tun:'Tippe zuerst eine Zahl ein.'};return render()}
+  const t=aufgabe(),w=(p.sign=='−'?-1:1)*parseInt(p.d,10),r=loesung(),art=fehlerArt(w,r,t.a,t.b);
+  S.tries++;S.inp={sign:'',d:''};
+  if(art=='ok'){
+    S.punkt=S.tries==1;
+    /* Stufe 3: Ergebnis stimmt – der Roboter springt von selbst zur Bestätigung */
+    if(level==3&&!S.shown){
+      const g=S;S.getippt=w;S.msg={why:'Gut gerechnet! Der Roboter prüft dein Ergebnis.',k:'good',tun:''};
+      await fahren();if(S!==g||S.phase!='run')return;
+      S.busy=false;
+    }
+    return rueckmeldung();
+  }
+  S.falsch.push(w);hilfe();   // jede falsche Eingabe bekommt einen Hinweis
+  return hinweis(art,S.tries);
+}
+/* Hinweise: 1. Fehlerart (Stufe 3: danach stellt das Kind den Roboter ein) · 2. Weg auf dem Zahlenstrahl bzw. Regel
+   · 3. Stufe 4: der Roboter springt vor · danach steht die Zahl am Landepunkt (keine Sackgasse) */
+async function hinweis(art,f){
+  const t=aufgabe(),r=loesung(),A=Math.abs(t.a),B=Math.abs(t.b);
+  const wackeln=()=>{const n3=$('n3');n3.classList.remove('wackel');void n3.offsetWidth;n3.classList.add('wackel')};
+  if(f==1){
+    if(art=='vz')S.msg={why:'Die Zahl stimmt, das Vorzeichen nicht.'+(S.shown?' Steht der Roboter links oder rechts von 0?':''),k:'bad',tun:'Wähle <span class="p">+</span> oder <span class="n">−</span>, tippe die Zahl und dann „OK“.'};
+    else if(art=='add')S.msg={why:`Das ist plus gerechnet. Der Roboter springt ${mal(B)}, jedes Mal ${A} weit.`,k:'bad',tun:'Rechne mal. Versuch es noch einmal.'};
+    else if(art=='eins')S.msg={why:'Das Vorzeichen stimmt, die Zahl nicht.',k:'bad',tun:'Versuch es noch einmal.'};
+    else S.msg={why:'Noch nicht richtig.',k:'bad',tun:'Versuch es noch einmal.'};
+    if(level==3&&!S.shown){S.phase='blick';S.msg.tun='Stell den Roboter ein. Er zeigt dir den Weg.'}
+    render();return wackeln();
+  }
+  if(f==2){
+    if(S.shown)S.msg={why:`Der Roboter ist ${mal(B)} gesprungen, jedes Mal ${A} weit. Er steht ${links(r)} von 0.`,k:'bad',tun:'Schau auf den Zahlenstrahl. Versuch es noch einmal.'};
+    else S.msg={why:`Rechne ${A} · ${B}. ${REGEL}`,k:'bad',tun:'Versuch es noch einmal.'};
+    render();return wackeln();
+  }
+  if(!S.shown){   // 3. Fehler in Stufe 4: der Roboter springt die Aufgabe vor
+    S.msg={why:'Schau dir den Roboter an …',k:'bad',tun:''};
+    const g=S;await fahren();if(S!==g||S.phase!='run')return;
+    S.busy=false;S.phase='answer';S.gelandet=true;
+    S.msg={why:`Der Roboter ist ${mal(B)} gesprungen, jedes Mal ${A} weit. Rechts von 0 ist plus, links von 0 ist minus.`,k:'bad',tun:'Tippe die Zahl ein und dann „OK“.'};
+    return render();
+  }
+  /* danach: die Zahl steht am Landepunkt, dazu die Rechnung */
+  S.gelandet=true;S.wertZeigen=true;
+  S.msg={why:`Er ist ${mal(B)} gesprungen, jedes Mal ${A} weit: ${B} · ${A} = ${A*B}. Er steht ${links(r)} von 0, also bei <b>${zh(r)}</b>.`,k:'bad',tun:'Tippe diese Zahl ein und dann „OK“.'};
+  render();
+}
+function rueckmeldung(){
+  S.phase='feedback';S.wertZeigen=true;S.msg=null;if(mitRoboter())S.gelandet=true;
+  if(S.punkt)S.punkte++;
+  const t=aufgabe(),r=loesung(),x={a:t.a,b:t.b,r,ok:true,v:S.tries,h:S.h};
+  if(S.falsch.length){x.e=S.falsch.slice(0,3);x.d=x.e.map(w=>fehlerArt(w,r,t.a,t.b))}
+  if(Object.keys(S.k).length)x.k=Object.assign({},S.k);
+  S.liste.push(x);
+  /* Regel-Tafel (Stufe 1–2): das Vorzeichen des Ergebnisses kommt in das passende Feld */
+  if(level<=2){const f=(t.a<0?'n':'p')+(t.b<0?'n':'p');S.neuFall=S.tafel[f]?null:f;S.tafel[f]=r<0?'−':'+'}
+  S.log.push({t:`${'('+zt(t.a)+')'} · ${'('+zt(t.b)+')'} = (${zt(r)})`,ok:true,punkt:S.punkt,v:S.tries,h:S.h});
+  render();
+}
+async function strecke(dir,size,lauf,count,eigen){
+  robot.face(dir);robot.rev(lauf<0);
+  await wait(450);
+  const g=S;
+  for(let k=1;k<=count;k++){
+    if(S!==g)return;
+    const von=robot.pos,nach=von+dir*lauf*size;
+    await robot.move(von,nach,Math.min(700,380+size*30));
+    if(S!==g)return;
+    S.spur.push({von,nach,eigen});S.step=k;zeichne();
+    const st=$('steps');if(st)st.firstChild.nodeValue=k;
+    await wait(140);
+  }
+  robot.rev(false);
+}
+function naechste(){
+  S.i++;
+  if(S.i>=N)return rundeEnde();
+  neueAufgabe();
+}
+
+/* ---------- Ende der Runde ---------- */
+const READY=7,MAXHILFE=3;   // Empfehlung: ab 7 Punkten und höchstens 3 Aufgaben mit Hilfe
+const mitHilfe=l=>l.filter(x=>x.h>0||x.v>1).length;
+const bereit=(p,h)=>p>=READY&&h<=MAXHILFE;
+function bestKey(l){const c=kindJetzt().code;return c?`vorzeichen-labor-${c}-${l}`:'vorzeichen-labor-'+l}
+function bestOf(l){try{return JSON.parse(localStorage.getItem(bestKey(l)))}catch(e){return null}}
+function recLevel(){let hi=0;for(let l=1;l<=4;l++){const b=bestOf(l);if(b&&b.r)hi=l}return Math.min(hi+1,4)}
+/* Ende von Stufe 2: Das Kind findet die Regel selbst – mit der gefüllten Regel-Tafel vor Augen */
+function regelFragen(fertig){
+  const fr=[['gleich','Gleiche Vorzeichen','(<span class="p">+</span>) · (<span class="p">+</span>) und (<span class="n">−</span>) · (<span class="n">−</span>)','+'],
+            ['versch','Verschiedene Vorzeichen','(<span class="p">+</span>) · (<span class="n">−</span>) und (<span class="n">−</span>) · (<span class="p">+</span>)','−']];
+  const erg={};let i=0,fehl='';
+  const zeige=()=>{
+    if(i>=fr.length){
+      $('regelInhalt').innerHTML=`${tafelHtml(null)}<p class="regel-ok lesbar">${lautBtn()}Super! Das ist die Regel: ${REGEL}</p><div class="row"><button class="pri big" id="regelWeiter">Weiter</button></div>`;
+      $('regelWeiter').onclick=()=>{$('regelOv').hidden=true;fertig(erg)};$('regelWeiter').focus();return}
+    const [k,name,bsp]=fr[i];
+    $('regelInhalt').innerHTML=`${tafelHtml(null)}<div class="regel-frage"><p class="frage lesbar">${lautBtn()}<b>${name}</b>: ${bsp}. Das Ergebnis ist …</p>
+      <div class="two"><button data-r="+"><span class="sg p">+</span>plus</button><button data-r="−"><span class="sg n">−</span>minus</button></div>
+      ${fehl?`<p class="regel-bad lesbar">${lautBtn()}${fehl}</p>`:''}</div>`;
+    $('regelInhalt').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
+      const [k2,,bsp2,soll]=fr[i];
+      if(b.dataset.r===soll){if(erg[k2]==null)erg[k2]=true;fehl='';i++;zeige()}
+      else{erg[k2]=false;fehl=`Schau in deine Tafel: ${bsp2} ergeben ${vzS(soll)}.`;zeige()}});
+  };
+  zeige();$('regelOv').hidden=false;
+}
+function rundeEnde(){
+  if(level==2&&!S.regel&&Object.keys(S.tafel).length==4)return regelFragen(e=>{S.regel=e;rundeEnde()});
+  $('hudBar').style.width='100%';
+  const P=S.punkte,H=mitHilfe(S.liste),ready=bereit(P,H),best=bestOf(level);
+  /* Bestwert: mehr Punkte; bei gleich vielen Punkten weniger Aufgaben mit Hilfe. „bereit“ bleibt erhalten. */
+  const besser=!best||P>best.s||(P==best.s&&H<(best.h??99));
+  const neu=besser?{s:P,h:H,r:ready||!!(best&&best.r)}:ready&&!best.r?Object.assign({},best,{r:true}):null;
+  if(neu)try{localStorage.setItem(bestKey(level),JSON.stringify(neu))}catch(e){}
+  ergebnisMelden(false);
+  const k=[{text:'Nochmal üben',aktion:()=>startLevel(level)}];
+  if(level<4)k.push({text:'Nächste Stufe',aktion:()=>startLevel(level+1)});
+  k.push({text:'Zur Startseite',aktion:goHome});
+  if(window.ZEndseite){window.ZEndseite.zeigen({richtig:P,gesamt:N,name:kindJetzt().name,knoepfe:k});return}
+  $('endPkt').textContent=`${P} von ${N} Punkten`;
+  $('endBtns').innerHTML='';
+  k.forEach((x,i)=>{const b=document.createElement('button');b.className='big'+(i==0?' pri':'');b.textContent=x.text;b.onclick=()=>{$('endOv').hidden=true;x.aktion()};$('endBtns').append(b)});
+  $('endOv').hidden=false;$('endBtns').firstChild.focus();
+}
+
+/* ---------- Ergebnisse speichern (Abschnitt 6): Postausgang pro Kind, dann Kern.rundeMelden ---------- */
+const OUT_KEY=()=>'rl_out_v1:'+kindJetzt().code;
+const postausgang=()=>{try{const v=JSON.parse(localStorage.getItem(OUT_KEY())||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}};
+const postSpeichern=l=>{try{localStorage.setItem(OUT_KEY(),JSON.stringify(l))}catch(e){}};
+let sendetGerade=null;
+function senden(mitFehler){
+  const code=window.Kern&&Kern.normCode(kindJetzt().code);
+  if(!code||!Kern.validCode(code))return Promise.resolve();
+  if(sendetGerade)return sendetGerade;
+  sendetGerade=(async()=>{
+    let l=postausgang();
+    while(l.length){
+      const e=l[0];
+      try{await Kern.rundeMelden(code,e.key,e.runde)}catch(err){if(mitFehler)throw err;return}
+      l=postausgang().filter(x=>x.key!==e.key);postSpeichern(l);if(PE)PE.statusGeaendert()}
+  })().finally(()=>{sendetGerade=null;if(PE)PE.statusGeaendert()});
+  return sendetGerade;
+}
+/* act/<Code>/<Schlüssel>: g, t, v, c (Punkte = erste Eingabe richtig), f, z (Stufe, Punkte, Aufgaben mit Hilfe, bereit, Liste).
+   Liste je Aufgabe: a, b, r, ok (am Ende gelöst), v (Versuche), h (Hilfen), e (falsche Eingaben), d (Fehlerarten vz/add/eins/beides),
+   k (falsch eingestellt: blick, lauf, zahl). Keine Lernpunkte (lp). */
+function ergebnisMelden(abgebrochen){
+  if(!S||S.gemeldet||!S.liste.length)return;
+  const code=kindJetzt().code;if(!code||!window.Kern)return;
+  S.gemeldet=true;
+  const t=Date.now(),c=S.liste.filter(x=>x.ok&&x.v==1).length,H=mitHilfe(S.liste);
+  const runde={g:SPIEL_ID,t,v:SPIEL_VERSION,c,f:S.liste.length-c,
+    z:{stufe:level,anzahl:N,gespielt:S.liste.length,punkte:S.punkte,hilfe:H,bereit:!abgebrochen&&bereit(S.punkte,H),
+       abgebrochen:!!abgebrochen,dauer:Math.round((t-S.t0)/1000),liste:S.liste}};
+  if(S.regel)runde.z.regel=S.regel;   // Stufe 2: Regel beim ersten Antippen richtig? {gleich, versch}
+  const l=postausgang();l.push({key:Kern.rundenSchluessel(t),runde});postSpeichern(l);
+  if(PE)PE.statusGeaendert();senden(false);
+}
+addEventListener('online',()=>senden(false));
+addEventListener('pagehide',()=>{if(S&&!S.gemeldet&&S.liste.length)ergebnisMelden(S.i<N)});
+setTimeout(()=>senden(false),1500);
+
+/* ---------- Startseite ---------- */
+function homeArt(){
+  const Wd=400,H=200,ly=140,p=26,R=5,x=v=>p+(v+R)/(2*R)*(Wd-2*p);
+  let s=`<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Roboter schaut nach links, springt rückwärts und landet im Plus"><rect x="${p-10}" y="${ly-3}" width="${Wd-2*p+20}" height="6" rx="3" fill="var(--ink)"/>`;
+  for(let v=-R;v<=R;v++)s+=`<rect x="${x(v)-1.5}" y="${ly-(v==0?14:9)}" width="3" height="${v==0?28:18}" rx="1.5" fill="var(--ink)"/>`+(v%5==0?`<text x="${x(v)}" y="${ly+34}" text-anchor="middle">${v<0?'−'+(-v):v>0?'+'+v:'0'}</text>`:'');
+  for(let k=0;k<2;k++){const a=x(k*2),b=x(k*2+2);s+=`<path d="M${a} ${ly-6} Q${(a+b)/2} ${ly-62} ${b} ${ly-6}" fill="none" stroke="var(--pur)" stroke-width="4" stroke-linecap="round"/>`}
+  s+=`<g transform="translate(${x(4)+32} ${ly-102}) scale(-1 1)" class="rev">${ROBOT.replace('<svg ','<svg x="0" y="0" ')}</g>`;
+  s+=`<text x="${x(-2.6)}" y="40" text-anchor="middle" style="font:800 30px 'Baloo 2',sans-serif">(<tspan fill="var(--red)">−</tspan>2) · (<tspan fill="var(--red)">−</tspan>2) = (<tspan fill="var(--blue)">+</tspan>4)</text></svg>`;
+  $('homeArt').innerHTML=s;
+}
+function renderMenu(){
+  const rec=recLevel();
+  document.querySelectorAll('.choice').forEach(c=>{
+    const l=+c.dataset.l,b=bestOf(l);
+    c.querySelectorAll('.tag,.best').forEach(e=>e.remove());
+    c.classList.toggle('rec',l==rec);
+    if(l==rec)c.insertAdjacentHTML('afterbegin','<span class="tag">Empfohlen</span>');
+    if(b)c.insertAdjacentHTML('beforeend',`<span class="best">Bestwert: ${b.s} ${b.s==1?'Punkt':'Punkte'}</span>`);
+  });
+  $('askBox').hidden=true;$('choices').hidden=false;
+  const k=kindJetzt();$('homeHallo').textContent=k.name?`Hallo ${k.name}!`:'Willkommen!';
+}
+const atHome=()=>!$('home').hidden;
+function goHome(){
+  if(window.ZEndseite)window.ZEndseite.schliessen();
+  ['endOv','abortOv','logOv','regelOv'].forEach(id=>$(id).hidden=true);
+  if(S)S.busy=false;
+  renderMenu();$('home').hidden=false;document.body.classList.add('at-home');
+}
+function startLevel(l){
+  level=l;
+  if(window.ZEndseite)window.ZEndseite.schliessen();
+  $('home').hidden=true;document.body.classList.remove('at-home');$('endOv').hidden=true;
+  neueRunde();requestAnimationFrame(layout);
+}
+function chooseLevel(l){
+  if(l>1&&!bestOf(l-1)){
+    const rec=recLevel();
+    $('askText').textContent=`Du hast Stufe ${l-1} („${NAMES[l-1]}“) noch nicht gespielt. Möchtest du trotzdem mit Stufe ${l} starten?`;
+    $('askYes').textContent=`Ja, Stufe ${l} starten`;
+    $('askNo').textContent=rec<l?`Lieber Stufe ${rec} spielen`:'Zurück zur Auswahl';
+    $('askYes').onclick=()=>startLevel(l);
+    $('askNo').onclick=()=>rec<l?startLevel(rec):renderMenu();
+    $('choices').hidden=true;$('askBox').hidden=false;$('askYes').focus();return}
+  startLevel(l);
+}
+
+/* ---------- Runde abbrechen (mit Rückfrage) ---------- */
+let nachAbbruch=null;
+const endOffen=()=>!!(window.ZEndseite&&window.ZEndseite.offen());
+const laeuft=()=>!atHome()&&$('endOv').hidden&&!endOffen()&&S&&S.i<N;
+function abbrechenFragen(danach){
+  if(!laeuft()){(danach||goHome)();return}
+  nachAbbruch=danach||goHome;
+  $('abortText').textContent=`Deine Runde in Stufe ${level} ist noch nicht fertig (Aufgabe ${S.i+1} von ${N}). Wenn du abbrichst, gibt es für diese Runde keine Punkte. Die Aufgaben, die du schon gelöst hast, werden gespeichert.`;
+  $('abortOv').hidden=false;$('abortNo').focus();
+}
+function abbrechenJa(){
+  $('abortOv').hidden=true;
+  if(S&&!S.gemeldet&&S.liste.length)ergebnisMelden(true);
+  if(S)S.gemeldet=true;
+  const f=nachAbbruch||goHome;nachAbbruch=null;f();
+}
+
+/* ---------- Ereignisse ---------- */
+const logHTML=l=>l.map(x=>`<li>${x.t.replace(/([+−])(\d)/g,(m,s,d)=>`<span class="${s=='+'?'p':'n'}">${s}</span>${d}`)} <span class="${x.punkt?'s':x.ok?'o':'x'}">${x.punkt?'+1':x.ok?'✓':'✗'}</span>${x.v>1?` <small>${x.v} Versuche</small>`:x.h?` <small>${x.h==1?'1 Hilfe':x.h+' Hilfen'}</small>`:''}</li>`).join('');
+document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>chooseLevel(+b.dataset.l));
+$('abortBtn').onclick=()=>abbrechenFragen();
+$('abortNo').onclick=()=>{$('abortOv').hidden=true;nachAbbruch=null};
+$('abortYes').onclick=abbrechenJa;
+$('logBtn').onclick=()=>{$('logList').innerHTML=logHTML(S?S.log:[]);$('logEmpty').hidden=!!(S&&S.log.length);$('logOv').hidden=false;$('logClose').focus()};
+$('logClose').onclick=()=>$('logOv').hidden=true;
+document.addEventListener('keydown',e=>{
+  if(e.key=='Escape'){if(!$('abortOv').hidden){$('abortOv').hidden=true;nachAbbruch=null;return}if(!$('logOv').hidden){$('logOv').hidden=true;return}}
+  if(atHome()||endOffen()||!$('abortOv').hidden||!$('logOv').hidden||!$('endOv').hidden||!$('regelOv').hidden||(PE&&PE.istOffen&&PE.istOffen()))return;
+  if(!S||S.phase!='answer')return;
+  if(/^\d$/.test(e.key))taste(e.key);else if(e.key=='-')taste('−');else if(e.key=='+')taste('+');else if(e.key=='Backspace')taste('del');else if(e.key=='Enter'){e.preventDefault();taste('ok')}
+});
+
+/* ---------- Einstellungen (Abschnitt 7) ---------- */
+const PE=window.PlattformEinstellungen||null;
+if(PE){
+  PE.init({
+    spielName:SPIEL_NAME,version:SPIEL_VERSION,
+    plattformUrl:'../plattform.html#/kind',
+    knopf:false,
+    funktionen:{ton:false,musik:false},
+    kind:kindJetzt,
+    speicherstatus:kindJetzt().code&&window.Kern?()=>({offen:postausgang().length}):undefined,
+    jetztSpeichern:kindJetzt().code&&window.Kern?()=>senden(true):undefined,
+    abmelden:kindJetzt().code?()=>{try{sessionStorage.removeItem('pf_kind')}catch(e){}location.href='../plattform.html'}:undefined,
+    spielBereich:platz=>{
+      platz.innerHTML='<button type="button" data-pe="menu" style="min-height:46px;width:100%;border-radius:12px;font:inherit;font-weight:800">Zur Startseite (Stufe wählen)</button>';
+      platz.addEventListener('click',e=>{if(!e.target.closest('[data-pe]')||(S&&S.busy))return;PE.schliessen();abbrechenFragen(goHome)});
+    }
+  });
+  $('gear').hidden=false;
+}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#gear')&&PE){e.preventDefault();PE.oeffnen()}});
+
+/* ---------- Nachricht der Lehrkraft: Name und Lizenzsperre (Abschnitt 9) ---------- */
+(async()=>{
+  const code=window.Kern&&Kern.normCode(kindJetzt().code);if(!code||!Kern.validCode(code))return;
+  let cmd;try{cmd=await Kern.readCmd(code)}catch(e){return}
+  if(cmd&&cmd.name&&!(PF&&PF.name)){try{localStorage.setItem('rl_name:'+code,String(cmd.name))}catch(e){}if(atHome())renderMenu();if(PE&&PE.neuLesen)PE.neuLesen()}
+  if(window.ZSperre&&await ZSperre.pruefen(cmd,p=>Kern.cTry(p)))ZSperre.zeigen(kindJetzt().name);
+})();
+
+homeArt();goHome();
+{const hi=document.querySelector('.home-info');if(hi)hi.insertAdjacentHTML('afterbegin',lautBtn())}
+}
+</script>
+</body>
+</html>

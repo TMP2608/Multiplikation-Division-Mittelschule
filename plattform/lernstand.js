@@ -40,15 +40,20 @@
   }
 
   /* ---------- Mathemonster: Daten und Einteilung kommen aus dem Spiel (sync…ls, sync…pos) ---------- */
-  function monster(d) {
-    const g = d.sync['mudi-arena'] || null, st = d.monster || null;
+  // Monster-Spiele: gleiche Auswertung, eigene Kennung und Namen (MuDi = Einmaleins-Reihen, PluMi = Aufgabentypen)
+  const MUDI = { id: 'mudi-arena', reihe: (n, ls) => n + 'er-Reihe', kurzReihe: (n, ls) => n + 'er', sw: x => Math.max(x[0], x[1]) + ' · ' + Math.min(x[0], x[1]), name: 'Mathemonster', alt: true };
+  const PLUMI = { id: 'plumi-arena', reihe: (n, ls) => (ls.rn && ls.rn[n]) || 'Aufgabentyp ' + n, kurzReihe: (n, ls) => (ls.rn && ls.rn[n]) || 'Typ ' + n, sw: x => String(x), name: 'PluMi-Monster', alt: false };
+  const monsterRunden = (d, M) => d.acts.filter(r => M.alt ? (r.g || M.id) === M.id : r.g === M.id);
+  function monster(d, M) {
+    M = M || MUDI;
+    const g = d.sync[M.id] || null, st = M.alt ? d.monster || null : null;
     const ls = (g && g.ls) || (st && st.ls) || null, pos = (g && g.pos) || (st && st.pos) || null;
-    const runden = d.acts.filter(r => (r.g || 'mudi-arena') === 'mudi-arena');
+    const runden = monsterRunden(d, M);
     const gespielt = (g && +g.rounds > 0) || runden.length || (st && st.latest && +st.latest.rounds > 0);
     if (!gespielt) return null;
     const neu4 = summe(runden.filter(r => Date.now() - r.t < 28 * DAY).map(r => r.n));
     const vl = verlauf(runden, neu4 ? neu4 + (neu4 === 1 ? ' Aufgabe' : ' Aufgaben') + ' in den letzten 4 Wochen neu sicher geworden' : '');
-    if (!ls) return { ohne: 'Der genaue Lernstand erscheint, sobald das Kind mit der aktuellen Version des Mathemonsters spielt.', verlauf: vl };
+    if (!ls) return { ohne: 'Der genaue Lernstand erscheint, sobald das Kind mit der aktuellen Version des ' + (M.alt ? 'Mathemonsters' : M.name) + ' spielt.', verlauf: vl };
     const quelle = !(g && g.ls) ? 'Stand aus der Klassenliste – wird genauer, sobald das Kind wieder spielt.' : '';
     // Spielfortschritt
     const wd = ls.wd || [], ok = summe(wd.map(x => x[0])), alle = summe(wd.map(x => x[2]));
@@ -68,7 +73,7 @@
     };
     const staerken = [], ueben = [], offen = [], inArbeit = [];
     Object.keys(ls.r || {}).map(Number).sort((x, y) => x - y).forEach(n => {
-      const c = ls.r[n], t = summe(c), p = c[1] + c[2] + c[3], name = n + 'er-Reihe';
+      const c = ls.r[n], t = summe(c), p = c[1] + c[2] + c[3], name = M.reihe(n, ls);
       // Jede Aufgabe gehört zu zwei Reihen (7 · 8 auch zur 8er-Reihe). Deshalb erst ab 30 % wackeligen Aufgaben „üben“.
       if (p < 3) offen.push({ t: name, s: p ? 'erst ' + p + ' Aufgaben bearbeitet' : 'noch nicht bearbeitet' });
       else if (c[1] >= 2 && c[1] / p >= 0.3) ueben.push({ t: name, s: c[1] + ' von ' + t + ' Aufgaben mit Schwierigkeiten' });
@@ -80,13 +85,13 @@
     (ls.wid || []).forEach((wid, i) => { const rs = runden.filter(r => r.w === wid), c = summe(rs.map(r => r.c)), f = summe(rs.map(r => r.f));
       if (c + f >= 4 * MIN) arten.push({ t: ls.lt[i], q: c / (c + f), n: c + f }); });
     arten.forEach(x => { if (x.q < 0.7) ueben.push({ t: x.t, s: pct(x.q) + ' richtig (' + x.n + ' Antworten)' }); else if (x.q >= 0.9) staerken.push({ t: x.t, s: pct(x.q) + ' richtig (' + x.n + ' Antworten)' }); });
-    if (Array.isArray(ls.sw) && ls.sw.length) ueben.unshift({ t: 'Schwierige Aufgaben', s: ls.sw.map(([x, y]) => Math.max(x, y) + ' · ' + Math.min(x, y)).join(', '), aufg: true });
+    if (Array.isArray(ls.sw) && ls.sw.length) ueben.unshift({ t: 'Schwierige Aufgaben', s: ls.sw.map(M.sw).join(', '), aufg: true });
     let hinweis = '';
     if (fortschritt.anteil != null && fortschritt.anteil >= 0.25 && bearb >= 20 && a[3] / bearb < 0.5)
       hinweis = 'Im Spiel schon weit (' + ok + ' Inseln), aber erst ' + pct(a[3] / bearb) + ' der bearbeiteten Aufgaben sind sicher. Inseln schafft man auch mit wackeligen Aufgaben.';
     const grund = (g && g.ta ? g.ta + ' Antworten insgesamt' : '') + (runden.length ? (g && g.ta ? ', ' : '') + runden.length + ' Runden im letzten Jahr' : '');
     return { fortschritt, lernerfolg, staerken, ueben, offen, inArbeit, verlauf: vl, hinweis, quelle,
-      grundlage: grund, legende: '„Sicher“ heißt im Mathemonster: zuletzt mehrmals schnell und richtig gelöst.' };
+      grundlage: grund, legende: '„Sicher“ heißt im ' + M.name + ': zuletzt mehrmals schnell und richtig gelöst.' };
   }
 
   /* ---------- Kontospiel (Partien aus act, Einteilung wie in kontospiel/lehrkraft.html) ---------- */
@@ -132,6 +137,50 @@
     let hinweis = '';
     if (aktuell >= 3 && auf >= MIN && gut / auf < 0.6) hinweis = 'Spielt schon Stufe ' + aktuell + ', löst aber erst ' + pct(gut / auf) + ' der Aufgaben ohne Fehler und Hilfe.';
     return { fortschritt, lernerfolg, staerken, ueben, offen, inArbeit, verlauf: verlauf(ps), hinweis, grundlage: auf + ' Aufgaben aus ' + ps.length + ' Partien',
+      legende: 'Ohne Fehler = beim ersten Versuch richtig und ohne Hilfe. Stufe 1 hilft stark und zählt deshalb nicht für Stärken.' };
+  }
+
+  /* ---------- Vorzeichen-Labor (Runden aus act, Einteilung wie in vorzeichen-labor/lehrkraft.html) ---------- */
+  const RL_STUFEN = ['', 'Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Roboter'], RL_ZIEL = 7;
+  const RL_FAELLE = [['pp', 'Plus mal Plus (+) · (+)'], ['np', 'Minus mal Plus (−) · (+)'], ['pn', 'Plus mal Minus (+) · (−)'], ['nn', 'Minus mal Minus (−) · (−)']];
+  const RL_FEHLER = { vz: 'Vorzeichen des Ergebnisses', add: 'Plus statt mal gerechnet', eins: 'Einmaleins (Vorzeichen richtig, Zahl falsch)', beides: 'Vorzeichen und Zahl falsch', blick: 'Blickrichtung falsch eingestellt', lauf: 'Laufrichtung falsch eingestellt', zahl: 'Sprunglänge oder Anzahl falsch eingestellt' };
+  function vorzeichenLabor(d) {
+    const rs = d.acts.filter(r => r.g === 'vorzeichen-labor').sort((a, b) => b.t - a.t);
+    if (!rs.length) return null;
+    const best = {}, gespielt = {}, bereit = {};
+    // „bereit“ = ≥ 7 Punkte und ≤ 3 Aufgaben mit Hilfe (wie im Spiel)
+    const ok = z => z.bereit != null ? !!z.bereit : (+z.punkte || 0) >= RL_ZIEL && (+z.hilfe || 0) <= 3;
+    rs.forEach(r => { const z = r.z || {}, s = +z.stufe || 0; if (!s) return; gespielt[s] = (gespielt[s] || 0) + 1; if (!z.abgebrochen) { best[s] = Math.max(best[s] || 0, +z.punkte || 0); if (ok(z)) bereit[s] = true; } });
+    const aktuell = +(rs[0].z || {}).stufe || 0, geschafft = [1, 2, 3, 4].filter(s => bereit[s]);
+    const fortschritt = {
+      wert: 'Stufe ' + aktuell + ' von 4', anteil: geschafft.length / 4, text: geschafft.length + ' von 4 Stufen geschafft (ab ' + RL_ZIEL + ' Punkten, höchstens 3 Aufgaben mit Hilfe)',
+      aktuell: 'Stufe ' + aktuell + ' „' + (RL_STUFEN[aktuell] || '') + '“' + (best[aktuell] != null ? ', Bestwert ' + best[aktuell] + ' Punkte' : ''),
+      abgeschlossen: geschafft.map(s => 'Stufe ' + s + ' „' + RL_STUFEN[s] + '“ (' + best[s] + ' Punkte)'),
+      offen: [1, 2, 3, 4].filter(s => !geschafft.includes(s)).map(s => 'Stufe ' + s + ' „' + RL_STUFEN[s] + '“' + (gespielt[s] ? ' – Bestwert ' + (best[s] || 0) + ' Punkte, Ziel ' + RL_ZIEL + ' Punkte mit wenig Hilfe' : ' – noch nicht gespielt'))
+    };
+    // Aufgaben: ohne Fehler = beim ersten Versuch richtig und ohne Hilfe
+    let auf = 0, gut = 0; const fall = {}, fallF = {}, fallG = {}, fA = {};
+    rs.forEach(r => { const z = r.z || {}, s = +z.stufe || 0; (z.liste || []).forEach(t => {
+      const fa = (t.a < 0 ? 'n' : 'p') + (t.b < 0 ? 'n' : 'p'), falsch = !t.ok || (t.v || 1) > 1, ok = !falsch && !t.h;
+      auf++; if (ok) gut++;
+      fall[fa] = (fall[fa] || 0) + 1; if (falsch) fallF[fa] = (fallF[fa] || 0) + 1;
+      if (ok && s >= 2) fallG[fa] = (fallG[fa] || 0) + 1;   // Stärke nur aus eigenständigen Stufen (ab Stufe 2)
+      fallG['n' + fa] = (fallG['n' + fa] || 0) + (s >= 2 ? 1 : 0);
+      Array.from(new Set((t.d || []).concat(Object.keys(t.k || {})))).forEach(x => { fA[x] = (fA[x] || 0) + 1; });
+    }); });
+    const lernerfolg = { wert: auf ? pct(gut / auf) + ' ohne Fehler und Hilfe' : '–', anteil: auf ? gut / auf : null, text: auf + ' Aufgaben in ' + rs.length + ' Runden' };
+    const staerken = [], ueben = [], offen = [], inArbeit = [];
+    RL_FAELLE.forEach(([k, name]) => {
+      const m = fall[k] || 0, n = fallF[k] || 0, mE = fallG['n' + k] || 0, g2 = fallG[k] || 0;
+      if (n >= 2 && n / m >= 0.3) ueben.push({ t: name, s: n + ' von ' + m + ' falsch' });
+      else if (mE >= MIN && g2 / mE >= 0.9) staerken.push({ t: name, s: g2 + ' von ' + mE + ' ohne Fehler (ab Stufe 2)' });
+      else if (m < MIN) offen.push({ t: name, s: m ? 'erst ' + m + ' Aufgaben – zu wenig für eine Aussage' : 'noch nicht geübt' });
+      else inArbeit.push({ t: name, s: (m - n) + ' von ' + m + ' richtig' });
+    });
+    Object.keys(RL_FEHLER).forEach(x => { if ((fA[x] || 0) >= 2) ueben.push({ t: RL_FEHLER[x], s: 'bei ' + fA[x] + ' Aufgaben', typ: true }); });
+    let hinweis = '';
+    if (aktuell >= 3 && auf >= MIN && gut / auf < 0.6) hinweis = 'Spielt schon Stufe ' + aktuell + ', löst aber erst ' + pct(gut / auf) + ' der Aufgaben ohne Fehler und Hilfe.';
+    return { fortschritt, lernerfolg, staerken, ueben, offen, inArbeit, verlauf: verlauf(rs), hinweis, grundlage: auf + ' Aufgaben aus ' + rs.length + ' Runden',
       legende: 'Ohne Fehler = beim ersten Versuch richtig und ohne Hilfe. Stufe 1 hilft stark und zählt deshalb nicht für Stärken.' };
   }
 
@@ -181,7 +230,75 @@
       staerken: [], ueben: [], offen: [], inArbeit: [], verlauf: verlauf(rs), grundlage: rs.length + ' Runden', legende: 'Für dieses Spiel gibt es noch keine genaue Lernstand-Auswertung.' };
   }
 
-  const ANALYSE = { 'mudi-arena': monster, kontospiel, rechentrainer: zehner };
+  /* ---------- Prozent-Laden (Runden aus act, Einteilung wie in prozent-laden/lehrkraft.html; auswertung.js mit FAELLE, istBereit, STUFEN) ---------- */
+  function prozentLaden(d, id = 'prozent-laden', BA = window.PLAuswertung) {
+    const rs = d.acts.filter(r => r.g === id).sort((a, b) => b.t - a.t);
+    if (!rs.length || !BA) return rs.length ? allgemein(d, id) : null;
+    const ST = BA.STUFEN, ZIEL = BA.BEREIT, best = {}, gespielt = {}, bereit = {};
+    rs.forEach(r => { const z = r.z || {}, s = +z.stufe || 0; if (!s) return; gespielt[s] = (gespielt[s] || 0) + 1; if (!z.abgebrochen) { best[s] = Math.max(best[s] || 0, +z.punkte || 0); if (BA.istBereit(z)) bereit[s] = true; } });
+    const aktuell = +(rs[0].z || {}).stufe || 0, geschafft = [1, 2, 3, 4].filter(s => bereit[s]);
+    const fortschritt = {
+      wert: 'Stufe ' + aktuell + ' von 4', anteil: geschafft.length / 4, text: geschafft.length + ' von 4 Stufen geschafft (ab ' + ZIEL + ' Punkten, höchstens 3 Aufgaben mit Hilfe)',
+      aktuell: 'Stufe ' + aktuell + ' „' + (ST[aktuell] || '') + '“' + (best[aktuell] != null ? ', Bestwert ' + best[aktuell] + ' Punkte' : ''),
+      abgeschlossen: geschafft.map(s => 'Stufe ' + s + ' „' + ST[s] + '“ (' + best[s] + ' Punkte)'),
+      offen: [1, 2, 3, 4].filter(s => !geschafft.includes(s)).map(s => 'Stufe ' + s + ' „' + ST[s] + '“' + (gespielt[s] ? ' – Bestwert ' + (best[s] || 0) + ' Punkte, Ziel ' + ZIEL + ' Punkte mit wenig Hilfe' : ' – noch nicht gespielt'))
+    };
+    // Aufgaben: ohne Fehler = beim ersten Versuch richtig und ohne Hilfe; Stärken nur ab Stufe 2
+    let auf = 0, gut = 0; const fall = {}, fallF = {}, fallG = {}, fA = {};
+    rs.forEach(r => { const z = r.z || {}, s = +z.stufe || 0; (z.liste || []).forEach(t => {
+      const fa = BA.fall(t), falsch = !t.ok || (t.v || 1) > 1, ok = !falsch && !t.h;
+      auf++; if (ok) gut++;
+      fall[fa] = (fall[fa] || 0) + 1; if (falsch) fallF[fa] = (fallF[fa] || 0) + 1;
+      if (ok && s >= 2) fallG[fa] = (fallG[fa] || 0) + 1;
+      fallG['n' + fa] = (fallG['n' + fa] || 0) + (s >= 2 ? 1 : 0);
+      Array.from(new Set((t.d || []).concat(Object.keys(t.k || {})))).forEach(x => { fA[x] = (fA[x] || 0) + 1; });
+    }); });
+    const lernerfolg = { wert: auf ? pct(gut / auf) + ' ohne Fehler und Hilfe' : '–', anteil: auf ? gut / auf : null, text: auf + ' Aufgaben in ' + rs.length + ' Runden' };
+    const staerken = [], ueben = [], offen = [], inArbeit = [];
+    BA.FAELLE.forEach(([k, name]) => {
+      const m = fall[k] || 0, n = fallF[k] || 0, mE = fallG['n' + k] || 0, g2 = fallG[k] || 0;
+      if (n >= 2 && n / m >= 0.3) ueben.push({ t: name, s: n + ' von ' + m + ' falsch' });
+      else if (mE >= MIN && g2 / mE >= 0.9) staerken.push({ t: name, s: g2 + ' von ' + mE + ' ohne Fehler (ab Stufe 2)' });
+      else if (m < MIN) offen.push({ t: name, s: m ? 'erst ' + m + ' Aufgaben – zu wenig für eine Aussage' : 'noch nicht geübt' });
+      else inArbeit.push({ t: name, s: (m - n) + ' von ' + m + ' richtig' });
+    });
+    const FEHLER = Object.assign({}, BA.RECHEN, BA.EINSTELLEN);
+    Object.keys(FEHLER).forEach(x => { if ((fA[x] || 0) >= 2) ueben.push({ t: FEHLER[x], s: 'bei ' + fA[x] + ' Aufgaben', typ: true }); });
+    let hinweis = '';
+    if (aktuell >= 3 && auf >= MIN && gut / auf < 0.6) hinweis = 'Spielt schon Stufe ' + aktuell + ', löst aber erst ' + pct(gut / auf) + ' der Aufgaben ohne Fehler und Hilfe.';
+    return { fortschritt, lernerfolg, staerken, ueben, offen, inArbeit, verlauf: verlauf(rs), hinweis, grundlage: auf + ' Aufgaben aus ' + rs.length + ' Runden',
+      legende: 'Ohne Fehler = beim ersten Versuch richtig und ohne Hilfe. Stufe 1 hilft stark und zählt deshalb nicht für Stärken.' };
+  }
+
+  /* ---------- Bruch-Pizzeria (Runden aus act, Regeln wie bruch-pizzeria/auswertung.js: Bereiche mit Stufen, Aufgabentypen) ---------- */
+  function bruchPizzeria(d, id = 'bruch-pizzeria', BA = window.BPAuswertung) {
+    const rs = d.acts.filter(r => r.g === id).sort((a, b) => b.t - a.t);
+    if (!rs.length || !BA) return rs.length ? allgemein(d, id) : null;
+    const a = BA.auswerten(rs), ZIEL = BA.BEREIT, l = a.letzte || { b: 0, s: 0 }, alle = [];
+    [1, 2, 3, 4, 5].forEach(b => BA.STUFEN[b].forEach((n, i) => alle.push({ b, s: i + 1, n })));
+    const geschafft = alle.filter(x => a.bereit[x.b + '-' + x.s]);
+    const fortschritt = {
+      wert: geschafft.length + ' von ' + alle.length + ' Stufen', anteil: geschafft.length / alle.length, text: 'geschafft ab ' + ZIEL + ' Punkten, höchstens ' + BA.MAXHILFE + ' Aufgaben mit Hilfe',
+      aktuell: l.b === 6 ? 'Pizzeria-Dienst' : 'Bereich ' + l.b + ' „' + (BA.BEREICHE[l.b] || '') + '“, Stufe ' + l.s + ' „' + BA.stufeName(l.b, l.s) + '“' + (a.best[l.b + '-' + l.s] != null ? ', Bestwert ' + a.best[l.b + '-' + l.s] + ' Punkte' : ''),
+      abgeschlossen: geschafft.map(x => x.b + '.' + x.s + ' „' + x.n + '“ (' + a.best[x.b + '-' + x.s] + ' Punkte)'),
+      offen: alle.filter(x => !a.bereit[x.b + '-' + x.s] && a.stufen[x.b + '-' + x.s]).map(x => x.b + '.' + x.s + ' „' + x.n + '“ – Bestwert ' + (a.best[x.b + '-' + x.s] || 0) + ' Punkte, Ziel ' + ZIEL + ' Punkte mit wenig Hilfe')
+    };
+    const lernerfolg = { wert: a.aufgaben ? pct(a.ohne / a.aufgaben) + ' ohne Fehler und Hilfe' : '–', anteil: a.aufgaben ? a.ohne / a.aufgaben : null, text: a.aufgaben + ' Aufgaben in ' + rs.length + ' Runden' };
+    const staerken = [], ueben = [], offen = [], inArbeit = [];
+    BA.FAELLE.forEach(([k, name]) => {
+      const m = a.fall[k] || 0, n = a.fallF[k] || 0;
+      if (!m) return;
+      if (n >= 2 && n / m >= 0.3) ueben.push({ t: name, s: n + ' von ' + m + ' falsch' });
+      else if (m >= MIN && (m - n) / m >= 0.9) staerken.push({ t: name, s: (m - n) + ' von ' + m + ' im ersten Versuch richtig' });
+      else if (m < MIN) offen.push({ t: name, s: 'erst ' + m + ' Aufgaben – zu wenig für eine Aussage' });
+      else inArbeit.push({ t: name, s: (m - n) + ' von ' + m + ' richtig' });
+    });
+    Object.keys(BA.FEHLER).forEach(x => { if (x !== 'beides' && (a.rfA[x] || 0) >= 2) ueben.push({ t: BA.FEHLER[x], s: 'bei ' + a.rfA[x] + ' Aufgaben', typ: true }); });
+    return { fortschritt, lernerfolg, staerken, ueben, offen, inArbeit, verlauf: verlauf(rs), hinweis: '', grundlage: a.aufgaben + ' Aufgaben aus ' + rs.length + ' Runden',
+      legende: 'Ohne Fehler = beim ersten Versuch richtig und ohne Hilfe. Aufgabentypen fassen die Aufgabenarten der fünf Bereiche und des Dienstes zusammen.' };
+  }
+
+  const ANALYSE = { 'mudi-arena': d => monster(d), 'plumi-arena': d => monster(d, PLUMI), kontospiel, rechentrainer: zehner, 'vorzeichen-labor': vorzeichenLabor, 'prozent-laden': d => prozentLaden(d), 'bruch-pizzeria': d => bruchPizzeria(d) };
 
   /* ---------- Kurzfassung je Kind und Spiel für die Übersicht der Lernplattform ----------
      d = {sync, acts} (wie im Kind-Fenster), von/bis = Zeitraum (ms).
@@ -190,16 +307,17 @@
      zehneruebergang/auswertung.js). Mathemonster: Regeln der Monster-Übersicht, berechnet aus dem, was das
      Spiel an die Plattform meldet (Inselstand, Lernstand je Aufgabe, Runden). */
   const imZ = (r, von, bis) => r.t >= von && r.t <= bis;
-  function kurzMonster(d, von, bis) {
-    const g = d.sync['mudi-arena'] || null, st = d.monster || null, pos = (g && g.pos) || (st && st.pos) || null, ls = (g && g.ls) || (st && st.ls) || null;
-    const alle = d.acts.filter(r => (r.g || 'mudi-arena') === 'mudi-arena'), rs = alle.filter(r => imZ(r, von, bis));
+  function kurzMonster(d, von, bis, M) {
+    M = M || MUDI;
+    const g = d.sync[M.id] || null, st = M.alt ? d.monster || null : null, pos = (g && g.pos) || (st && st.pos) || null, ls = (g && g.ls) || (st && st.ls) || null;
+    const alle = monsterRunden(d, M), rs = alle.filter(r => imZ(r, von, bis));
     if (!((g && +g.rounds > 0) || alle.length || (st && st.latest && +st.latest.rounds > 0))) return null;
     const c = summe(rs.map(r => r.c)), f = summe(rs.map(r => r.f)), tasks = c + f, neu = summe(rs.map(r => r.n));
-    const p = pos ? (pos.all ? 'Alle Welten geschafft' : 'Welt ' + pos.w + ' · Insel ' + pos.i + '/' + pos.n) : 'Mathemonster';
+    const p = pos ? (pos.all ? 'Alle Welten geschafft' : 'Welt ' + pos.w + ' · Insel ' + pos.i + '/' + pos.n) : M.name;
     if (!rs.length) return { imZeitraum: false, pos: p, sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: 0 };
     const a = (ls && ls.a) || [0, 0, 0, 0], bearb = a[1] + a[2] + a[3], wd = (ls && ls.wd) || [], ok = summe(wd.map(x => x[0])), allesI = summe(wd.map(x => x[2]));
     const weak = ls && ls.r ? Object.keys(ls.r).map(Number).filter(n => (ls.r[n][1] || 0) >= 2).sort((x, y) => x - y) : [];
-    const wTxt = weak.length ? ': ' + weak.slice(0, 3).map(n => n + 'er').join(', ') : '';
+    const wTxt = weak.length ? ': ' + weak.slice(0, 3).map(n => M.kurzReihe(n, ls)).join(', ') : '';
     let h = { t: '', k: '' };
     if (allesI && ok / allesI >= 0.25 && bearb >= 20 && a[3] / bearb < 0.5) h = { t: 'weit im Spiel, aber unsicher' + wTxt, k: 'warn' };
     else if (tasks >= 20 && c / tasks < 0.7) h = { t: 'viele Fehler' + (weak.length ? ' · unsicher' + wTxt : ''), k: 'warn' };
@@ -219,11 +337,29 @@
     if (!u) { const z = alle.sort((x, y) => y.t - x.t)[0].z || {}; return { imZeitraum: false, pos: ZA.art(z) + ' bis ' + (z.zahlenraum || '–'), sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: 0 }; }
     return { imZeitraum: true, pos: u.art + ' bis ' + (u.zahlenraum || '–') + ' · ' + (u.frei ? 'frei' : 'geführt'), sub: u.aufgaben ? pct(u.ohne / u.aufgaben) + ' ohne Fehler' : u.n + ' Runden', hinweis: u.hinweis, richtig: u.ohne, aufgaben: u.aufgaben, runden: u.n };
   }
+  function kurzRL(d, von, bis) {
+    const RA = window.RLAuswertung, alle = d.acts.filter(r => r.g === 'vorzeichen-labor'); if (!alle.length || !RA) return alle.length ? { imZeitraum: true, pos: 'Vorzeichen-Labor', sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: alle.length } : null;
+    const u = RA.ueberblick(RA.auswerten(alle.filter(r => imZ(r, von, bis))));
+    if (!u) { const z = (alle.sort((x, y) => y.t - x.t)[0].z || {}); return { imZeitraum: false, pos: 'Stufe ' + (+z.stufe || '–'), sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: 0 }; }
+    return { imZeitraum: true, pos: 'Stufe ' + u.stufe + ' · ' + u.punkte + ' Punkte', sub: u.n + (u.n === 1 ? ' Runde' : ' Runden'), hinweis: u.hinweis, richtig: u.ohne, aufgaben: u.aufgaben, runden: u.n };
+  }
   function kurzAllgemein(d, id, von, bis) {
     const alle = d.acts.filter(r => r.g === id); if (!alle.length) return null;
     const rs = alle.filter(r => imZ(r, von, bis)), c = summe(rs.map(r => r.c)), f = summe(rs.map(r => r.f));
     return { imZeitraum: !!rs.length, pos: rs.length + (rs.length === 1 ? ' Runde' : ' Runden'), sub: c + f ? pct(c / (c + f)) + ' richtig' : '', hinweis: { t: '', k: '' }, richtig: c, aufgaben: c + f, runden: rs.length };
   }
-  const KURZ = { 'mudi-arena': kurzMonster, kontospiel: kurzKonto, rechentrainer: kurzZehner };
+  function kurzPL(d, von, bis) {
+    const BA = window.PLAuswertung, alle = d.acts.filter(r => r.g === 'prozent-laden'); if (!alle.length || !BA) return alle.length ? { imZeitraum: true, pos: 'Prozent-Laden', sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: alle.length } : null;
+    const u = BA.ueberblick(BA.auswerten(alle.filter(r => imZ(r, von, bis))));
+    if (!u) { const z = (alle.sort((x, y) => y.t - x.t)[0].z || {}); return { imZeitraum: false, pos: 'Stufe ' + (+z.stufe || '–'), sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: 0 }; }
+    return { imZeitraum: true, pos: 'Stufe ' + u.stufe + ' · ' + u.punkte + ' Punkte', sub: u.n + (u.n === 1 ? ' Runde' : ' Runden'), hinweis: u.hinweis, richtig: u.ohne, aufgaben: u.aufgaben, runden: u.n };
+  }
+  function kurzBP(d, von, bis) {
+    const BA = window.BPAuswertung, alle = d.acts.filter(r => r.g === 'bruch-pizzeria'); if (!alle.length || !BA) return alle.length ? { imZeitraum: true, pos: 'Bruch-Pizzeria', sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: alle.length } : null;
+    const u = BA.ueberblick(BA.auswerten(alle.filter(r => imZ(r, von, bis))));
+    if (!u) { const r = alle.sort((x, y) => y.t - x.t)[0], z = r.z || {}; return { imZeitraum: false, pos: +z.bereich === 6 ? 'Pizzeria-Dienst' : 'Bereich ' + (+z.bereich || '–') + ' · Stufe ' + (BA.stufeVon(r) || '–'), sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: 0 }; }
+    return { imZeitraum: true, pos: u.pos + (u.bereich !== 6 ? ' · ' + u.punkte + ' Punkte' : ''), sub: u.n + (u.n === 1 ? ' Runde' : ' Runden'), hinweis: u.hinweis, richtig: u.ohne, aufgaben: u.aufgaben, runden: u.n };
+  }
+  const KURZ = { 'mudi-arena': (d, von, bis) => kurzMonster(d, von, bis), 'plumi-arena': (d, von, bis) => kurzMonster(d, von, bis, PLUMI), kontospiel: kurzKonto, rechentrainer: kurzZehner, 'vorzeichen-labor': kurzRL, 'prozent-laden': kurzPL, 'bruch-pizzeria': kurzBP };
   window.Lernstand = { analyse: (id, d) => (ANALYSE[id] || (x => allgemein(x, id)))(d), kurz: (id, d, von, bis) => (KURZ[id] ? KURZ[id](d, von, bis) : kurzAllgemein(d, id, von, bis)), MIN, MIN_WOCHE };
 })();

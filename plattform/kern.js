@@ -429,7 +429,7 @@
   const ohneKlasse = sk => Object.keys(sk || {}).filter(c => sk[c] && sk[c].klasse === '').map(c => Object.assign({ code: c, seit: sk[c].ohne || sk[c].at || 0 }, sk[c]));
   // Alle Daten eines Kindes löschen (Reihenfolge wichtig: die Regeln prüfen Zuordnung und Schulverzeichnis)
   async function kindLoeschen(sid, code) {
-    for (const p of ['saves', 'act', 'sync', 'cmds']) await cPut(p + '/' + code, null).catch(() => {});
+    for (const p of ['saves', 'act', 'sync', 'cmds', 'msaves/plumi-arena']) await cPut(p + '/' + code, null).catch(() => {});
     await cPut('moved/' + code, true).catch(() => {});   // Code sperren, damit ein altes Gerät nichts neu anlegt
     await cPut('kidLinks/' + code, null).catch(() => {});
     await cPut('schoolKids/' + sid + '/' + code, null);

@@ -991,10 +991,10 @@
   const KS_STUFEN = ['', 'Mit Sicherheitsnetz', 'Karten allein legen', 'Rechnen und prüfen', 'Kopfrechnen'];
   const KS_ZIEL = 7;   // wie im Kontospiel: ab 7 Punkten und höchstens 3 Runden mit Hilfe ist eine Stufe geschafft
   const UZ_ART = { plus: 'Plus', minus: 'Minus', gemischt: 'Plus und Minus' };
-  // je Spiel: (Daten) → {zuletzt, html} oder null = noch nicht gespielt
-  const STAND = {
-    'mudi-arena': d => {
-      const g = d.sync['mudi-arena'] || null, st = d.monster, pos = (g && g.pos) || (st && st.pos) || null, ausListe = !(g && g.pos) && !!(st && st.pos);
+  const RL_STUFEN = ['', 'Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Roboter'];   // Vorzeichen-Labor: geschafft ab 7 Punkten und höchstens 3 Aufgaben mit Hilfe
+  // Monster-Spiele (MuDi und PluMi): Insel, Welt und Sterne aus dem Kurzprofil (sync/<Code>/games/<id>)
+  function monsterStand(d, id, st) {
+      const g = d.sync[id] || null, pos = (g && g.pos) || (st && st.pos) || null, ausListe = !(g && g.pos) && !!(st && st.pos);
       const gespielt = (g && (+g.rounds || 0) > 0) || (st && st.latest && (+st.latest.rounds || 0) > 0);
       if (!gespielt) return null;   // nur Startspielstand: noch keine Runde
       if (!pos) return { zuletzt: g.lastRound, html: zeile('Runden', g.rounds || 0) + '<p class="ku-hint">Die Insel erscheint, sobald das Kind mit der aktuellen Version spielt.</p>' };
@@ -1002,7 +1002,11 @@
       const insel = pos.all ? zeile('Inseln', 'alle geschafft') : zeile('Insel ' + pos.i + ' von ' + pos.n, esc(pos.il)) + balken(pos.ok, pos.n);
       const mehr = zeile('Sterne in der Welt', pos.ws + ' von ' + pos.wm);
       return { zuletzt: g ? g.lastRound : 0, html: kopf + insel + mehr + (ausListe ? '<p class="ku-hint">Stand aus der Klassenliste – wird genauer, sobald das Kind wieder spielt.</p>' : '') };
-    },
+  }
+  // je Spiel: (Daten) → {zuletzt, html} oder null = noch nicht gespielt
+  const STAND = {
+    'mudi-arena': d => monsterStand(d, 'mudi-arena', d.monster),
+    'plumi-arena': d => monsterStand(d, 'plumi-arena', null),
     kontospiel: d => {
       const ps = d.acts.filter(r => r.g === 'kontospiel').sort((a, b) => b.t - a.t);
       if (!ps.length) return null;
@@ -1014,6 +1018,43 @@
         + (inStufe.length ? zeile('Bestwert', best + (von ? ' von ' + von : '') + ' Punkte') + balken(best, von || 10) : zeile('Bestwert', 'noch keine fertige Partie'))
         + (geschafft && stufe < 4 ? '<p class="ku-hint ok">' + ic('check') + ' Stufe geschafft – bereit für Stufe ' + (stufe + 1) + '</p>' : '')
         + zeile('Partien', ps.length) };
+    },
+    'vorzeichen-labor': d => {
+      const ps = d.acts.filter(r => r.g === 'vorzeichen-labor').sort((a, b) => b.t - a.t);
+      if (!ps.length) return null;
+      const z0 = ps[0].z || {}, stufe = +z0.stufe || 0, inStufe = ps.filter(r => +(r.z || {}).stufe === stufe && !(r.z || {}).abgebrochen);
+      const bereitZ = z => z.bereit != null ? !!z.bereit : (+z.punkte || 0) >= 7 && (+z.hilfe || 0) <= 3;
+      const best = inStufe.reduce((a, r) => Math.max(a, +(r.z || {}).punkte || 0), 0), geschafft = inStufe.some(r => bereitZ(r.z || {})), von = (inStufe[0] && (inStufe[0].z || {}).anzahl) || z0.anzahl || 0;
+      const punkte = '<span class="ku-dots" aria-label="Stufe ' + stufe + ' von 4">' + [1, 2, 3, 4].map(n => '<i class="' + (n < stufe ? 'ok' : n === stufe ? 'on' : '') + '"></i>').join('') + '</span>';
+      return { zuletzt: ps[0].t, html: '<div class="ku-ort"><span>Stufe ' + stufe + ' von 4 ' + punkte + '</span><b>' + esc(RL_STUFEN[stufe] || '–') + '</b></div>'
+        + (inStufe.length ? zeile('Bestwert', best + (von ? ' von ' + von : '') + ' Punkte') + balken(best, von || 10) : zeile('Bestwert', 'noch keine fertige Runde'))
+        + (geschafft && stufe < 4 ? '<p class="ku-hint ok">' + ic('check') + ' Stufe geschafft – bereit für Stufe ' + (stufe + 1) + '</p>' : '')
+        + zeile('Runden', ps.length) };
+    },
+    'prozent-laden': d => {
+      const ps = d.acts.filter(r => r.g === 'prozent-laden').sort((a, b) => b.t - a.t), BA = window.PLAuswertung, vg = d.vorgabePL;
+      const vgZeile = vg ? '<p class="ku-hint">' + ic('gear') + ' Vorgabe der Lehrkraft: ' + esc(BA ? (BA.vgText ? BA.vgText(vg) : BA.zahlenText(vg.zahlen)) : '') + '</p>' : '';
+      if (!ps.length) return null;
+      const z0 = ps[0].z || {}, stufe = +z0.stufe || 0, inStufe = ps.filter(r => +(r.z || {}).stufe === stufe && (r.z || {}).bereich === z0.bereich && !(r.z || {}).abgebrochen);
+      const bereitZ = z => z.bereit != null ? !!z.bereit : (+z.punkte || 0) >= 7 && (+z.hilfe || 0) <= 3;
+      const best = inStufe.reduce((a, r) => Math.max(a, +(r.z || {}).punkte || 0), 0), geschafft = inStufe.some(r => bereitZ(r.z || {})), von = (inStufe[0] && (inStufe[0].z || {}).anzahl) || z0.anzahl || 0;
+      const punkte = '<span class="ku-dots" aria-label="Stufe ' + stufe + ' von 4">' + [1, 2, 3, 4].map(n => '<i class="' + (n < stufe ? 'ok' : n === stufe ? 'on' : '') + '"></i>').join('') + '</span>';
+      const BN = BA && (BA.BEREICHE_ALLE || BA.BEREICHE);
+      return { zuletzt: ps[0].t, html: '<div class="ku-ort"><span>Stufe ' + stufe + ' von 4 ' + punkte + '</span><b>' + esc((BA && BA.STUFEN[stufe]) || '–') + (z0.bereich && BN && BN[z0.bereich] ? ' · gesucht: ' + esc(BN[z0.bereich]) : '') + '</b></div>'
+        + (inStufe.length ? zeile('Bestwert', best + (von ? ' von ' + von : '') + ' Punkte') + balken(best, von || 10) : zeile('Bestwert', 'noch keine fertige Runde'))
+        + (geschafft && stufe < 4 ? '<p class="ku-hint ok">' + ic('check') + ' Stufe geschafft – bereit für Stufe ' + (stufe + 1) + '</p>' : '')
+        + zeile('Runden', ps.length) + vgZeile };
+    },
+    'bruch-pizzeria': d => {
+      const ps = d.acts.filter(r => r.g === 'bruch-pizzeria').sort((a, b) => b.t - a.t), BA = window.BPAuswertung, vg = d.vorgabeBP;
+      if (!ps.length || !BA) return ps.length ? standAllgemein(d, 'bruch-pizzeria') : null;
+      const a = BA.auswerten(ps), l = a.letzte || { b: 0, s: 0 }, key = l.b + '-' + l.s, n = BA.anzahl(l.b), g = BA.geschafft(a);
+      const punkte = l.b >= 1 && l.b <= 5 ? '<span class="ku-dots" aria-label="Stufe ' + l.s + ' von ' + n + '">' + Array.from({ length: n }, (_, i) => '<i class="' + (a.bereit[l.b + '-' + (i + 1)] ? 'ok' : i + 1 === l.s ? 'on' : '') + '"></i>').join('') + '</span>' : '';
+      return { zuletzt: ps[0].t, html: '<div class="ku-ort"><span>' + (l.b === 6 ? 'Pizzeria-Dienst' : 'Bereich ' + l.b + ' · Stufe ' + l.s + ' von ' + n + ' ' + punkte) + '</span><b>' + esc(l.b === 6 ? 'gemischte Aufträge' : BA.stufeName(l.b, l.s)) + '</b></div>'
+        + (l.b !== 6 ? (a.best[key] != null ? zeile('Bestwert', a.best[key] + ' von 10 Punkten') + balken(a.best[key], 10) : zeile('Bestwert', 'noch keine fertige Runde')) : '')
+        + (l.b !== 6 && a.bereit[key] && l.s < n ? '<p class="ku-hint ok">' + ic('check') + ' Stufe geschafft – bereit für Stufe ' + (l.s + 1) + '</p>' : '')
+        + zeile('Geschaffte Stufen', g + ' von ' + BA.STUFEN_GESAMT) + zeile('Runden', ps.length)
+        + (vg ? '<p class="ku-hint">' + ic('gear') + ' Vorgabe der Lehrkraft: ' + esc(BA.vgText(vg)) + '</p>' : '') };
     },
     rechentrainer: d => {
       const rs = d.acts.filter(r => r.g === 'rechentrainer').sort((a, b) => b.t - a.t);
@@ -1036,8 +1077,8 @@
   async function kindDaten(k) {
     const T = C.K.T, st = Object.values(T.students || {}).find(x => x.code === k.code) || null;
     const [sy, acts] = await Promise.all([C.readSync(k.code), C.readActs(k.code, Date.now() - 365 * DAYMS).catch(() => ({}))]);
-    const V = C.plat(T).vorgaben || {}, rt = V.rechentrainer || {};
-    return { sync: (sy && sy.games) || {}, acts: Object.values(acts || {}).filter(r => r && typeof r === 'object'), monster: st, vorgabe: (rt.kinder && rt.kinder[k.code]) || rt.klasse || null };
+    const V = C.plat(T).vorgaben || {}, rt = V.rechentrainer || {}, pl = V['prozent-laden'] || {}, bp = V['bruch-pizzeria'] || {};
+    return { sync: (sy && sy.games) || {}, acts: Object.values(acts || {}).filter(r => r && typeof r === 'object'), monster: st, vorgabe: (rt.kinder && rt.kinder[k.code]) || rt.klasse || null, vorgabePL: (pl.kinder && pl.kinder[k.code]) || pl.klasse || null, vorgabeBP: (bp.kinder && bp.kinder[k.code]) || bp.klasse || null };
   }
   /* Schwierigkeit im Mathemonster – je Kind, nur hier einstellbar (Vorgabe 'mudi-arena': {stufe, t}); das Kind sieht sie nicht */
   const MM_DIFF = [

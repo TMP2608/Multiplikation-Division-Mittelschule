@@ -2400,6 +2400,7 @@ let PASS_PTS = 100, PASS_DAILY = Infinity;   // Welten-Pass: 100 Punkte pro Stuf
 let PASS_COINS = 60, PASS_XP = 50;     // zentral einstellbar: platform/config/rewards
 const BONUS_TPL = ['xp','cc','sp','cr','xp','ce','sp','cl'];   // endlose Bonus-Stufen nach dem Pass
 const WPASS_PTS = 100, PASS_REPLAY_BASE = 3, DAILY_PASS_PTS = 25;   // Punkte pro Stufe · Grundpunkte auf Inseln mit 3 Sternen · Punkte je Tagesmission
+const PASS_CORRECT_MAX = 10;   // Pass: jede richtige Aufgabe zählt wie 1 Lernpunkt, höchstens so viele je Runde (Runden laufen auf Zeit)
 // xp = XP, sp = Coins, cc/cr/ce/cl = Kiste, c = Gegenstand, C = großer Gegenstand, F = Kapitel-Finale (alle restlichen Gegenstände), form = neue Grundform
 const PASS_TPL_K = ['c','xp','c','cc','C','c','sp','c','cr','C','c','xp','c','ce','C','c','sp','c','cr','C','c','xp','c','ce','F'];
 const PASS_TPL_B = ['xp','cc','sp','cr','xp','ce','sp','cr','xp','ce','sp','cc','xp','cr','sp','ce','xp','cl','sp','form'];
@@ -2592,7 +2593,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '1.43.0', APP_BUILD = '12.12.2026';
+const APP_VERSION = '1.44.0', APP_BUILD = '14.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'mm_player_v1', TKEY = 'mm_teacher_v1', PRKEY = 'mm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -4968,7 +4969,7 @@ function renderPass(){
     + (cl > 1 ? '<div class="center"><button class="btn green" data-action="claimAll">🎁 Alle ' + cl + ' Belohnungen abholen</button></div>' : '')
     + '<div class="ptrack" id="ptrack">' + track + '</div>'
     + fin
-    + '<div class="passinfo"><h3>So sammelst du Pass-Punkte</h3><ul><li>Jede Lern-Runde: <b>' + K.learnBase + ' Punkte</b> (auf Inseln mit 3 Sternen: ' + PASS_REPLAY_BASE + ')</li><li>Jeder Lernpunkt 🧠: <b>' + K.perLp + ' Punkt' + (K.perLp === 1 ? '' : 'e') + '</b> (neue und wackelige Aufgaben zählen voll, sichere kaum)</li><li>Jeder neue Stern: <b>' + K.perStar + ' Punkte</b></li><li>Jede Aufgabe, die du neu sicher kannst: <b>' + K.perSure + ' Punkte</b></li><li>🎫 Bonus-Inseln und 🧠 Tages-Wiederholung: <b>' + K.bonusMult + '× Punkte</b></li><li>🎯 Jede Tagesaufgabe: <b>' + DAILY_PASS_PTS + ' Punkte</b></li><li>Jede Stufe braucht <b>' + PASS_PTS + '</b> Punkte</li></ul>'
+    + '<div class="passinfo"><h3>So sammelst du Pass-Punkte</h3><ul><li>Jede Lern-Runde: <b>' + K.learnBase + ' Punkte</b> (auf Inseln mit 3 Sternen: ' + PASS_REPLAY_BASE + ')</li><li>Jede richtige Aufgabe: <b>' + K.perLp + ' Punkt' + (K.perLp === 1 ? '' : 'e') + '</b> (bis ' + PASS_CORRECT_MAX + ' Aufgaben je Runde)</li><li>Jeder neue Stern: <b>' + K.perStar + ' Punkte</b></li><li>Jede Aufgabe, die du neu sicher kannst: <b>' + K.perSure + ' Punkte</b></li><li>🎫 Bonus-Inseln und 🧠 Tages-Wiederholung: <b>' + K.bonusMult + '× Punkte</b></li><li>🎯 Jede Tagesaufgabe: <b>' + DAILY_PASS_PTS + ' Punkte</b></li><li>Jede Stufe braucht <b>' + PASS_PTS + '</b> Punkte</li></ul>'
     + '<p class="hint">Jedes Kapitel gehört zu einer Welt und öffnet sich mit ihr. Ist ein Kapitel voll, geht es erst mit der nächsten Welt weiter. Der Bonuspfad öffnet sich, wenn du alle Endbosse besiegt hast.</p></div>'
     + '</div></div>';
   const tgt = $('#tier' + Math.min(to, Math.max(from, claimed + 1)));
@@ -5486,7 +5487,7 @@ function endRound(){
   const newSure = Math.max(0, masteredCount(P) - R.mStart);
   const tierBefore = passReached(), seasonBefore = P.pass.s, inBefore = curPass().pts % PASS_PTS, K = CFG.points;
   let pts = 0;
-  if (learning) pts = Math.round(((replay ? PASS_REPLAY_BASE : K.learnBase) + fxIs(R.fx, 'passRound') + K.perLp * Math.round(R.lp) + K.perStar * popcount(newBits) + K.perSure * newSure) * (R.bonus ? K.bonusMult : 1));
+  if (learning) pts = Math.round(((replay ? PASS_REPLAY_BASE : K.learnBase) + fxIs(R.fx, 'passRound') + K.perLp * Math.max(Math.round(R.lp), Math.min(R.correct, PASS_CORRECT_MAX)) + K.perStar * popcount(newBits) + K.perSure * newSure) * (R.bonus ? K.bonusMult : 1));
   else if (R.correct >= 3) pts = Math.round(K.trainPerLp * Math.round(R.lp) + K.trainPerStar * popcount(newBits));
   // Tagesmissionen für den Pass (je DAILY_PASS_PTS Punkte, einmal am Tag): 1 = Tagesmission geschafft,
   // 2 = Tages-Wiederholung gemacht (ist keine fällig: eine Lernrunde auf einer Insel ohne 3 Sterne), 3 = eine Rache-Aufgabe gelöst
@@ -7206,7 +7207,7 @@ const DEFAULT_GAMES = {'mudi-arena':{title:'Einmaleins-Arena', universe:'mudi', 
 const TIER_LABEL = {xp:'XP', c:'Gegenstand', C:'großer Gegenstand', F:'Finale (Gegenstände)', sp:'Coins', cc:'Gewöhnliche Kiste', cr:'Seltene Kiste', ce:'Epische Kiste', cl:'Legendäre Kiste'};
 const CFG_LABEL = {
   pass:{daily:'Pass-Punkte pro Tag (Höchstzahl)', perTier:'Punkte pro Pass-Stufe'},
-  points:{learnBase:'Grundpunkte pro Lern-Runde', perLp:'Punkte pro Lernpunkt', perStar:'Punkte pro neuem Stern', perSure:'Punkte pro neu sicherer Aufgabe', bonusMult:'Faktor bei Bonus-Inseln und Tages-Wiederholung', trainPerLp:'Trainingsrunde: Punkte pro Lernpunkt', trainPerStar:'Trainingsrunde: Punkte pro neuem Stern'},
+  points:{learnBase:'Grundpunkte pro Lern-Runde', perLp:'Punkte pro richtiger Aufgabe (höchstens 10 je Runde) bzw. Lernpunkt', perStar:'Punkte pro neuem Stern', perSure:'Punkte pro neu sicherer Aufgabe', bonusMult:'Faktor bei Bonus-Inseln und Tages-Wiederholung', trainPerLp:'Trainingsrunde: Punkte pro Lernpunkt', trainPerStar:'Trainingsrunde: Punkte pro neuem Stern'},
   daily:{rounds:'Lern-Runden für die Tagesmission'},
   rewards:{xpMult:'XP-Faktor', coinMult:'Coins-Faktor in Kisten', passCoins:'Coins auf Pass-Stufen „Coins“', passXp:'XP auf Pass-Stufen „XP“'}
 };

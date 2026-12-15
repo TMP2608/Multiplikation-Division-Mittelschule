@@ -145,12 +145,17 @@
     { id: 'schools', title: 'Schulen und Klassenzuordnungen', paths: ['schools', 'classMeta', 'classAcl', 'schoolClasses'] },
     { id: 'classes', title: 'Klassendaten der Lehrkräfte', paths: ['klassen', 'classes'] },
     { id: 'kids', title: 'Kinderprofile und Zuordnungen', paths: ['kidLinks', 'moved', 'cmds', 'schoolKids'] },
-    { id: 'saves', title: 'Spielstände', paths: ['saves', 'sync'] },
+    { id: 'saves', title: 'Spielstände', paths: ['saves', 'sync', 'msaves/plumi-arena'] },
     { id: 'learn', title: 'Lernrunden', paths: ['act'] },
     { id: 'platform', title: 'Spiele, Saisons und Einstellungen', paths: ['platform', 'settings'] },
     { id: 'audit', title: 'Protokolle (nur Archiv, nicht wiederherstellbar)', paths: ['auditLog', 'events'], noRestore: true }
   ];
   const BK_DEPTH = { platform: 2, settings: 1, act: 2, schoolKids: 2, schoolClasses: 2 };
+  // msaves/<Spiel> = eigene Spielstände weiterer Monster-Spiele. In den Zählern darf kein „/“ stehen (Datenbank-Schlüssel).
+  const isSave = p => p === 'saves' || p.indexOf('msaves/') === 0;
+  const countKey = p => p.replace('/', '_'), countPath = k => k.replace(/^msaves_/, 'msaves/');
+  // Solange die neuen Datenbankregeln nicht veröffentlicht sind, ist msaves gesperrt (dann gibt es dort auch noch nichts).
+  const bkGet = async p => { try { return await db('GET', p); } catch (e) { if (e.denied && p.indexOf('msaves/') === 0) return null; throw e; } };
   const BK_CHUNK = 400000, DEFAULT_BK = { everyHours: 24, keepDays: 30, keepMin: 5, eventDays: 180 };
   const KIND_LABEL = { auto: 'automatisch', manual: 'von Hand', pre: 'vor einer Änderung', prerestore: 'vor einer Wiederherstellung' };
 
@@ -882,11 +887,15 @@
     if (!nc) throw new Error('Kein freier Code');
     const [sv, actv, sy] = await Promise.all(['saves', 'act', 'sync'].map(p => db('GET', p + '/' + code)));
     if (sv) await db('PUT', 'saves/' + nc, sv); if (actv) await db('PUT', 'act/' + nc, actv); if (sy) await db('PUT', 'sync/' + nc, sy);
+    // eigene Spielstände weiterer Monster-Spiele (z. B. PluMi-Monster: msaves/plumi-arena/<Code>) mitnehmen
+    const MS = ['plumi-arena'], ms = await Promise.all(MS.map(g => dbTry('GET', 'msaves/' + g + '/' + code).catch(() => null)));
+    for (let i = 0; i < MS.length; i++) if (ms[i]) await db('PUT', 'msaves/' + MS[i] + '/' + nc, ms[i]);
     const alt = await dbTry('GET', 'kidLinks/' + code);
     await db('PUT', 'kidLinks/' + nc, { school: newSchool });
     await db('PUT', 'moved/' + code, true);
     if (alt && alt.school) await dbTry('DELETE', 'schoolKids/' + alt.school + '/' + code);   // Schulverzeichnis der bisherigen Schule
     await Promise.all(['saves', 'act', 'sync', 'cmds', 'kidLinks'].map(p => db('DELETE', p + '/' + code)));
+    await Promise.all(MS.map(g => dbTry('DELETE', 'msaves/' + g + '/' + code).catch(() => null)));
     return nc;
   }
 
@@ -1010,7 +1019,7 @@
       for (const id of areaIds) {
         const A = BK_AREAS.find(x => x.id === id); if (!A) continue;
         const data = {}, counts = {};
-        for (const p of A.paths) { const v = await db('GET', p); data[p] = v; counts[p] = v && typeof v === 'object' ? Object.keys(v).length : 0; }
+        for (const p of A.paths) { const v = await bkGet(p); data[p] = v; counts[countKey(p)] = v && typeof v === 'object' ? Object.keys(v).length : 0; }
         const str = canon(data), [a, hash] = await bkHash(str); alg = a;
         const n = Math.max(1, Math.ceil(str.length / BK_CHUNK));
         for (let i = 0; i < n; i++) await db('PUT', 'backupData/' + bid + '/' + id + '/' + i, str.slice(i * BK_CHUNK, (i + 1) * BK_CHUNK));
@@ -1080,17 +1089,17 @@
       case 'classAcl': case 'classes': case 'klassen': return [cls(top)];
       case 'schoolKids': case 'schoolClasses': return [top];
       case 'kidLinks': return [(val || {}).school || kid(top)];
-      case 'saves': case 'sync': case 'act': case 'cmds': case 'moved': return [kid(top)];
+      case 'saves': case 'msaves/plumi-arena': case 'sync': case 'act': case 'cmds': case 'moved': return [kid(top)];
       case 'members': return Object.keys(((val || ctx.members[top] || {}).schools) || {});
       case 'access': return Object.keys((ctx.members[top] || {}).schools || {});
       default: return null;
     }
   }
-  const KID_PATHS = ['saves', 'sync', 'act', 'cmds', 'moved', 'kidLinks'];
+  const KID_PATHS = ['saves', 'msaves/plumi-arena', 'sync', 'act', 'cmds', 'moved', 'kidLinks'];
   const stripR = (v, c) => { if (!v || typeof v !== 'object') return v; const o = Object.assign({}, v); if (c && c.r) o.r = c.r; else delete o.r; return o; };
   async function rsPreview(bid, area, scope, mode) {
     const bk = await bkLoadArea(bid, area), A = BK_AREAS.find(x => x.id === area), meta = (D.backups || {})[bid] || {};
-    const cur = {}; for (const p of A.paths) cur[p] = await db('GET', p);
+    const cur = {}; for (const p of A.paths) cur[p] = await bkGet(p);
     const both = n => Object.assign({}, (bk && bk[n]) || {}, cur[n] || {});
     const ctx = { kidLinks: Object.assign({}, both('kidLinks'), cur.kidLinks || {}), classMeta: Object.assign({}, both('classMeta')), members: Object.assign({}, both('members')) };
     if (!A.paths.includes('kidLinks')) Object.assign(ctx.kidLinks, (await dbTry('GET', 'kidLinks')) || {});
@@ -1105,7 +1114,7 @@
         if (scope.type === 'school' && !(sch && sch.includes(scope.id))) { r.out++; continue; }
         if ((p === 'members' || p === 'access') && top === ADM.uid) { r.skip++; continue; }
         if (p === 'settings' && (top === 'requireMfa' || top === 'backup')) { r.skip++; continue; }
-        const has = Object.prototype.hasOwnProperty.call(c, k) && c[k] !== null, same = has && canon(c[k]) === canon(p === 'saves' ? stripR(v, c[k]) : v);
+        const has = Object.prototype.hasOwnProperty.call(c, k) && c[k] !== null, same = has && canon(c[k]) === canon(isSave(p) ? stripR(v, c[k]) : v);
         if (same) { r.same++; continue; }
         const prot = has && p === 'platform' && /^(seasons|passSeries)\//.test(k);
         if (prot) { r.prot++; continue; }
@@ -1129,14 +1138,14 @@
       audit = (await db('POST', 'auditLog', { at: TS, by: ADM.uid, email: ADM.email, action: 'Wiederherstellung gestartet', target: scrub(label + ' · Sicherung ' + pv.bid + ' · ' + pv.writes.length + ' Einträge · Vorab-Sicherung ' + pre.bid).slice(0, 160), result: 'ok', kind: 'restore' })).name;
       await db('PUT', 'restoreLock', { by: ADM.uid, until: Date.now() + 15 * 60000, audit, scope: label.slice(0, 120) });
       const rid = Date.now(), byPath = {};
-      pv.writes.forEach(w => { const v = w.p === 'saves' && w.v && typeof w.v === 'object' ? Object.assign({}, w.v, { r: rid }) : w.v; w.final = v; (byPath[w.p] = byPath[w.p] || []).push(w); });
+      pv.writes.forEach(w => { const v = isSave(w.p) && w.v && typeof w.v === 'object' ? Object.assign({}, w.v, { r: rid }) : w.v; w.final = v; (byPath[w.p] = byPath[w.p] || []).push(w); });
       for (const [p, list] of Object.entries(byPath)) {
         for (let i = 0; i < list.length; i += 100) { const body = {}; list.slice(i, i + 100).forEach(w => { body[w.k] = w.final; }); await db('PATCH', p, body); written += Object.keys(body).length; }
       }
-      const kids = (byPath.saves || []).map(w => w.k);
+      const kids = Array.from(new Set(Object.keys(byPath).filter(isSave).reduce((l, p) => l.concat(byPath[p].map(w => w.k)), [])));
       for (const c of kids) { const cm = (await dbTry('GET', 'cmds/' + c)) || {}; await db('PUT', 'cmds/' + c, Object.assign({}, cm, { restore: rid, t: Date.now() })); }
       let bad = 0;
-      for (const [p, list] of Object.entries(byPath)) { const now = bkUnits(p, await db('GET', p)); list.forEach(w => { if (canon(now[w.k]) !== canon(w.final)) bad++; }); }
+      for (const [p, list] of Object.entries(byPath)) { const now = bkUnits(p, await bkGet(p)); list.forEach(w => { if (canon(now[w.k]) !== canon(w.final)) bad++; }); }
       await dbTry('DELETE', 'restoreLock');
       await log('Wiederherstellung abgeschlossen', label + ' · ' + written + ' geschrieben · Prüfung: ' + (bad ? bad + ' Abweichungen' : 'alles gleich'), bad ? 'fail' : 'ok', 'restore');
       if (bad) reportEvent('restore_fail', 'Prüfung', bad + ' Einträge weichen ab', bad);
@@ -1296,7 +1305,7 @@
         case 'bkCheck': { const S = UI.rs, v = D.backups[S.bid], out = []; let ok = true; $('#bkCheckOut').innerHTML = '<p class="small">' + ic('hourglass') + ' Prüfe …</p>';
           for (const ar of (v.areas ? Object.keys(v.areas) : ['platform'])) {
             try { const d = await bkLoadArea(S.bid, ar), n = Object.entries(d || {}).map(([p, x]) => p + ': ' + (x && typeof x === 'object' ? Object.keys(x).length : 0)).join(' · '), exp = (v.areas || {})[ar];
-              const cntOk = !exp || Object.entries(exp.counts || {}).every(([p, c]) => ((d[p] && typeof d[p] === 'object') ? Object.keys(d[p]).length : 0) === c); if (!cntOk) ok = false;
+              const cntOk = !exp || Object.entries(exp.counts || {}).every(([ck, c]) => { const x = d[countPath(ck)]; return (x && typeof x === 'object' ? Object.keys(x).length : 0) === c; }); if (!cntOk) ok = false;
               out.push('<li>' + (cntOk ? tag('ok', 'ok') : tag('warn', 'Abweichung')) + ' ' + esc((BK_AREAS.find(y => y.id === ar) || { title: ar }).title) + ' <span class="vw-muted">(' + esc(n) + ')</span></li>'); }
             catch (e) { ok = false; out.push('<li>' + tag('bad', 'Fehler') + ' ' + esc(ar) + ': ' + esc(e.message) + '</li>'); } }
           S.check = note(ok ? '<b>Die Sicherung ist vollständig und wiederherstellbar.</b> Prüfsummen stimmen, alle Teile sind lesbar.' : '<b>Die Sicherung ist nicht vollständig wiederherstellbar.</b>', ok ? '' : 'warn') + '<ul class="tlist small">' + out.join('') + '</ul>';
