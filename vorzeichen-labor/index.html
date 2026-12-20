@@ -114,9 +114,17 @@ body.ohne-roboter .track{display:none}
 /* Rückblick-Satz und Regel-Tafel */
 .rb{background:var(--bg);border-radius:14px;padding:10px 12px;font-size:17px;font-weight:700;margin:0}
 .rb b{font:800 21px "Baloo 2",sans-serif}
-.tafel{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.tafel .hh{grid-column:1/-1;font-size:13px;font-weight:800;color:var(--mute)}
-.tafel div.z{border:2px solid var(--line);border-radius:12px;padding:4px 8px;font:800 20px/1.2 "Baloo 2",sans-serif;text-align:center;white-space:nowrap}
+.rb .regelzeile{display:block;font:800 28px/1.2 "Baloo 2",sans-serif;margin-bottom:4px}
+/* Einführung: der Knopf, auf den das Kind tippen soll, leuchtet gelb */
+.hl{border-color:var(--gold)!important;box-shadow:0 0 0 5px var(--gold);position:relative;z-index:1;animation:hlPuls 1.3s ease-in-out infinite}
+@keyframes hlPuls{50%{box-shadow:0 0 0 9px rgba(242,183,5,.45)}}
+.msg.coach{background:var(--goldS);border-color:var(--gold);color:var(--ink)}
+.msg .cbtns{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.msg .cbtns .pri{min-height:48px;padding:6px 20px}
+button.link{background:none;border:none;min-height:40px;padding:4px 6px;color:var(--mute);text-decoration:underline;font-weight:700}
+.tafel{display:grid;grid-template-columns:1fr;gap:6px}
+.tafel .hh{font-size:14px;font-weight:800;color:var(--mute)}
+.tafel div.z{border:2px solid var(--line);border-radius:14px;padding:4px 12px;font:800 28px/1.25 "Baloo 2",sans-serif;text-align:center;white-space:nowrap}
 .tafel div.z.neu{border-color:var(--gold);background:var(--goldS)}
 .tafel .q{color:var(--mute)}
 .regel-frage{display:flex;flex-direction:column;gap:10px;margin:12px 0}
@@ -283,6 +291,13 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
   <button class="pri big" id="logClose">Schließen</button>
 </div></div>
 
+<div class="ov" id="startOv" hidden><div class="box small" role="dialog" aria-labelledby="startTitle">
+  <h2 id="startTitle">Das Vorzeichen-Labor</h2>
+  <p>Ein Roboter springt auf dem Zahlenstrahl. So lernst du, mit <b class="n">negativen</b> Zahlen mal zu rechnen.</p>
+  <p>Die <b>Einführung</b> zeigt dir in 4 Aufgaben, wie es geht.</p>
+  <div class="row"><button class="pri big" id="tutBtn">Einführung starten</button><button class="big" id="skipBtn">Überspringen</button></div>
+</div></div>
+
 <div class="ov" id="regelOv" hidden><div class="box small" role="dialog" aria-labelledby="regelTitle">
   <h2 id="regelTitle">Findest du die Regel?</h2>
   <div id="regelInhalt"></div>
@@ -302,7 +317,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 <script>
 'use strict';
 {
-const SPIEL_ID='vorzeichen-labor',SPIEL_NAME='Vorzeichen-Labor',SPIEL_VERSION='2.0.0';
+const SPIEL_ID='vorzeichen-labor',SPIEL_NAME='Vorzeichen-Labor',SPIEL_VERSION='2.1.0';
 const $=id=>document.getElementById(id);
 const N=10,PAD=36;
 let TRACK_H=250,LINEY=180;   // aus der Höhe der Bahn (CSS); der Roboter steht über den Strichen
@@ -397,7 +412,7 @@ const robot={pos:0,hop:0,el:$('robot'),flip:$('flip'),
 robot.flip.innerHTML=ROBOT;
 
 /* ---------- Zustand ---------- */
-let S=null,level=1;
+let S=null,level=1,T=null;   // T = Einführung läuft: {i, steps}
 const aufgabe=()=>S&&S.tasks[S.i];
 const loesung=()=>aufgabe().a*aufgabe().b;
 const mitRoboter=()=>level<4||!!(S&&S.zeigeRoboter);
@@ -472,15 +487,18 @@ function antwortHtml(){
   return'<span class="q">?</span>';
 }
 function hud(){
-  $('hudMode').textContent='Stufe '+level;
-  $('hudNr').textContent=`${Math.min(S.i+1,N)}/${N}`;
+  const n=S.tasks.length;
+  $('hudMode').textContent=T?'Einführung':'Stufe '+level;
+  $('hudNr').textContent=`${Math.min(S.i+1,n)}/${n}`;
   $('hudPkt').textContent=S.punkte+(S.punkte==1?' Punkt':' Punkte');
-  $('hudBar').style.width=(S.i/N*100)+'%';
+  $('hudPkt').hidden=!!T;
+  $('hudBar').style.width=(S.i/n*100)+'%';
 }
 /* Meldung wie im Kontospiel: oben, was los ist – darunter fett, was das Kind jetzt tun soll. Mit 🔊. */
 function msgHtml(){
   const m=S.msg;if(!m||(!m.why&&!m.tun))return'';
-  return`<div class="msg ${m.k} lesbar" role="status">${lautBtn()}${m.why?`<div class="why">${m.why}</div>`:''}${m.tun?`<div class="do">${m.tun}</div>`:''}</div>`;
+  const cb=m.k=='coach'?`<div class="cbtns">${m.next?`<button class="pri" data-a="coachNext">${m.next}</button>`:''}${m.ende?'':'<button class="link" data-a="coachSkip">Einführung überspringen</button>'}</div>`:'';
+  return`<div class="msg ${m.k} lesbar" role="status">${lautBtn()}${m.why?`<div class="why">${m.why}</div>`:''}${m.tun?`<div class="do">${m.tun}</div>`:''}${cb}</div>`;
 }
 function render(){
   const t=aufgabe();if(!t)return;
@@ -489,10 +507,12 @@ function render(){
   $('t1').classList.toggle('on',S.phase=='blick');
   $('t2').classList.toggle('on',S.phase=='lauf');
   $('t3').classList.toggle('on',S.phase=='answer');
+  if(T)S.msg=coachMsg();
   $('say').innerHTML=lautBtn()+sagText();
   $('say').className='say lesbar'+(S.phase=='feedback'?' gut':'');
   $('bed').innerHTML={blick:pBlick,lauf:pLauf,run:pRun,answer:pAntwort,feedback:pFeedback}[S.phase]();
   if(S.wackel){const b=$('bed').querySelector(`[data-a="${S.wackel[0]}"][data-v="${S.wackel[1]}"]`);if(b)b.classList.add('wackel');S.wackel=null}
+  if(T){const st=T.steps[T.i],z=st&&st.sel&&S.phase!='run'&&$('bed').querySelector(st.sel);if(z){z.classList.add('hl');try{z.scrollIntoView({block:'nearest'})}catch(e){}}}
   if(mitRoboter())zeichne();
 }
 const hilfeKasten=zeilen=>`<div class="help"><div class="hh">Hilfe</div>${zeilen.map(([s,txt,an])=>`<div class="hrow${an?' on':''}"><b class="${s=='+'?'p':'n'}">${s}</b> heißt: ${txt}</div>`).join('')}</div>`;
@@ -516,8 +536,8 @@ function pLauf(){
   return`<h2>Laufrichtung</h2>
   ${level==1?hilfeKasten([['+','vorwärts springen',t.b>0],['−','rückwärts springen',t.b<0]]):''}
   <div class="two">
-    <button class="wahl${s.lauf===1?' sel p':''}" data-a="lauf" data-v="1"><span class="sg p">+</span>vorwärts</button>
     <button class="wahl${s.lauf===-1?' sel n':''}" data-a="lauf" data-v="-1"><span class="sg n">−</span>rückwärts</button>
+    <button class="wahl${s.lauf===1?' sel p':''}" data-a="lauf" data-v="1"><span class="sg p">+</span>vorwärts</button>
   </div>
   <div class="lbl">Wie oft springt er?</div>
   <div class="zahlen">${zahlKnoepfe('count',s.count)}</div>
@@ -557,7 +577,7 @@ function pAntwort(){
 function rueckblick(){
   const t=aufgabe(),r=loesung(),erg=`Das Ergebnis ist <b>${zh(r)}</b>.`;
   if(mitRoboter())return`Er schaut nach ${links(t.a)} (${vzS(t.a<0?'−':'+')}) und springt ${vorrueck(t.b)} (${vzS(t.b<0?'−':'+')}). Er landet ${links(r)} von 0. ${erg}`;
-  return`${gleich(t)?'Gleiche':'Verschiedene'} Vorzeichen: Das Ergebnis ist ${r<0?'<b class="n">minus</b>':'<b class="p">plus</b>'}. ${erg}`;
+  return`<span class="regelzeile">(${vzS(t.a<0?'−':'+')}) · (${vzS(t.b<0?'−':'+')}) = (${vzS(r<0?'−':'+')})</span>${erg}`;
 }
 const FALL_TXT={pp:['+','+'],pn:['+','−'],np:['−','+'],nn:['−','−']};
 const vzS=z=>`<span class="${z=='+'?'p':'n'}">${z}</span>`;
@@ -567,12 +587,12 @@ function tafelHtml(neu){
 }
 function pFeedback(){
   const zus=S.tries>1?S.tries+' Versuche':S.h?(S.h==1?'1 Hilfe':S.h+' Hilfen'):'';
-  return`<div class="fb good"><span class="ic">${HAKEN}</span>Richtig!${S.punkt?'<span class="pkt">+1 Punkt</span>':''}</div>
+  return`<div class="fb good"><span class="ic">${HAKEN}</span>Richtig!${S.punkt&&!T?'<span class="pkt">+1 Punkt</span>':''}</div>
   ${zus?`<div class="fbz">${zus}</div>`:''}
   <p class="rb lesbar">${lautBtn()}${rueckblick()}</p>
   ${level<=2?tafelHtml(S.neuFall):''}
-  <div class="sp"></div>
-  <button class="pri los" data-a="weiterA">${S.i>=N-1?'Fertig':'Nächste Aufgabe'}</button>`;
+  <div class="sp"></div>${T?msgHtml():''}
+  <button class="pri los" data-a="weiterA"${T&&T.steps[T.i]&&T.steps[T.i].ende?' hidden':''}>${S.i>=S.tasks.length-1?'Fertig':'Nächste Aufgabe'}</button>`;
 }
 
 /* ---------- Eingaben ---------- */
@@ -581,7 +601,14 @@ const links=v=>v<0?'links':'rechts',vorrueck=v=>v<0?'rückwärts':'vorwärts';
 function abfangen(a,v,art,grund){hilfe(art);S.wackel=[a,v];S.msg={why:grund,k:'bad',tun:'Überlege noch einmal.'};render()}
 $('bed').addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b||b.disabled||!S||S.busy)return;
-  const a=b.dataset.a,v=b.dataset.v,n=+v,t=aufgabe(),s=S.set,netz=level==1;
+  if(T){
+    const st=T.steps[T.i];
+    if(b.dataset.a=='coachSkip')return tutEnde();
+    if(b.dataset.a=='coachNext'){if(st&&st.ende)return tutEnde();T.i++;return render()}
+    if(!st||!st.sel||!b.matches(st.sel)){const z=$('bed').querySelector('.hl');if(z){z.classList.remove('wackel');void z.offsetWidth;z.classList.add('wackel')}return}
+    T.i++;
+  }
+  const a=b.dataset.a,v=b.dataset.v,n=+v,t=aufgabe(),s=S.set,netz=level==1&&!T;
   if(a!='key')S.msg=null;
   if(a=='dir'){
     if(netz&&n!==sg(t.a))return abfangen(a,v,'blick',`Die erste Zahl ist ${kl(t.a)}. <b class="${t.a<0?'n':'p'}">${t.a<0?'−':'+'}</b> heißt nach ${links(t.a)} schauen.`);
@@ -609,6 +636,7 @@ function taste(k){
   if(k=='+'||k=='−'){p.sign=k;return render()}   // eigene Tasten für plus und minus
   if(k=='del'){if(p.d)p.d=p.d.slice(0,-1);else if(p.sign){p.sign='';return render()}}
   else if(p.d.length<3)p.d=p.d=='0'?k:p.d+k;
+  if(T)return render();
   $('n3').innerHTML=antwortHtml();
 }
 /* Stufe 2 (und Stufe 3 nach einer falschen Rechnung): Prüfung beim Tippen auf „Los!“. Der erste Fehler wird genannt,
@@ -716,6 +744,7 @@ async function strecke(dir,size,lauf,count,eigen){
 }
 function naechste(){
   S.i++;
+  if(T&&S.i>=S.tasks.length)return tutEnde();
   if(S.i>=N)return rundeEnde();
   neueAufgabe();
 }
@@ -788,7 +817,8 @@ function senden(mitFehler){
    Liste je Aufgabe: a, b, r, ok (am Ende gelöst), v (Versuche), h (Hilfen), e (falsche Eingaben), d (Fehlerarten vz/add/eins/beides),
    k (falsch eingestellt: blick, lauf, zahl). Keine Lernpunkte (lp). */
 function ergebnisMelden(abgebrochen){
-  if(!S||S.gemeldet||!S.liste.length)return;
+  if(T||!S||S.gemeldet||!S.liste.length)return;   // Die Einführung zählt nicht als Runde
+
   const code=kindJetzt().code;if(!code||!window.Kern)return;
   S.gemeldet=true;
   const t=Date.now(),c=S.liste.filter(x=>x.ok&&x.v==1).length,H=mitHilfe(S.liste);
@@ -827,12 +857,14 @@ function renderMenu(){
 }
 const atHome=()=>!$('home').hidden;
 function goHome(){
+  if(T){T=null;introGesehen()}
   if(window.ZEndseite)window.ZEndseite.schliessen();
   ['endOv','abortOv','logOv','regelOv'].forEach(id=>$(id).hidden=true);
   if(S)S.busy=false;
   renderMenu();$('home').hidden=false;document.body.classList.add('at-home');
 }
 function startLevel(l){
+  if(T){T=null;introGesehen()}
   level=l;
   if(window.ZEndseite)window.ZEndseite.schliessen();
   $('home').hidden=true;document.body.classList.remove('at-home');$('endOv').hidden=true;
@@ -850,14 +882,57 @@ function chooseLevel(l){
   startLevel(l);
 }
 
+/* ---------- Einführung: 4 feste Aufgaben, je ein Vorzeichen-Fall. Der Knopf, auf den das Kind tippen soll, leuchtet.
+   Nur beim ersten Mal angeboten (pro Kind, ohne Anmeldung pro Gerät), danach über das Zahnrad. Zählt nicht als Runde. ---------- */
+const TUT_AUFGABEN=[[3,2],[-3,2],[3,-2],[-3,-2]];
+const introKey=()=>'vorzeichen-labor_einfuehrung_v1:'+(kindJetzt().code||'geraet');
+function introSchonGesehen(){try{return !!localStorage.getItem(introKey())}catch(e){return true}}
+function introGesehen(){try{localStorage.setItem(introKey(),'1')}catch(e){}}
+function tutSchritte(){
+  const L=[{next:'Weiter',w:'Wir rechnen zusammen 4 Aufgaben. Der gelb leuchtende Knopf zeigt dir, wo du tippen musst.',t:'Tippe auf „Weiter“.'}];
+  TUT_AUFGABEN.forEach(([a,b],i)=>{
+    const erst=i==0,r=a*b,A=Math.abs(a),B=Math.abs(b),va=a<0?'−':'+',vb=b<0?'−':'+',vr=r<0?'−':'+';
+    L.push({sel:`[data-a="dir"][data-v="${sg(a)}"]`,w:`Die erste Zahl ist ${kl(a)}. <b class="${a<0?'n':'p'}">${va}</b> heißt: nach ${links(a)} schauen.`,t:`Tippe auf „nach ${links(a)}“.`});
+    L.push({sel:`[data-a="size"][data-v="${A}"]`,w:erst?`Die ${A} heißt: Jeder Sprung ist ${A} weit.`:'',t:`Tippe bei „Sprunglänge“ auf die ${A}.`});
+    L.push({sel:'[data-a="weiter"]',w:'',t:'Tippe auf „Weiter“.'});
+    L.push({sel:`[data-a="lauf"][data-v="${sg(b)}"]`,w:`Die zweite Zahl ist ${kl(b)}. <b class="${b<0?'n':'p'}">${vb}</b> heißt: ${vorrueck(b)} springen.`,t:`Tippe auf „${vorrueck(b)}“.`});
+    L.push({sel:`[data-a="count"][data-v="${B}"]`,w:erst?`Die ${B} heißt: Er springt ${mal(B)}.`:'',t:`Tippe auf die ${B}.`});
+    L.push({sel:'[data-a="los"]',w:erst?'Alles ist eingestellt.':'',t:'Tippe auf „Los!“.'});
+    L.push({sel:`.pad [data-a="key"][data-v="${vr}"]`,w:`Der Roboter steht ${links(r)} von 0. Das Ergebnis ist ${r<0?'<b class="n">minus</b>':'<b class="p">plus</b>'}.`,t:`Tippe auf das ${r<0?'rote':'blaue'} „${vr}“.`});
+    L.push({sel:`.pad [data-a="key"][data-v="${Math.abs(r)}"]`,w:`Er steht bei ${Math.abs(r)}.`,t:`Tippe auf die ${Math.abs(r)}.`});
+    L.push({sel:'[data-a="ok"]',w:'',t:'Tippe auf „OK“.'});
+    const regel=`(${vzS(va)}) · (${vzS(vb)}) ergibt (${vzS(vr)}).`;
+    if(i<TUT_AUFGABEN.length-1)L.push({sel:'[data-a="weiterA"]',w:`${regel} Das steht jetzt in deiner Regel-Tafel.`,t:'Tippe auf „Nächste Aufgabe“.'});
+    else L.push({next:'Zum Spiel',ende:true,w:`${regel} Geschafft! Deine Regel-Tafel ist voll.`,t:'Tippe auf „Zum Spiel“ und wähle eine Stufe.'});
+  });
+  return L;
+}
+function coachMsg(){
+  if(S.phase=='run')return{k:'coach',why:'Schau dem Roboter zu.',tun:''};
+  const st=T.steps[T.i];if(!st)return null;
+  return{k:'coach',why:st.w,tun:st.t,next:st.next,ende:st.ende};
+}
+function startTut(){
+  introGesehen();$('startOv').hidden=true;
+  if(window.ZEndseite)window.ZEndseite.schliessen();
+  ['endOv','abortOv','logOv','regelOv'].forEach(id=>$(id).hidden=true);
+  $('home').hidden=true;document.body.classList.remove('at-home');
+  level=2;T={i:0,steps:tutSchritte()};
+  S={tasks:TUT_AUFGABEN.map(([a,b])=>({a,b})),i:0,punkte:0,liste:[],log:[],t0:Date.now(),gemeldet:true,tafel:{},regel:null};
+  neueAufgabe();requestAnimationFrame(layout);
+}
+function tutEnde(){S=null;goHome()}
+
 /* ---------- Runde abbrechen (mit Rückfrage) ---------- */
 let nachAbbruch=null;
 const endOffen=()=>!!(window.ZEndseite&&window.ZEndseite.offen());
-const laeuft=()=>!atHome()&&$('endOv').hidden&&!endOffen()&&S&&S.i<N;
+const laeuft=()=>!atHome()&&$('endOv').hidden&&!endOffen()&&S&&S.i<S.tasks.length;
 function abbrechenFragen(danach){
   if(!laeuft()){(danach||goHome)();return}
   nachAbbruch=danach||goHome;
-  $('abortText').textContent=`Deine Runde in Stufe ${level} ist noch nicht fertig (Aufgabe ${S.i+1} von ${N}). Wenn du abbrichst, gibt es für diese Runde keine Punkte. Die Aufgaben, die du schon gelöst hast, werden gespeichert.`;
+  $('abortTitle').textContent=T?'Einführung beenden?':'Runde abbrechen?';
+  if(T)$('abortText').textContent='Du kannst die Einführung später in den Einstellungen (Zahnrad) nochmal spielen.';
+  else $('abortText').textContent=`Deine Runde in Stufe ${level} ist noch nicht fertig (Aufgabe ${S.i+1} von ${N}). Wenn du abbrichst, gibt es für diese Runde keine Punkte. Die Aufgaben, die du schon gelöst hast, werden gespeichert.`;
   $('abortOv').hidden=false;$('abortNo').focus();
 }
 function abbrechenJa(){
@@ -878,7 +953,7 @@ $('logClose').onclick=()=>$('logOv').hidden=true;
 document.addEventListener('keydown',e=>{
   if(e.key=='Escape'){if(!$('abortOv').hidden){$('abortOv').hidden=true;nachAbbruch=null;return}if(!$('logOv').hidden){$('logOv').hidden=true;return}}
   if(atHome()||endOffen()||!$('abortOv').hidden||!$('logOv').hidden||!$('endOv').hidden||!$('regelOv').hidden||(PE&&PE.istOffen&&PE.istOffen()))return;
-  if(!S||S.phase!='answer')return;
+  if(!S||T||S.phase!='answer')return;
   if(/^\d$/.test(e.key))taste(e.key);else if(e.key=='-')taste('−');else if(e.key=='+')taste('+');else if(e.key=='Backspace')taste('del');else if(e.key=='Enter'){e.preventDefault();taste('ok')}
 });
 
@@ -895,8 +970,8 @@ if(PE){
     jetztSpeichern:kindJetzt().code&&window.Kern?()=>senden(true):undefined,
     abmelden:kindJetzt().code?()=>{try{sessionStorage.removeItem('pf_kind')}catch(e){}location.href='../plattform.html'}:undefined,
     spielBereich:platz=>{
-      platz.innerHTML='<button type="button" data-pe="menu" style="min-height:46px;width:100%;border-radius:12px;font:inherit;font-weight:800">Zur Startseite (Stufe wählen)</button>';
-      platz.addEventListener('click',e=>{if(!e.target.closest('[data-pe]')||(S&&S.busy))return;PE.schliessen();abbrechenFragen(goHome)});
+      platz.innerHTML='<div style="display:grid;gap:8px"><button type="button" data-pe="menu" style="min-height:46px;width:100%;border-radius:12px;font:inherit;font-weight:800">Zur Startseite (Stufe wählen)</button><button type="button" data-pe="tut" style="min-height:46px;width:100%;border-radius:12px;font:inherit;font-weight:800">Einführung nochmal spielen</button></div>';
+      platz.addEventListener('click',e=>{const b=e.target.closest('[data-pe]');if(!b||(S&&S.busy))return;PE.schliessen();abbrechenFragen(b.dataset.pe=='tut'?startTut:goHome)});
     }
   });
   $('gear').hidden=false;
@@ -912,6 +987,9 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#ge
 })();
 
 homeArt();goHome();
+$('tutBtn').onclick=startTut;
+$('skipBtn').onclick=()=>{introGesehen();$('startOv').hidden=true};
+if(!introSchonGesehen())$('startOv').hidden=false;
 {const hi=document.querySelector('.home-info');if(hi)hi.insertAdjacentHTML('afterbegin',lautBtn())}
 }
 </script>

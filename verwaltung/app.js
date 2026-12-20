@@ -145,17 +145,17 @@
     { id: 'schools', title: 'Schulen und Klassenzuordnungen', paths: ['schools', 'classMeta', 'classAcl', 'schoolClasses'] },
     { id: 'classes', title: 'Klassendaten der Lehrkräfte', paths: ['klassen', 'classes'] },
     { id: 'kids', title: 'Kinderprofile und Zuordnungen', paths: ['kidLinks', 'moved', 'cmds', 'schoolKids'] },
-    { id: 'saves', title: 'Spielstände', paths: ['saves', 'sync', 'msaves/plumi-arena'] },
+    { id: 'saves', title: 'Spielstände', paths: ['saves', 'sync', 'msaves/plumi-arena', 'monster'] },
     { id: 'learn', title: 'Lernrunden', paths: ['act'] },
     { id: 'platform', title: 'Spiele, Saisons und Einstellungen', paths: ['platform', 'settings'] },
     { id: 'audit', title: 'Protokolle (nur Archiv, nicht wiederherstellbar)', paths: ['auditLog', 'events'], noRestore: true }
   ];
   const BK_DEPTH = { platform: 2, settings: 1, act: 2, schoolKids: 2, schoolClasses: 2 };
   // msaves/<Spiel> = eigene Spielstände weiterer Monster-Spiele. In den Zählern darf kein „/“ stehen (Datenbank-Schlüssel).
-  const isSave = p => p === 'saves' || p.indexOf('msaves/') === 0;
+  const isSave = p => p === 'saves' || p === 'monster' || p.indexOf('msaves/') === 0;   // monster/<Code> = gemeinsames Monster-Profil
   const countKey = p => p.replace('/', '_'), countPath = k => k.replace(/^msaves_/, 'msaves/');
   // Solange die neuen Datenbankregeln nicht veröffentlicht sind, ist msaves gesperrt (dann gibt es dort auch noch nichts).
-  const bkGet = async p => { try { return await db('GET', p); } catch (e) { if (e.denied && p.indexOf('msaves/') === 0) return null; throw e; } };
+  const bkGet = async p => { try { return await db('GET', p); } catch (e) { if (e.denied && (p.indexOf('msaves/') === 0 || p === 'monster')) return null; throw e; } };
   const BK_CHUNK = 400000, DEFAULT_BK = { everyHours: 24, keepDays: 30, keepMin: 5, eventDays: 180 };
   const KIND_LABEL = { auto: 'automatisch', manual: 'von Hand', pre: 'vor einer Änderung', prerestore: 'vor einer Wiederherstellung' };
 
@@ -890,12 +890,14 @@
     // eigene Spielstände weiterer Monster-Spiele (z. B. PluMi-Monster: msaves/plumi-arena/<Code>) mitnehmen
     const MS = ['plumi-arena'], ms = await Promise.all(MS.map(g => dbTry('GET', 'msaves/' + g + '/' + code).catch(() => null)));
     for (let i = 0; i < MS.length; i++) if (ms[i]) await db('PUT', 'msaves/' + MS[i] + '/' + nc, ms[i]);
+    const mp = await dbTry('GET', 'monster/' + code).catch(() => null); if (mp) await db('PUT', 'monster/' + nc, mp);   // Monster-Profil mitnehmen
     const alt = await dbTry('GET', 'kidLinks/' + code);
     await db('PUT', 'kidLinks/' + nc, { school: newSchool });
     await db('PUT', 'moved/' + code, true);
     if (alt && alt.school) await dbTry('DELETE', 'schoolKids/' + alt.school + '/' + code);   // Schulverzeichnis der bisherigen Schule
     await Promise.all(['saves', 'act', 'sync', 'cmds', 'kidLinks'].map(p => db('DELETE', p + '/' + code)));
     await Promise.all(MS.map(g => dbTry('DELETE', 'msaves/' + g + '/' + code).catch(() => null)));
+    await dbTry('DELETE', 'monster/' + code).catch(() => null);
     return nc;
   }
 
@@ -1089,13 +1091,13 @@
       case 'classAcl': case 'classes': case 'klassen': return [cls(top)];
       case 'schoolKids': case 'schoolClasses': return [top];
       case 'kidLinks': return [(val || {}).school || kid(top)];
-      case 'saves': case 'msaves/plumi-arena': case 'sync': case 'act': case 'cmds': case 'moved': return [kid(top)];
+      case 'saves': case 'msaves/plumi-arena': case 'monster': case 'sync': case 'act': case 'cmds': case 'moved': return [kid(top)];
       case 'members': return Object.keys(((val || ctx.members[top] || {}).schools) || {});
       case 'access': return Object.keys((ctx.members[top] || {}).schools || {});
       default: return null;
     }
   }
-  const KID_PATHS = ['saves', 'msaves/plumi-arena', 'sync', 'act', 'cmds', 'moved', 'kidLinks'];
+  const KID_PATHS = ['saves', 'msaves/plumi-arena', 'monster', 'sync', 'act', 'cmds', 'moved', 'kidLinks'];
   const stripR = (v, c) => { if (!v || typeof v !== 'object') return v; const o = Object.assign({}, v); if (c && c.r) o.r = c.r; else delete o.r; return o; };
   async function rsPreview(bid, area, scope, mode) {
     const bk = await bkLoadArea(bid, area), A = BK_AREAS.find(x => x.id === area), meta = (D.backups || {})[bid] || {};

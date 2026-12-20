@@ -275,11 +275,11 @@
     const rs = d.acts.filter(r => r.g === id).sort((a, b) => b.t - a.t);
     if (!rs.length || !BA) return rs.length ? allgemein(d, id) : null;
     const a = BA.auswerten(rs), ZIEL = BA.BEREIT, l = a.letzte || { b: 0, s: 0 }, alle = [];
-    [1, 2, 3, 4, 5].forEach(b => BA.STUFEN[b].forEach((n, i) => alle.push({ b, s: i + 1, n })));
+    (BA.BEREICH_IDS || [1, 2, 3, 4, 5]).forEach(b => BA.STUFEN[b].forEach((n, i) => alle.push({ b, s: i + 1, n })));
     const geschafft = alle.filter(x => a.bereit[x.b + '-' + x.s]);
     const fortschritt = {
       wert: geschafft.length + ' von ' + alle.length + ' Stufen', anteil: geschafft.length / alle.length, text: 'geschafft ab ' + ZIEL + ' Punkten, höchstens ' + BA.MAXHILFE + ' Aufgaben mit Hilfe',
-      aktuell: l.b === 6 ? 'Pizzeria-Dienst' : 'Bereich ' + l.b + ' „' + (BA.BEREICHE[l.b] || '') + '“, Stufe ' + l.s + ' „' + BA.stufeName(l.b, l.s) + '“' + (a.best[l.b + '-' + l.s] != null ? ', Bestwert ' + a.best[l.b + '-' + l.s] + ' Punkte' : ''),
+      aktuell: l.b === 0 ? 'Pizzeria-Dienst (alte Version)' : 'Bereich ' + l.b + ' „' + (BA.BEREICHE[l.b] || '') + '“, Stufe ' + l.s + ' „' + BA.stufeName(l.b, l.s) + '“' + (a.best[l.b + '-' + l.s] != null ? ', Bestwert ' + a.best[l.b + '-' + l.s] + ' Punkte' : ''),
       abgeschlossen: geschafft.map(x => x.b + '.' + x.s + ' „' + x.n + '“ (' + a.best[x.b + '-' + x.s] + ' Punkte)'),
       offen: alle.filter(x => !a.bereit[x.b + '-' + x.s] && a.stufen[x.b + '-' + x.s]).map(x => x.b + '.' + x.s + ' „' + x.n + '“ – Bestwert ' + (a.best[x.b + '-' + x.s] || 0) + ' Punkte, Ziel ' + ZIEL + ' Punkte mit wenig Hilfe')
     };
@@ -295,7 +295,7 @@
     });
     Object.keys(BA.FEHLER).forEach(x => { if (x !== 'beides' && (a.rfA[x] || 0) >= 2) ueben.push({ t: BA.FEHLER[x], s: 'bei ' + a.rfA[x] + ' Aufgaben', typ: true }); });
     return { fortschritt, lernerfolg, staerken, ueben, offen, inArbeit, verlauf: verlauf(rs), hinweis: '', grundlage: a.aufgaben + ' Aufgaben aus ' + rs.length + ' Runden',
-      legende: 'Ohne Fehler = beim ersten Versuch richtig und ohne Hilfe. Aufgabentypen fassen die Aufgabenarten der fünf Bereiche und des Dienstes zusammen.' };
+      legende: 'Ohne Fehler = beim ersten Versuch richtig und ohne Hilfe. Aufgabentypen fassen die Aufgabenarten der sechs Bereiche zusammen; Runden aus Version 2 sind umgerechnet.' };
   }
 
   const ANALYSE = { 'mudi-arena': d => monster(d), 'plumi-arena': d => monster(d, PLUMI), kontospiel, rechentrainer: zehner, 'vorzeichen-labor': vorzeichenLabor, 'prozent-laden': d => prozentLaden(d), 'bruch-pizzeria': d => bruchPizzeria(d) };
@@ -357,8 +357,8 @@
   function kurzBP(d, von, bis) {
     const BA = window.BPAuswertung, alle = d.acts.filter(r => r.g === 'bruch-pizzeria'); if (!alle.length || !BA) return alle.length ? { imZeitraum: true, pos: 'Bruch-Pizzeria', sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: alle.length } : null;
     const u = BA.ueberblick(BA.auswerten(alle.filter(r => imZ(r, von, bis))));
-    if (!u) { const r = alle.sort((x, y) => y.t - x.t)[0], z = r.z || {}; return { imZeitraum: false, pos: +z.bereich === 6 ? 'Pizzeria-Dienst' : 'Bereich ' + (+z.bereich || '–') + ' · Stufe ' + (BA.stufeVon(r) || '–'), sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: 0 }; }
-    return { imZeitraum: true, pos: u.pos + (u.bereich !== 6 ? ' · ' + u.punkte + ' Punkte' : ''), sub: u.n + (u.n === 1 ? ' Runde' : ' Runden'), hinweis: u.hinweis, richtig: u.ohne, aufgaben: u.aufgaben, runden: u.n };
+    if (!u) { const r = alle.sort((x, y) => y.t - x.t)[0], z = r.z || {}; const p = BA.posVon ? BA.posVon(r) : [+z.bereich, BA.stufeVon(r)]; return { imZeitraum: false, pos: p[0] === 0 ? 'Pizzeria-Dienst (alt)' : 'Bereich ' + (p[0] || '–') + ' · Stufe ' + (p[1] || '–'), sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: 0 }; }
+    return { imZeitraum: true, pos: u.pos + (!u.alt ? ' · ' + u.punkte + ' Punkte' : ''), sub: u.n + (u.n === 1 ? ' Runde' : ' Runden'), hinweis: u.hinweis, richtig: u.ohne, aufgaben: u.aufgaben, runden: u.n };
   }
   const KURZ = { 'mudi-arena': (d, von, bis) => kurzMonster(d, von, bis), 'plumi-arena': (d, von, bis) => kurzMonster(d, von, bis, PLUMI), kontospiel: kurzKonto, rechentrainer: kurzZehner, 'vorzeichen-labor': kurzRL, 'prozent-laden': kurzPL, 'bruch-pizzeria': kurzBP };
   window.Lernstand = { analyse: (id, d) => (ANALYSE[id] || (x => allgemein(x, id)))(d), kurz: (id, d, von, bis) => (KURZ[id] ? KURZ[id](d, von, bis) : kurzAllgemein(d, id, von, bis)), MIN, MIN_WOCHE };

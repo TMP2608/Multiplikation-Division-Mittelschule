@@ -198,6 +198,13 @@
      Quelle: zuerst der Spielstand auf diesem Gerät (aktueller), sonst das Kurzprofil aus der Cloud (sync/<Code>/it).
      Hat das Kind das Mathemonster noch nie gespielt, erscheint nichts. */
   function kindMonsterDaten(code, sync) {
+    // Ab Schritt 2 (Monster-Profil): das gemeinsame Monster aus monster/<Code>, sobald es benutzt wurde
+    const MP = window.MonsterProfil, ps = MP ? MP.stand() : null;
+    if (ps && ps.code === code && ps.benutzt) return { look: ps.look, level: ps.level, stage: ps.stufe, form: ps.form, merk: ps.merk, anim: ps.anim, rang: (sync && sync.it && sync.it.rk) || 0 };
+    const alt = kindMonsterAlt(code, sync); if (alt) return alt;
+    return ps && ps.code === code ? { look: ps.look, level: ps.level, stage: ps.stufe, form: ps.form, merk: ps.merk, anim: ps.anim, rang: 0 } : null;
+  }
+  function kindMonsterAlt(code, sync) {
     const xpLevel = xp => { let L = 1, r = +xp || 0; while (L < 50 && r >= 100 + 25 * (L - 1)) { r -= 100 + 25 * (L - 1); L++; } return L; };   // wie im Mathemonster (ab 1.32: Level 1–50)
     try {
       const lese = k => { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; };
@@ -219,13 +226,13 @@
     return '<div class="kind-monster"><div class="km-buehne">' + monsterStage({ look: m.look, level: m.level, stage: m.stage, form: m.form, merk: m.merk, blink: true, cls: m.anim ? 'manim-' + m.anim : '', size: 84, deko: 6 }) + '</div>'
       + '<div class="km-text"><div class="gross">Dein Monster wartet auf dich!</div><div class="leise">Level ' + m.level + ' · ' + esc(STAGE_NAMES[m.stage != null ? m.stage : stageFor(m.level)]) + '</div>'
       + (m.rang ? '<div class="km-rang">' + ['🥉 Bronze', '🥈 Silber', '🥇 Gold', '💎 Diamant', '👑 Meister'][m.rang - 1] + ' im Mathemonster</div>' : '')
-      + (mm ? '<a class="knopf primaer" href="' + esc(mm.start) + '">Zum Mathemonster</a>' : '') + '</div></div>';
+      + '<div class="km-knoepfe"><a class="knopf primaer" href="umkleide/index.html">👕 Umkleidezimmer</a>' + (mm ? '<a class="knopf" href="' + esc(mm.start) + '">Zum Mathemonster</a>' : '') + '</div></div></div>';
   }
   async function kindStart() {
     const s = kindSitzung(); if (!s) { location.hash = '#/'; return; }
     app.innerHTML = '<main><p class="leer">⏳ Lade …</p></main>';
     let cmd = null, name = '', sync = null;
-    try { await loadPlat(); [cmd, name, sync] = await Promise.all([C.readCmd(s.code), C.readSaveName(s.code), C.readSync(s.code).catch(() => null)]); } catch (e) { /* offline */ }
+    try { await loadPlat(); [cmd, name, sync] = await Promise.all([C.readCmd(s.code), C.readSaveName(s.code), C.readSync(s.code).catch(() => null), window.MonsterProfil ? MonsterProfil.start(s.code, 'plattform').catch(() => null) : null]); } catch (e) { /* offline */ }
     name = (cmd && cmd.name) || name || '';
     if (name && s.name !== name) kindSetzen({ code: s.code, name });   // Name für die Spiele (z. B. Zehnerübergang)
     const pf = (cmd && cmd.pf) || null;
@@ -1049,10 +1056,10 @@
       const ps = d.acts.filter(r => r.g === 'bruch-pizzeria').sort((a, b) => b.t - a.t), BA = window.BPAuswertung, vg = d.vorgabeBP;
       if (!ps.length || !BA) return ps.length ? standAllgemein(d, 'bruch-pizzeria') : null;
       const a = BA.auswerten(ps), l = a.letzte || { b: 0, s: 0 }, key = l.b + '-' + l.s, n = BA.anzahl(l.b), g = BA.geschafft(a);
-      const punkte = l.b >= 1 && l.b <= 5 ? '<span class="ku-dots" aria-label="Stufe ' + l.s + ' von ' + n + '">' + Array.from({ length: n }, (_, i) => '<i class="' + (a.bereit[l.b + '-' + (i + 1)] ? 'ok' : i + 1 === l.s ? 'on' : '') + '"></i>').join('') + '</span>' : '';
-      return { zuletzt: ps[0].t, html: '<div class="ku-ort"><span>' + (l.b === 6 ? 'Pizzeria-Dienst' : 'Bereich ' + l.b + ' · Stufe ' + l.s + ' von ' + n + ' ' + punkte) + '</span><b>' + esc(l.b === 6 ? 'gemischte Aufträge' : BA.stufeName(l.b, l.s)) + '</b></div>'
-        + (l.b !== 6 ? (a.best[key] != null ? zeile('Bestwert', a.best[key] + ' von 10 Punkten') + balken(a.best[key], 10) : zeile('Bestwert', 'noch keine fertige Runde')) : '')
-        + (l.b !== 6 && a.bereit[key] && l.s < n ? '<p class="ku-hint ok">' + ic('check') + ' Stufe geschafft – bereit für Stufe ' + (l.s + 1) + '</p>' : '')
+      const punkte = l.b >= 1 && l.b <= 6 ? '<span class="ku-dots" aria-label="Stufe ' + l.s + ' von ' + n + '">' + Array.from({ length: n }, (_, i) => '<i class="' + (a.bereit[l.b + '-' + (i + 1)] ? 'ok' : i + 1 === l.s ? 'on' : '') + '"></i>').join('') + '</span>' : '';
+      return { zuletzt: ps[0].t, html: '<div class="ku-ort"><span>' + (l.b === 0 ? 'Pizzeria-Dienst (alt)' : 'Bereich ' + l.b + ' · Stufe ' + l.s + ' von ' + n + ' ' + punkte) + '</span><b>' + esc(BA.stufeName(l.b, l.s)) + '</b></div>'
+        + (l.b !== 0 ? (a.best[key] != null ? zeile('Bestwert', a.best[key] + ' von 10 Punkten') + balken(a.best[key], 10) : zeile('Bestwert', 'noch keine fertige Runde')) : '')
+        + (l.b !== 0 && a.bereit[key] && l.s < n ? '<p class="ku-hint ok">' + ic('check') + ' Stufe geschafft – bereit für Stufe ' + (l.s + 1) + '</p>' : '')
         + zeile('Geschaffte Stufen', g + ' von ' + BA.STUFEN_GESAMT) + zeile('Runden', ps.length)
         + (vg ? '<p class="ku-hint">' + ic('gear') + ' Vorgabe der Lehrkraft: ' + esc(BA.vgText(vg)) + '</p>' : '') };
     },
@@ -1490,10 +1497,10 @@
         <div class="pf-end">
           ${s.auswertung ? `<button class="tbtn" data-oeffnen="${s.id}">${ic('graph')}<span>Auswertung und Einstellungen</span></button>` : ''}
         </div>
-      </div>${s.bereit ? freiHTML(s) : ''}`).replace('<div class="dbp-h"><div><h3></h3></div></div>', '')).join('');
+      </div>${s.info ? '<details class="zr-info"><summary>' + ic('book') + '<span>Über das Spiel</span>' + ic('chevron-down', 'zr-info-pfeil') + '</summary>' + spielInfoHTML(s) + '</details>' : ''}${s.bereit ? freiHTML(s) : ''}`).replace('<div class="dbp-h"><div><h3></h3></div></div>', '')).join('');
     const auftragP = auftraegeHTML(T);
     return '<div class="dash">'
-      + '<div class="dbhead"><div><h2>Spiele und Auftrag ' + hilfeLink('spiele', 'Spiele freischalten') + '</h2><p class="dbsub">Kinder sehen auf ihrer Startseite nur freigeschaltete Spiele. Einstellungen eines Spiels (z. B. Welten, Rundenzeit, Wochen-Boss) findest du in seiner Auswertung.' + (Object.keys(P.kindSpiele || {}).length ? ' ' + Object.keys(P.kindSpiele).length + (Object.keys(P.kindSpiele).length === 1 ? ' Kind hat' : ' Kinder haben') + ' eigene Freigaben (unter „Kinder“ → Name antippen).' : '') + '</p></div></div>'
+      + '<div class="dbhead"><div><h2>Spiele und Auftrag ' + hilfeLink('spiele', 'Spiele freischalten') + '</h2><p class="dbsub">Kinder sehen auf ihrer Startseite nur freigeschaltete Spiele. Einstellungen eines Spiels (z. B. Welten, Rundenzeit, Wochen-Boss) findest du in seiner Auswertung. <a href="#/lehrkraft/hilfe/ueberblick">Alle Spiele im Überblick</a>.' + (Object.keys(P.kindSpiele || {}).length ? ' ' + Object.keys(P.kindSpiele).length + (Object.keys(P.kindSpiele).length === 1 ? ' Kind hat' : ' Kinder haben') + ' eigene Freigaben (unter „Kinder“ → Name antippen).' : '') + '</p></div></div>'
       + '<div class="dbgrid g2"><div style="display:flex;flex-direction:column;gap:12px">' + karten + '</div>'
       + auftragP + '</div></div>';
   }
@@ -1628,6 +1635,23 @@
 
   /* ---------- Hilfe (V10): eine Seite mit kurzen Abschnitten; „?“ an den Überschriften springt hierher ---------- */
   const hilfeLink = (ziel, titel) => '<a class="zr-q" href="#/lehrkraft/hilfe/' + ziel + '" title="Hilfe: ' + esc(titel || 'So geht es') + '" aria-label="Hilfe: ' + esc(titel || 'So geht es') + '">?</a>';
+  /* Beschreibungen der Spiele (Texte in katalog.js: window.ZAHLORAMA_INFO, KATALOG[].info) */
+  function spielInfoHTML(s) {
+    const I = s.info; if (!I) return '';
+    return '<div class="zr-sinfo">' + (I.kurz ? '<p class="zr-sinfo-kurz">' + esc(I.kurz) + '</p>' : '')
+      + I.teile.map(t => '<div class="zr-steil"><h4>' + esc(t.titel) + ' <span class="zr-ab">im Lehrplan ab Jgst. ' + esc(t.ab) + '</span></h4>'
+        + (t.welt ? '<p class="zr-welt">' + esc(t.welt) + '</p>' : '')
+        + '<ul><li><b>Zweck:</b> ' + esc(t.zweck) + '</li>' + (t.punkte || []).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>').join('') + '</div>';
+  }
+  function ueberHTML() {
+    const Z = window.ZAHLORAMA_INFO; if (!Z) return '';
+    return '<div class="zr-ueber">' + Z.absaetze.map(a => '<p>' + esc(a) + '</p>').join('')
+      + '<p class="zr-zwecke"><b>Zweck der Spiele:</b> ' + Z.zwecke.map(([w, d]) => '<span><b>' + esc(w) + '</b> – ' + esc(d) + '</span>').join('') + '</p></div>';
+  }
+  function ueberblickHTML() {
+    return '<div class="zr-ueberblick">' + spiele().filter(s => s.bereit && s.info).map(s => '<article class="zr-sp"><h4 class="zr-sp-t">'
+      + (s.icon ? '<img src="' + esc(s.icon) + '" alt="">' : '') + '<span>' + esc(s.titel) + '</span></h4>' + spielInfoHTML(s) + '</article>').join('') + '</div>';
+  }
   const HILFE = [
     ['start', 'Erste Schritte', [
       ['Klasse öffnen', 'Nach der Anmeldung wählst du deine Klasse. Hast du noch keine, legst du sie unter „Neue Klasse“ an – auch mit zwei Jahrgangsstufen wie 5/6.'],
@@ -1635,6 +1659,7 @@
       ['Codes drucken', '„Anmelde-Codes drucken“ erzeugt Karten zum Ausschneiden, mit QR-Code. Die Kinder melden sich damit auf jedem Gerät an.'],
       ['Spiele freischalten', 'Unter „Spiele und Auftrag“ legst du fest, welche Spiele die Kinder sehen.'],
       ['Loslegen', 'Die Kinder öffnen die Lernplattform, geben ihren Code ein oder scannen die Karte und spielen. Ihre Ergebnisse siehst du unter „Übersicht“.']]],
+    ['ueberblick', 'Die Spiele im Überblick', null],
     ['kinder', 'Kinder und Codes', [
       ['Code verloren', 'Unter „Kinder“ steht jeder Code. Du kannst die Karte eines einzelnen Kindes neu drucken – auch auf der Seite des Kindes („Anmeldekarte“).'],
       ['Namen ändern', 'Unter „Kinder“ auf den Stift neben dem Namen tippen. Der neue Name gilt, sobald das Kind ein Spiel öffnet.'],
@@ -1684,8 +1709,9 @@
   function tabHilfe() {
     const sv = C.istSchulVerwaltung(), H = HILFE.filter(x => x[0] !== 'schule' || sv);
     const inhalt = '<nav class="zr-h-nav" aria-label="Abschnitte">' + H.map(x => '<a href="#/lehrkraft/hilfe/' + x[0] + '" data-hilfe="' + x[0] + '"' + (L.hilfeZiel === x[0] ? ' class="on"' : '') + '>' + esc(x[1]) + '</a>').join('') + '</nav>';
-    const teile = H.map(([id, titel, punkte]) => '<section class="dbp zr-h' + (L.hilfeZiel === id ? ' ziel' : '') + '" id="hilfe-' + id + '"><div class="dbp-h"><div><h3>' + esc(titel) + '</h3></div></div><dl>'
-      + punkte.map(([t, d]) => '<dt>' + esc(t) + '</dt><dd>' + esc(d) + '</dd>').join('') + '</dl></section>').join('');
+    const teile = H.map(([id, titel, punkte]) => '<section class="dbp zr-h' + (L.hilfeZiel === id ? ' ziel' : '') + '" id="hilfe-' + id + '"><div class="dbp-h"><div><h3>' + esc(titel) + '</h3></div></div>'
+      + (id === 'start' ? ueberHTML() : '') + (id === 'ueberblick' ? ueberblickHTML()
+      : '<dl>' + punkte.map(([t, d]) => '<dt>' + esc(t) + '</dt><dd>' + esc(d) + '</dd>').join('') + '</dl>') + '</section>').join('');
     return '<div class="dash zr-hilfe"><div class="dbhead"><div><h2>Hilfe</h2><p class="dbsub">Kurz erklärt. Das „?“ neben einer Überschrift führt direkt zum passenden Abschnitt.</p></div></div>' + inhalt + teile + '</div>';
   }
   function bindHilfe() {

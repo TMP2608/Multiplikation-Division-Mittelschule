@@ -449,6 +449,7 @@ body.ds .fa-how ul{margin:8px 0 0 18px;padding:0;font-size:13.5px;color:var(--db
 .km-buehne .mstage{width:100%;height:100%;border-radius:20px;font-size:12px}
 .km-text{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 @media (max-width:480px){.kind-monster{gap:14px}.km-buehne{width:112px;height:112px}}
+.km-knoepfe{display:flex;gap:8px;flex-wrap:wrap}
 .km-rang{font-weight:800;font-size:14px;padding:4px 10px;border-radius:999px;background:#fff4d6}
 
 body.ds .pf-game .pf-sym img{width:96px!important;height:96px!important}
@@ -731,3 +732,28 @@ body.ds .zr-liz.warn{background:var(--warn-soft);border-color:var(--warn-line)}b
 body.ds .zr-liz.bad{background:var(--bad-soft);border-color:var(--bad)}body.ds .zr-liz.bad>.ic,body.ds .zr-liz.bad b{color:var(--bad)}
 .zr-gesperrt{text-align:center;max-width:520px;margin:40px auto;padding:28px}
 .zr-gesperrt p{font-size:1.15rem}
+
+/* ===== Beschreibungen der Spiele (20.12.2026) ============================ */
+body.ds .zr-info{margin-top:10px;border-top:1px solid var(--line2);padding-top:6px}
+body.ds .zr-info summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;font-size:14px;font-weight:600;color:var(--acc-ink);padding:6px 2px;border-radius:8px}
+body.ds .zr-info summary::-webkit-details-marker{display:none}
+body.ds .zr-info summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+body.ds .zr-info .zr-info-pfeil{transition:transform .2s}
+body.ds .zr-info[open] .zr-info-pfeil{transform:rotate(180deg)}
+body.ds .zr-sinfo{display:flex;flex-direction:column;gap:10px;padding:6px 0 4px}
+body.ds .zr-sinfo-kurz{margin:0;color:var(--ink2);font-size:14px;line-height:1.5}
+body.ds .zr-steil{border:1px solid var(--line2);border-radius:12px;padding:10px 14px;background:var(--surface)}
+body.ds .zr-steil h4{margin:0;font-size:15px;line-height:1.35;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+body.ds .zr-ab{font-size:12px;font-weight:600;color:var(--ink2);background:var(--acc-soft);border-radius:999px;padding:2px 9px;white-space:nowrap}
+body.ds .zr-welt{margin:2px 0 0;font-size:13px;font-style:italic;color:var(--ink2)}
+body.ds .zr-steil ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.5;color:var(--ink2)}
+body.ds .zr-steil li b{color:var(--ink)}
+body.ds .zr-ueber{padding:0 18px 6px;font-size:14px;line-height:1.55}
+body.ds .zr-ueber p{margin:0 0 10px}
+body.ds .zr-zwecke span{display:block;margin-top:2px}
+body.ds .zr-h .zr-ueber+dl{border-top:1px solid var(--line2);padding-top:14px}
+body.ds .zr-ueberblick{display:flex;flex-direction:column;gap:18px;padding:0 18px 16px}
+body.ds .zr-sp-t{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:16px}
+body.ds .zr-sp-t img{width:36px;height:36px;border-radius:22%}
+body.ds[data-pe-kontrast="hoch"] .zr-ab,:root[data-pe-kontrast="hoch"] body.ds .zr-ab{background:#fff;border:1px solid #000;color:#000}
+@media print{body.ds .zr-info{display:block}body.ds .zr-steil{break-inside:avoid}}

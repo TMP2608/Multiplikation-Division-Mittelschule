@@ -98,7 +98,7 @@ window.KATALOG = [
     symbol: '<img src="prozent-laden/icons/icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',   // App-Icon
     bereich: 'Zahlen und Rechnen',
     zweck: 'Verstehen',
-    beschreibung: 'Einführung der Prozentrechnung (Klasse 7 bis 9) im Laden und in Situationen aus der Berufsorientierung. Gesucht ist der Prozentwert, der Grundwert oder der Prozentsatz; in der Mischrunde entscheiden die Kinder selbst, was gesucht ist. Vor dem Rechnen wird geschätzt. Gerechnet wird mit einem Werkzeug: Dreisatz, Formel-Dreieck, Faktor oder Prozentstreifen. Ein Taschenrechner ist immer dabei. Die Lehrkraft schaltet Wege und Bereiche frei und wählt die Zahlen (leicht, mittel, schwer). Vier Stufen von „Mit Sicherheitsnetz“ bis „Sachaufgaben“.',
+    beschreibung: 'Einführung der Prozentrechnung (Klasse 7 bis 9) im Laden und in Situationen aus der Berufsorientierung. Die Kinder ordnen wie im Heft zu, was gegeben und was gesucht ist (Prozentwert, Grundwert oder Prozentsatz, gemischt). Gerechnet wird mit einem Werkzeug: Dreisatz, Formel-Dreieck, Faktor oder Prozentstreifen. Ein Taschenrechner ist immer dabei. Die Lehrkraft schaltet Wege und Bereiche frei und wählt die Zahlen (leicht, mittel, schwer). Vier Stufen von „Mit Sicherheitsnetz“ bis „Sachaufgaben“.',
     start: 'prozent-laden/index.html',                   // Ordner prozent-laden/ neben plattform.html
     auswertung: 'prozent-laden/lehrkraft.html',          // Auswertung für Lehrkräfte (Runden aus act/<Code>, g = 'prozent-laden')
     auswertungKind: 'prozent-laden/lehrkraft.html#/kind/',   // + Code: Seite eines Kindes
@@ -114,7 +114,7 @@ window.KATALOG = [
     symbol: '<img src="bruch-pizzeria/icons/icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',   // App-Icon
     bereich: 'Zahlen und Rechnen',
     zweck: 'Verstehen',
-    beschreibung: 'Brüche in der Pizzeria: schneiden, belegen, ablesen und vergleichen, zwei Beläge zusammenzählen, feiner und gröber schneiden (Erweitern und Kürzen), Streifen, Blech und gemischte Zahlen, Brüche auf dem Zahlenstrahl und Malnehmen. Fünf Bereiche mit vier bis sechs Stufen (Pizza schneiden: 6, Feiner und gröber schneiden: 5, sonst je 4), jeweils vom Handeln am Bild zum Rechnen. Im Pizzeria-Dienst kommen gemischte Aufträge aus geschafften Stufen; mit dem Trinkgeld richten die Kinder ihre eigene Pizzeria ein. Die Lehrkraft wählt die Nenner, die sichtbaren Bereiche und den Laden (auch als Grundpaket für Förderklassen).',
+    beschreibung: 'Brüche in der Pizzeria (Klasse 5 bis 7, auch für Förderklassen). Sechs Bereiche mit vier bis sechs Stufen: Brüche verstehen (Zähler und Nenner, gleich große Teile, darstellen, ablesen, vergleichen), Erweitern, Kürzen und Vergleichen (mit gemeinsamem Nenner), Addieren und Subtrahieren, unechte Brüche und gemischte Zahlen, Zahlenstrahl als Lieferroute von 0 bis 3 km, Malnehmen (Zahl mal Bruch, Bruch von einer Menge, Bruch mal Bruch an der Partypizza). Jede Aufgabe läuft in kleinen Schritten mit Hilfe in drei Stufen. Die Lehrkraft wählt die Nenner und die sichtbaren Bereiche (auch als Grundpaket für Förderklassen).',
     start: 'bruch-pizzeria/index.html',                  // Ordner bruch-pizzeria/ neben plattform.html
     auswertung: 'bruch-pizzeria/lehrkraft.html',         // Auswertung für Lehrkräfte (Runden aus act/<Code>, g = 'bruch-pizzeria')
     auswertungKind: 'bruch-pizzeria/lehrkraft.html#/kind/',   // + Code: Seite eines Kindes
@@ -123,3 +123,54 @@ window.KATALOG = [
     bereit: true
   }
 ];
+
+/* =========================================================================
+   Beschreibungen für Lehrkräfte (20.12.2026)
+   Eine Quelle für „Über das Spiel“ (Lehrkraftbereich → Spiele) und die Hilfe
+   („Über Zahlorama“, „Die Spiele im Überblick“).
+   ab = laut LehrplanPLUS Bayern erstmals in dieser Jahrgangsstufe (1–4 Grundschule,
+   ab 5 Mittelschule). Keine Einsatzgrenze: Die Spiele eignen sich auch zum
+   Wiederholen und Fördern in späteren Klassen.
+   zweck: Entdecken · Verstehen · Üben · Festigen
+   ========================================================================= */
+window.ZAHLORAMA_INFO = {
+  titel: 'Über Zahlorama',
+  absaetze: [
+    'Zahlorama ist eine Lernplattform mit Mathespielen für die Grund-, Mittel- und Förderschule.',
+    'Die Kinder melden sich mit ihrem Code an und sehen nur die Spiele, die du freigeschaltet hast. Die Spiele zeigen Fehler nicht einfach an, sondern helfen in kleinen Schritten weiter.',
+    'Du schaltest Spiele für die ganze Klasse oder einzelne Kinder frei, gibst Aufträge, legst Einstellungen je Spiel fest und siehst in den Auswertungen, wer übt, wo jedes Kind steht und wer Hilfe braucht. Alle Angaben beruhen nur auf echten Spieldaten.',
+    'Jedes Kind hat ein eigenes Monster. Es wächst mit jedem Üben und begleitet das Kind über die Schuljahre hinweg. Heute ist es in den Monster-Spielen dabei; nach und nach kommt es in weitere Spiele. Die Kinder statten es mit Gegenständen aus, die sie sich erspielen. Das Monster belohnt Üben, nicht Glück oder Geld.',
+    '„Im Lehrplan ab Jgst. …“ zeigt, wann ein Thema laut LehrplanPLUS Bayern zum ersten Mal vorkommt. Die Spiele eignen sich genauso zum Wiederholen und Fördern in späteren Klassen.'
+  ],
+  zwecke: [['Entdecken', 'eine Regel selbst herausfinden'], ['Verstehen', 'Neues schrittweise erlernen'], ['Üben', 'einen Rechenweg sicher anwenden'], ['Festigen', 'bis zur Automatisierung trainieren']]
+};
+(function () {
+  const I = {
+    'mudi-arena': { kurz: 'Vier Welten mit Inseln, Bossen und einem Endboss je Welt. Geübt wird Reihe für Reihe.', teile: [
+      { titel: 'Kleines Einmaleins', ab: 2, welt: 'Dschungelwelt', zweck: 'Festigen bis zur Automatisierung', punkte: ['Malaufgaben Reihe für Reihe, mit Wiederholung und einem Boss je Reihe'] },
+      { titel: 'Division im Einmaleins', ab: 2, welt: 'Eiswelt', zweck: 'Festigen', punkte: ['Geteiltaufgaben zu den Reihen, als Umkehrung der Malaufgaben'] },
+      { titel: 'Platzhalteraufgaben', ab: 2, welt: 'Vulkanwelt', zweck: 'Festigen und Zusammenhänge sehen', punkte: ['Die fehlende Zahl finden (z. B. 7 · ? = 56)'] },
+      { titel: 'Gemischte Aufgaben', ab: 2, welt: 'Weltraumwelt', zweck: 'Festigen', punkte: ['Mal-, Geteilt- und Platzhalteraufgaben bunt gemischt, als Abschluss'] }] },
+    'plumi-arena': { kurz: 'Eine Welt je Jahrgangsstufe, je 21 Inseln mit Endboss. Plus und Minus sind gemischt. Es zählt der sinnvolle Rechenweg.', teile: [
+      { titel: 'Plus und Minus bis 20', ab: 1, zweck: 'Üben und Festigen', punkte: ['Ohne und mit Zehnerübergang, Ergänzen, Verdoppeln und Halbieren, Nachbaraufgaben, drei Zahlen geschickt rechnen'] },
+      { titel: 'Plus und Minus bis 100', ab: 2, zweck: 'Üben und Festigen', punkte: ['Zehner und Einer, mit Übergang, Verdoppeln, Nachbaraufgaben (z. B. 46 + 19), drei Zahlen'] },
+      { titel: 'Plus und Minus bis 1000', ab: 3, zweck: 'Üben und Festigen', punkte: ['Hunderter, Zehner und Einer, geschicktes Rechnen (z. B. 345 + 99)'] },
+      { titel: 'Plus und Minus bis zur Million', ab: 4, zweck: 'Üben und Festigen', punkte: ['Große Zahlen im Kopf mit runden Zahlen und Nachbaraufgaben', 'Schriftliche Verfahren sind nicht enthalten.'] }] },
+    'rechentrainer': { teile: [
+      { titel: 'Strategie Zehnerübergang', ab: 1, zweck: 'Üben eines Rechenwegs', punkte: ['Die zweite Zahl teilen, zum Zehner ergänzen, den Rest dazurechnen bzw. abziehen', 'Geführt (Schritt für Schritt) oder frei, mit Zahlenstrahl oder Punkten', 'Zahlenraum bis 20, bis 100 oder bis 1000'] }] },
+    'kontospiel': { teile: [
+      { titel: 'Negative Zahlen addieren und subtrahieren', ab: 6, zweck: 'Entdecken und Verstehen', punkte: ['Guthaben- und Schuldenkarten nehmen oder abgeben, den Kontostand am Zahlenstrahl verfolgen', 'Vier Stufen: Mit Sicherheitsnetz → Karten allein legen → Rechnen und prüfen → Kopfrechnen'] }] },
+    'vorzeichen-labor': { teile: [
+      { titel: 'Multiplikation mit negativen Zahlen', ab: 6, zweck: 'Entdecken', punkte: ['Ein Roboter springt auf dem Zahlenstrahl. Die Kinder füllen eine Regel-Tafel und finden die Vorzeichenregel selbst.', 'Vier Stufen von „Mit Sicherheitsnetz“ bis „Ohne Roboter“'] }] },
+    'prozent-laden': { teile: [
+      { titel: 'Prozentrechnung (Prozentwert, Grundwert, Prozentsatz)', ab: 7, zweck: 'Verstehen und Üben', punkte: ['Im Laden und in Situationen aus der Berufsorientierung: erst zuordnen, was gegeben und was gesucht ist, dann mit einem Werkzeug rechnen (Dreisatz, Formel-Dreieck, Faktor oder Prozentstreifen). Ein Taschenrechner ist immer dabei.', 'Vier Stufen bis zu Sachaufgaben. Du wählst Wege, Bereiche und Zahlen (leicht, mittel, schwer).'] }] },
+    'bruch-pizzeria': { kurz: 'Sechs Bereiche mit vier bis sechs Stufen. Jede Aufgabe läuft in kleinen Schritten mit Hilfe in drei Stufen. Du wählst die Nenner und die sichtbaren Bereiche (auch als Grundpaket für Förderklassen).', teile: [
+      { titel: 'Brüche verstehen', ab: 6, zweck: 'Verstehen', punkte: ['Zähler und Nenner, gleich große Teile, Brüche darstellen, ablesen und vergleichen'] },
+      { titel: 'Erweitern, Kürzen und Vergleichen', ab: 6, zweck: 'Verstehen und Üben', punkte: ['Mit gemeinsamem Nenner vergleichen'] },
+      { titel: 'Addieren und Subtrahieren', ab: 6, zweck: 'Verstehen und Üben', punkte: [] },
+      { titel: 'Unechte Brüche und gemischte Zahlen', ab: 6, zweck: 'Verstehen und Üben', punkte: ['Umwandeln in beide Richtungen'] },
+      { titel: 'Brüche am Zahlenstrahl', ab: 6, zweck: 'Verstehen', punkte: ['Der Zahlenstrahl als Lieferroute von 0 bis 3 km'] },
+      { titel: 'Malnehmen', ab: 6, zweck: 'Verstehen', punkte: ['Zahl mal Bruch, Bruch von einer Menge, Bruch mal Bruch an der Partypizza'] }] }
+  };
+  (window.KATALOG || []).forEach(k => { if (I[k.id]) k.info = I[k.id]; });
+})();

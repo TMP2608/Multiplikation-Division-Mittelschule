@@ -72,7 +72,7 @@
    Liest die Runden aus act/<Code> (g = 'bruch-pizzeria'). Jede Runde meldet
    ihre Aufgaben mit Versuchen, Hilfen und erkannten Fehlerarten.
    Anmeldung: dieselbe Klassen-Sitzung wie im Lehrkraftbereich der Lernplattform
-   (gleicher Tab). Schreibt nur die Vorgaben (Nenner, Bereiche, Laden), wie im Zehnerübergang.
+   (gleicher Tab). Schreibt nur die Vorgaben (Nenner, Bereiche), wie im Zehnerübergang.
    Aufbau und Design wie die Auswertung des Prozent-Ladens.
    ========================================================================= */
 (function () {
@@ -134,7 +134,7 @@
 
   /* Bezeichnungen, Auswertung und Förderhinweise: bruch-pizzeria/auswertung.js (gemeinsam mit der Lernplattform) */
   const BA = window.BPAuswertung;
-  const { BEREICHE, STUFEN, stufeName, anzahl, STUFEN_GESAMT, NENNER, NENNER_STD, LADEN, BEREIT, MAXHILFE, punkteVon, FAELLE, ART, FEHLER, NAME, foerderText, leer, auswerten, empfohlen, geschafft, hinweise, hinweisTxt, stufeVon } = BA;
+  const { BEREICHE, BEREICH_IDS, STUFEN, stufeName, anzahl, STUFEN_GESAMT, NENNER, NENNER_STD, BEREIT, MAXHILFE, punkteVon, FAELLE, ART, FEHLER, NAME, foerderText, leer, auswerten, empfohlen, geschafft, hinweise, hinweisTxt, stufeVon, posVon, posText, bereicheVon } = BA;
 
   /* ---------- Daten ---------- */
   const S = { tage: lsGet('bp_lk_tage', 7), laden: false, daten: null, fehler: 0 };
@@ -162,11 +162,11 @@
   const datenVon = code => S.daten && S.daten.kinder[code];
   // „So wird gerechnet“ – wie im Mathemonster (einheitlich in allen Auswertungen)
   const SO_GERECHNET = '<details class="dbp fa-how noprint"><summary><b>So wird gerechnet</b></summary><ul>'
-    + '<li><b>Grundlage</b> sind die Runden im gewählten Zeitraum (10 Aufgaben je Runde, dazu bis zu 3 Zwillingsaufgaben). Bei abgebrochenen Runden zählen die schon gelösten Aufgaben mit, für Bestwerte nur beendete Runden. Die zwei Übungsaufgaben beim ersten Start einer Stufe zählen nicht.</li>'
-    + '<li><b>Punkt:</b> Das Kind bekommt einen Punkt, wenn die erste Lösung stimmt. Jede Aufgabe wird bis zur richtigen Lösung gespielt.</li>'
-    + '<li><b>Hilfe</b> = abgefangener Knopf in Stufe 1, „Wie geht das?“ oder ein Hinweis nach einer falschen Eingabe (1. was falsch ist, 2. der Weg, 3. das Bild zählt mit).</li>'
+    + '<li><b>Grundlage</b> sind die Runden im gewählten Zeitraum (10 Aufgaben je Runde). Bei abgebrochenen Runden zählen die schon gelösten Aufgaben mit, für Bestwerte nur beendete Runden. Die zwei Übungsaufgaben beim ersten Start einer Stufe zählen nicht.</li>'
+    + '<li><b>Punkt:</b> Das Kind bekommt einen Punkt, wenn alle Schritte der Aufgabe beim ersten Versuch stimmen und keine Hilfe die Lösung gezeigt hat. Jede Aufgabe wird bis zur richtigen Lösung gespielt.</li>'
+    + '<li><b>Hilfe</b> gibt es je Schritt in drei Stufen: 1. Denkanstoß (kostet nichts), 2. am Bild zeigen, 3. Lösung des Schritts. Stufe 2 und 3 kosten den Punkt und zählen als Hilfe. Nach drei falschen Versuchen zeigt das Spiel die Lösung des Schritts.</li>'
     + '<li><b>Ohne Fehler</b> heißt: beim ersten Versuch richtig und ohne Hilfe.</li>'
-    + '<li><b>Aufgabentypen:</b> Die Aufgabenarten der fünf Bereiche sind zu Typen zusammengefasst (z. B. Erweitern = feiner schneiden und auf einen Nenner bringen). Aufgaben aus dem Pizzeria-Dienst zählen bei ihrem Typ mit.</li>'
+    + '<li><b>Aufgabentypen:</b> Die Aufgabenarten der sechs Bereiche sind zu Typen zusammengefasst (z. B. Erweitern = am Bild und gerechnet). Runden aus Version 2 werden auf die neuen Bereiche und Stufen umgerechnet.</li>'
     + '<li><b>Fehlerarten</b> erkennt das Spiel an der falschen Eingabe (z. B. Zähler und Nenner vertauscht, Nenner mitmultipliziert, Striche statt Sprünge gezählt).</li>'
     + '<li><b>Stufen:</b> Alle Stufen sind für die Kinder wählbar. Das Spiel empfiehlt die nächste Stufe nach einer Runde mit mindestens ' + BEREIT + ' von 10 Punkten und höchstens ' + MAXHILFE + ' Aufgaben mit Hilfe. Empfohlene Stufe = eine über der höchsten Stufe, in der das geschafft wurde (je Bereich). Die geschafften Stufen gelten auf allen Geräten des Kindes.</li>'
     + '<li><b>Förderhinweis</b> bei einem Aufgabentyp ab 2 Fehlern, die mindestens 30 % der Aufgaben dieses Typs ausmachen; bei Fehlerarten ab 2 Aufgaben. „Förderbedarf“ zeigt je Kind den wichtigsten Hinweis.</li>'
@@ -215,11 +215,14 @@
     const f = t.f, a = ART[f] || f;
     let x = '';
     if (t.a != null && typeof t.a === 'string') x = t.a + (t.r === 'l' ? ' > ' : t.r === 'r' ? ' < ' : t.r === '=' ? ' = ' : ' ? ') + t.b;
-    else if (f === 'plus') x = frTxt(t.a, t.n) + ' + ' + frTxt(t.c, t.n);
-    else if (f === 'blechMal' || f === 'malBruch') x = frTxt(t.a, t.b) + ' · ' + frTxt(t.c, t.d);
+    else if (f === 'plus' || f === 'plusG') x = frTxt(t.a, t.n) + ' + ' + frTxt(t.c, t.n);
+    else if (f === 'minusG') x = frTxt(t.a, t.n) + ' − ' + frTxt(t.c, t.n);
+    else if (f === 'plusV' || f === 'minusV') x = t.a + (f === 'plusV' ? ' + ' : ' − ') + t.b;
+    else if (f === 'hauptnenner') x = t.a + ' und ' + t.b + ' → Nenner ' + t.K;
+    else if (f === 'blechMal' || f === 'malBruch' || f === 'partyMal') x = frTxt(t.a, t.b) + ' · ' + frTxt(t.c, t.d);
     else if (f === 'malGanz' || f === 'malGanzR') x = t.k + ' · ' + frTxt(t.z, t.n);
     else if (f === 'menge' || f === 'mengeGramm') x = frTxt(t.z, t.n) + ' von ' + t.M + (f === 'mengeGramm' ? ' g' : '');
-    else if (f === 'feiner' || f === 'erwNenner') x = frTxt(t.z, t.n) + ' → ' + t.m + 'tel';
+    else if (f === 'feiner' || f === 'erwNenner' || f === 'erwBild') x = frTxt(t.z, t.n) + ' = ?/' + t.m;
     else if (f === 'rezept') x = 'in ' + t.n + ' Stücke';
     else if (t.z != null && t.n) x = frTxt(t.z, t.n);
     return a + (x ? ' · <b>' + esc(x) + '</b>' : '') + (t.dienst ? ' ' + tag('off', 'Dienst') : '') + (t.zw ? ' ' + tag('off', 'Zwilling') : '');
@@ -227,7 +230,7 @@
   const zeitraum = () => '<div class="dbrange noprint" role="group" aria-label="Zeitraum">' + [[7, '7 Tage'], [30, '30 Tage'], [0, 'Alles']].map(([v, l]) => '<button class="dbchip' + (S.tage === v ? ' on' : '') + '" data-tage="' + v + '" aria-pressed="' + (S.tage === v) + '">' + l + '</button>').join('') + '</div>';
   const zeitText = () => S.tage ? 'Letzte ' + S.tage + ' Tage' : 'Gesamter Zeitraum';
   const stand = () => S.laden ? 'Daten werden geladen …' : S.daten ? 'Stand ' + new Date(S.daten.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : '';
-  const bsTag = (b, s) => b === 6 ? tag('off', 'Dienst') : b ? tag('off', 'B' + b + ' · S' + s) : '–';
+  const bsTag = (b, s) => b === 0 && s ? tag('off', 'Dienst (alt)') : b ? tag('off', 'B' + b + ' · S' + s) : '–';
 
   /* ---------- Übersicht: drei Zahlen + eine Zeile je Kind (wie im Mathemonster) ---------- */
   function ovSeite(o) {
@@ -264,7 +267,7 @@
       if (!a) return { n: 0, pos: '', h: { t: '', k: '' } };
       if (!a.runden.length) return { n: 0, pos: '', h: { t: S.tage ? 'in den letzten ' + S.tage + ' Tagen nicht gespielt' : 'noch nicht gespielt', k: 'warn' } };
       const u = BA.ueberblick(a);   // gleiche Regel wie in der Übersicht der Lernplattform
-      const pos = '<span><b>' + esc(u.pos) + '</b>' + (u.bereich !== 6 ? ' · ' + u.punkte + ' von 10 Punkten' : '') + '</span><span class="ov-pm"><span class="dbmeter"><i style="width:' + (u.bereich !== 6 ? u.punkte * 10 : 0) + '%"></i></span><em>' + esc(u.stufeName) + '</em></span>';
+      const pos = '<span><b>' + esc(u.pos) + '</b>' + (!u.alt ? ' · ' + u.punkte + ' von 10 Punkten' : '') + '</span><span class="ov-pm"><span class="dbmeter"><i style="width:' + (!u.alt ? u.punkte * 10 : 0) + '%"></i></span><em>' + esc(u.stufeName) + '</em></span>';
       return { n: u.n, pos, h: u.hinweis };
     } });
   }
@@ -285,7 +288,7 @@
   }
   /* Stufen der Klasse: je Bereich, wie viele Kinder jede Stufe geschafft haben */
   function stufenKlasseHTML(aktiv, D) {
-    return '<div class="bp-ber">' + [1, 2, 3, 4, 5].map(b => '<div class="bp-ber-z"><b>' + b + ' · ' + esc(BEREICHE[b]) + '</b><div class="bp-st">'
+    return '<div class="bp-ber">' + BEREICH_IDS.map(b => '<div class="bp-ber-z"><b>' + b + ' · ' + esc(BEREICHE[b]) + '</b><div class="bp-st">'
       + STUFEN[b].map((n, i) => { const s = i + 1, gs = aktiv.filter(k => datenVon(k.code).bereit[b + '-' + s]).length, gp = aktiv.filter(k => datenVon(k.code).stufen[b + '-' + s]).length;
         return '<span class="bp-sc" title="' + esc(n) + '"><em>Stufe ' + s + '</em>' + esc(n) + '<i>' + (D ? gs + ' geschafft · ' + gp + ' gespielt' : '…') + '</i></span>'; }).join('')
       + '</div></div>').join('') + '</div>';
@@ -346,10 +349,10 @@
     }
     const A = a || leer(), l = A.letzte || { b: 0, s: 0 };
     body += '<div class="dbgrid k4">'
-      + kpi({ icon: 'iterations', label: 'Runden', value: W(String(A.runden.length)), sub: D ? 'Spielzeit ' + fmtDauer(A.dauer) + (A.dienst ? ' · ' + A.dienst + ' im Dienst' : '') : '' })
+      + kpi({ icon: 'iterations', label: 'Runden', value: W(String(A.runden.length)), sub: D ? 'Spielzeit ' + fmtDauer(A.dauer) + (A.dienst ? ' · ' + A.dienst + ' im Dienst (alt)' : '') : '' })
       + kpi({ icon: 'checklist', label: 'Aufgaben', value: W(String(A.aufgaben)), sub: D ? A.hilfe + ' mit Hilfe oder mehreren Versuchen' : '' })
       + kpi({ icon: 'check-circle', label: 'Ohne Fehler', value: W(pct(A.ohne, A.aufgaben) + '<small> %</small>'), meter: D && A.aufgaben ? A.ohne / A.aufgaben : null, mtone: 'good', sub: D ? A.ohne + ' von ' + A.aufgaben : '' })
-      + kpi({ icon: 'milestone', label: 'Geschaffte Stufen', value: W(geschafft(A) + '<small> / ' + STUFEN_GESAMT + '</small>'), sub: D ? (l.b === 6 ? 'zuletzt im Dienst' : l.b ? 'zuletzt Bereich ' + l.b + ', Stufe ' + l.s : '') : '' })
+      + kpi({ icon: 'milestone', label: 'Geschaffte Stufen', value: W(geschafft(A) + '<small> / ' + STUFEN_GESAMT + '</small>'), sub: D ? (l.b === 0 && l.s ? 'zuletzt im Dienst (alt)' : l.b ? 'zuletzt Bereich ' + l.b + ', Stufe ' + l.s : '') : '' })
       + '</div>'
       + '<div class="dbgrid g2">'
       + panel(ic('light-bulb') + ' Förderhinweise', 'Aus wiederholten Fehlern abgeleitet', D ? hinweisHTML(A) : '<p class="dbmuted">…</p>')
@@ -357,7 +360,7 @@
       + panel(ic('alert') + ' Typische Fehler', '', D ? fehlerArtenHTML(A) : '<p class="dbmuted">…</p>')
       + panel(ic('graph-bar-vertical') + ' Welche Nenner machen Mühe?', '', D ? nennerHTML(A) : '<p class="dbmuted">…</p>')
       + '</div>'
-      + panel(ic('trophy') + ' Beste Punkte je Stufe', 'Nur ganze Runden im Zeitraum · grün = geschafft · Empfehlung wie im Spiel', '<div class="bp-ber">' + [1, 2, 3, 4, 5].map(b => {
+      + panel(ic('trophy') + ' Beste Punkte je Stufe', 'Nur ganze Runden im Zeitraum · grün = geschafft · Empfehlung wie im Spiel', '<div class="bp-ber">' + BEREICH_IDS.map(b => {
         const e = empfohlen(A, b), gespieltB = Object.keys(A.stufen).some(x => +x.split('-')[0] === b);
         return '<div class="bp-ber-z"><b>' + b + ' · ' + esc(BEREICHE[b]) + '</b><div class="dbhb">' + STUFEN[b].map((n, i) => { const s = i + 1, key = b + '-' + s;
           return '<div class="dbhb-r"><span class="dbhb-l">Stufe ' + s + ' · ' + esc(n) + (s === e && gespieltB ? ' ' + tag('ok', 'empfohlen') : '') + '</span><span class="dbhb-t"><i style="width:' + ((A.best[key] || 0) * 10) + '%;background:' + (A.bereit[key] ? 'var(--db-s3)' : 'var(--db-s1)') + '"></i></span><b>' + (A.best[key] != null ? A.best[key] + ' Punkte' : '–') + '</b></div>'; }).join('') + '</div></div>';
@@ -367,12 +370,12 @@
       fa.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Aufgabe</th><th>Falsche Eingaben</th><th>Fehlerart</th><th>Stufe</th><th>Datum</th></tr></thead><tbody>'
         + fa.slice(0, 60).map(t => '<tr><td class="uz-auf">' + aufgTxt(t) + '</td><td class="uz-in">' + ((t.e || []).length ? t.e.map(x => esc(String(x))).join(', ') : '<span class="dbmuted">–</span>') + '</td>'
           + '<td>' + Array.from(new Set(t.d || [])).map(d => esc(FEHLER[d] || d)).join(', ') + ((t.v || 1) > 1 ? ' ' + tag('off', t.v + ' Versuche') : '') + (t.h ? ' ' + tag('off', (+t.h > 1 ? t.h + ' Hilfen' : 'Hilfe')) : '') + '</td>'
-          + '<td>' + bsTag(t.dienst ? 6 : t.ber || t.bereich, t.st || t.stufe) + '</td><td>' + fmtD(t.t) + '</td></tr>').join('')
+          + '<td>' + bsTag(t.bereich, t.stufe) + '</td><td>' + fmtD(t.t) + '</td></tr>').join('')
         + '</tbody></table></div>' + (fa.length > 60 ? '<p class="dbmuted small">Es werden die neuesten 60 angezeigt.</p>' : '')
         : '<p class="dbmuted">' + (D ? 'Keine Aufgabe mit Fehlern oder Hilfe.' : '…') + '</p>');
     body += panel(ic('history') + ' Runden', '',
       A.runden.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Datum</th><th>Bereich und Stufe</th><th>Aufgaben</th><th>Punkte</th><th>Aufgaben mit Hilfe</th><th>Dauer</th><th></th></tr></thead><tbody>'
-        + A.runden.map(r => { const z = r.z || {}, b = +z.bereich || 0, st = stufeVon(r); return '<tr><td>' + fmtDT(r.t) + '</td><td>' + (b === 6 ? 'Pizzeria-Dienst' + (z.muenzen ? ' · ' + z.muenzen + ' Münzen' : '') : b ? b + '.' + st + ' · ' + esc(stufeName(b, st)) : '–') + '</td><td>' + (z.gespielt || '–') + '</td><td>' + punkteVon(z) + '</td><td>' + (z.hilfe != null ? z.hilfe : '–') + (z.bereit ? ' ' + tag('ok', 'geschafft') : '') + '</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') : '') + '</td></tr>'; }).join('')
+        + A.runden.map(r => { const z = r.z || {}, [b, st] = posVon(r); return '<tr><td>' + fmtDT(r.t) + '</td><td>' + (b === 0 && st ? 'Pizzeria-Dienst (alte Version)' : b ? b + '.' + st + ' · ' + esc(stufeName(b, st)) : '–') + '</td><td>' + (z.gespielt || '–') + '</td><td>' + punkteVon(z) + '</td><td>' + (z.hilfe != null ? z.hilfe : '–') + (z.bereit ? ' ' + tag('ok', 'geschafft') : '') + '</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') : '') + '</td></tr>'; }).join('')
         + '</tbody></table></div>' : '<p class="dbmuted">…</p>');
     body += '</div>';
     return shell({ active: 'uebersicht', title: esc(k.name), body: mitErklaerung(body) });
@@ -381,11 +384,11 @@
   /* ---------- Vorgaben der Lehrkraft (Leitfaden Abschnitt 10) ----------
      Gespeichert in den Klassendaten (verschlüsselt): plattform.vorgaben['bruch-pizzeria'] = {klasse, kinder: {<Code>: v}}
      und für jedes Kind in cmds/<Code>/vorgaben/bruch-pizzeria (die Kinder können die Klassendaten nicht lesen).
-     v = {nenner: [2…12], bereiche: [1…6] (6 = Dienst), dienstFrei: [1…5], laden: true|false, ladenKat: [Abteilungen] (fehlt = alle), t}.
-     Keine Vorgabe = Halbe bis Achtel ohne Fünftel, alle Bereiche, Laden mit allen Abteilungen.
-     Grundpaket für Förderklassen: Bereiche 1–3 und Dienst, Laden nur Küche, Werkzeuge, Beläge und Rezepte. */
-  const STANDARD = { nenner: NENNER_STD.slice(), bereiche: [1, 2, 3, 4, 5, 6], dienstFrei: [], laden: true, ladenKat: Object.keys(LADEN) };
-  const GRUNDPAKET = { bereiche: [1, 2, 3, 6], ladenKat: ['ofen', 'werkzeug', 'belag', 'rezept'], laden: true };
+     v = {v: 3, nenner: [2…12], bereiche: [1…6], t}. Vorgaben aus Version 2 (ohne v: 3) meinen die alten Bereiche und werden umgerechnet.
+     Keine Vorgabe = Halbe bis Achtel ohne Fünftel, alle Bereiche.
+     Grundpaket für Förderklassen: Bereiche 1 bis 3 (Brüche verstehen, Erweitern/Kürzen/Vergleichen, Addieren/Subtrahieren). */
+  const STANDARD = { v: 3, nenner: NENNER_STD.slice(), bereiche: BEREICH_IDS.slice() };
+  const GRUNDPAKET = { bereiche: [1, 2, 3] };
   const vgDaten = () => { const P = C.plat(C.K.T), V = P.vorgaben && typeof P.vorgaben === 'object' ? P.vorgaben : {}, r = V[SPIEL] || {}; return { klasse: r.klasse || null, kinder: r.kinder || {} }; };
   const vgFuer = code => { const d = vgDaten(); return d.kinder[code] || d.klasse || null; };
   const vgText = v => v ? BA.vgText(v) : '';
@@ -395,26 +398,20 @@
     const d = vgDaten(), v = ziel === 'klasse' ? d.klasse : d.kinder[ziel] || null, w = (ziel === 'klasse' ? v : (v || d.klasse)) || {};
     const liste = (x, alle, std) => Array.isArray(x) && x.filter(y => alle.includes(y)).length ? alle.filter(y => x.map(String).includes(String(y))) : std.slice();
     ENTWURF = { ziel, aktiv: ziel === 'klasse' ? !!v : true, werte: {
-      nenner: liste(w.nenner, NENNER, STANDARD.nenner), bereiche: liste(w.bereiche, [1, 2, 3, 4, 5, 6], STANDARD.bereiche),
-      dienstFrei: Array.isArray(w.dienstFrei) ? [1, 2, 3, 4, 5].filter(b => w.dienstFrei.map(Number).includes(b)) : [],
-      laden: w.laden !== false, ladenKat: liste(w.ladenKat, Object.keys(LADEN), STANDARD.ladenKat) }, msg: '' };
+      nenner: liste(w.nenner, NENNER, STANDARD.nenner), bereiche: w.bereiche ? bereicheVon(w) : STANDARD.bereiche.slice() }, msg: '' };
     return ENTWURF;
   }
   function formHTML(E) {
     const w = E.werte, chip = (attr, k, on, txt, aus) => '<button type="button" class="dbchip' + (on ? ' on' : '') + '" ' + attr + '="' + k + '" aria-pressed="' + on + '"' + (aus ? ' disabled' : '') + '>' + esc(txt) + '</button>';
-    const grund = GRUNDPAKET.bereiche.join() === w.bereiche.join() && GRUNDPAKET.ladenKat.slice().sort().join() === w.ladenKat.slice().sort().join() && w.laden;
-    return (E.ziel === 'klasse' ? '<label class="uz-check"><input type="checkbox" data-vg="aktiv"' + (E.aktiv ? ' checked' : '') + '><div><b>Vorgaben für die Klasse verwenden</b><span>Aus: Halbe, Drittel, Viertel, Sechstel und Achtel, alle Bereiche, Laden mit allen Abteilungen.</span></div></label>' : '')
+    const grund = GRUNDPAKET.bereiche.join() === w.bereiche.join();
+    return (E.ziel === 'klasse' ? '<label class="uz-check"><input type="checkbox" data-vg="aktiv"' + (E.aktiv ? ' checked' : '') + '><div><b>Vorgaben für die Klasse verwenden</b><span>Aus: Halbe, Drittel, Viertel, Sechstel und Achtel, alle Bereiche.</span></div></label>' : '')
       + '<div class="' + (E.aktiv ? '' : 'uz-aus') + '">'
-      + '<div class="uz-check" style="cursor:default"><div style="flex:1"><b>Grundpaket für Förderklassen</b><span>Nur Bereich 1 bis 3 und der Pizzeria-Dienst. Im Laden nur Küche, Werkzeuge, Beläge und Rezepte. Weniger Ablenkung, klare Ziele.</span></div><button type="button" class="tbtn' + (grund ? '' : ' primary') + '" id="vgGrund"' + (grund ? ' disabled' : '') + '>' + (grund ? ic('check') + '<span>Gewählt</span>' : '<span>Übernehmen</span>') + '</button></div>'
+      + '<div class="uz-check" style="cursor:default"><div style="flex:1"><b>Grundpaket für Förderklassen</b><span>Nur Bereich 1 bis 3: Brüche verstehen, Erweitern, Kürzen und Vergleichen, Addieren und Subtrahieren. Weniger Ablenkung, klare Ziele.</span></div><button type="button" class="tbtn' + (grund ? '' : ' primary') + '" id="vgGrund"' + (grund ? ' disabled' : '') + '>' + (grund ? ic('check') + '<span>Gewählt</span>' : '<span>Übernehmen</span>') + '</button></div>'
       + '<div class="uz-feld"><span>Nenner (in so viele Stücke wird geschnitten)</span><div class="dbrange" role="group" aria-label="Nenner">' + NENNER.map(n => chip('data-vgn', n, w.nenner.includes(n), String(n))).join('') + '</div></div>'
-      + '<p class="dbmuted small" style="margin:-6px 0 12px">Mindestens ein Nenner. Gilt in allen Bereichen und im Dienst. Für Vergleiche mit verschiedenen Nennern (Bereich 2, Stufe 2) braucht es zwei Nenner, die keine Vielfachen sind (z. B. 3 und 4).</p>'
-      + '<div class="uz-feld"><span>Sichtbare Bereiche</span><div class="dbrange" role="group" aria-label="Bereiche">' + [1, 2, 3, 4, 5, 6].map(b => chip('data-vgb', b, w.bereiche.includes(b), b === 6 ? 'Dienst' : b + ' · ' + BEREICHE[b])).join('') + '</div></div>'
+      + '<p class="dbmuted small" style="margin:-6px 0 12px">Mindestens ein Nenner. Gilt in allen Bereichen. Für Vergleiche und Rechnungen mit verschiedenen Nennern braucht es mindestens zwei Nenner (z. B. 3 und 4). Am Zahlenstrahl kommen nur Nenner bis 6 vor, damit die Striche groß genug zum Antippen bleiben.</p>'
+      + '<div class="uz-feld"><span>Sichtbare Bereiche</span><div class="dbrange" role="group" aria-label="Bereiche">' + BEREICH_IDS.map(b => chip('data-vgb', b, w.bereiche.includes(b), b + ' · ' + BEREICHE[b])).join('') + '</div></div>'
       + '<p class="dbmuted small" style="margin:-6px 0 12px">Mindestens ein Bereich. Alle Stufen eines sichtbaren Bereichs sind wählbar; das Spiel empfiehlt die nächste.</p>'
-      + '<div class="uz-feld"><span>Im Dienst auch ohne geschaffte Stufe</span><div class="dbrange" role="group" aria-label="Im Dienst frei">' + [1, 2, 3, 4, 5].map(b => chip('data-vgd', b, w.dienstFrei.includes(b), 'Bereich ' + b, !w.bereiche.includes(b))).join('') + '</div></div>'
-      + '<p class="dbmuted small" style="margin:-6px 0 12px">Normal kommen im Dienst nur Aufgaben aus geschafften Stufen. Hier gewählte Bereiche kommen sofort vor.</p>'
-      + '<div class="uz-feld"><span>Laden und eigene Pizzeria</span><div class="dbrange" role="group" aria-label="Laden">' + chip('data-vgl', '1', w.laden, 'mit Münzen und Laden') + chip('data-vgl', '0', !w.laden, 'ohne Laden') + '</div></div>'
-      + '<div class="uz-feld' + (w.laden ? '' : ' uz-aus') + '"><span>Abteilungen im Laden</span><div class="dbrange" role="group" aria-label="Abteilungen im Laden">' + Object.keys(LADEN).map(k => chip('data-vgk', k, w.ladenKat.includes(k), LADEN[k])).join('') + '</div></div>'
-      + '<p class="dbmuted small" style="margin:6px 0 12px">Nur Sie legen das fest, die Kinder können es im Spiel nicht ändern. Gekaufte Dinge bleiben erhalten.</p>'
+      + '<p class="dbmuted small" style="margin:6px 0 12px">Nur Sie legen das fest, die Kinder können es im Spiel nicht ändern.</p>'
       + '</div><div class="tbtnrow"><button class="tbtn primary" id="vgSpeichern">' + ic('megaphone') + '<span>Speichern und senden</span></button>'
       + (E.ziel !== 'klasse' && vgDaten().kinder[E.ziel] ? '<button class="tbtn ghost" id="vgWeg">' + ic('undo') + '<span>Eigene Vorgabe entfernen</span></button>' : '')
       + (E.ziel !== 'klasse' ? '<button class="tbtn ghost" data-go="#/vorgaben">Abbrechen</button>' : '') + '</div>'
@@ -431,7 +428,7 @@
     const zeilen = ks.map(k => { const eig = d.kinder[k.code], v = eig || d.klasse;
       return '<tr><td><b>' + esc(k.name) + '</b></td><td>' + (eig ? tag('warn', 'eigene Vorgabe') : d.klasse ? tag('ok', 'Klasse') : tag('off', 'Standard')) + '</td><td>' + esc(vgText(v || STANDARD)) + '</td>'
         + '<td style="text-align:right"><button class="tbtn" data-go="#/vorgaben/' + esc(k.code) + '">' + ic('pencil') + '<span>' + (eig ? 'Ändern' : 'Festlegen') + '</span></button></td></tr>'; }).join('');
-    const body = '<div class="dash"><div class="dbhead"><div><h2>Vorgaben</h2><p class="dbsub">Lege fest, mit welchen Nennern die Kinder üben, welche Bereiche sie sehen und wie der Laden aussieht. Die Kinder sehen die Vorgabe beim nächsten Öffnen des Spiels.</p></div></div>'
+    const body = '<div class="dash"><div class="dbhead"><div><h2>Vorgaben</h2><p class="dbsub">Lege fest, mit welchen Nennern die Kinder üben und welche Bereiche sie sehen. Die Kinder sehen die Vorgabe beim nächsten Öffnen des Spiels.</p></div></div>'
       + '<div class="dbgrid g2">'
       + panel(ic('people') + ' Ganze Klasse', d.klasse ? 'Aktuell: ' + esc(vgText(d.klasse)) : 'Aktuell: Standard (' + esc(vgText(STANDARD)) + ')', formHTML(entwurfFuer('klasse')))
       + panel(ic('person') + ' Einzelne Kinder', 'Eine eigene Vorgabe ersetzt die der Klasse, z. B. zum Fördern oder Fordern.',
@@ -442,8 +439,8 @@
   async function vgSpeichern(entfernen) {
     const E = ENTWURF, btn = $('#vgSpeichern'); if (!E) return;
     if (btn) { btn.disabled = true; btn.innerHTML = ic('hourglass') + '<span>Bitte warten …</span>'; }
-    const w = E.werte, alleKat = w.ladenKat.length === Object.keys(LADEN).length;
-    const v = entfernen || !E.aktiv ? null : Object.assign({ nenner: w.nenner.slice(), bereiche: w.bereiche.slice(), dienstFrei: w.dienstFrei.filter(b => w.bereiche.includes(b)), laden: !!w.laden }, alleKat ? {} : { ladenKat: w.ladenKat.slice() }, { t: Date.now() });
+    const w = E.werte;
+    const v = entfernen || !E.aktiv ? null : { v: 3, nenner: w.nenner.slice(), bereiche: w.bereiche.slice(), t: Date.now() };
     try {
       await C.updateClass(T => {
         const P = C.plat(T); P.vorgaben = P.vorgaben && typeof P.vorgaben === 'object' ? P.vorgaben : {};
@@ -468,15 +465,13 @@
   document.addEventListener('click', e => {
     if (!ENTWURF) return;
     const W = ENTWURF.werte, cl = s => e.target.closest && e.target.closest(s);
-    if (cl('#vgGrund')) { W.bereiche = GRUNDPAKET.bereiche.slice(); W.ladenKat = GRUNDPAKET.ladenKat.slice(); W.laden = true; W.dienstFrei = W.dienstFrei.filter(b => W.bereiche.includes(b)); ENTWURF.msg = ''; zeichne(); return; }
-    const l = cl('[data-vgl]'); if (l) { W.laden = l.dataset.vgl === '1'; ENTWURF.msg = ''; zeichne(); return; }
-    const m = cl('[data-vgn],[data-vgb],[data-vgd],[data-vgk]');
+    if (cl('#vgGrund')) { W.bereiche = GRUNDPAKET.bereiche.slice(); ENTWURF.msg = ''; zeichne(); return; }
+    const m = cl('[data-vgn],[data-vgb]');
     if (m) {   // an- und abwählen; Nenner, Bereiche und Abteilungen: mindestens einer bleibt
-      const [feld, k, alle, min] = m.dataset.vgn ? ['nenner', +m.dataset.vgn, NENNER, 1] : m.dataset.vgb ? ['bereiche', +m.dataset.vgb, [1, 2, 3, 4, 5, 6], 1] : m.dataset.vgd ? ['dienstFrei', +m.dataset.vgd, [1, 2, 3, 4, 5], 0] : ['ladenKat', m.dataset.vgk, Object.keys(LADEN), 1];
+      const [feld, k, alle, min] = m.dataset.vgn ? ['nenner', +m.dataset.vgn, NENNER, 1] : ['bereiche', +m.dataset.vgb, BEREICH_IDS, 1];
       const x = W[feld];
       if (x.includes(k)) { if (x.length > min) x.splice(x.indexOf(k), 1); } else x.push(k);
       x.sort((p, q) => alle.indexOf(p) - alle.indexOf(q));
-      if (feld === 'bereiche') W.dienstFrei = W.dienstFrei.filter(b => W.bereiche.includes(b));
       ENTWURF.msg = ''; zeichne(); return;
     }
     if (cl('#vgSpeichern')) { vgSpeichern(false); return; }

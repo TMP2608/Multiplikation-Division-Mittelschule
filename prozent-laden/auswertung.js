@@ -6,13 +6,15 @@
    z (ab Version 2) zusätzlich: bereich (W, G, p; ab Version 3 auch M = Mischrunde), wege (freie Wege).
    Vorgabe stufen: freie Stufen (ab Version 3.1). Die Schreibweise W/P gilt für die ganze Klasse: Vorgabe 'prozent-laden-klasse' = {zeichen}.
    Ab Version 3: Weg s = Prozentstreifen, je Aufgabe m = 1 (aus einer Mischrunde), Fehlerarten gesucht, zuordnen (auch im Satz), schaetzen.
+   Ab Version 4: Aufgaben immer gemischt (bereich = M); gesucht = Karte in die falsche Spalte (gegeben/gesucht) gezogen,
+   zuordnen = Wert zum falschen Buchstaben gezogen oder im Werkzeug an die falsche Stelle gesetzt. Schätzen gibt es nicht mehr.
    Liste je Aufgabe: b (Bereich), w (Weg d = Dreisatz, f = Formel, k = Faktor), c (Situation), G, p, ok, v (Prüfversuche),
    h (Hilfen), d (Fehlerarten), ww (Wegwechsel). Runden der Version 1 (f, e, k) werden weiter gelesen.
    ========================================================================= */
 (function () {
   'use strict';
   const SPIEL = 'prozent-laden';
-  const STUFEN = ['', 'Mit Sicherheitsnetz', 'Allein rechnen', 'Selbst aufbauen', 'Sachaufgaben'];
+  const STUFEN = ['', 'Mit Sicherheitsnetz', 'Zuordnen und rechnen', 'Selbst aufbauen', 'Sachaufgaben'];
   const WEGE = { d: 'Dreisatz', f: 'Formel', k: 'Faktor', s: 'Prozentstreifen' }, BEREICHE = { W: 'Prozentwert', G: 'Grundwert', p: 'Prozentsatz' };
   const BEREICHE_ALLE = Object.assign({ M: 'gemischt' }, BEREICHE);   // Anzeige der gespielten Runde (M = Mischrunde)
   const BEREIT = 7, MAXHILFE = 3;   // nächste Stufe ab 7 von 10 Punkten und höchstens 3 Aufgaben mit Hilfe
@@ -36,13 +38,13 @@
     kehr: 'Ganzes durch Teil statt Teil durch Ganzes',
     rest: 'Rest bis 100 % statt Prozentsatz',
     rechnen: 'Verrechnet',
-    schaetzen: 'Falsch geschätzt (mehr oder weniger als die Hälfte, Ganzes größer als Teil)',
+    schaetzen: 'Falsch geschätzt (nur bis Version 3)',
     rRest: 'Rest statt Teil (Version 1)', formel: 'Falsch herum gerechnet (Version 1)', eMinus: 'Prozent und Euro verrechnet (Version 1)', aufschlag: 'Rabatt auf den neuen Preis bezogen (Version 1)'
   };
   const EINSTELLEN = {
-    zuordnen: 'Bekannte Werte falsch zugeordnet (G, p, W verwechselt)',
+    zuordnen: 'Werte falsch zugeordnet (G, p, W verwechselt)',
     formelwahl: 'Im Formel-Dreieck das Falsche als gesucht gewählt',
-    gesucht: 'Gesuchte Größe nicht erkannt (Mischrunde)',
+    gesucht: 'Gegeben und gesucht verwechselt',
     zTausch: 'Grundwert und Prozentwert verwechselt (Version 1)', zEinheit: 'Prozent und Euro vertauscht (Version 1)', zGesucht: 'Gesuchtes nicht erkannt (Version 1)', zRest: 'Rest beim neuen Preis (Version 1)', zSchieben: 'Schieber falsch gesetzt (Version 1)'
   };
   const FOERDER = {
@@ -57,8 +59,8 @@
     kehr: ['Teil durch Ganzes', 'Teilt das Ganze durch den Teil. Merksatz: Prozentsatz = Prozentwert : Grundwert. Mit 50 % prüfen lassen.'],
     rest: ['Prozentsatz und Rest', 'Gibt den Rest bis 100 % an. Klären, welcher Teil gefragt ist.'],
     rechnen: ['Rechnen', 'Wählt den richtigen Weg, verrechnet sich aber. Rechnen mit 10 und 100 (Komma verschieben) üben oder den Rechner freischalten.'],
-    zuordnen: ['G, p und W erkennen', 'Setzt die bekannten Werte an die falsche Stelle. Im Text G, p und W markieren lassen: Was ist das Ganze (100 %)?'],
-    gesucht: ['Gesuchte Größe erkennen', 'Erkennt in der Mischrunde nicht, was gesucht ist. Die Frage lesen lassen: Was kenne ich schon, was fehlt?'],
+    zuordnen: ['G, p und W erkennen', 'Ordnet die Werte dem falschen Buchstaben zu. Im Text G, p und W markieren lassen: Was ist das Ganze (100 %)?'],
+    gesucht: ['Gegeben und gesucht', 'Verwechselt, was gegeben und was gesucht ist. Die Frage lesen lassen: Was steht schon im Text, wonach wird gefragt?'],
     schaetzen: ['Schätzen', 'Schätzt falsch. Klären: 50 % ist die Hälfte, der Teil ist immer kleiner als das Ganze.'],
     formelwahl: ['Gesuchte Größe erkennen', 'Wählt im Dreieck das Falsche als gesucht. Die Frage unterstreichen und mit G, p oder W beschriften lassen.'],
     rRest: ['Teil und Rest unterscheiden', 'Verwechselt den Rabatt mit dem, was noch gezahlt wird.'],

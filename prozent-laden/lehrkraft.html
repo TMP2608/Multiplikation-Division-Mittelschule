@@ -213,7 +213,7 @@
       + '</div><p class="dbmuted small" style="margin:10px 0 0">Anteil der Aufgaben, die mit diesem Weg gelöst wurden. Freie Wege legen Sie unter „Vorgaben“ fest.</p>';
   }
   const frTxt = (z, n) => z + '/' + n;
-  const aufgTxt = t => (t.G != null ? 'G = ' + t.G + ', p = ' + t.p + ' %' : '') + ' · gesucht: ' + (BEREICHE[fall(t)] || '') + (t.m ? ' (Mischrunde)' : '') + (t.w ? ' · ' + WEGE[t.w] : '');
+  const aufgTxt = t => (t.G != null ? 'G = ' + t.G + ', p = ' + t.p + ' %' : '') + ' · gesucht: ' + (BEREICHE[fall(t)] || '') +  + (t.w ? ' · ' + WEGE[t.w] : '');
   const eingabeTxt = (t, x) => String(x) + (/p$/.test(fall(t)) ? ' %' : ' €');
   const zeitraum = () => '<div class="dbrange noprint" role="group" aria-label="Zeitraum">' + [[7, '7 Tage'], [30, '30 Tage'], [0, 'Alles']].map(([v, l]) => '<button class="dbchip' + (S.tage === v ? ' on' : '') + '" data-tage="' + v + '" aria-pressed="' + (S.tage === v) + '">' + l + '</button>').join('') + '</div>';
   const zeitText = () => S.tage ? 'Letzte ' + S.tage + ' Tage' : 'Gesamter Zeitraum';
@@ -399,7 +399,7 @@
       + '<div class="uz-feld"><span>Freie Rechenwege</span><div class="dbrange" role="group" aria-label="Rechenwege">' + Object.keys(WEGE).map(k => chip('data-vgw', k, w.wege.includes(k), WEGE[k])).join('') + '</div></div>'
       + '<p class="dbmuted small" style="margin:-6px 0 12px">Mindestens ein Weg. Die Kinder sehen nur die freien Wege. Ist mehr als ein Weg frei, wählen sie selbst und können jederzeit wechseln.</p>'
       + '<div class="uz-feld"><span>Bereiche (was gesucht ist)</span><div class="dbrange" role="group" aria-label="Bereiche">' + Object.keys(BEREICHE).map(k => chip('data-vgb', k, w.bereiche.includes(k), (k === 'W' ? klZeichen() : k) + ' · ' + BEREICHE[k])).join('') + '</div></div>'
-      + '<p class="dbmuted small" style="margin:-6px 0 12px">Sind mindestens zwei Bereiche frei, gibt es für die Kinder zusätzlich die Mischrunde „Gemischt“: Dort entscheiden sie in jeder Aufgabe selbst, was gesucht ist.</p>'
+      + '<p class="dbmuted small" style="margin:-6px 0 12px">Die Aufgaben kommen immer gemischt aus den freien Bereichen. Die Kinder ordnen in jeder Aufgabe selbst zu, was gegeben und was gesucht ist.</p>'
       + '<div class="uz-feld"><span>Freie Stufen</span><div class="dbrange" role="group" aria-label="Freie Stufen">' + STUFEN_ALLE.map(n => chip('data-vgs', n, w.stufen.includes(n), 'Stufe ' + n + ' · ' + STUFEN[n])).join('') + '</div></div>'
       + '<p class="dbmuted small" style="margin:-6px 0 12px">Mindestens eine Stufe. Die anderen sehen die Kinder mit Schloss: „Deine Lehrkraft schaltet diese Stufe frei.“ Ohne Vorgabe sind alle vier Stufen frei.</p>'
       + '<div class="uz-feld"><span>Mit diesen Zahlen üben</span><div class="dbrange" role="group" aria-label="Zahlen">' + ZAHLEN.map(n => chip('data-vgn', n, w.zahlen === n, ZW[n])).join('') + '</div></div>'
