@@ -199,7 +199,7 @@ const FORM_BODY = (() => {
       behind:c => '<path d="M36 86 L12 92 L32 106 L8 118 L30 128 L8 144 L32 150 L16 168 L40 166 M164 86 L188 92 L168 106 L192 118 L170 128 L192 144 L168 150 L184 168 L160 166" fill="#fff3c4" stroke="' + c.dk + '" stroke-width="3" stroke-linejoin="round"/>'},
     glibber:{n:'Glibbi', d:'M100 46 C152 46 174 88 172 130 C172 160 174 180 168 190 Q160 204 150 194 Q143 186 136 196 Q128 206 120 196 Q112 188 100 193 Q88 198 80 194 Q72 188 64 196 Q54 206 46 194 Q26 184 28 130 C26 88 48 46 100 46 Z',
       front:() => '<ellipse cx="66" cy="76" rx="13" ry="8" fill="#fff" opacity=".45" transform="rotate(-30 66 76)"/><circle cx="84" cy="64" r="4" fill="#fff" opacity=".45"/><path d="M176 172 q5 9 0 12 q-5 -3 0 -12 Z" fill="#fff" opacity=".5"/>'},
-    // Besondere Form: nur im Finale des Mathemonster-Passes
+    // Besondere Form: nur im Finale des MuDiverse-Passes
     stern:{n:'Sternli', d:BODY_D, special:true,
       behind:() => '<path d="M6 150 A94 26 -12 0 1 194 110" fill="none" stroke="#ffd98a" stroke-width="9" stroke-linecap="round" opacity=".9"/><path d="M6 150 A94 26 -12 0 1 194 110" fill="none" stroke="#fff6d0" stroke-width="3" stroke-linecap="round"/>',
       inner:() => { let s = ''; for (let k = 0; k < 18; k++){ const x = (k * 47) % 140 + 30, y = (k * 61) % 140 + 52; s += '<circle cx="' + x + '" cy="' + y + '" r="' + (k % 3 ? 1.4 : 2.4) + '" fill="#fff" opacity=".8"/>'; } return s; },
@@ -300,6 +300,14 @@ function kulisseCSS(it){ return 'background:' + ((it && it.g) || KULISSE_STANDAR
 function monsterStage(o){
   o = o || {}; const it = lookItem(o.look || {}, 'bg'), n = o.deko == null ? 7 : o.deko, sz = o.size || 78;
   const deko = it && it.d ? KULISSE_DEKO.slice(0, n).map(([x, y], k) => '<i style="position:absolute;left:' + x + '%;top:' + y + '%;font-size:' + (0.9 + (k * 7 % 22) / 22).toFixed(2) + 'em;opacity:.45;font-style:normal;pointer-events:none">' + String(it.d[k % it.d.length]).replace(/[<&]/g, '') + '</i>').join('') : '';
+  // Szene mit Boden (kern/monster-szenen.js, Kulisse aus dem Umkleidezimmer): Die Szene ist 400 × 760 groß und unten
+  // bündig („cover“). Bei einem quadratischen oder breiten Kästchen liegt ihr Boden (760 − bd) / 400 der Breite über der Unterkante.
+  // Das Monster steht darauf und wird so weit verkleinert, dass es ganz zu sehen ist (Stand 22.12.2026).
+  if (it && it.bd) {
+    const unten = (760 - it.bd) / 4, gr = Math.min(sz, Math.round(100 - unten - 6));
+    return '<div class="mstage mstage-szene ' + (o.stageCls || '') + '" style="position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;' + kulisseCSS(it) + '">'
+      + '<div class="mstage-m" style="position:relative;z-index:1;width:' + gr + '%;height:' + gr + '%;margin-bottom:' + (unten - 3).toFixed(1) + '%">' + monsterSVG(o) + '</div></div>';
+  }
   return '<div class="mstage ' + (o.stageCls || '') + '" style="position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;' + kulisseCSS(it) + '">' + deko
     + '<div class="mstage-m" style="position:relative;z-index:1;width:' + sz + '%;height:' + sz + '%">' + monsterSVG(o) + '</div></div>';
 }
@@ -364,6 +372,7 @@ const PET_ART = (() => {
 })();
 const petArtSVG = k => '<svg class="petart" viewBox="-4 -6 108 90" aria-hidden="true">' + PET_ART[k]() + '</svg>';
 const handArtSVG = k => '<svg class="petart" viewBox="146 108 56 72" aria-hidden="true">' + HAND_ART[k]() + '</svg>';
-if (typeof window !== 'undefined' && window.PLUMI_MONSTER) window.PLUMI_MONSTER.art({HEADS, EYES, FACES, BODIES, BODY_BEHIND, PATTERNS, PET_ART, HAND_ART});
+if (typeof window !== 'undefined' && window.PLUMI_MONSTER) window.PLUMI_MONSTER.art({HEADS, EYES, FACES, BODIES, BODY_BEHIND, PATTERNS, PET_ART, HAND_ART})
+if (typeof window !== 'undefined' && window.PIZZA_MONSTER) window.PIZZA_MONSTER.art({HEADS, EYES, FACES, BODIES, BODY_BEHIND, PATTERNS, PET_ART, HAND_ART});
 return {monsterSVG, petArtSVG, handArtSVG, swatchBg, lookItem, colorFill, monsterStage, kulisseCSS, FORM_BODY, FORM_ORDER, EXPR};
 })();

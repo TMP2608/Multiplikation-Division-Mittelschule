@@ -1,5 +1,5 @@
-// PluMiverse-Pass: eigene Gegenstände und Zeichnungen. Wird NUR von Spielen geladen, die sie brauchen (PluMi-Monster),
-// und zwar VOR monster-teile.js. Die Gegenstände werden hinten an COS angehängt, das Mathemonster bleibt unverändert.
+// PluMiverse-Pass: eigene Gegenstände und Zeichnungen. Wird NUR von Spielen geladen, die sie brauchen (PluMiverse),
+// und zwar VOR monster-teile.js. Die Gegenstände werden hinten an COS angehängt, das MuDiverse bleibt unverändert.
 // Reihenfolge nicht ändern: sie ist Teil der Spielstand-Codes.
 (() => {
 const P1 = '#2a1a3e';

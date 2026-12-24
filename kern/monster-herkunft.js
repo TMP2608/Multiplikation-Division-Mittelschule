@@ -18,6 +18,9 @@
     {"n": "Wolkenwerkstatt-Kapitel", "e": "☁️", "items": ["head:pm_fliegermuetze", "face:pm_fliegerbrille", "body:pm_wolkenpulli", "hand:pm_windrad", "pattern:pm_woelkchen", "pet:pm_schaefchen", "color:pm_himmel", "eyes:pm_wolken", "body:pm_fluegel", "hand:pm_flieger", "fx:pm_federn", "pet:pm_schwalbe", "head:pm_wetterhahn", "title:pm_wolkenforscher", "pet:pm_luftschiff", "bg:pm_wolkeninsel", "color:pm_abendrot", "title:pm_himmelsbaumeister"]}
     ], merk: [{"k": "au", "v": "glut", "n": "Schmiede-Leuchten"}, {"k": "fl", "v": "blatt", "n": "Blätterflügel"}, {"k": "ho", "v": "kristall", "n": "Perlmutthörnchen"}, {"k": "fl", "v": "stern", "n": "Wolkenflügel"}] }
   };
+  // Bruch-Pizzeria: nur der Pizzeria-Pass (Liste in kern/monster-pizza.js), keine Kisten
+  SPIELE['bruch-pizzeria'] = { name: 'Bruch-Pizzeria', kurz: 'Pizzeria', boerse: 'pizza', pm: false, nurPass: true, merk: [],
+    kapitel: [{ n: 'Pizzeria-Kapitel', e: '🍕', items: (window.PIZZA_MONSTER && window.PIZZA_MONSTER.pass) || [] }] };
   const MERK_GRUPPEN = [{ k: 'fl', n: 'Flügel', std: 'Normale Flügel', stufe: 2 }, { k: 'ho', n: 'Hörnchen', std: 'Normale Hörnchen', stufe: 1 }, { k: 'au', n: 'Leuchten', std: 'Normales Leuchten', stufe: 4 }];
   const id = c => c.s + ':' + c.k;
   const istPluMi = c => /^pm_/.test(c.k) || /^PM\d/.test(String(c.src));
@@ -27,6 +30,7 @@
     if (istPluMi(c) && !S.pm) return null;
     const k = id(c), kap = S.kapitel.find(x => x.items.includes(k));
     if (kap) return { art: 'pass', text: kap.n.replace('-Kapitel', '-Pass'), e: kap.e };
+    if (S.nurPass) return null;
     const src = String(c.src);
     if (src === 'C' || /^P\d+$/.test(src) || /^PM\d+$/.test(src)) return { art: 'kiste', text: S.kurz + '-Kisten' };
     if (src.indexOf('A:') === 0) return { art: 'erfolg', text: 'Erfolg im ' + S.name };

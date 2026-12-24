@@ -65,6 +65,9 @@
 <script src="../plattform/kern.js"></script>
 <script src="../plattform/katalog.js"></script>
 <script src="../plattform/rahmen.js"></script>
+<script src="../plattform/auswertung-lehrkraft.js"></script>
+<script src="../plattform/stufen-lehrkraft.js"></script>
+<script src="../plattform/vorgaben-lehrkraft.js"></script>
 <script src="auswertung.js"></script>
 <script>
 /* =========================================================================
@@ -81,55 +84,14 @@
   const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
   const SPIEL = 'bruch-pizzeria', DAY = 86400000, ZURUECK = '../plattform.html#/lehrkraft';
 
-  /* ---------- Designsystem wie im Lehrkraftbereich ---------- */
-  const ic = (n, cls) => { const p = (window.DS_ICONS || {})[n]; return p ? '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + p.map(d => '<path d="' + d + '"/>').join('') + '</svg>' : ''; };
-  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* */ } };
-  let dsTheme = lsGet('mm_ds_theme', 'auto'), dsRail = !!lsGet('mm_ds_rail', false);
-  const dsMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-  function dsApplyTheme() {
-    const t = dsTheme === 'auto' ? (dsMQ && dsMQ.matches ? 'dark' : 'light') : dsTheme;
-    document.documentElement.setAttribute('data-ds-theme', t);
-    $$('[data-ds="theme"]').forEach(b => { const on = b.dataset.v === dsTheme; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-  }
-  if (dsMQ && dsMQ.addEventListener) dsMQ.addEventListener('change', () => { if (dsTheme === 'auto') dsApplyTheme(); });
-  document.body.classList.add('ds', 'teacher'); dsApplyTheme();
-  const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1d2b5c"/><path d="M4.6 17.4A11.6 3.6 0 0 1 27.4 14.6" stroke="#ffd23f" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M16 16V7.4A8.6 8.6 0 0 1 24.6 16Z" fill="#3d8bff"/><path d="M16 16H24.6A8.6 8.6 0 0 1 16 24.6Z" fill="#ff9f1c"/><path d="M16 16V24.6A8.6 8.6 0 0 1 7.4 16Z" fill="#8b6cff"/><path d="M16 16H7.4A8.6 8.6 0 0 1 16 7.4Z" fill="#22c3a6"/><path d="M4.6 17.4A11.6 3.6 0 0 0 27.4 14.6" stroke="#ffd23f" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="16" cy="16" r="3.9" fill="#fff"/><path d="M14.32 14.05 L17.68 14.05 L17.68 15.06 L15.69 16.94 L17.68 16.94 L17.68 17.95 L14.32 17.95 L14.32 16.94 L16.31 15.06 L14.32 15.06Z" fill="#1d2b5c"/><circle cx="26.5" cy="6.2" r="1.7" fill="#ff5c8a"/><circle cx="5.6" cy="26" r="1.2" fill="#fff"/></svg>';
-  const themeSwitch = () => '<div class="ds-theme" role="group" aria-label="Farbschema">' + [['light', 'sun', 'Hell'], ['dark', 'moon', 'Dunkel'], ['auto', 'device-desktop', 'Auto']].map(([v, i, t]) => '<button class="' + (dsTheme === v ? 'on' : '') + '" data-ds="theme" data-v="' + v + '" title="' + t + '" aria-pressed="' + (dsTheme === v) + '">' + ic(i) + '<span>' + t + '</span></button>').join('') + '</div>';
-  function shell(o) {
-    return '<div class="ds-app' + (dsRail ? ' rail' : '') + '">'
-      + '<aside class="ds-side" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + LOGO + '</span>' + ZRahmen.marke() + '<button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
-      + '<div class="ds-unis" aria-hidden="true"><i style="background:#0e9384"></i><i style="background:#6a4ce2"></i><i style="background:#2f7fd6"></i></div>'
-      + ZRahmen.seitenleiste({ ic, basis: '../', wo: SPIEL, seite: o.active, klasse: C.K.T.className, T: C.K.T, sv: C.istSchulVerwaltung(), eigen: (wo, k) => 'data-go="#/' + (k === 'uebersicht' ? '' : k) + '"' })
-      + '<div class="ds-sfoot">' + themeSwitch()
-      + '<button class="ds-ni ds-railbtn" data-ds="rail" title="Seitenleiste ein- oder ausklappen">' + ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span></button></div></aside>'
-      + '<div class="ds-scrim" data-ds="close"></div>'
-      + '<div class="ds-main"><header class="ds-top thead"><button class="ds-ibtn ds-menu" data-ds="menu" aria-label="Menü öffnen">' + ic('three-bars') + '</button><div class="ds-title"><h1>' + o.title + '</h1><div class="ds-ctx"><span class="ds-chip strong">' + ic('people') + esc(C.K.T.className) + '</span><span class="ds-chip"><img src="icons/icon-192.png" alt="" style="width:18px;height:18px;border-radius:5px;vertical-align:-4px"> Bruch-Pizzeria</span></div></div>'
-      + '<div class="ds-actions"><button class="tbtn icon" id="neuLaden" title="Aktualisieren" aria-label="Aktualisieren"' + (S.laden ? ' disabled' : '') + '>' + ic('sync') + '</button></div></header>'
-      + '<main class="tbody ds-body">' + o.body + '</main></div></div>';
-  }
-  document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-ov-nur]')) { lsSet('zr_ov_nur', e.target.checked); zeichne(); } });
-  document.addEventListener('click', e => {
-    const g = e.target.closest && e.target.closest('[data-go]'); if (g) { e.preventDefault(); document.body.classList.remove('ds-nav-open'); location.hash = g.dataset.go; return; }
-    const b = e.target.closest && e.target.closest('[data-ds]'); if (!b) return;
-    const a = b.dataset.ds;
-    if (a === 'menu') document.body.classList.add('ds-nav-open');
-    else if (a === 'close') document.body.classList.remove('ds-nav-open');
-    else if (a === 'theme') { dsTheme = b.dataset.v; lsSet('mm_ds_theme', dsTheme); dsApplyTheme(); }
-    else if (a === 'rail') { dsRail = !dsRail; lsSet('mm_ds_rail', dsRail); const el = $('.ds-app'); if (el) el.classList.toggle('rail', dsRail); b.innerHTML = ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span>'; }
-  });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('ds-nav-open'); });
+  /* ---------- Rahmen der Auswertung: plattform/auswertung-lehrkraft.js ----------
+     Design, Seitenleiste, Anmeldung, Kinderliste, Daten laden, Zeitraum, Übersicht, Verlauf, Drucken.
+     Der Inhalt der Auswertung (Kennzahlen, Fehler, Förderhinweise, „So wird gerechnet“) steht hier im Spiel. */
+  const R = ZAuswertungLK.einrichten({ C, spiel: SPIEL, name: 'Bruch-Pizzeria', eintrag: 'Bruch-Pizzeria', tageKey: 'bp_lk_tage',
+    chip: '<img src="icons/icon-192.png" alt="" style="width:18px;height:18px;border-radius:5px;vertical-align:-4px"> Bruch-Pizzeria',
+    auswerten: rs => auswerten(rs), zeichne: () => zeichne() });
+  const { ic, lsGet, lsSet, dsApplyTheme, LOGO, shell, kpi, panel, ohneKopf, tag, pct, fmtD, fmtDT, fmtDauer, S, kinder, laden, datenVon, zeitraum, zeitText, stand, ovSeite, verlaufHTML } = R;
 
-  const kpi = o => '<' + (o.go ? 'button' : 'div') + ' class="dbk' + (o.go ? ' click' : '') + '"' + (o.go ? ' data-go="' + o.go + '"' : '') + '><span class="dbk-l"><i aria-hidden="true">' + ic(o.icon) + '</i>' + esc(o.label) + '</span><b class="dbk-v">' + o.value + '</b>'
-    + (o.meter != null ? '<span class="dbmeter' + (o.mtone ? ' ' + o.mtone : '') + '"><i style="width:' + Math.max(0, Math.min(100, Math.round(o.meter * 100))) + '%"></i></span>' : '')
-    + (o.sub ? '<span class="dbk-s">' + o.sub + '</span>' : '') + (o.go ? '<span class="dbk-go" aria-hidden="true">›</span>' : '') + '</' + (o.go ? 'button' : 'div') + '>';
-  const panel = (title, sub, inner, cls) => '<section class="dbp' + (cls ? ' ' + cls : '') + '"><div class="dbp-h"><div><h3>' + title + '</h3>' + (sub ? '<p>' + sub + '</p>' : '') + '</div></div>' + inner + '</section>';
-  const ohneKopf = h => h.replace('<div class="dbp-h"><div><h3></h3></div></div>', '');
-  const tag = (cls, t) => '<span class="dbtag ' + cls + '">' + t + '</span>';
-  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
-  const fmtD = ms => new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
-  const fmtDT = ms => fmtD(ms) + ' ' + new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-  const fmtDauer = s => !s ? '–' : s < 60 ? s + ' s' : Math.round(s / 60) + ' min';
 
 
   /* Bezeichnungen, Auswertung und Förderhinweise: bruch-pizzeria/auswertung.js (gemeinsam mit der Lernplattform) */
@@ -137,30 +99,7 @@
   const { BEREICHE, BEREICH_IDS, STUFEN, stufeName, anzahl, STUFEN_GESAMT, NENNER, NENNER_STD, BEREIT, MAXHILFE, punkteVon, FAELLE, ART, FEHLER, NAME, foerderText, leer, auswerten, empfohlen, geschafft, hinweise, hinweisTxt, stufeVon, posVon, posText, bereicheVon } = BA;
 
   /* ---------- Daten ---------- */
-  const S = { tage: lsGet('bp_lk_tage', 7), laden: false, daten: null, fehler: 0 };
-  // gemeinsame Kinderliste der Lernplattform (Kern.kinderListe): Plattform + Mathemonster, je Code einmal
-  function kinder() {
-    if (C.kinderListe) return C.kinderListe(C.K.T).filter(k => k.code).map(k => ({ name: k.name || '–', code: k.code }));
-    const T = C.K.T, P = C.plat(T), list = [], codes = new Set();
-    Object.values(T.students || {}).forEach(st => { if (st.code && !codes.has(st.code)) { codes.add(st.code); list.push({ name: st.name || '–', code: st.code }); } });
-    Object.values(P.kinder || {}).forEach(k => { if (k.code && !codes.has(k.code)) { codes.add(k.code); list.push({ name: k.name || '–', code: k.code }); } });
-    return list.sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
-  }
-  async function laden() {
-    if (S.laden) return; S.laden = true; S.fehler = 0; zeichne();
-    const seit = S.tage ? Date.now() - S.tage * DAY : 0, ks = kinder(), res = {}; let i = 0;
-    async function arbeiter() {
-      while (i < ks.length) {
-        const k = ks[i++];
-        try { const acts = await C.readActs(k.code, seit); res[k.code] = auswerten(Object.values(acts || {}).filter(r => r && r.g === SPIEL)); }
-        catch (e) { res[k.code] = null; S.fehler++; }
-      }
-    }
-    await Promise.all([arbeiter(), arbeiter(), arbeiter(), arbeiter()]);
-    S.daten = { at: Date.now(), kinder: res }; S.laden = false; zeichne();
-  }
-  const datenVon = code => S.daten && S.daten.kinder[code];
-  // „So wird gerechnet“ – wie im Mathemonster (einheitlich in allen Auswertungen)
+  // „So wird gerechnet“ – wie im MuDiverse (einheitlich in allen Auswertungen)
   const SO_GERECHNET = '<details class="dbp fa-how noprint"><summary><b>So wird gerechnet</b></summary><ul>'
     + '<li><b>Grundlage</b> sind die Runden im gewählten Zeitraum (10 Aufgaben je Runde). Bei abgebrochenen Runden zählen die schon gelösten Aufgaben mit, für Bestwerte nur beendete Runden. Die zwei Übungsaufgaben beim ersten Start einer Stufe zählen nicht.</li>'
     + '<li><b>Punkt:</b> Das Kind bekommt einen Punkt, wenn alle Schritte der Aufgabe beim ersten Versuch stimmen und keine Hilfe die Lösung gezeigt hat. Jede Aufgabe wird bis zur richtigen Lösung gespielt.</li>'
@@ -168,7 +107,7 @@
     + '<li><b>Ohne Fehler</b> heißt: beim ersten Versuch richtig und ohne Hilfe.</li>'
     + '<li><b>Aufgabentypen:</b> Die Aufgabenarten der sechs Bereiche sind zu Typen zusammengefasst (z. B. Erweitern = am Bild und gerechnet). Runden aus Version 2 werden auf die neuen Bereiche und Stufen umgerechnet.</li>'
     + '<li><b>Fehlerarten</b> erkennt das Spiel an der falschen Eingabe (z. B. Zähler und Nenner vertauscht, Nenner mitmultipliziert, Striche statt Sprünge gezählt).</li>'
-    + '<li><b>Stufen:</b> Alle Stufen sind für die Kinder wählbar. Das Spiel empfiehlt die nächste Stufe nach einer Runde mit mindestens ' + BEREIT + ' von 10 Punkten und höchstens ' + MAXHILFE + ' Aufgaben mit Hilfe. Empfohlene Stufe = eine über der höchsten Stufe, in der das geschafft wurde (je Bereich). Die geschafften Stufen gelten auf allen Geräten des Kindes.</li>'
+    + '<li><b>Stufen:</b> Eine Stufe ist geschafft nach 2 Runden mit mindestens 9 von 10 Punkten (ohne Hilfe richtig, nicht unbedingt hintereinander). Dann öffnet sich die nächste Stufe; nach der letzten Stufe der nächste Bereich. Unter „Vorgaben“ können Sie Stufen und Bereiche freischalten. Runden älterer Versionen zählen nach der alten Regel (' + BEREIT + ' Punkte, höchstens ' + MAXHILFE + ' Hilfen). Empfohlene Stufe = eine über der höchsten Stufe, in der das geschafft wurde (je Bereich). Die geschafften Stufen gelten auf allen Geräten des Kindes.</li>'
     + '<li><b>Förderhinweis</b> bei einem Aufgabentyp ab 2 Fehlern, die mindestens 30 % der Aufgaben dieses Typs ausmachen; bei Fehlerarten ab 2 Aufgaben. „Förderbedarf“ zeigt je Kind den wichtigsten Hinweis.</li>'
     + '<li>Einzelne Fehler sind normal. Hinweise erscheinen erst, wenn sich ein Fehler wiederholt.</li></ul></details>';
   const mitErklaerung = b => b.replace(/<\/div>$/, SO_GERECHNET + '</div>');
@@ -227,40 +166,8 @@
     else if (t.z != null && t.n) x = frTxt(t.z, t.n);
     return a + (x ? ' · <b>' + esc(x) + '</b>' : '') + (t.dienst ? ' ' + tag('off', 'Dienst') : '') + (t.zw ? ' ' + tag('off', 'Zwilling') : '');
   }
-  const zeitraum = () => '<div class="dbrange noprint" role="group" aria-label="Zeitraum">' + [[7, '7 Tage'], [30, '30 Tage'], [0, 'Alles']].map(([v, l]) => '<button class="dbchip' + (S.tage === v ? ' on' : '') + '" data-tage="' + v + '" aria-pressed="' + (S.tage === v) + '">' + l + '</button>').join('') + '</div>';
-  const zeitText = () => S.tage ? 'Letzte ' + S.tage + ' Tage' : 'Gesamter Zeitraum';
-  const stand = () => S.laden ? 'Daten werden geladen …' : S.daten ? 'Stand ' + new Date(S.daten.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : '';
   const bsTag = (b, s) => b === 0 && s ? tag('off', 'Dienst (alt)') : b ? tag('off', 'B' + b + ' · S' + s) : '–';
 
-  /* ---------- Übersicht: drei Zahlen + eine Zeile je Kind (wie im Mathemonster) ---------- */
-  function ovSeite(o) {
-    const ks = kinder(), D = S.daten, W = v => D ? v : '<span class="dbna">…</span>';
-    const L = ks.map(k => { const a = datenVon(k.code); return Object.assign({ k, a }, o.zeile(k, a)); });
-    const aktiv = L.filter(x => x.n), hilfe = L.filter(x => x.h.k === 'warn');
-    let auf = 0, ohne = 0; L.forEach(x => { if (x.a) { auf += x.a.aufgaben; ohne += x.a.ohne; } });
-    L.sort((x, y) => ((y.h.k === 'warn') - (x.h.k === 'warn')) || String(x.k.name).localeCompare(String(y.k.name), 'de'));
-    const nur = !!lsGet('zr_ov_nur', false), sicht = nur ? L.filter(x => x.h.k === 'warn') : L;
-    const filt = ks.length ? '<label class="ov-nur"><input type="checkbox" data-ov-nur' + (nur ? ' checked' : '') + '> Nur Kinder mit Hinweis <span>(' + hilfe.length + ')</span></label>' : '';
-    const kz = (l, v, cls, go, tip) => '<button class="ov-k' + (cls ? ' ' + cls : '') + '" data-go="' + go + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span>' + l + '</span><b>' + v + '</b></button>';
-    const kpis = '<div class="ov-kpis">'
-      + kz('Haben geübt', W(aktiv.length + '<small> von ' + ks.length + '</small>'), '', '#/', zeitText())
-      + kz('Ohne Fehler', W(auf ? pct(ohne, auf) + ' %' : '–'), '', '#/fehler', auf ? ohne + ' von ' + auf + ' Aufgaben ohne Fehler und Hilfe' : '')
-      + kz('Brauchen Hilfe', W(String(hilfe.length)), hilfe.length ? 'warn' : '', '#/fehler', 'Kinder mit einem gelben Hinweis') + '</div>';
-    const dash = '<span class="dbna">–</span>';
-    const row = x => '<div class="ov-row' + (x.h.k === 'warn' ? ' warn' : '') + '" role="button" tabindex="0" data-go="#/kind/' + esc(x.k.code) + '" aria-label="Auswertung von ' + esc(x.k.name) + ' öffnen">'
-      + '<span class="ov-kid"><b>' + esc(x.k.name) + '</b><em>' + esc(C.fmtCode(x.k.code)) + '</em></span>'
-      + '<span class="ov-pos">' + (!D ? '…' : !x.a ? '<span class="dbna">nicht geladen</span>' : (x.pos || '<span class="dbna">keine Runde im Zeitraum</span>')) + '</span>'
-      + '<span class="ov-n">' + (D && x.a ? x.n : dash) + '</span>'
-      + '<span class="ov-n">' + (D && x.a && x.a.aufgaben ? pct(x.a.ohne, x.a.aufgaben) + ' %' : dash) + '</span>'
-      + '<span class="ov-h ' + x.h.k + '">' + (x.h.t ? esc(x.h.t) : dash) + '</span></div>';
-    const liste = ks.length ? '<section class="dbp ov-list"><div class="ov-head" aria-hidden="true"><span>Kind</span><span>' + o.posKopf + '</span><span class="ov-n">' + o.nKopf + '</span><span class="ov-n">Ohne Fehler</span><span>Hinweis</span></div>' + (sicht.length ? '' : '<p class="uz-leer">Gerade hat kein Kind einen Hinweis.</p>') + sicht.map(row).join('') + '</section>'
-      : '<section class="dbp"><p class="uz-leer">In dieser Klasse sind noch keine Kinder. Kinder legst du im Lehrkraftbereich der Lernplattform an.</p></section>';
-    const body = '<div class="dash ov">'
-      + '<div class="dbhead uz-top"><div><h2>' + esc(C.K.T.className) + '</h2><p class="dbsub">' + ks.length + ' Kinder · ' + zeitText() + ' · ' + stand() + '</p></div>' + zeitraum() + '</div>'
-      + (S.fehler ? '<p class="dbnote">' + ic('alert') + ' Für ' + S.fehler + ' Kinder konnten keine Daten geladen werden. Bitte Internet prüfen und aktualisieren.</p>' : '')
-      + kpis + filt + liste + '</div>';
-    return shell({ active: 'uebersicht', title: 'Übersicht', body });
-  }
 
   function seiteUebersicht() {
     return ovSeite({ posKopf: 'Zuletzt gespielt', nKopf: 'Runden', zeile: (k, a) => {
@@ -270,21 +177,6 @@
       const pos = '<span><b>' + esc(u.pos) + '</b>' + (!u.alt ? ' · ' + u.punkte + ' von 10 Punkten' : '') + '</span><span class="ov-pm"><span class="dbmeter"><i style="width:' + (!u.alt ? u.punkte * 10 : 0) + '%"></i></span><em>' + esc(u.stufeName) + '</em></span>';
       return { n: u.n, pos, h: u.hinweis };
     } });
-  }
-  /* Klassenverlauf über Wochen: Anteil ohne Fehler je Woche, letzte 8 Wochen – unabhängig vom gewählten Zeitraum */
-  const VL = { at: 0, laeuft: false, wochen: null, klasse: '' };
-  async function verlaufLaden() {
-    if (VL.laeuft) return; VL.laeuft = true;
-    const W = window.ZRahmen.wochen(8), seit = W[0].von, ks = kinder(), je = W.map(w => ({ von: w.von, bis: w.bis, aufgaben: 0, gut: 0, kinder: 0 })); let i = 0;
-    async function arbeiter() { while (i < ks.length) { const k = ks[i++];
-      try { const rs = Object.values((await C.readActs(k.code, seit)) || {}).filter(r => r && r.g === SPIEL && r.t);
-        je.forEach(w => { const a = auswerten(rs.filter(r => r.t >= w.von && r.t <= w.bis)); if (a.aufgaben) { w.aufgaben += a.aufgaben; w.gut += a.ohne; w.kinder++; } }); } catch (e) { /* Kind fehlt im Verlauf */ } } }
-    await Promise.all([arbeiter(), arbeiter(), arbeiter(), arbeiter()]);
-    VL.wochen = je; VL.at = Date.now(); VL.klasse = C.K && C.K.id; VL.laeuft = false; zeichne();
-  }
-  function verlaufHTML() {
-    if (!VL.wochen || VL.klasse !== (C.K && C.K.id) || Date.now() - VL.at > 5 * 60000) { if (!VL.laeuft) setTimeout(verlaufLaden, 0); if (!VL.wochen) return panel(ic('graph') + ' Verlauf der Klasse', 'Letzte 8 Wochen', '<p class="dbmuted">' + ic('hourglass') + ' Lade …</p>'); }
-    return panel(ic('graph') + ' Verlauf der Klasse', 'Ohne Fehler gelöst je Woche · letzte 8 Wochen', window.ZRahmen.wochenBalken(VL.wochen, { was: 'ohne Fehler gelöst' }));
   }
   /* Stufen der Klasse: je Bereich, wie viele Kinder jede Stufe geschafft haben */
   function stufenKlasseHTML(aktiv, D) {
@@ -322,7 +214,7 @@
       + '<div class="dbhead uz-top"><div><h2>Fehleranalyse</h2><p class="dbsub">' + esc(C.K.T.className) + ' · ' + zeitText() + ' · ' + stand() + '</p></div>' + zeitraum() + '</div>'
       + (S.fehler ? '<p class="dbnote">' + ic('alert') + ' Für ' + S.fehler + ' Kinder konnten keine Daten geladen werden. Bitte Internet prüfen und aktualisieren.</p>' : '')
       + kpis
-      + panel(ic('milestone') + ' Stufen', 'Geschafft = mindestens ' + BEREIT + ' von 10 Punkten und höchstens ' + MAXHILFE + ' Aufgaben mit Hilfe (im gewählten Zeitraum).', stufenKlasseHTML(aktiv, D))
+      + panel(ic('milestone') + ' Stufen', 'Geschafft = 2 Runden mit mindestens 9 von 10 Punkten (im gewählten Zeitraum; ältere Runden: alte Regel).', stufenKlasseHTML(aktiv, D))
       + '<div class="dbgrid g2">'
       + panel(ic('crosshairs') + ' Wo hakt es in der Klasse?', 'Fehler nach Aufgabentyp', D ? faelleHTML(sum, kidsMit) : '<p class="dbmuted">…</p>')
       + panel(ic('light-bulb') + ' Förderbedarf', 'Wiederholte Fehler je Kind', bedarfHTML)
@@ -349,7 +241,7 @@
     }
     const A = a || leer(), l = A.letzte || { b: 0, s: 0 };
     body += '<div class="dbgrid k4">'
-      + kpi({ icon: 'iterations', label: 'Runden', value: W(String(A.runden.length)), sub: D ? 'Spielzeit ' + fmtDauer(A.dauer) + (A.dienst ? ' · ' + A.dienst + ' im Dienst (alt)' : '') : '' })
+      + kpi({ icon: 'iterations', label: 'Runden', value: W(String(A.runden.length)), sub: D ? 'Spielzeit ' + fmtDauer(A.dauer) + (A.schicht ? ' · ' + A.schicht + (A.schicht === 1 ? ' Schicht' : ' Schichten') + ' in der Pizzeria' : '') + (A.dienst ? ' · ' + A.dienst + ' im Dienst (alt)' : '') : '' })
       + kpi({ icon: 'checklist', label: 'Aufgaben', value: W(String(A.aufgaben)), sub: D ? A.hilfe + ' mit Hilfe oder mehreren Versuchen' : '' })
       + kpi({ icon: 'check-circle', label: 'Ohne Fehler', value: W(pct(A.ohne, A.aufgaben) + '<small> %</small>'), meter: D && A.aufgaben ? A.ohne / A.aufgaben : null, mtone: 'good', sub: D ? A.ohne + ' von ' + A.aufgaben : '' })
       + kpi({ icon: 'milestone', label: 'Geschaffte Stufen', value: W(geschafft(A) + '<small> / ' + STUFEN_GESAMT + '</small>'), sub: D ? (l.b === 0 && l.s ? 'zuletzt im Dienst (alt)' : l.b ? 'zuletzt Bereich ' + l.b + ', Stufe ' + l.s : '') : '' })
@@ -375,138 +267,80 @@
         : '<p class="dbmuted">' + (D ? 'Keine Aufgabe mit Fehlern oder Hilfe.' : '…') + '</p>');
     body += panel(ic('history') + ' Runden', '',
       A.runden.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Datum</th><th>Bereich und Stufe</th><th>Aufgaben</th><th>Punkte</th><th>Aufgaben mit Hilfe</th><th>Dauer</th><th></th></tr></thead><tbody>'
-        + A.runden.map(r => { const z = r.z || {}, [b, st] = posVon(r); return '<tr><td>' + fmtDT(r.t) + '</td><td>' + (b === 0 && st ? 'Pizzeria-Dienst (alte Version)' : b ? b + '.' + st + ' · ' + esc(stufeName(b, st)) : '–') + '</td><td>' + (z.gespielt || '–') + '</td><td>' + punkteVon(z) + '</td><td>' + (z.hilfe != null ? z.hilfe : '–') + (z.bereit ? ' ' + tag('ok', 'geschafft') : '') + '</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') : '') + '</td></tr>'; }).join('')
+        + A.runden.map(r => { const z = r.z || {}, [b, st] = posVon(r); return '<tr><td>' + fmtDT(r.t) + '</td><td>' + (z.schicht ? 'Schicht in der Pizzeria (' + (z.gespielt || 0) + ' Gäste, Aufgaben aus geschafften Stufen)' : b === 0 && st ? 'Pizzeria-Dienst (alte Version)' : b ? b + '.' + st + ' · ' + esc(stufeName(b, st)) : '–') + '</td><td>' + (z.gespielt || '–') + '</td><td>' + punkteVon(z) + '</td><td>' + (z.hilfe != null ? z.hilfe : '–') + (z.bereit ? ' ' + tag('ok', 'geschafft') : '') + '</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') : '') + '</td></tr>'; }).join('')
         + '</tbody></table></div>' : '<p class="dbmuted">…</p>');
     body += '</div>';
     return shell({ active: 'uebersicht', title: esc(k.name), body: mitErklaerung(body) });
   }
 
-  /* ---------- Vorgaben der Lehrkraft (Leitfaden Abschnitt 10) ----------
-     Gespeichert in den Klassendaten (verschlüsselt): plattform.vorgaben['bruch-pizzeria'] = {klasse, kinder: {<Code>: v}}
-     und für jedes Kind in cmds/<Code>/vorgaben/bruch-pizzeria (die Kinder können die Klassendaten nicht lesen).
-     v = {v: 3, nenner: [2…12], bereiche: [1…6], t}. Vorgaben aus Version 2 (ohne v: 3) meinen die alten Bereiche und werden umgerechnet.
-     Keine Vorgabe = Halbe bis Achtel ohne Fünftel, alle Bereiche.
+  /* ---------- Vorgaben der Lehrkraft ----------
+     Gerüst (Klasse/Kind, Speichern und Senden, Entfernen, Spalte „Stand“): plattform/vorgaben-lehrkraft.js.
+     Gespeichert in den Klassendaten plattform.vorgaben[<Spiel>] = {klasse, kinder: {<Code>: v}} und je Kind in cmds/<Code>/vorgaben/<Spiel>.
+     v = {v: 3, nenner: [2…12], bereiche: [1…6], frei: {<Bereich>: <bis Stufe>}, gaeste, pizzeria, sofort, freieWahl, t}.
+     Vorgaben aus Version 2 (ohne v: 3) meinen die alten Bereiche und werden umgerechnet. Keine Vorgabe = Halbe bis Achtel ohne Fünftel, alle Bereiche.
      Grundpaket für Förderklassen: Bereiche 1 bis 3 (Brüche verstehen, Erweitern/Kürzen/Vergleichen, Addieren/Subtrahieren). */
   const STANDARD = { v: 3, nenner: NENNER_STD.slice(), bereiche: BEREICH_IDS.slice() };
   const GRUNDPAKET = { bereiche: [1, 2, 3] };
-  const vgDaten = () => { const P = C.plat(C.K.T), V = P.vorgaben && typeof P.vorgaben === 'object' ? P.vorgaben : {}, r = V[SPIEL] || {}; return { klasse: r.klasse || null, kinder: r.kinder || {} }; };
-  const vgFuer = code => { const d = vgDaten(); return d.kinder[code] || d.klasse || null; };
+  /* Stufen-Stand der Kinder (sync/<Code>/stufen/bruch-pizzeria): Bereich b1 … b6 */
+  const ZS_DEF = () => ({ bereiche: BEREICH_IDS.map(b => ({ id: 'b' + b, name: 'B' + b, stufen: STUFEN[b].slice() })) });
   const vgText = v => v ? BA.vgText(v) : '';
-  let ENTWURF = null;   // {ziel: 'klasse' | <Code>, aktiv, werte}
-  function entwurfFuer(ziel) {
-    if (ENTWURF && ENTWURF.ziel === ziel) return ENTWURF;
-    const d = vgDaten(), v = ziel === 'klasse' ? d.klasse : d.kinder[ziel] || null, w = (ziel === 'klasse' ? v : (v || d.klasse)) || {};
-    const liste = (x, alle, std) => Array.isArray(x) && x.filter(y => alle.includes(y)).length ? alle.filter(y => x.map(String).includes(String(y))) : std.slice();
-    ENTWURF = { ziel, aktiv: ziel === 'klasse' ? !!v : true, werte: {
-      nenner: liste(w.nenner, NENNER, STANDARD.nenner), bereiche: w.bereiche ? bereicheVon(w) : STANDARD.bereiche.slice() }, msg: '' };
-    return ENTWURF;
-  }
-  function formHTML(E) {
-    const w = E.werte, chip = (attr, k, on, txt, aus) => '<button type="button" class="dbchip' + (on ? ' on' : '') + '" ' + attr + '="' + k + '" aria-pressed="' + on + '"' + (aus ? ' disabled' : '') + '>' + esc(txt) + '</button>';
+  const chip = (attr, k, on, txt, aus) => '<button type="button" class="dbchip' + (on ? ' on' : '') + '" ' + attr + '="' + k + '" aria-pressed="' + on + '"' + (aus ? ' disabled' : '') + '>' + esc(txt) + '</button>';
+  function felderHTML(w) {
     const grund = GRUNDPAKET.bereiche.join() === w.bereiche.join();
-    return (E.ziel === 'klasse' ? '<label class="uz-check"><input type="checkbox" data-vg="aktiv"' + (E.aktiv ? ' checked' : '') + '><div><b>Vorgaben für die Klasse verwenden</b><span>Aus: Halbe, Drittel, Viertel, Sechstel und Achtel, alle Bereiche.</span></div></label>' : '')
-      + '<div class="' + (E.aktiv ? '' : 'uz-aus') + '">'
-      + '<div class="uz-check" style="cursor:default"><div style="flex:1"><b>Grundpaket für Förderklassen</b><span>Nur Bereich 1 bis 3: Brüche verstehen, Erweitern, Kürzen und Vergleichen, Addieren und Subtrahieren. Weniger Ablenkung, klare Ziele.</span></div><button type="button" class="tbtn' + (grund ? '' : ' primary') + '" id="vgGrund"' + (grund ? ' disabled' : '') + '>' + (grund ? ic('check') + '<span>Gewählt</span>' : '<span>Übernehmen</span>') + '</button></div>'
+    return '<div class="uz-check" style="cursor:default"><div style="flex:1"><b>Grundpaket für Förderklassen</b><span>Nur Bereich 1 bis 3: Brüche verstehen, Erweitern, Kürzen und Vergleichen, Addieren und Subtrahieren. Weniger Ablenkung, klare Ziele.</span></div><button type="button" class="tbtn' + (grund ? '' : ' primary') + '" id="vgGrund"' + (grund ? ' disabled' : '') + '>' + (grund ? ic('check') + '<span>Gewählt</span>' : '<span>Übernehmen</span>') + '</button></div>'
       + '<div class="uz-feld"><span>Nenner (in so viele Stücke wird geschnitten)</span><div class="dbrange" role="group" aria-label="Nenner">' + NENNER.map(n => chip('data-vgn', n, w.nenner.includes(n), String(n))).join('') + '</div></div>'
       + '<p class="dbmuted small" style="margin:-6px 0 12px">Mindestens ein Nenner. Gilt in allen Bereichen. Für Vergleiche und Rechnungen mit verschiedenen Nennern braucht es mindestens zwei Nenner (z. B. 3 und 4). Am Zahlenstrahl kommen nur Nenner bis 6 vor, damit die Striche groß genug zum Antippen bleiben.</p>'
-      + '<div class="uz-feld"><span>Sichtbare Bereiche</span><div class="dbrange" role="group" aria-label="Bereiche">' + BEREICH_IDS.map(b => chip('data-vgb', b, w.bereiche.includes(b), b + ' · ' + BEREICHE[b])).join('') + '</div></div>'
-      + '<p class="dbmuted small" style="margin:-6px 0 12px">Mindestens ein Bereich. Alle Stufen eines sichtbaren Bereichs sind wählbar; das Spiel empfiehlt die nächste.</p>'
-      + '<p class="dbmuted small" style="margin:6px 0 12px">Nur Sie legen das fest, die Kinder können es im Spiel nicht ändern.</p>'
-      + '</div><div class="tbtnrow"><button class="tbtn primary" id="vgSpeichern">' + ic('megaphone') + '<span>Speichern und senden</span></button>'
-      + (E.ziel !== 'klasse' && vgDaten().kinder[E.ziel] ? '<button class="tbtn ghost" id="vgWeg">' + ic('undo') + '<span>Eigene Vorgabe entfernen</span></button>' : '')
-      + (E.ziel !== 'klasse' ? '<button class="tbtn ghost" data-go="#/vorgaben">Abbrechen</button>' : '') + '</div>'
-      + (E.msg ? '<p class="uz-msg ' + (E.ok ? 'ok' : 'bad') + '">' + esc(E.msg) + '</p>' : '');
+      + '<div class="uz-feld"><span>Bereiche</span><div class="dbrange" role="group" aria-label="Bereiche">' + BEREICH_IDS.map(b => chip('data-vgb', b, w.bereiche.includes(b), b + ' · ' + BEREICHE[b])).join('') + '</div></div>'
+      + '<div class="uz-feld"><span>Bereiche öffnen</span><div class="dbrange" role="group" aria-label="Bereiche öffnen">' + chip('data-vgsof', '0', !w.sofort, 'Der Reihe nach') + chip('data-vgsof', '1', w.sofort, 'Alle gewählten sofort') + '</div></div>'
+      + '<div class="uz-feld"><span>Stufen</span><div class="dbrange" role="group" aria-label="Stufen">' + chip('data-vgfw', '0', !w.freieWahl, 'Nacheinander freischalten') + chip('data-vgfw', '1', w.freieWahl, 'Freie Wahl') + '</div></div>'
+      + '<p class="dbmuted small" style="margin:-6px 0 12px">Mindestens ein Bereich. Eine Stufe ist <b>geschafft</b> (orange) nach einer Runde ab 7 Punkten und <b>sicher</b> (grün) nach 2 Runden mit mindestens 9 Punkten. Erst „sicher“ öffnet die nächste Stufe; der Reihe nach öffnet sich ein Bereich, wenn die letzte Stufe des Bereichs davor sicher ist. Was einmal offen ist, bleibt offen. Freie Wahl: Alle Stufen der gewählten Bereiche sind offen.</p>'
+      + '<div class="uz-feld"><span>Freischalten (ohne die Regel)</span><div style="display:grid;gap:6px">' + w.bereiche.map(b => { const f = w.frei[b]; return '<label style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="min-width:220px">' + b + ' · ' + esc(BEREICHE[b]) + '</b><select data-vgf="' + b + '" style="min-height:40px;border-radius:10px;padding:0 10px;font:inherit">'
+          + '<option value=""' + (f == null ? ' selected' : '') + '>nach der Regel</option><option value="0"' + (f === 0 || f === '0' ? ' selected' : '') + '>Bereich öffnen (ab Stufe 1)</option>'
+          + STUFEN[b].map((n, i) => '<option value="' + (i + 1) + '"' + (+f === i + 1 ? ' selected' : '') + '>bis Stufe ' + (i + 1) + ' (' + esc(n) + ')</option>').join('') + '</select></label>'; }).join('') + '</div></div>'
+      + '<p class="dbmuted small" style="margin:-6px 0 12px">Zum Beispiel, wenn ein Kind feststeckt oder die Klasse gleich mit einem bestimmten Thema beginnen soll.</p>'
+      + '<div class="uz-feld"><span>Eigene Pizzeria</span><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><label style="display:flex;align-items:center;gap:8px">Pizzeria <select data-vgx="pizzeria" style="min-height:40px;border-radius:10px;padding:0 8px;font:inherit"><option value="an"' + (w.pizzeria !== 'aus' ? ' selected' : '') + '>offen</option><option value="aus"' + (w.pizzeria === 'aus' ? ' selected' : '') + '>geschlossen</option></select></label>'
+        + '<label style="display:flex;align-items:center;gap:8px">Gäste pro Schicht <select data-vgx="gaeste" style="min-height:40px;border-radius:10px;padding:0 8px;font:inherit">' + [4, 6, 8, 10, 12].map(n => '<option value="' + n + '"' + (w.gaeste === n ? ' selected' : '') + '>' + n + (n === 8 ? ' (Standard)' : '') + '</option>').join('') + '</select></label></div></div>'
+      + '<p class="dbmuted small" style="margin:-6px 0 12px">In der Schicht kommen Gäste mit Aufgaben aus den Stufen, die das Kind schon geschafft hat. Je Pizzaofen eine Schicht am Tag. Geschlossen: Die Kinder üben nur in den Stufen.</p>'
+      + '<p class="dbmuted small" style="margin:6px 0 12px">Nur du legst das fest, die Kinder können es im Spiel nicht ändern.</p>';
   }
-  function seiteVorgaben(code) {
-    const ks = kinder(), d = vgDaten();
-    if (code) {
-      const k = ks.find(x => x.code === code); if (!k) { location.hash = '#/vorgaben'; return ''; }
-      const body = '<div class="dash"><div class="dbhead"><div><h2>Vorgabe für ' + esc(k.name) + '</h2><p class="dbsub">Gilt nur für ' + esc(k.name) + ' und ersetzt die Vorgabe der Klasse.</p></div></div>'
-        + panel(ic('person') + ' ' + esc(k.name), d.kinder[code] ? 'Eigene Vorgabe' : d.klasse ? 'Bisher: Vorgabe der Klasse' : 'Bisher: Standard', formHTML(entwurfFuer(code))) + '</div>';
-      return shell({ active: 'vorgaben', title: 'Vorgaben', body });
+  function klick(e, W) {
+    const cl = s => e.target.closest && e.target.closest(s);
+    if (e.type === 'change') {
+      const sf = cl('[data-vgf]'); if (sf) { const b = sf.dataset.vgf; if (sf.value === '') delete W.frei[b]; else W.frei[b] = +sf.value; return false; }
+      const vx = cl('[data-vgx]'); if (vx) { W[vx.dataset.vgx] = vx.dataset.vgx === 'gaeste' ? +vx.value : vx.value; return false; }
+      return false;
     }
-    const zeilen = ks.map(k => { const eig = d.kinder[k.code], v = eig || d.klasse;
-      return '<tr><td><b>' + esc(k.name) + '</b></td><td>' + (eig ? tag('warn', 'eigene Vorgabe') : d.klasse ? tag('ok', 'Klasse') : tag('off', 'Standard')) + '</td><td>' + esc(vgText(v || STANDARD)) + '</td>'
-        + '<td style="text-align:right"><button class="tbtn" data-go="#/vorgaben/' + esc(k.code) + '">' + ic('pencil') + '<span>' + (eig ? 'Ändern' : 'Festlegen') + '</span></button></td></tr>'; }).join('');
-    const body = '<div class="dash"><div class="dbhead"><div><h2>Vorgaben</h2><p class="dbsub">Lege fest, mit welchen Nennern die Kinder üben und welche Bereiche sie sehen. Die Kinder sehen die Vorgabe beim nächsten Öffnen des Spiels.</p></div></div>'
-      + '<div class="dbgrid g2">'
-      + panel(ic('people') + ' Ganze Klasse', d.klasse ? 'Aktuell: ' + esc(vgText(d.klasse)) : 'Aktuell: Standard (' + esc(vgText(STANDARD)) + ')', formHTML(entwurfFuer('klasse')))
-      + panel(ic('person') + ' Einzelne Kinder', 'Eine eigene Vorgabe ersetzt die der Klasse, z. B. zum Fördern oder Fordern.',
-        ks.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Kind</th><th>Gilt</th><th>Vorgabe</th><th></th></tr></thead><tbody>' + zeilen + '</tbody></table></div>' : '<p class="dbmuted">Noch keine Kinder in der Klasse.</p>')
-      + '</div><p class="dbmuted small">' + ic('info') + ' Kinder, die du später neu anlegst, erhalten die Vorgabe, sobald du hier noch einmal auf „Speichern und senden“ tippst.</p></div>';
-    return shell({ active: 'vorgaben', title: 'Vorgaben', body });
-  }
-  async function vgSpeichern(entfernen) {
-    const E = ENTWURF, btn = $('#vgSpeichern'); if (!E) return;
-    if (btn) { btn.disabled = true; btn.innerHTML = ic('hourglass') + '<span>Bitte warten …</span>'; }
-    const w = E.werte;
-    const v = entfernen || !E.aktiv ? null : { v: 3, nenner: w.nenner.slice(), bereiche: w.bereiche.slice(), t: Date.now() };
-    try {
-      await C.updateClass(T => {
-        const P = C.plat(T); P.vorgaben = P.vorgaben && typeof P.vorgaben === 'object' ? P.vorgaben : {};
-        const r = P.vorgaben[SPIEL] = P.vorgaben[SPIEL] || {}; r.kinder = r.kinder || {};
-        if (E.ziel === 'klasse') r.klasse = v; else if (v) r.kinder[E.ziel] = v; else delete r.kinder[E.ziel];
-      });
-    } catch (e) {
-      E.ok = false; E.msg = e.denied ? 'Speichern nicht erlaubt: Dir fehlt das Recht, diese Klasse zu ändern.' : (window.ZFehler ? ZFehler.text(e) : 'Speichern hat nicht geklappt. Bitte Internet prüfen.');
-      return zeichne();
-    }
-    const ziele = E.ziel === 'klasse' ? kinder().map(k => k.code) : [E.ziel]; let fehler = 0;
-    for (const c of ziele) { try { await C.sendVorgabe(c, SPIEL, vgFuer(c)); } catch (e) { fehler++; } }
-    const name = E.ziel === 'klasse' ? '' : (kinder().find(k => k.code === E.ziel) || {}).name;
-    ENTWURF = null;
-    if (E.ziel !== 'klasse') { location.hash = '#/vorgaben'; }
-    const N = entwurfFuer('klasse');
-    N.ok = !fehler; N.msg = fehler ? 'Gespeichert, aber ' + fehler + ' Kinder wurden nicht erreicht. Bitte später noch einmal senden.'
-      : E.ziel === 'klasse' ? (v ? '✔ Gespeichert und an ' + ziele.length + ' Kinder gesendet.' : '✔ Vorgabe aufgehoben. Es gilt wieder der Standard.')
-      : '✔ ' + (v ? 'Vorgabe für ' : 'Eigene Vorgabe entfernt für ') + name + (v ? ' gespeichert und gesendet.' : '.');
-    zeichne();
-  }
-  document.addEventListener('click', e => {
-    if (!ENTWURF) return;
-    const W = ENTWURF.werte, cl = s => e.target.closest && e.target.closest(s);
-    if (cl('#vgGrund')) { W.bereiche = GRUNDPAKET.bereiche.slice(); ENTWURF.msg = ''; zeichne(); return; }
+    if (cl('#vgGrund')) { W.bereiche = GRUNDPAKET.bereiche.slice(); return true; }
     const m = cl('[data-vgn],[data-vgb]');
-    if (m) {   // an- und abwählen; Nenner, Bereiche und Abteilungen: mindestens einer bleibt
-      const [feld, k, alle, min] = m.dataset.vgn ? ['nenner', +m.dataset.vgn, NENNER, 1] : ['bereiche', +m.dataset.vgb, BEREICH_IDS, 1];
+    if (m) {   // an- und abwählen; Nenner und Bereiche: mindestens einer bleibt
+      const [feld, k, alle] = m.dataset.vgn ? ['nenner', +m.dataset.vgn, NENNER] : ['bereiche', +m.dataset.vgb, BEREICH_IDS];
       const x = W[feld];
-      if (x.includes(k)) { if (x.length > min) x.splice(x.indexOf(k), 1); } else x.push(k);
+      if (x.includes(k)) { if (x.length > 1) x.splice(x.indexOf(k), 1); } else x.push(k);
       x.sort((p, q) => alle.indexOf(p) - alle.indexOf(q));
-      ENTWURF.msg = ''; zeichne(); return;
+      return true;
     }
-    if (cl('#vgSpeichern')) { vgSpeichern(false); return; }
-    if (cl('#vgWeg')) { vgSpeichern(true); return; }
-  });
-  document.addEventListener('change', e => {
-    const c = e.target.closest && e.target.closest('[data-vg]');
-    if (c && ENTWURF) { if (c.dataset.vg === 'aktiv') ENTWURF.aktiv = c.checked; ENTWURF.msg = ''; zeichne(); }
-  });
+    const so = cl('[data-vgsof]'); if (so) { W.sofort = so.dataset.vgsof === '1'; return true; }
+    const fw = cl('[data-vgfw]'); if (fw) { W.freieWahl = fw.dataset.vgfw === '1'; return true; }
+    return false;
+  }
+  const VG = ZVorgabenLK.einrichten({ C, spiel: SPIEL, kinder, shell, panel, tag, ic, esc, zeichne: () => zeichne(),
+    ausVorgabe: v => { const w = v || {}, liste = (x, alle, std) => Array.isArray(x) && x.filter(y => alle.includes(y)).length ? alle.filter(y => x.map(String).includes(String(y))) : std.slice();
+      return { nenner: liste(w.nenner, NENNER, STANDARD.nenner), bereiche: w.bereiche ? bereicheVon(w) : STANDARD.bereiche.slice(), frei: w.frei && typeof w.frei === 'object' ? Object.assign({}, w.frei) : {},
+        gaeste: [4, 6, 8, 10, 12].includes(+w.gaeste) ? +w.gaeste : 8, pizzeria: w.pizzeria === 'aus' ? 'aus' : 'an', sofort: !!w.sofort, freieWahl: !!w.freieWahl }; },
+    zuVorgabe: w => { const frei = {}; Object.keys(w.frei || {}).forEach(b => { if (w.bereiche.includes(+b) && w.frei[b] !== '' && w.frei[b] != null) frei[b] = +w.frei[b]; });
+      return Object.assign({ v: 3, nenner: w.nenner.slice(), bereiche: w.bereiche.slice() }, Object.keys(frei).length ? { frei } : {}, w.gaeste && w.gaeste !== 8 ? { gaeste: w.gaeste } : {}, w.pizzeria === 'aus' ? { pizzeria: 'aus' } : {}, w.sofort ? { sofort: true } : {}, w.freieWahl ? { freieWahl: true } : {}); },
+    text: v => vgText(v || STANDARD), felderHTML, klick, standDef: ZS_DEF, standardKurz: vgText(STANDARD),
+    untertitel: 'Lege fest, mit welchen Nennern die Kinder üben und welche Bereiche offen sind.', aktivAus: 'Aus: Halbe, Drittel, Viertel, Sechstel und Achtel, alle Bereiche.' });
+  const vgFuer = c => VG.fuer(c), vgDaten = () => VG.daten();
 
   function zeichne() {
     if (!C.K) return;
     const [teil, code] = location.hash.replace(/^#\/?/, '').split('/');
-    if (teil !== 'vorgaben') ENTWURF = null; else if (ENTWURF && ENTWURF.ziel !== (code || 'klasse')) ENTWURF = null;
-    const html = teil === 'vorgaben' ? seiteVorgaben(code) : teil === 'kind' && code ? seiteKind(code) : teil === 'fehler' ? seiteFehler() : seiteUebersicht();
-    if (!html) return;
-    const y = window.scrollY; app.innerHTML = html; dsApplyTheme(); window.scrollTo(0, y);
-    $('#neuLaden').addEventListener('click', () => { S.daten = null; laden(); });
-    $$('[data-tage]').forEach(b => b.addEventListener('click', () => { S.tage = +b.dataset.tage; lsSet('bp_lk_tage', S.tage); S.daten = null; laden(); }));
-    $$('tr.uz-kid, .ov-row').forEach(tr => tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.hash = tr.dataset.go; } }));
-    const dr = $('#drucken'); if (dr) dr.addEventListener('click', () => window.print());
-  }
-  window.addEventListener('hashchange', () => { window.scrollTo(0, 0); zeichne(); });
-
-  function sperre() {
-    app.innerHTML = '<div class="tgate"><div class="tcard narrow"><div class="tlogo big">' + LOGO + 'Bruch-Pizzeria <span>Auswertung</span></div>'
-      + '<h2>Bitte zuerst anmelden</h2><p class="small">Melde dich im Lehrkraftbereich der Lernplattform mit deinem Konto an und öffne deine Klasse. Öffne dann dort unter „Auswertungen der Spiele“ den Eintrag „Bruch-Pizzeria“.</p>'
-      + '<div class="tbtnrow"><a class="tbtn primary big" style="width:100%" href="' + ZURUECK + '">' + ic('sign-out') + '<span>Zum Lehrkraftbereich</span></a></div></div></div>';
+    const html = teil === 'vorgaben' ? VG.seite(code) : teil === 'kind' && code ? seiteKind(code) : teil === 'fehler' ? seiteFehler() : seiteUebersicht();
+    R.anzeigen(html);
   }
 
-  (async function start() {
-    app.innerHTML = '<div class="tgate"><div class="tcard narrow"><h2>' + ic('hourglass') + ' Anmelden …</h2><p>Die Klassendaten werden geladen.</p></div></div>';
-    if (!C.K) { await C.restore().catch(() => false); if (!(await C.tryAutoLogin().catch(() => false))) return sperre(); }
-    zeichne(); laden();
-  })();
+  R.start();
 
   window.BPL = { S, auswerten, hinweise, empfohlen };   // für Tests
 })();

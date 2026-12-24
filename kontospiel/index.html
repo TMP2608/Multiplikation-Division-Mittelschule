@@ -6,7 +6,7 @@
 <title>Das Kontospiel</title>
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
-<link rel="stylesheet" href="../plattform/spiele.css">
+<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -105,8 +105,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(310px,4fr) mi
 /* Paket 3: Meldungen stehen beim Legen der Karten direkt im Konto, beim Rechnen unter der Rechnung */
 .msgslot:empty{display:none}.msgslot .msg{min-height:0;border:2px solid currentColor;border-radius:14px}.msgslot .msg.empty{display:none}
 .msgslot .msg.coach{border-color:var(--gold)}
-.msg{position:relative}.msg .laut{position:absolute;top:6px;right:6px}.msg #msgText{padding-right:40px}
-.laut{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;display:inline-grid;place-items:center;font-size:17px;flex:none;background:var(--paper);border:2px solid var(--line);color:var(--ink)}
+.msg{position:relative}.msg .laut{position:absolute;top:6px;right:6px}.msg #msgText{padding-right:48px}
+.laut{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:inline-grid;place-items:center;font-size:17px;flex:none;background:var(--paper);border:2px solid var(--line);color:var(--ink)}
 .todo{display:flex;align-items:center;justify-content:center;gap:10px}
 /* Paket 4: Rückblick nach einer gelösten Runde */
 .rb{width:100%;max-width:440px;background:var(--paper);border:2px solid var(--ok);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
@@ -230,6 +230,14 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 [data-pe-kontrast="hoch"] button{border-width:3px}
 [data-pe-kontrast="hoch"] .msg{border:2px solid var(--ink)}
 </style>
+<script src="../kern/monster-plumi.js"></script>
+<script src="../kern/monster-pizza.js"></script>
+<script src="../kern/monster-teile.js"></script>
+<script src="../kern/monster.js"></script>
+<script src="../kern/monster-szenen.js"></script>
+<script src="../kern/muenzen.js"></script>
+<script src="../kern/monster-profil.js"></script>
+<script src="../kern/umkleiden-knopf.js"></script>   <!-- Monster links oben (22.12.2026) -->
 </head>
 <body class="l1">
 <header class="zr-kopf mit-infos">
@@ -401,10 +409,11 @@ function sprechText(t){
     .replace(/ \+ /g,' plus ').replace(/ − /g,' minus ').replace(/ = /g,' ist ').replace(/\+1 Punkt/g,'plus 1 Punkt').replace(/[★↓↑↶✓„“"]/g,'').replace(/\s+/g,' ').trim();
 }
 function vorlesen(t){
-  if(!TTS||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(sprechText(t));u.lang='de-DE';u.rate=.9;
+  if(!TTS||!t)return;if(window.ZVorlesen)return ZVorlesen.sprechen(sprechText(t));   // gemeinsame Stimme und Knopf (plattform/vorlesen.js)
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(sprechText(t));u.lang='de-DE';u.rate=.9;
     const v=speechSynthesis.getVoices().find(x=>/^de/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}
 }
-const lautBtn=w=>TTS?`<button class="laut" type="button" data-laut="${w}" aria-label="Vorlesen" title="Vorlesen">🔊</button>`:'';
+const lautBtn=w=>TTS?`<button class="laut" type="button" data-laut="${w}" aria-label="Vorlesen" title="Vorlesen">${window.ZVorlesen?ZVorlesen.icon():'🔊'}</button>`:'';
 const NAMES=['','Mit Sicherheitsnetz','Karten allein legen','Rechnen und prüfen','Kopfrechnen'];
 
 /* ---------- Einführung: 4 feste Runden ---------- */
@@ -925,6 +934,7 @@ function endGame(){
   $('endText').textContent=P>=9?'Super! Du rechnest sicher mit negativen Zahlen.':P>=6?'Gut gemacht! Mit etwas Übung klappt es bald fehlerfrei.':(level<=2?'Übe weiter – mit jeder Partie wird es leichter.':'Übe weiter – in Stufe 2 legst du die Karten selbst und siehst genau, was passiert.');
   $('endLog').innerHTML=logHTML(S.log);
   const ready=bereit(P,mitHilfe);
+  const zr=!T&&ZS()?ZS().runde('k',level,{richtig:P,gesamt:S.max,mitHilfe}):null;   // Stufe: geschafft/sicher, nächste öffnen
   let best=null;try{best=JSON.parse(localStorage.getItem(bestKey(level)))}catch(e){}
   // Bestwert: mehr Punkte; bei gleich vielen Punkten weniger Runden mit Hilfe. „bereit“ bleibt erhalten, wenn es einmal erreicht wurde.
   const better=!best||P>best.s||(P==best.s&&mitHilfe<(best.h??99));
@@ -935,16 +945,17 @@ function endGame(){
   $('endRec').textContent=level==4?(ready?'Du hast die höchste Stufe gemeistert!':fastBereit?'Viele Punkte! Versuch es jetzt mit weniger Hilfe.':`Spiel diese Stufe noch einmal. Ziel: mindestens ${READY} Punkte.`)
     :ready?`Du bist bereit für Stufe ${level+1}: „${NAMES[level+1]}“!`:fastBereit?`Viele Punkte! Schaffst du es mit weniger Hilfe? Dann bist du bereit für Stufe ${level+1}.`:`Spiel diese Stufe noch einmal. Ab ${READY} Punkten bist du bereit für Stufe ${level+1}.`;
   $('endRec').className='endrec'+(ready?' ready':'');
-  $('upBtn').hidden=level==4;
+  $('upBtn').hidden=level==4||!!(ZS()&&!ZS().offen('k',level+1));
   $('upBtn').className='big'+(ready?' pri':'');$('againBtn').className='big'+(ready?'':' pri');
   ergebnisMelden();
   // Gemeinsame Endseite der Plattform (plattform/endseite.js): nur Zahl der richtigen Aufgaben und Lob.
   // Empfehlung und Bestwert stehen auf der Startseite des Spiels. Ohne Baustein: alte Abrechnung.
   if(window.ZEndseite){
     const k=[{text:'Nochmal üben',aktion:()=>newGame(false)}];
-    if(level<4)k.push({text:'Nächste Stufe',aktion:()=>{level=level+1;newGame(false)}});
+    if(level<4&&(!ZS()||ZS().offen('k',level+1))){const w={text:'Weiter zu Stufe '+(level+1),aktion:()=>{level=level+1;newGame(false)}};if(zr&&zr.neuOffen)k.unshift(w);else k.push(w)}   // gerade aufgegangen: Hauptknopf
     k.push({text:'Zur Startseite',aktion:goHome});
-    window.ZEndseite.zeigen({richtig:P,gesamt:S.max,name:aktuellesKind().name||'',knoepfe:k});
+    window.ZEndseite.zeigen({richtig:P,gesamt:S.max,name:aktuellesKind().name||'',knoepfe:k,
+      hinweis:zr&&zr.text?{text:zr.text,art:zr.neuOffen?'neu':zr.nachher}:null});
     return}
   $('endOv').hidden=false;(ready&&level<4?$('upBtn'):$('againBtn')).focus();
 }
@@ -954,15 +965,23 @@ const bereit=(p,mitHilfe)=>p>=READY&&mitHilfe<=MAXHILFE;
 const istBereit=b=>!!b&&(b.r!=null?!!b.r:b.s>=READY);   // alte Bestwerte (Sterne) galten ohne Hilfe
 function bestOf(l){try{return JSON.parse(localStorage.getItem(bestKey(l)))}catch(e){return null}}
 function recLevel(){let hi=0;for(let l=1;l<=4;l++){const b=bestOf(l);if(istBereit(b))hi=l}return Math.min(hi+1,4)}
+/* Stufen freischalten (plattform/stufen.js, 23.12.2026): Das Kind wählt nur offene Stufen.
+   Die nächste Stufe öffnet sich, wenn die vorige sicher ist (2 Runden fast ohne Fehler). Farben: orange = geschafft, grün = sicher. */
+const ZS=()=>window.ZStufen||null;
 function renderMenu(){
-  const rec=recLevel();
+  const zs=ZS(),rec=zs?((zs.empfehlung()||{}).stufe||1):recLevel();
   document.querySelectorAll('.choice').forEach(c=>{
     const l=+c.dataset.l,b=bestOf(l);
-    c.querySelectorAll('.tag,.best').forEach(e=>e.remove());
+    c.querySelectorAll('.tag,.best,.zs-marke').forEach(e=>e.remove());
+    c.classList.remove('zs-offen','zs-geschafft','zs-sicher','zs-zu');
     c.classList.toggle('rec',l==rec);
+    if(zs){const zu=!zs.offen('k',l);c.classList.add(zs.klasse('k',l));c.setAttribute('aria-disabled',zu?'true':'false');
+      const m=zs.markeHTML('k',l);if(m)c.insertAdjacentHTML('beforeend',m)}
     if(l==rec)c.insertAdjacentHTML('afterbegin','<span class="tag">Empfohlen</span>');
-    if(b)c.insertAdjacentHTML('beforeend',`<span class="best">Bestwert: ${b.s} ${b.s==1?'Punkt':'Punkte'}</span>`);
+    if(b&&!(zs&&!zs.offen('k',l)))c.insertAdjacentHTML('beforeend',`<span class="best">Bestwert: ${b.s} ${b.s==1?'Punkt':'Punkte'}</span>`);
   });
+  let lg=$('zsLegende');if(zs&&!lg){$('choices').insertAdjacentHTML('afterend','<div id="zsLegende"></div>');lg=$('zsLegende')}
+  if(lg)lg.innerHTML=zs?zs.legendeHTML():'';
   $('askBox').hidden=true;$('choices').hidden=false;
   const k=aktuellesKind();$('homeHallo').textContent=k.name?`Hallo ${k.name}!`:'Willkommen!';
   // Einführung ist in den Einstellungen; nur ohne Einstellungen-Bausatz hier als Link
@@ -980,6 +999,8 @@ const openMenu=()=>goHome();
 function startLevel(l){level=l;leaveHome();$('endOv').hidden=true;newGame(false)}
 function startTut(){introGesehen();leaveHome();['endOv','startOv'].forEach(id=>$(id).hidden=true);newGame(true)}
 function chooseLevel(l){
+  const zs=ZS();
+  if(zs){if(!zs.offen('k',l))return;startLevel(l);return}   // gesperrte Stufen lassen sich nicht starten
   if(l>1&&!bestOf(l-1)){
     const rec=recLevel();
     $('askText').textContent=`Du hast Stufe ${l-1} („${NAMES[l-1]}“) noch nicht gespielt. Möchtest du trotzdem mit Stufe ${l} starten?`;
@@ -1052,18 +1073,22 @@ const ro2=new ResizeObserver(()=>drawLine());ro2.observe($('nlSvg'));
    Wo liegt das Spiel? Im eigenen Ordner kontospiel/ neben plattform.html,
    deshalb liegen Plattform, config.js und Bausatz eine Ebene höher. */
 const BASIS='../';
-const SPIEL={name:'Kontospiel',version:'1.10.0',id:'kontospiel'};
+const SPIEL={name:'Kontospiel',version:'1.15.0',id:'kontospiel'};
+/* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Nachricht der Lehrkraft, Lizenzsperre.
+   Der alte gemeinsame Postausgang „kontospiel_postausgang_v1“ wird übernommen und je Kind weitergeführt. */
+const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL.id,name:SPIEL.name,version:SPIEL.version,basis:BASIS,
+  postausgangKey:c=>'kontospiel_out_v1:'+c,nameKey:c=>'kontospiel_name:'+c,altPostausgang:'kontospiel_postausgang_v1',nameAusSpielstand:true,
+  beiName:()=>{if(atHome())renderMenu()},
+  beiNachricht:cmd=>{if(ZS())ZS().vorgabe(cmd&&cmd.vorgaben&&cmd.vorgaben[SPIEL.id]||null)}}):{kind:()=>({code:'',name:''}),code:()=>'',postausgang:()=>[],offen:()=>0,rundeMerken:()=>false,senden:()=>Promise.resolve(),vorgabe:()=>null,peOptionen:x=>x||{},bereit:Promise.resolve()};
 
 /* ---------- Ergebnisse an die Plattform (Cloud) ----------
-   Wie beim Mathemonster: jede gespielte Partie (10 Runden) landet zuerst im
+   Wie beim MuDiverse: jede gespielte Partie (10 Runden) landet zuerst im
    Postausgang auf dem Gerät und wird übertragen, sobald Internet da ist.
    act/<Code>/<Schlüssel>           eine Partie: g, t, v, c (richtig), f (falsch), z (Stufe, Punkte, Runden mit Hilfe, bereit, Aufgaben mit Fehlerarten und Hilfen)
    sync/<Code>/games/kontospiel     Summen wie bei allen Spielen (runden, richtig, falsch, lastRound, v)
-   Ohne Lernpunkte (lp), damit der Wochen-Boss des Mathemonsters unberührt bleibt.
+   Ohne Lernpunkte (lp), damit der Wochen-Boss des MuDiverse unberührt bleibt.
    Einführung und Spiele ohne Kindercode werden nicht gemeldet. */
-const PA_KEY='kontospiel_postausgang_v1';
-function postausgang(){try{return JSON.parse(localStorage.getItem(PA_KEY)||'[]')}catch(e){return[]}}
-function setPostausgang(a){try{localStorage.setItem(PA_KEY,JSON.stringify(a))}catch(e){}}
+const postausgang=()=>K.postausgang();   // Postausgang: plattform/spielkern.js
 function dbUrl(){
   const eigen='https://mudi-monster-default-rtdb.europe-west1.firebasedatabase.app';
   const u=String((window.MUDI_CONFIG||{}).databaseURL||'').trim().replace(/\/+$/,'');
@@ -1084,63 +1109,22 @@ function ergebnisMelden(abgebrochen){
   const c=aufg.filter(x=>x.ok&&(x.v||1)==1).length,now=Date.now();   // richtig = beim ersten Versuch
   const daten={g:SPIEL.id,t:now,v:SPIEL.version,c,f:aufg.length-c,
     z:{stufe:level,anzahl:S.max,gespielt:aufg.length,punkte:S.punkte,hilfe:aufg.filter(x=>x.h>0||(x.v||1)>1).length,bereit:!abgebrochen&&bereit(S.punkte,S.max-S.ohneHilfe),abgebrochen:!!abgebrochen,dauer:Math.round((now-(S.t0||now))/1000),ende:bal(),liste:aufg}};
-  const pa=postausgang();pa.push({code:kind.code,key:schluessel(now),daten});setPostausgang(pa);
-  window.PlattformEinstellungen?.statusGeaendert?.();
-  uebertragen();
+  K.rundeMerken(daten);
 }
-/* eine Runde senden – wie Kern.rundeMelden (act + Summen in sync), ohne Lernpunkte (lp) */
-async function melden(code,key,daten){
-  delete daten.lp;   // ältere Einträge im Postausgang
-  if(window.Kern&&Kern.rundeMelden)return Kern.rundeMelden(code,key,daten);
-  const base=dbUrl(),req=async(m,p,body)=>{const r=await fetch(`${base}/${p}.json`,{method:m,cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});if(!r.ok)throw new Error('http'+r.status);return r.json()};
-  const schon=await req('GET',`act/${code}/${key}`).catch(()=>null);
-  await req('PATCH',`act/${code}`,{[key]:daten});if(schon)return;
-  const cur=(await req('GET',`sync/${code}/games/${SPIEL.id}`).catch(()=>null))||{};
-  await req('PATCH',`sync/${code}`,{['games/'+SPIEL.id]:{runden:(+cur.runden||0)+1,richtig:(+cur.richtig||0)+(+daten.c||0),falsch:(+cur.falsch||0)+(+daten.f||0),lastRound:daten.t||Date.now(),v:daten.v||''}});
-}
-let sendet=false;
-async function uebertragen(laut){
-  if(sendet)return;const pa=postausgang();if(!pa.length)return;
-  if(!navigator.onLine){if(laut)throw new Error('offline');return}
-  sendet=true;let fehler=false;
-  try{
-    for(const e of pa){
-      try{await melden(e.code,e.key,e.daten);setPostausgang(postausgang().filter(x=>x.key!==e.key))}
-      catch(err){fehler=true;break}
-    }
-  }finally{sendet=false;window.PlattformEinstellungen?.statusGeaendert?.()}
-  if(fehler&&laut)throw new Error('nicht übertragen');
-}
+const uebertragen=laut=>K.senden(!!laut);   // Senden: plattform/spielkern.js
 addEventListener('pagehide',()=>{if(S&&!T&&!S.gemeldet&&S.aufg&&S.aufg.length){const kind=aktuellesKind();if(kind.code){ergebnisMelden(true)}}});
 /* Wer spielt? Die Lernplattform merkt sich das angemeldete Kind im Sitzungsspeicher
    des Tabs (sessionStorage „pf_kind“ = {code}) und öffnet das Spiel im selben Tab.
    Den Namen liest das Spiel aus der Nachricht der Lehrkraft (cmds/<Code>.name) bzw.
-   aus dem Spielstand des Mathemonsters – genau wie die Plattform. */
+   aus dem Spielstand des MuDiverse – genau wie die Plattform. */
 const gueltig=c=>/^[A-HJ-NP-Z2-9]{8}$/.test(c);
-function aktuellesKind(){
-  try{
-    const pf=JSON.parse(sessionStorage.getItem('pf_kind')||'null');
-    let code=pf&&pf.code?String(pf.code).toUpperCase().replace(/[^A-Z0-9]/g,''):'';
-    if(!gueltig(code)){const q=new URLSearchParams(location.search);code=(q.get('code')||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
-    if(gueltig(code))return{code,name:localStorage.getItem('kontospiel_name:'+code)||''};
-  }catch(e){}
-  return {name:'',code:''};
-}
+function aktuellesKind(){return K.kind()}   // Spielkern
 function nameAusSpielstand(b){
   try{const m=String(b||'').match(/MM-([A-Za-z0-9_-]+)/);if(!m)return'';let t=m[1].replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';
     const a=Array.from(atob(t),c=>c.charCodeAt(0));if(a[0]!==0x4D||a[1]!==0x4D||a[3]!==1)return'';
     return new TextDecoder().decode(Uint8Array.from(a.slice(11,11+a[10])))}catch(e){return''}
 }
-async function nameLaden(){
-  const k=aktuellesKind();if(!k.code||!navigator.onLine)return;
-  try{
-    const get=async p=>{const r=await fetch(`${dbUrl()}/${p}.json`,{cache:'no-store'});return r.ok?r.json():null};
-    const cmd=await get('cmds/'+k.code);let name=cmd&&cmd.name?String(cmd.name):'';
-    if(!name){const sv=await get('saves/'+k.code);name=sv&&sv.b?nameAusSpielstand(sv.b):''}
-    if(name){localStorage.setItem('kontospiel_name:'+k.code,name);window.PlattformEinstellungen?.neuLesen?.()}
-    if(window.ZSperre&&await window.ZSperre.pruefen(cmd,get))window.ZSperre.zeigen(name);   // Lizenz der Schule gesperrt (plattform/sperre.js)
-  }catch(e){}
-}
+function nameLaden(){}   // Name, Vorgabe und Lizenzsperre liest jetzt der Spielkern (plattform/spielkern.js)
 function bestKey(l){const c=aktuellesKind().code;return c?`kontospiel-${c}-${l}`:'kontospiel-'+l}
 function peAnwenden(){
   const pe=window.PlattformEinstellungen;if(!pe)return;
@@ -1163,7 +1147,7 @@ function peInit(){
         if(b.dataset.pe=='menu')abbrechenFragen(goHome);else abbrechenFragen(startTut)});
     },
     beiAenderung:peAnwenden,
-    speicherstatus:()=>({offen:postausgang().filter(x=>x.code==aktuellesKind().code).length}),
+    speicherstatus:()=>({offen:K.offen()}),
     jetztSpeichern:()=>uebertragen(true)
   });
   pe.aufAenderung(peAnwenden);
@@ -1174,14 +1158,18 @@ function peInit(){
 /* Bausatz laden: zuerst plattform/einstellungen.js, sonst kern/einstellungen.js */
 function ladeSkript(pfade,ok){if(!pfade.length)return;const sc=document.createElement('script');sc.src=BASIS+pfade[0];sc.onload=ok;sc.onerror=()=>{sc.remove();ladeSkript(pfade.slice(1),ok)};document.head.append(sc)}
 ladeSkript(['plattform/einstellungen.js','kern/einstellungen.js'],peInit);
-/* Verbindung zur Datenbank aus derselben config.js wie Plattform und Mathemonster */
+/* Verbindung zur Datenbank aus derselben config.js wie Plattform und MuDiverse */
 ladeSkript(['plattform/sperre.js'],()=>{});
 ladeSkript(['plattform/endseite.js'],()=>{});   // gemeinsame Endseite der normalen Spiele
-ladeSkript(['config.js'],()=>{const fertig=()=>{uebertragen();nameLaden()};ladeSkript(['plattform/kern.js'],fertig);setTimeout(()=>{if(!window.Kern)fertig()},2500)});
+ladeSkript(['config.js'],()=>{ladeSkript(['kern/testmodus.js'],()=>{});const fertig=()=>{uebertragen();nameLaden();if(ZS())ZS().laden()};ladeSkript(['plattform/kern.js'],fertig);setTimeout(()=>{if(!window.Kern)fertig()},2500)});
 addEventListener('online',()=>uebertragen());
 setTimeout(()=>uebertragen(),1500);
+if(ZS())ZS().init({spiel:SPIEL.id,kind:aktuellesKind,beiAenderung:()=>{if(atHome())renderMenu()},
+  bereiche:[{id:'k',name:'Kontospiel',stufen:NAMES.slice(1)}],
+  // einmalig: alte Bestwerte übernehmen – „bereit“ = geschafft, gespielte und empfohlene Stufen bleiben offen
+  uebernahme:()=>{const l=[];let hi=0;for(let s=1;s<=4;s++){const b=bestOf(s);if(istBereit(b)){l.push({stufe:s,st:1,offen:true});hi=s}else if(b)l.push({stufe:s,offen:true})}if(hi&&hi<4)l.push({stufe:hi+1,offen:true});return l}});
 level=2;newGame(false);goHome();
-if(!introSchonGesehen())$('startOv').hidden=false;
+if(!introSchonGesehen()){if(window.ZMeldung)ZMeldung.einfuehrung({titel:'Das Kontospiel',satz:'Blaue Karten sind Guthaben, rote Karten sind Schulden. Ich zeig dir in 4 Runden, wie es geht.'}).then(w=>$(w==='los'?'tutBtn':'skipBtn').click());else $('startOv').hidden=false}   // Einführung: plattform/meldung.js (Variante B)
 /* Name und Bausatz kommen später: Startseite dann auffrischen */
 setTimeout(()=>{if(atHome())renderMenu()},1200);setTimeout(()=>{if(atHome())renderMenu()},3500);
 }

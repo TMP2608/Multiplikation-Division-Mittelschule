@@ -197,6 +197,6 @@ const svgBg = body => "url('data:image/svg+xml," + encodeURIComponent(sceneSvg(b
 const PREIS = 500;   // Monster-Coins je Szene im Monster-Laden
 if (typeof COS !== 'undefined') COS.forEach(c => { if (c.s === 'bg' && c.k !== 'welt' && !SCENES[c.k]) c.off = true; });
 // Hochformat als Kulisse eintragen (wie im MuDiverse)
-if (typeof COS !== 'undefined') Object.keys(SCENES).forEach(k => { const c = COS.find(x => x.s === 'bg' && x.k === k); if (!c) return; c.g = svgBg(BREIT[k] ? '<g transform="translate(-700 0)">' + BREIT[k].svg() + '</g>' : SCENES[k]()); c.sz = 'cover'; c.ps = 'center bottom'; delete c.d; c.szene = true; });
+if (typeof COS !== 'undefined') Object.keys(SCENES).forEach(k => { const c = COS.find(x => x.s === 'bg' && x.k === k); if (!c) return; c.g = svgBg(BREIT[k] ? '<g transform="translate(-700 0)">' + BREIT[k].svg() + '</g>' : SCENES[k]()); c.sz = 'cover'; c.ps = 'center bottom'; delete c.d; c.szene = true; if (BREIT[k]) c.bd = BREIT[k].boden; });   // bd: Boden der Szene (für monsterStage)
 window.MonsterSzenen = { PREIS, NAMEN: Object.keys(SCENES), hoch: k => SCENES[k] ? SCENES[k]() : '', breit: k => BREIT[k] ? BREIT[k].svg() : '', boden: k => (BREIT[k] || {}).boden || 640, hatBreit: k => !!BREIT[k] };
 })();

@@ -8,14 +8,16 @@
     monster: { n: 'Monster-Coins', kurz: 'Monster-Coins', spiel: null, text: 'Level und Monster-Laden' },
     mudi: { n: 'MuDi-Coins', kurz: 'MuDi-Coins', spiel: 'mudi-arena', text: 'MuDiverse (mal und geteilt)' },
     plumi: { n: 'PluMi-Coins', kurz: 'PluMi-Coins', spiel: 'plumi-arena', text: 'PluMiverse (plus und minus)' },
-    pizza: { n: 'Pizzacoins', kurz: 'Pizzacoins', spiel: 'bruch-pizzeria', text: 'Bruch-Pizzeria' }
+    pizza: { n: 'Pizza-Coins', kurz: 'Pizza-Coins', spiel: 'bruch-pizzeria', text: 'Bruch-Pizzeria' },
+    prozent: { n: 'Prozent-Coins', kurz: 'Prozent-Coins', spiel: 'prozent-laden', text: 'Prozent-Laden' }
     // „brudi“ bleibt frei für ein mögliches Bruch-Universum.
   };
   const ZEICHEN = {
     monster: { r: '#7e22ce', i: '#c026d3', h: '#f0abfc', d: '#581c87' },
     mudi: { r: '#b45309', i: '#f59e0b', h: '#fde68a', d: '#7c2d12' },
     plumi: { r: '#115e59', i: '#14b8a6', h: '#99f6e4', d: '#134e4a' },
-    pizza: { r: '#9a3412', i: '#f97316', h: '#fed7aa', d: '#7c2d12' }
+    pizza: { r: '#9a3412', i: '#f97316', h: '#fed7aa', d: '#7c2d12' },
+    prozent: { r: '#1e40af', i: '#3b82f6', h: '#bfdbfe', d: '#1e3a8a' }
   };
   const strich = (p, d) => '<path d="' + p + '" stroke="' + d + '" stroke-width="9" stroke-linecap="round" fill="none"/><path d="' + p + '" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>';
   const MOTIV = {
@@ -28,10 +30,11 @@
     plumi: d => strich('M15 15.5v12M9 21.5h12', d) + strich('M28 21.5h11', d),
     pizza: d => '<path d="M24 8.5L38.5 35.5Q24 41.5 9.5 35.5Z" fill="#ffd36b" stroke="' + d + '" stroke-width="2.2" stroke-linejoin="round"/>'
       + '<path d="M9.8 35.4Q24 41.3 38.2 35.4" stroke="#e0a040" stroke-width="4" fill="none" stroke-linecap="round"/>'
-      + '<circle cx="24" cy="21" r="3.4" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/><circle cx="29" cy="30" r="3.2" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/><circle cx="18.5" cy="30.5" r="3" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/>'
+      + '<circle cx="24" cy="21" r="3.4" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/><circle cx="29" cy="30" r="3.2" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/><circle cx="18.5" cy="30.5" r="3" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/>',
+    prozent: d => strich('M33 13L15 35', d) + '<circle cx="15.5" cy="15.5" r="4.6" fill="#fff" stroke="' + d + '" stroke-width="2.4"/><circle cx="32.5" cy="32.5" r="4.6" fill="#fff" stroke="' + d + '" stroke-width="2.4"/>'
   };
   let uid = 0;
-  /* Münze als SVG. k = Kennung (monster, mudi, plumi, pizza), groesse in Pixeln, titel = Text für Bildschirmleser (sonst versteckt) */
+  /* Münze als SVG. k = Kennung (monster, mudi, plumi, pizza, prozent), groesse in Pixeln, titel = Text für Bildschirmleser (sonst versteckt) */
   function muenze(k, groesse, titel) {
     const D = ZEICHEN[k] || ZEICHEN.monster, m = MOTIV[k] || MOTIV.monster, id = 'zm' + (++uid), g = groesse || 32;
     return '<svg class="zr-muenze" viewBox="0 0 48 48" width="' + g + '" height="' + g + '"' + (titel ? ' role="img" aria-label="' + String(titel).replace(/"/g, '') + '"' : ' aria-hidden="true"') + ' style="flex:none;display:inline-block;vertical-align:middle">'
@@ -39,6 +42,7 @@
       + '<circle cx="24" cy="25.6" r="22.4" fill="' + D.d + '"/><circle cx="24" cy="24" r="22.4" fill="' + D.r + '"/><circle cx="24" cy="24" r="18.6" fill="url(#' + id + ')"/>'
       + '<path d="M8.5 16.5a17 17 0 0 1 8-8" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".55" fill="none"/>' + m(D.d) + '</svg>';
   }
-  const fmt = n => Math.max(0, Math.floor(+n || 0)).toLocaleString('de-DE');
+  // Testmodus (kern/testmodus.js): unbegrenzte Coins werden als ∞ angezeigt
+  const fmt = n => (window.ZTest && +n >= (window.ZTest.GELD || 999999)) ? '∞' : Math.max(0, Math.floor(+n || 0)).toLocaleString('de-DE');
   window.ZMuenzen = { WAEHRUNG, muenze, fmt, name: k => (WAEHRUNG[k] || {}).n || k };
 })();

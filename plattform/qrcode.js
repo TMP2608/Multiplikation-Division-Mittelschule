@@ -1,4 +1,4 @@
-// Unverändert übernommen aus dem Mathemonster (qrcode-generator, MIT-Lizenz, Kazuhiko Arase)
+// Unverändert übernommen aus dem MuDiverse (qrcode-generator, MIT-Lizenz, Kazuhiko Arase)
 /*! qrcode-generator (c) Kazuhiko Arase – MIT License */
 //---------------------------------------------------------------------
 //

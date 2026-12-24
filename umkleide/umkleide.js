@@ -176,7 +176,7 @@
             : '<span class="preis">' + muenze('monster', 38) + fmt(PK) + '</span><button class="knopf" data-kaufk="' + esc(id) + '"' + (S.geld.monster < PK ? ' disabled' : '') + '>Kaufen</button>') + '</div>'; }).join('') + '</div>';
     } else {
       const frei = boersenFrei();
-      if (!frei.length) inhalt = '<p class="hinw">Hier kannst du Coins aus deinen Spielen in Monster-Coins tauschen. Deine Lehrkraft hat noch kein Spiel mit Coins freigeschaltet.</p>';
+      if (!frei.length) inhalt = '<p class="hinw">Hier kannst du die Coins deiner Spiele (zum Beispiel MuDi-Coins oder Pizza-Coins) in Monster-Coins tauschen. Deine Lehrkraft hat noch kein Spiel freigeschaltet, in dem man solche Coins verdient.</p>';
       else {
         if (!frei.includes(ui.boerse)) { ui.boerse = frei.find(k => (S.geld[k] || 0) >= 2) || frei[0]; ui.menge = 0; }
         const b = ui.boerse, hat = S.geld[b] || 0, K = MP.REGEL.TAUSCH_KURS;
@@ -195,7 +195,7 @@
   }
 
   /* ---------- Sammelalbum ---------- */
-  const SEITEN = [{ k: 'start', n: 'Start und Level', e: '📈' }, { k: 'laden', n: 'Monster-Laden', e: () => muenze('monster', 30) }, { k: 'kisten', n: 'Kisten', e: '🎁' }, { k: 'mudi-arena', n: 'MuDiverse', e: () => muenze('mudi', 30) }, { k: 'plumi-arena', n: 'PluMiverse', e: () => muenze('plumi', 30) }];
+  const SEITEN = [{ k: 'start', n: 'Start und Level', e: '📈' }, { k: 'laden', n: 'Monster-Laden', e: () => muenze('monster', 30) }, { k: 'kisten', n: 'Kisten', e: '🎁' }, { k: 'mudi-arena', n: 'MuDiverse', e: () => muenze('mudi', 30) }, { k: 'plumi-arena', n: 'PluMiverse', e: () => muenze('plumi', 30) }, { k: 'bruch-pizzeria', n: 'Bruch-Pizzeria', e: () => muenze('pizza', 30) }];
   function albumDaten() {
     const sp = monsterSpiele(), own = new Set(S.own), seiten = {};
     COS.forEach((c, i) => {

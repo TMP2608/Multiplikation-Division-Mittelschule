@@ -100,6 +100,8 @@
 
   /* ---------- Laden ---------- */
   async function start(code, spiel) {
+    // Testkind? Zuerst fragen: wurde es in der Verwaltung zurückgesetzt, ist das Gerät danach leer (kern/testmodus.js)
+    if (window.ZTest && gueltig(code)) { try { await window.ZTest.pruefen(code); } catch (e) { /* offline */ } }
     CODE = gueltig(code) ? code : ''; SPIEL = spiel || ''; lokalLaden(); geladen = true;
     if (!CODE) { melden(); return stand(); }
     try {
@@ -118,24 +120,28 @@
   function xpGesamt() {   // alte Spielstände: nur der höchere zählt (nicht beide zusammen)
     let n = 0, alt = 0; Object.keys(D.xp || {}).forEach(k => { const x = +(D.xp[k] && D.xp[k].x) || 0; if (k.indexOf('alt-') === 0) alt = Math.max(alt, x); else n += x; }); return n + alt; }
   function xpHeute() { const h = tag(); return Object.values(D.xp || {}).reduce((s, e) => s + (e && e.d === h ? +e.x || 0 : 0), 0); }
-  const besitzt = id => !!(D.own && D.own[id]) || starter().includes(id);
-  function geldVon(b) { return Math.max(0, summe(D.geld && D.geld[b])); }
+  /* Testmodus (Testkind aus der Verwaltung): alles besitzen, Coins unbegrenzt, Kaufen kostet nichts */
+  const TEST = () => !!(window.ZTest && CODE && window.ZTest.an(CODE));
+  const TEST_MERK = ['fl:blatt', 'ho:kristall', 'au:glut', 'fl:stern'];
+  const alleIds = () => cos().map((c, i) => c && !c.off && c.k !== 'none' ? idVon(i) : null).filter(Boolean);
+  const besitzt = id => TEST() || !!(D.own && D.own[id]) || starter().includes(id);
+  function geldVon(b) { if (TEST()) return window.ZTest.GELD || 999999; return Math.max(0, summe(D.geld && D.geld[b])); }
   function look() {
     const a = D.aussehen || {}, eq = Object.assign(STANDARD_EQ(), a.eq || {}), r = {};
     Object.keys(eq).forEach(s => { const i = indexVon(eq[s]); r[s] = i >= 0 && cos()[i].s === s && besitzt(eq[s]) ? i : (typeof DEFAULT_EQ !== 'undefined' ? DEFAULT_EQ[s] : 0); });
     return r;
   }
   function stand() {
-    const xp = xpGesamt(), li = levelInfo(xp), a = D.aussehen || {}, formen = ['rund'].concat(Object.keys(D.formen || {})).filter((f, i, l) => l.indexOf(f) === i);
+    const xp = xpGesamt(), li = levelInfo(xp), a = D.aussehen || {}, formen = ['rund'].concat(Object.keys(D.formen || {}), TEST() && typeof FORM_BODY !== 'undefined' ? Object.keys(FORM_BODY) : []).filter((f, i, l) => l.indexOf(f) === i);
     const stufe = typeof stageFor === 'function' ? stageFor(li.level) : 0;
     const anims = typeof ANIMS !== 'undefined' ? ANIMS.filter(x => li.level >= x.lv).map(x => x.k) : [''];
-    const geld = {}; Object.keys(D.geld || {}).forEach(b => { geld[b] = geldVon(b); }); if (geld.monster == null) geld.monster = 0;
+    const geld = {}; Object.keys(D.geld || {}).forEach(b => { geld[b] = geldVon(b); }); if (geld.monster == null) geld.monster = 0; if (TEST()) ['monster', 'mudi', 'plumi', 'pizza', 'prozent'].forEach(b => { geld[b] = geldVon(b); });
     return { code: CODE, xp, level: li.level, ms: li.ms, inLevel: li.inLevel, need: li.need, max: li.max, stufe, groesse: groesseVon(li.level),
       xpHeute: xpHeute(), xpRestHeute: Math.max(0, REGEL.XP_TAG_MAX - xpHeute()),
-      look: look(), form: formen.includes(a.form) ? a.form : 'rund', formen, merk: a.merk || {}, merkmale: Object.keys(D.merkmale || {}),
-      anim: anims.includes(a.anim) ? a.anim : '', anims, own: Object.keys(D.own || {}).concat(starter()).filter((x, i, l) => l.indexOf(x) === i),
+      look: look(), form: formen.includes(a.form) ? a.form : 'rund', formen, merk: a.merk || {}, merkmale: Object.keys(D.merkmale || {}).concat(TEST() ? TEST_MERK : []).filter((x, i, l) => l.indexOf(x) === i),
+      anim: anims.includes(a.anim) ? a.anim : '', anims, own: Object.keys(D.own || {}).concat(starter(), TEST() ? alleIds() : []).filter((x, i, l) => l.indexOf(x) === i),
       anzahl: Object.keys(D.own || {}).length + starter().length, neu: Object.keys(D.neu || {}), geld, pass: kopie(D.pass || {}), geladen,
-      benutzt: xp > 0 || !!D.aussehen || Object.keys(D.own || {}).length > 0 };
+      benutzt: xp > 0 || !!D.aussehen || Object.keys(D.own || {}).length > 0, test: TEST() };
   }
   /* Daten für monsterSVG */
   const zeichenDaten = (x) => { const s = stand(); return Object.assign({ look: s.look, level: s.level, stage: s.stufe, form: s.form, merk: s.merk }, x || {}); };
@@ -170,11 +176,12 @@
     const k = festerSchluessel || schluessel(); if (festerSchluessel && D.geld && D.geld[boerse] && D.geld[boerse][k]) return 0;
     aendern({ ['geld/' + boerse + '/' + k]: { b: betrag, w: String(grund || ''), t: Date.now() } }); return betrag;
   }
-  function ausgeben(boerse, preis, grund) { preis = Math.round(+preis || 0); if (preis <= 0 || geldVon(boerse) < preis) return false; geld(boerse, -preis, grund); return true; }
+  function ausgeben(boerse, preis, grund) { preis = Math.round(+preis || 0); if (TEST()) return preis > 0; if (preis <= 0 || geldVon(boerse) < preis) return false; geld(boerse, -preis, grund); return true; }
   /* Wechselstube: Spiel-Coins in Monster-Coins (nur in diese Richtung) */
   function tauschen(boerse, betrag) {
     betrag = Math.floor(+betrag || 0); betrag -= betrag % REGEL.TAUSCH_KURS;
     if (boerse === 'monster' || betrag <= 0 || geldVon(boerse) < betrag) return 0;
+    if (TEST()) return betrag / REGEL.TAUSCH_KURS;
     const k = schluessel(), mc = betrag / REGEL.TAUSCH_KURS;
     aendern({ ['geld/' + boerse + '/' + k]: { b: -betrag, w: 'Tausch in Monster-Coins', t: Date.now() }, ['geld/monster/' + k]: { b: mc, w: 'Tausch aus ' + boerse, t: Date.now() } });
     return mc;

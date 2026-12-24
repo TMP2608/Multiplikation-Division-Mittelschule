@@ -6,24 +6,28 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="MuDi-Monster">
+<meta name="apple-mobile-web-app-title" content="MuDiverse">
 <meta name="theme-color" content="#1a1240">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <!-- Plattform-Dateien liegen eine Ebene höher (Spiel im Ordner mudi-monster/) -->
 <script src="../config.js"></script>
+<script src="../kern/testmodus.js"></script>
 <script src="../plattform/sperre.js"></script>
+<script src="../plattform/auftrag.js"></script>
 <script src="../plattform/katalog.js"></script>
 <script src="../plattform/rahmen.js"></script>
 <script src="../kern/monster-plumi.js"></script>
+<script src="../kern/monster-pizza.js"></script>
 <script src="../kern/monster-teile.js"></script>
 <script src="../kern/monster.js"></script>
 <script src="../kern/monster-szenen.js"></script>
 <script src="../kern/muenzen.js"></script>
+<script src="../plattform/kopfleiste.js"></script>
 <script src="../kern/monster-profil.js"></script>
 <script src="../kern/umkleiden-knopf.js"></script>
-<title>Multiplikations- und Divisionsmonster</title>
+<title>MuDiverse</title>
 <style>
 :root{
   --ink:#fff;--muted:#cfc6f5;--yellow:#ffd23f;--pink:#ff4fa3;--cyan:#3ee6ff;--green:#3ddc84;--red:#ff5d73;--orange:#ff9f43;
@@ -64,9 +68,10 @@ h1,h2,h3{margin:0}
 .star.on{fill:var(--yellow);filter:drop-shadow(0 0 4px rgba(255,210,63,.75))}
 
 /* Top bar */
+.screen.map>.zr-kopf{grid-column:1/-1}.zr-kopf .passbtn.bereit,.zr-kopf .dailybtn.bereit{animation:readyglow 1s ease-in-out infinite alternate}
 .topbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(10,6,30,.38);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);position:sticky;top:0;z-index:5}
 .avatar{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.13);position:relative;flex:none}
-.avatar svg{width:100%;height:100%}
+.avatar svg{width:100%;height:100%}.avatar .mstage{width:100%;height:100%;border-radius:50%}
 .avatar .lv{position:absolute;bottom:-4px;right:-4px;background:var(--yellow);color:#3a1d00;font-weight:900;font-size:13px;min-width:26px;height:26px;border-radius:13px;display:flex;align-items:center;justify-content:center;border:3px solid #1a1240}
 .pinfo{flex:1;min-width:0}
 .pname{font-weight:900;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2044,6 +2049,7 @@ body.quiet .mymon.hop{animation:none}
 
 /* Weltmerkmale im Kleiderschrank */
 .merkhead{grid-column:1/-1;font-weight:900;margin:10px 0 2px;font-size:16px}.merkhead small{font-weight:700;opacity:.7;font-size:12px}
+.gcz{font-style:normal;display:inline-flex;vertical-align:-.2em;line-height:1}.gcz svg{width:1.15em;height:1.15em}
 </style>
 </head>
 <body>
@@ -2052,7 +2058,7 @@ body.quiet .mymon.hop{animation:none}
 <div id="fx"></div>
 <noscript><p style="color:#fff;padding:20px;font-family:sans-serif">Bitte JavaScript aktivieren.</p></noscript>
 <script>
-/* Multiplikations- und Divisionsmonster – nach „Mal-Monster“ von L. Dressel; Einmaleins-Arena (bis 12 × 12, dazu 15er- und 20er-Reihe)
+/* MuDiverse – nach „Mal-Monster“ von L. Dressel; Einmaleins-Arena (bis 12 × 12, dazu 15er- und 20er-Reihe)
    Spielstände liegen unter dem 8-stelligen Code in der Cloud; Anmeldung über die Lernplattform. */
 (function(){
 'use strict';
@@ -2074,6 +2080,7 @@ const fmtDate = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digi
 function isoWeek(date){ const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())); const day = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); return Math.ceil(((d - y0) / 86400000 + 1) / 7); }
 // Spiel-Vorschau für die Verwaltung (#vorschau): eigener Tab, alles bleibt im Arbeitsspeicher – nichts wird auf dem Gerät oder in der Cloud gespeichert
 const PREVIEW = /^#vorschau/i.test(location.hash);
+const TESTKIND = !!(window.ZTest && ZTest.jetzt());   // Testkind aus der Verwaltung (kern/testmodus.js): alle Inseln und Welten offen, Runden werden nicht gemeldet
 const PREVIEW_MEM = {}, PREVIEW_READ = ['mm_platform_v1'];   // gelesen werden darf nur die zwischengespeicherte Plattform-Einstellung
 const store = PREVIEW ? {
   get(k, def){ if (k in PREVIEW_MEM) return JSON.parse(PREVIEW_MEM[k]); if (!PREVIEW_READ.includes(k)) return def; try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch(e){ return def; } },
@@ -2256,18 +2263,18 @@ function fxText(i){
     case 'lp': return '🧠 +' + v + ' % Lernpunkte';
     case 'time': return '⏱️ +' + v + ' Sekunden Rundenzeit';
     case 'hp': return '❤️ Boss hat ' + v + ' % weniger Leben';
-    case 'coinsRound': return '🪙 +' + v + ' Coins nach jeder Lern-Runde';
-    case 'xp': return '🪙 +' + v + ' Coins nach jeder Runde';
+    case 'coinsRound': return '🪙 +' + v + ' MuDi-Coins nach jeder Lern-Runde';
+    case 'xp': return '🪙 +' + v + ' MuDi-Coins nach jeder Runde';
     case 'pass': return '🎫 +' + v + ' Pass-Punkte pro Tag möglich';
     case 'bonusPiece': return '🃏 ' + v + ' % Chance auf ein Extra-Kartenteil nach einer Lern-Runde';
     case 'timeCorrect': return '⏱️ Alle ' + v + ' richtigen Antworten +1 Sekunde';
     case 'firstHit': return '💥 Der erste Treffer macht doppelten Schaden';
     case 'dmgFlat': return '🗡️ +' + v + ' Schaden bei jedem Treffer';
-    case 'coinChest': return '🪙 +' + v + ' % Coins aus Kisten';
-    case 'sellBonus': return '💰 +' + v + ' % Coins beim Verkaufen von Karten';
+    case 'coinChest': return '🪙 +' + v + ' % MuDi-Coins aus Kisten';
+    case 'sellBonus': return '💰 +' + v + ' % MuDi-Coins beim Verkaufen von Karten';
     case 'passRound': return '🎫 +' + v + ' Pass-Punkt pro Lern-Runde';
     case 'blitzEasy': return '⚡ Blitz-Stern: ' + v + ' Sekunden weniger Restzeit nötig';
-    case 'xpStar': return '🪙 +' + v + ' Coins für jeden neuen Stern';
+    case 'xpStar': return '🪙 +' + v + ' MuDi-Coins für jeden neuen Stern';
     case 'burst': return '💥 In den ersten ' + f.w + ' Sekunden ×' + String(v).replace('.', ',') + ' Schaden';
     case 'endspurt': return '🏁 In den letzten ' + f.w + ' Sekunden ×' + String(v).replace('.', ',') + ' Schaden';
     case 'revenge': return '⚔️ Rache-Aufgaben: +' + v + ' Schaden';
@@ -2332,7 +2339,7 @@ const MERK_CODE = {fl:['', 'blatt', 'stern'], ho:['', 'kristall'], au:['', 'glut
 const worldFull = (p, w) => worldStars(p.stars, w) >= islandsOfWorld(w).length * 3;
 const merkOpen = (p, k, v) => !v || WORLD_MERK.some((m, w) => m.k === k && m.v === v && worldFull(p, w));
 function normMerk(p){ const m = p.merk && typeof p.merk === 'object' ? p.merk : {}; p.merk = {}; ['fl', 'ho', 'au'].forEach(k => { if (m[k] && MERK_CODE[k].includes(m[k]) && merkOpen(p, k, m[k])) p.merk[k] = m[k]; }); }
-// Meisterschaft im Mathemonster (ab 1.34): eigener Rang nur aus dem Lernfortschritt in diesem Spiel
+// Meisterschaft im MuDiverse (ab 1.34): eigener Rang nur aus dem Lernfortschritt in diesem Spiel
 const MM_RANKS = [
   {n:'Bronze', e:'🥉', d:'Besiege den Endboss der ersten Welt.'},
   {n:'Silber', e:'🥈', d:'Besiege die Endbosse von zwei Welten.'},
@@ -2409,7 +2416,7 @@ let PASS_COINS = 60, PASS_XP = 50;     // zentral einstellbar: platform/config/r
 const BONUS_TPL = ['xp','cc','sp','cr','xp','ce','sp','cl'];   // endlose Bonus-Stufen nach dem Pass
 const WPASS_PTS = 100, PASS_REPLAY_BASE = 3, DAILY_PASS_PTS = 25;   // Punkte pro Stufe · Grundpunkte auf Inseln mit 3 Sternen · Punkte je Tagesmission
 const PASS_CORRECT_MAX = 10;   // Pass: jede richtige Aufgabe zählt wie 1 Lernpunkt, höchstens so viele je Runde (Runden laufen auf Zeit)
-// xp = XP, sp = Coins, cc/cr/ce/cl = Kiste, c = Gegenstand, C = großer Gegenstand, F = Kapitel-Finale (alle restlichen Gegenstände), form = neue Grundform
+// xp = XP, sp = MuDi-Coins, cc/cr/ce/cl = Kiste, c = Gegenstand, C = großer Gegenstand, F = Kapitel-Finale (alle restlichen Gegenstände), form = neue Grundform
 const PASS_TPL_K = ['c','xp','c','cc','C','c','sp','c','cr','C','c','xp','c','ce','C','c','sp','c','cr','C','c','xp','c','ce','F'];
 const PASS_TPL_B = ['xp','cc','sp','cr','xp','ce','sp','cr','xp','ce','sp','cc','xp','cr','sp','ce','xp','cl','sp','form'];
 const SEASONS_BUILTIN = [
@@ -2603,7 +2610,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '1.45.0', APP_BUILD = '20.12.2026';
+const APP_VERSION = '1.49.0', APP_BUILD = '23.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'mm_player_v1', TKEY = 'mm_teacher_v1', PRKEY = 'mm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -2688,7 +2695,7 @@ function zumUmkleiden(){
   savePlayer(); try { if (!sessionStorage.getItem('pf_kind')) sessionStorage.setItem('pf_kind', JSON.stringify({code:P.code, name:P.name})); } catch(e){}
   location.href = ZUmkleiden.url();
 }
-const lookOhneKulisse = look => Object.assign({}, look, {bg:DEFAULT_EQ.bg});   // Ergebnisseite usw.: normaler Farbverlauf
+// Seit 22.12.2026 zeigt jedes Kästchen mit dem Monster die Kulisse aus dem Umkleidezimmer (vorher hier ohne Kulisse).
 const owns = i => P.own.includes(i);
 function grantCos(i){ if (i == null || owns(i)) return false; if (mpAktiv) MPZ.gib(i, GRANT_H); P.own.push(i); P.own.sort((a, b) => a - b); if (!P.newCos.includes(i)) P.newCos.push(i); return true; }
 function syncLevelItems(){ const L = levelInfo(P.xp).level, got = []; COS.forEach((c, i) => { if (typeof c.src === 'number' && c.src <= L && grantCos(i)) got.push(i); }); return got; }
@@ -2704,9 +2711,10 @@ function addPassPoints(n){   // Welten-Pass: keine Tagesgrenze, aber Deckel pro 
 }
 const myLook = () => P.eq;
 const myMonster = (cls, x) => monsterSVG(Object.assign({look:P.eq, level:levelInfo(P.xp).level, stage:curStage(P), form:P.form, merk:P.merk, cls:(cls || '') + (x && x.blink && P.anim ? ' manim-' + P.anim : '')}, x || {}, x && x.blink && P.anim ? {cls:(cls || '') + ' manim-' + P.anim} : {}));   // form: Grundform (später aus dem Shop)
+const myStage = x => monsterStage(Object.assign({look:P.eq, level:levelInfo(P.xp).level, stage:curStage(P), form:P.form, merk:P.merk, blink:true, deko:0, cls:P.anim ? 'manim-' + P.anim : ''}, x || {}));   // Monster mit Kulisse im Kästchen
 function ensureDaily(){ const t = todayStr(); if (P.daily.date !== t) P.daily = {date:t, rounds:0, done:false, pm:{}}; if (!P.daily.pm) P.daily.pm = {}; }
 function unlockedFor(stars, tu, i){
-  if (i === 0 || PREVIEW) return true;
+  if (i === 0 || PREVIEW || TESTKIND) return true;
   const isl = ISLANDS[i]; if (isl.world <= tu) return true;
   if (i === WORLD_START[isl.world] && WORLDS[isl.world].unlock === 'start') return true;                                  // von der Lehrkraft freigeschaltet
   if (i === WORLD_START[isl.world]) return worldGate(stars, isl.world).ok;   // neue Welt: Endboss besiegt + genug Sterne in der vorigen Welt (Sterne bleiben im Spielstand, also dauerhaft)
@@ -2916,10 +2924,13 @@ async function doPush(){
 // Beide Pfade werden nur per PATCH geschrieben – ältere App-Versionen (PUT auf saves/) berühren sie nicht.
 async function cPatch(p, v){ const q = await authQ(); const r = await fetch(cUrl(p) + (q ? '?' + q : ''), {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(v)}); if (!r.ok) throw new Error('http' + r.status); return true; }
 function savePlayerLocal(){ if (!P) return; store.set(PKEY, P); const pr = store.get(PRKEY, {}); pr[P.id] = P; store.set(PRKEY, pr); }
+let afLetzte = null;   // Pflicht-Auftrag der letzten Runde (Ergebnisseite)
 function recordActivity(a){
   if (!P) return; const t = Date.now();
   const r = Object.assign({g:ARENA, u:universeOf(ARENA), t, d:dayNum(), v:APP_VERSION}, a);
   P.outbox.push({k:nextActKey(t), r});
+  // Pflicht-Aufträge (plattform/auftrag.js): Runde auf dem Gerät mitzählen, Abschnitt für die Ergebnisseite merken
+  if (!teacherMode && P.code && window.ZAuftrag){ try { ZAuftrag.imSpiel({spiel:ARENA, code:P.code, basis:'../'}); afLetzte = ZAuftrag.nachRunde(r); } catch(e){ console.error(e); } }
   if (P.outbox.length > 3000) P.outbox = P.outbox.slice(-3000);   // Notbremse, falls ein Gerät sehr lange offline ist
 }
 function arenaTotals(p){
@@ -2936,6 +2947,7 @@ function syncProfile(p, pend){
 }
 const actSeq = o => { const k = parseActKey(o.k); return k ? k.seq : 0; };
 async function uploadOutbox(p){
+  if (window.ZTest && ZTest.an(p.code)) return (p.outbox || []).map(o => o.k);   // Testkind: nichts melden
   // aufsteigend nach Nummer hochladen: so erreicht eine spätere Runde die Cloud nie vor einer früheren
   const items = (p.outbox || []).filter(o => parseActKey(o.k)).sort((a, b) => actSeq(a) - actSeq(b)), sent = [];
   for (let i = 0; i < items.length; i += 150){
@@ -2954,14 +2966,14 @@ async function flushActivities(){
       const p = P; let sent = [];
       try { sent = await uploadOutbox(p); cloudState.actErr = false; } catch(e){ cloudState.actErr = true; reportEvent('act_fail', maskCode(p.code), /fetch|network|Failed/i.test(e.message) ? 'keine Verbindung' : e.message, (p.outbox || []).length); }
       if (sent.length && P && P.id === p.id){ const s = new Set(sent); P.outbox = P.outbox.filter(o => !s.has(o.k)); savePlayerLocal(); }
-      try { await cPatch('sync/' + p.code, syncProfile(p, P && P.id === p.id ? P.outbox.length : 0)); } catch(e){ cloudState.actErr = true; }
+      if (!(window.ZTest && ZTest.an(p.code))) try { await cPatch('sync/' + p.code, syncProfile(p, P && P.id === p.id ? P.outbox.length : 0)); } catch(e){ cloudState.actErr = true; }
     }
     // 2. Andere Kinder auf diesem Gerät (geteilte iPads), die noch Runden im Postausgang haben
     const pr = store.get(PRKEY, {}); let changed = false;
     for (const id of Object.keys(pr)){
       const q = pr[id]; if (!q || !q.code || (P && id === P.id) || !Array.isArray(q.outbox) || !q.outbox.length) continue;
       try { const s = new Set(await uploadOutbox(q)); q.outbox = q.outbox.filter(o => !s.has(o.k)); changed = true;
-        await cPatch('sync/' + q.code, syncProfile(q, q.outbox.length)); } catch(e){}
+        if (!(window.ZTest && ZTest.an(q.code))) await cPatch('sync/' + q.code, syncProfile(q, q.outbox.length)); } catch(e){}
     }
     if (changed) store.set(PRKEY, pr);
   } finally { actBusy = false; }
@@ -3010,7 +3022,7 @@ async function deriveKey(pw, salt){
 }
 let tAuth = null, tPushTimer = null, tPushBusy = false, tScreen = 'login', tAutoFailed = false, tLoggingIn = false;
 // Ab 1.37.0 (Etappe 2): Klassen ohne Klassenpasswort. Zugang über das Konto (classAcl), Klassendaten unter klassen/<ID> als JSON-Text.
-// Die geöffnete Klasse teilen sich Lernplattform, Mathemonster und die anderen Spiele über sessionStorage „pf_klasse“.
+// Die geöffnete Klasse teilen sich Lernplattform, MuDiverse und die anderen Spiele über sessionStorage „pf_klasse“.
 const getCred = () => { try { const c = JSON.parse(sessionStorage.getItem('pf_klasse') || 'null'); return typeof c === 'string' && /^[0-9a-f]{64}$/.test(c) ? c : null; } catch(e){ return null; } };
 const setCred = cid => { try { sessionStorage.setItem('pf_klasse', JSON.stringify(cid)); } catch(e){} };
 const clearCred = () => { try { sessionStorage.removeItem('pf_klasse'); } catch(e){} };
@@ -3099,8 +3111,8 @@ async function importPlatformKids(){
     if (n || fails.length){
       const P0 = T.plattform && typeof T.plattform === 'object' ? T.plattform : null;
       if (P0){ P0.protokoll = Array.isArray(P0.protokoll) ? P0.protokoll : [];
-        if (n) P0.protokoll.unshift({t:Date.now(), art:'ok', text:'Mathemonster: ' + n + (n === 1 ? ' Kind' : ' Kinder') + ' in die Klassenliste übernommen' + (made ? ' (' + made + (made === 1 ? ' neuer Spielstand' : ' neue Spielstände') + ')' : '')});
-        if (fails.length) P0.protokoll.unshift({t:Date.now(), art:'fehler', text:'Mathemonster: nicht übernommen ' + fails.map(c => ((pk[c] || {}).name || '?') + ' (' + fmtCode(c) + ')').join(', ')});
+        if (n) P0.protokoll.unshift({t:Date.now(), art:'ok', text:'MuDiverse: ' + n + (n === 1 ? ' Kind' : ' Kinder') + ' in die Klassenliste übernommen' + (made ? ' (' + made + (made === 1 ? ' neuer Spielstand' : ' neue Spielstände') + ')' : '')});
+        if (fails.length) P0.protokoll.unshift({t:Date.now(), art:'fehler', text:'MuDiverse: nicht übernommen ' + fails.map(c => ((pk[c] || {}).name || '?') + ' (' + fmtCode(c) + ')').join(', ')});
         P0.protokoll = P0.protokoll.slice(0, 80); }
     }
     if (n){ await acctLinkKids(linked).catch(() => {}); }
@@ -3133,7 +3145,7 @@ function applyKidLink(){
   if (!kidLinkCode || !T) return false;
   const c = kidLinkCode, id = Object.keys(T.students).find(i => T.students[i].code === c); kidLinkCode = '';
   try { history.replaceState(null, '', location.pathname + location.search + '#lehrer'); } catch(e){}
-  if (!id){ toast('Dieses Kind (' + fmtCode(c) + ') steht nicht in der Klassenliste des Mathemonsters.'); return false; }
+  if (!id){ toast('Dieses Kind (' + fmtCode(c) + ') steht nicht in der Klassenliste des MuDiverse.'); return false; }
   LS.view = 'kid'; LS.kid = id; LS.sel = null; tTab = 'rows'; renderTeacher(); window.scrollTo({top:0}); return true;
 }
 // Zurück in den Tab (z. B. nach der Lernplattform): geänderte Klassendaten still nachladen und neue Kinder übernehmen.
@@ -3161,7 +3173,7 @@ function addCodesModal(){
 function renderTeacherLoading(){ app.innerHTML = '<div class="tgate"><div class="tcard narrow"><h2>⏳ Anmelden …</h2><p>Die Klassendaten werden geladen.</p></div></div>'; }
 let tKlassen = null, tKlassenLaedt = false, tRestoring = false;
 function renderTeacherLogin(){
-  const head = '<div class="tlogo big">' + DS_LOGO + 'Multiplikations- und Divisionsmonster <span>Lehrkraft-Ansicht</span></div>';
+  const head = '<div class="tlogo big">' + DS_LOGO + 'MuDiverse <span>Lehrkraft-Ansicht</span></div>';
   const foot = '<button class="tbtn ghost" data-t="toKids">Zur Spiel-Ansicht</button>';
   if (!adminOn() || !ADM || !ADM.me){
     app.innerHTML = '<div class="tgate"><div class="tcard narrow">' + head + '<h2>Lehrkraft anmelden</h2><p class="small">Melde dich mit deinem Lehrkraft-Konto an. Deine Klassen öffnest du danach ohne Klassenpasswort.</p>'
@@ -3194,6 +3206,7 @@ async function checkCmds(force){
   let c; try { c = await cGet('cmds/' + P.code); } catch(e){ if (/401/.test(e.message)) checkMoved(); return; }
   if (!c || !P) return;
   if (!teacherMode && window.ZSperre && await ZSperre.pruefen(c, p => cGet(p))){ ZSperre.zeigen(P.name); return; }   // Lizenz der Schule gesperrt (plattform/sperre.js)
+  if (!teacherMode && window.ZAuftrag){ try { ZAuftrag.imSpiel({spiel:ARENA, code:P.code, basis:'../'}); await ZAuftrag.nachricht(c); } catch(e){ console.error(e); } }   // Pflicht-Aufträge: „Erst deine Aufgaben“
   // Wiederherstellung durch die Schule: den wiederhergestellten Spielstand übernehmen (noch nicht übertragene Runden bleiben erhalten)
   if (c.restore && c.restore !== P.saveR){
     try { const s = await cloudFetchSave(P.code);
@@ -3370,7 +3383,7 @@ function pageHead(title, extra){ return '<header class="phead"><button class="ib
 function renderOnboarding(){
   document.body.className = 'w1';
   app.innerHTML = '<div class="screen onboard"><div class="obinner">'
-   + '<div class="logo"><span>Multiplikations-</span><span>und Divisions-</span><span>monster</span></div>'
+   + '<div class="logo"><span>MuDiverse</span></div>'
    + '<p class="tagline">Rechne schnell. Besiege Bosse.<br>Mach dein Monster stark!</p>'
    + '<div class="obmonster" id="obmonster">' + monsterSVG({look:{color:ui.obColor}}) + '</div>'
    + '<div class="swatches">' + STARTER_COLORS.map(i => '<button class="sw ' + (i === ui.obColor ? 'on' : '') + '" data-action="obColor" data-i="' + i + '" style="background:' + swatchBg(COS[i]) + '" aria-label="' + COS[i].n + '"></button>').join('') + '</div>'
@@ -3405,7 +3418,7 @@ function startTour(onDone, at){
     islands:() => '<h2>🏝️ Neue Inseln</h2><div class="mapwrap tour-map"><svg class="mappath" viewBox="0 0 100 230" preserveAspectRatio="none" aria-hidden="true"><path d="M30 50 C 30 110, 70 90, 70 150"/></svg>'
       + isl(ISLANDS[0].boss[0], ISLANDS[0].label, 'open done', 0, 'left:30%;top:50px" id="tisl1') + isl('🔒', ISLANDS[1].label, 'locked', 0, 'left:70%;top:165px" id="tisl2') + '</div>'
       + '<p class="tour-big" id="tislt">Besiege den Boss einer Insel …</p><p class="tour-small">🌍 Endboss besiegt und fast alle Sterne → eine neue Welt öffnet sich.</p>' + nav(),
-    chest:() => '<h2>🎁 Belohnungen</h2><div class="tour-chestshow">' + chestSVG('rare') + '</div><p class="tour-big">Nach jeder <b>erfolgreichen Runde</b> bekommst du eine Kiste.</p><p class="tour-small">Darin können sein:</p><div class="tour-rewards"><span style="--d:.2s">🪙<b>Coins</b></span><span style="--d:.4s">🃏<b>Karten</b></span><span style="--d:.6s">👕<b>Sachen fürs Monster</b></span></div>' + nav(),
+    chest:() => '<h2>🎁 Belohnungen</h2><div class="tour-chestshow">' + chestSVG('rare') + '</div><p class="tour-big">Nach jeder <b>erfolgreichen Runde</b> bekommst du eine Kiste.</p><p class="tour-small">Darin können sein:</p><div class="tour-rewards"><span style="--d:.2s">🪙<b>MuDi-Coins</b></span><span style="--d:.4s">🃏<b>Karten</b></span><span style="--d:.6s">👕<b>Sachen fürs Monster</b></span></div>' + nav(),
     pass:() => '<h2>🎫 Monster-Pass</h2><p class="tour-big">Lern-Runden bringen <b>Pass-Punkte</b>.<br>Jede volle Stufe = eine Belohnung!</p><div class="tour-passbar"><i id="tpassf" style="width:0%"></i><span id="tpasst">Stufe 1</span></div><p class="tour-small" id="tpassn">&nbsp;</p>' + nav(),
     go:() => '<div class="tour-mascot">' + myMonster() + '</div><h2>Fertig! 🎉</h2><p class="tour-big">Tippe auf deine <b>erste Insel</b> und leg los.</p><p class="tour-small">Hilfe findest du jederzeit bei <b>❓</b> oben auf der Karte.</p>' + nav('Los geht\'s! ▶')
   };
@@ -3471,7 +3484,7 @@ const HELP_TOPICS = () => [
   {k:'islands', i:'🏝️', t:'Inseln und Welten', l:[['🔓', '1 Stern öffnet die nächste Insel.'], ['🌍', 'Endboss besiegt und 38 von 42 Sternen in der Welt → die nächste Welt öffnet sich. Deine Lehrkraft kann sie auch früher freischalten.'], ['🏷️', 'Jede Welt zeigt, was du dort übst: ' + WORLDS.map((W, i) => esc(W.title) + ' – ' + esc(learnOf(i).short)).join(', ') + '.'], ['🏅', 'Die Zahl in der Medaille zeigt, wie oft du eine Insel auf 3 Sterne gebracht hast. Alle 5 Mal wird der Boss stärker.'], ['🏋️', 'Kannst du alles einer Insel sicher, wird sie zur Trainingsinsel (dort gibt es keine Kiste).'], ['🎫', 'Inseln mit 🎫 ×2 geben doppelte Pass-Punkte.']]},
   {k:'xp', i:'⬆️', t:'XP und Level', l:[['✨', 'Jede richtige Antwort bringt 10 XP – höchstens 100 pro Runde und 500 am Tag.'], ['👾', 'Mit jedem Level wächst dein Monster – manchmal verwandelt es sich!'], ['🎁', 'Bei vielen Levels gibt es neue Sachen für dein Monster.']]},
   {k:'brain', i:'🧠', t:'Lernpunkte', l:[['🌱', 'Neue und wackelige Aufgaben bringen viele Lernpunkte, sichere kaum.'], ['✅', 'Mindestens 3 Treffer und 3 Lernpunkte = eine Lern-Runde.'], ['🎁', 'Jede Lern-Runde bringt eine Kiste und Pass-Punkte.']]},
-  {k:'chests', i:'🎁', t:'Kisten', l:[['📦', 'Gewöhnlich, selten, episch oder legendär – je besser du spielst, desto besser die Kiste.'], ['🪙', 'Darin: Coins, Kartenteile und Sachen für dein Monster.'], ['👆', 'Tippe die Kiste an – dann kommt Belohnung für Belohnung.'], ['🛒', 'Im Shop kaufst du mit Coins weitere Kisten.']]},
+  {k:'chests', i:'🎁', t:'Kisten', l:[['📦', 'Gewöhnlich, selten, episch oder legendär – je besser du spielst, desto besser die Kiste.'], ['🪙', 'Darin: MuDi-Coins, Kartenteile und Sachen für dein Monster.'], ['👆', 'Tippe die Kiste an – dann kommt Belohnung für Belohnung.'], ['🛒', 'Im Shop kaufst du mit MuDi-Coins weitere Kisten.']]},
   {k:'mission', i:'📅', t:'Tagesmission', l:[['🎯', DAILY_ROUNDS + ' Lern-Runden am Tag → ' + TIERNAME[CFG.daily.chest] + '.'], ['🔁', 'Du darfst dieselbe Insel mehrmals spielen.'], ['🌙', 'Jeden Tag beginnt sie neu.']]},
   {k:'review', i:'🔁', t:'Wiederholen und Üben', l:[['🧠', 'Tages-Wiederholung: Aufgaben, die du bald vergessen könntest. Bringt doppelte Pass-Punkte.'], ['🎯', 'Nach einer Runde mit Fehlern: „Fehler üben“ – nur die Aufgaben, die noch nicht geklappt haben.']]},
   {k:'cards', i:'🃏', t:'Sammelkarten', l:[['🧩', 'Jede Karte brauchst du mehrmals: 5, 10, 20 oder 30 Teile.'], ['✨', 'Jede Karte hat eine Fähigkeit. Es ist immer nur eine aktiv.'], ['🪙', 'Übrige Teile kannst du verkaufen.'], ['🃏', 'Ein Joker zählt wie 3 Teile einer beliebigen Karte.']]},
@@ -3546,12 +3559,19 @@ function missionMiniHTML(){
   return '<div class="missionmini"><span class="mm-ic">🎯</span><span class="mm-mid"><b>Tagesmission ' + n + ' / ' + DAILY_ROUNDS + '</b><span class="mm-dots">' + Array.from({length:DAILY_ROUNDS}, (_, i) => '<i class="' + (i < n ? 'on' : '') + '"></i>').join('') + '</span><small>Noch ' + left + (left === 1 ? ' Lern-Runde' : ' Lern-Runden') + ' bis zur ' + TIERNAME[CFG.daily.chest] + '</small></span><span class="mm-chest">' + chestSVG('legendary') + '</span></div>';
 }
 function topbarHTML(){
-  const li = levelInfo(P.xp); ensureDaily(); const d = P.daily;
-  const mission = '';
-  const cl = passClaimable();
-  return '<header class="topbar">' + (COS[P.eq.title].k !== 'none' ? '<div class="toptitle">🏷️ ' + esc(COS[P.eq.title].n) + '</div>' : '') + '<button class="avatar" data-action="monster" aria-label="Mein Monster">' + myMonster('', {blink:true}) + '<span class="lv">' + li.level + '</span>' + (P.newCos.length ? '<span class="newdot"></span>' : '') + '</button>'
-   + '<div class="pinfo"><div class="pname">' + esc(P.name) + '</div><div class="ptitle">' + esc(COS[P.eq.title].n) + '</div><div class="xp"><i style="width:' + Math.round(li.into / li.need * 100) + '%"></i></div></div>' + mission
-   + '<div class="tbtns">' + (() => { const n = dailyOpenCount(); return '<button class="ibtn dailybtn ' + (n ? 'ready' : '') + '" data-action="daily" aria-label="Tagesaufgaben' + (n ? ' – eine Belohnung wartet' : '') + '" title="Tagesmission und Tages-Wiederholung">🎯' + (n ? '<b>🎁</b>' : '') + '</button>'; })() + '<button class="ibtn coinbtn" data-action="shop" aria-label="Shop – MuDi-Coins">' + (window.ZMuenzen ? ZMuenzen.muenze('mudi', 24, 'MuDi-Coins') : '🪙') + '<b class="soft">' + P.coins + '</b></button><button class="ibtn" data-action="monster" aria-label="Umkleiden" title="Umkleidezimmer">👕</button><button class="ibtn passbtn ' + (cl ? 'ready' : '') + '" data-action="pass" aria-label="Monster-Pass">🎫' + (cl ? '<b>' + cl + '</b>' : '') + '</button><button class="ibtn" data-action="album" aria-label="Sammelalbum">🃏<b class="soft">' + P.cards.length + '</b></button>' + (() => { const nw = achNew().length; return '<button class="ibtn achbtn" data-action="achs" aria-label="Meine Erfolge' + (nw ? ' – ' + nw + ' neu' : '') + '" title="Meine Erfolge">🏆' + (nw ? '<b>' + nw + '</b>' : '') + '</button>'; })() + '<button class="ibtn" data-action="settings" aria-label="Einstellungen">⚙️</button></div></header>';
+  // Gemeinsame Kopfleiste aller Spiele (plattform/kopfleiste.js, Variante B „Schwebende Kapsel“, hier immer dunkel). Stand 23.12.2026
+  const li = levelInfo(P.xp); ensureDaily();
+  const cl = passClaimable(), n = dailyOpenCount(), nw = achNew().length;
+  const mon = '<button class="zr-mon avatar" data-action="monster" aria-label="Mein Monster">' + myStage({size:48}) + '<span class="zr-mon-lv">' + li.level + '</span>' + (P.newCos.length ? '<span class="newdot"></span>' : '') + '</button>';
+  if (!window.ZKopf) return '<header class="topbar">' + mon + '</header>';
+  return ZKopf.html({ dunkel: true, klebt: true, monster: mon, titel: P.name, unter: COS[P.eq.title].n,
+    knoepfe: [
+      { icon: 'ziel', text: 'Tagesaufgaben', zahl: n ? '🎁' : '', bereit: !!n, cls: 'dailybtn', attrs: 'data-action="daily"', aria: 'Tagesaufgaben' + (n ? ' – eine Belohnung wartet' : '') },
+      { icon: 'stern', text: 'Pass', zahl: cl || '', bereit: !!cl, cls: 'passbtn', attrs: 'data-action="pass"', aria: 'Monster-Pass' + (cl ? ' – ' + cl + ' Belohnung' + (cl === 1 ? '' : 'en') + ' bereit' : '') },
+      { icon: 'karten', text: 'Album · ' + P.cards.length, attrs: 'data-action="album"', aria: 'Sammelalbum: ' + P.cards.length + ' Karten' },
+      { icon: 'pokal', text: 'Erfolge', zahl: nw || '', cls: 'achbtn', attrs: 'data-action="achs"', aria: 'Meine Erfolge' + (nw ? ' – ' + nw + ' neu' : '') }],
+    coins: { k: 'mudi', wert: P.coins, attrs: 'data-action="shop"' },
+    zahnrad: 'data-action="settings"', fortschritt: li.need ? li.into / li.need : 0 });
 }
 // ================= Welt-Szenen in 2.5D (Prototyp: Dschungelwelt) =================
 // Die Inselkarte bleibt technisch dieselbe (Knöpfe .node mit data-action="island", gleiche Freischalt- und Sternelogik).
@@ -4747,13 +4767,13 @@ function openIslandSheet(id){
     + '<button class="btn big" data-m="go">LOS!</button><button class="btn ghost" data-m="close">Zurück</button>',
     {dismissable:true, on:{go:m => { m.close(); startRound(id); }}});
 }
-// Die Münzen-Emoji sehen auf vielen Geräten silbern aus. Darum wird jedes 🪙 durch eine goldene Münze ersetzt.
+// Jedes 🪙 im Spiel wird durch das Zeichen der MuDi-Coins ersetzt (kern/muenzen.js; ohne den Baustein: goldene Münze). Stand 22.12.2026
 (function(){
   const fix = root => {
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = []; let n;
     while ((n = w.nextNode())) if (n.nodeValue.indexOf('🪙') > -1) hits.push(n);
     hits.forEach(t => { const parts = t.nodeValue.split('🪙'), fr = document.createDocumentFragment();
-      parts.forEach((p, k) => { if (k){ const i = document.createElement('i'); i.className = 'gc'; i.setAttribute('role', 'img'); i.setAttribute('aria-label', 'Coin'); fr.appendChild(i); } if (p) fr.appendChild(document.createTextNode(p)); });
+      parts.forEach((p, k) => { if (k){ const i = document.createElement('i'); i.className = 'gc'; i.setAttribute('role', 'img'); i.setAttribute('aria-label', 'MuDi-Coin'); if (window.ZMuenzen){ i.className = 'gcz'; i.innerHTML = ZMuenzen.muenze('mudi', '1.15em'); } fr.appendChild(i); } if (p) fr.appendChild(document.createTextNode(p)); });
       t.parentNode.replaceChild(fr, t); });
   };
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) fix(n); else if (n.nodeType === 3 && n.parentNode && n.nodeValue.indexOf('🪙') > -1) fix(n.parentNode); }))).observe(document.body, {childList:true, subtree:true});
@@ -4837,7 +4857,7 @@ function renderShop(){
   document.body.className = 'w1';
   const disc = fxIs(activeFx(), 'shopDiscount');
   app.innerHTML = '<div class="screen page">' + pageHead('Shop') + '<div class="pagebody"><div class="albumtop"><div>' + (window.ZMuenzen ? ZMuenzen.muenze('mudi', 30, 'MuDi-Coins') : '🪙') + ' Deine MuDi-Coins: <b>' + P.coins + '</b></div></div>'
-    + '<p class="hint">Hier kaufst du Kisten. In jeder Kiste stecken <b>5 Belohnungen</b>: 🪙 Coins, 2 Kartenteile und 2 Ausrüstungsteile. Coins bekommst du aus Kisten und beim Verkaufen von überzähligen Karten.' + (disc ? ' Deine Karte gibt dir ' + disc + ' % Rabatt!' : '') + '</p>'
+    + '<p class="hint">Hier kaufst du Kisten. In jeder Kiste stecken <b>5 Belohnungen</b>: 🪙 MuDi-Coins, 2 Kartenteile und 2 Ausrüstungsteile. MuDi-Coins bekommst du aus Kisten und beim Verkaufen von überzähligen Karten.' + (disc ? ' Deine Karte gibt dir ' + disc + ' % Rabatt!' : '') + '</p>'
     + '<div class="shop">' + ['common', 'rare', 'epic', 'legendary'].map(t => '<div class="shopitem lv' + CHEST_LV[t] + '"><div class="shopchest">' + chestSVG(t) + '</div><b>' + TIERNAME[t] + '</b><small>' + CHEST_INFO[t] + '</small><button class="btn" data-action="buyChest" data-t="' + t + '"' + (P.coins < shopPrice(t) ? ' disabled' : '') + '>🪙 ' + shopPrice(t) + ' – Kaufen</button></div>').join('') + '</div>' + (mpAktiv ? '' : shopFormsHTML()) + '</div></div>';
 }
 // Grundformen im Shop: alle gleich teuer, das Kind wählt selbst. Sternli gibt es nur im Finale des Passes.
@@ -4852,8 +4872,8 @@ function shopFormsHTML(){
 }
 function buyForm(k){
   if (!FORM_BODY[k] || FORM_BODY[k].special || P.forms.includes(k)) return;
-  if (P.coins < FORM_PRICE){ toast('Dafür fehlen dir noch ' + (FORM_PRICE - P.coins) + ' Coins.'); return; }
-  confirmModal(FORM_BODY[k].n + ' kaufen?', '<div class="mbig">' + myMonster('', {form:k, expr:'staunen'}) + '</div><p class="center">Das kostet <b>🪙 ' + FORM_PRICE + '</b>. Danach hast du noch ' + (P.coins - FORM_PRICE) + ' Coins.</p>', 'Ja, kaufen!', () => {
+  if (P.coins < FORM_PRICE){ toast('Dafür fehlen dir noch ' + (FORM_PRICE - P.coins) + ' MuDi-Coins.'); return; }
+  confirmModal(FORM_BODY[k].n + ' kaufen?', '<div class="mbig">' + myMonster('', {form:k, expr:'staunen'}) + '</div><p class="center">Das kostet <b>🪙 ' + FORM_PRICE + '</b>. Danach hast du noch ' + (P.coins - FORM_PRICE) + ' MuDi-Coins.</p>', 'Ja, kaufen!', () => {
     if (P.coins < FORM_PRICE || P.forms.includes(k)) return;
     if (!coinsWeg(FORM_PRICE, 'Form')) return; P.forms.push(k); P.form = k; savePlayer(); Sound.levelup(); confetti(70);
     showModal('<div class="lvup"><div class="mbig lvstage">' + monsterStage({look:P.eq, level:levelInfo(P.xp).level, stage:curStage(P), merk:P.merk, form:k, expr:'jubel', size:80}) + '</div><h2>Neue Form: ' + FORM_BODY[k].n + '!</h2><p>Im Kleiderschrank unter „Form“ kannst du jederzeit wechseln.</p><button class="btn big" data-m="close">Super!</button></div>', {onClose:() => go('shop')});
@@ -4861,7 +4881,7 @@ function buyForm(k){
 }
 function pickForm(k){ if (!P.forms.includes(k)) return; P.form = k; savePlayer(); Sound.tone(880, .07, 'triangle', .12); }
 function buyChest(t){
-  const price = shopPrice(t); if (!CHEST_DEF[t] || P.coins < price){ toast('Dafür fehlen dir noch Coins.'); return; }
+  const price = shopPrice(t); if (!CHEST_DEF[t] || P.coins < price){ toast('Dafür fehlen dir noch MuDi-Coins.'); return; }
   if (!coinsWeg(price, TIERNAME[t])) return; const rewards = openChest(t); savePlayer();
   presentChest({tier:t, rewards, title:TIERNAME[t], sub:'Gekauft für 🪙 ' + price, done:() => go('shop')});
 }
@@ -4897,7 +4917,7 @@ function renderAchs(){
 function renderAlbum(){
   document.body.className = 'w1';
   const fx = activeFx();
-  app.innerHTML = '<div class="screen page">' + pageHead('Sammelalbum') + '<div class="pagebody"><div class="albumtop"><div><b>' + P.cards.length + '</b> / ' + CARDS.length + ' Karten</div><div>🪙 Coins: <b>' + P.coins + '</b></div></div>'
+  app.innerHTML = '<div class="screen page">' + pageHead('Sammelalbum') + '<div class="pagebody"><div class="albumtop"><div><b>' + P.cards.length + '</b> / ' + CARDS.length + ' Karten</div><div>🪙 MuDi-Coins: <b>' + P.coins + '</b></div></div>'
     + '<p class="hint">Karten stecken in Kisten. Du brauchst jede Karte mehrmals: <b>gewöhnlich 5×, selten 10×, episch 20×, legendär 30×</b>. Bei jeder Karte steht ihre Fähigkeit. Tippe bei einer freigeschalteten Karte auf „Auswählen“, dann gilt sie in jeder Runde (<b>immer nur eine Karte gleichzeitig</b>). Überzählige Teile kannst du verkaufen.</p>'
     + (fx ? '<p class="hint activecard">🃏 Aktiv: <b>' + CARDS[fx.i][0] + ' ' + CARDS[fx.i][1] + '</b> – ' + fxText(fx.i) + '</p>' : '<p class="hint activecard">🃏 Noch keine Karte ausgewählt.</p>')
     + '<div class="jokerbox"><div class="jk">' + jokerHTML() + '</div><div><b>Joker × ' + P.jokers + '</b><p>Ein Joker zählt wie 3 Teile für eine beliebige Karte, die noch nicht freigeschaltet ist. Du findest ihn ganz selten in epischen Kisten.</p></div></div>'
@@ -4983,8 +5003,8 @@ function randomLook(){
 // ---------- Monster-Pass ----------
 function tierVisual(rw){
   if (rw.t === 'form') return ['<span class="tform">' + myMonster('', {form:rw.f || 'stern'}) + '</span>', FORM_BODY[rw.f || 'stern'].n + ' – neue Form!'];
-  if (rw.t === 'xp') return ['<span class="emo">🪙</span>', '+' + PASS_XP + ' Coins'];
-  if (rw.t === 'sp') return ['<span class="emo">🪙</span>', '+' + PASS_COINS + ' Coins'];
+  if (rw.t === 'xp') return ['<span class="emo">🪙</span>', '+' + PASS_XP + ' MuDi-Coins'];
+  if (rw.t === 'sp') return ['<span class="emo">🪙</span>', '+' + PASS_COINS + ' MuDi-Coins'];
   if (PASS_CHEST[rw.t]) return [chestSVG(PASS_CHEST[rw.t]), TIERNAME[PASS_CHEST[rw.t]]];
   const i = rw.items[0]; return [itemVisual(i), esc(COS[i].n) + (rw.items.length > 1 ? ' + ' + (rw.items.length - 1) + ' mehr' : '')];
 }
@@ -5139,7 +5159,7 @@ function kidAction(a, el){
     case 'missionInfo': { ensureDaily(); const d = P.daily, t = CFG.daily.chest, left = DAILY_ROUNDS - Math.min(d.rounds, DAILY_ROUNDS);
       showModal('<div class="minfochest">' + chestSVG(t, d.done) + '</div><h2>' + (d.done ? '✅ Für heute geschafft!' : '📅 Tagesmission') + '</h2>'
         + '<p class="tour-big">' + (d.done ? 'Morgen wartet eine neue ' + TIERNAME[t] + '. 🌙' : DAILY_ROUNDS + ' Lern-Runden → ' + TIERNAME[t] + '<br>Noch <b>' + left + '</b>!') + '</p>'
-        + '<ul class="help-lines"><li><span>🧠</span><p>Lern-Runde = mindestens 3 Treffer und 3 Lernpunkte.</p></li><li><span>🔁</span><p>Du darfst dieselbe Insel mehrmals spielen.</p></li><li><span>🎁</span><p>Darin: Coins, Kartenteile und Sachen für dein Monster.</p></li></ul>'
+        + '<ul class="help-lines"><li><span>🧠</span><p>Lern-Runde = mindestens 3 Treffer und 3 Lernpunkte.</p></li><li><span>🔁</span><p>Du darfst dieselbe Insel mehrmals spielen.</p></li><li><span>🎁</span><p>Darin: MuDi-Coins, Kartenteile und Sachen für dein Monster.</p></li></ul>'
         + '<div class="mbtns"><button class="btn big" data-m="close">' + (d.done ? 'OK' : 'Los geht\'s!') + '</button></div>', {dismissable:true}); break; }
     case 'toggleMusic': P.music = P.music === false; savePlayer(); renderSettings(); break;
     case 'toggle3d': { const m = store.get(J3_MODE, 'auto'), nx = m === 'auto' ? 'on' : m === 'on' ? 'off' : 'auto'; store.set(J3_MODE, nx); store.set(J3_SLOW, 0); J3.failed = null; toast(nx === 'off' ? 'Die Karte ist jetzt einfacher (2.5D).' : nx === 'on' ? '3D-Karte ist an.' : '3D-Karte: automatisch – auf langsamen Geräten wird die einfache Karte gezeigt.'); if (peBereit() && PE().istOffen()){ if (!R || R.ended) go('map'); } else renderSettings(); break; }
@@ -5161,7 +5181,7 @@ function kidAction(a, el){
     case 'bgPreview': bgPreview(+el.dataset.i); break;
     case 'pickCard': { const i = +el.dataset.i; if (!P.cards.includes(i)) break; P.card = P.card === i ? -1 : i; savePlayer(); renderAlbum(); toast(P.card === i ? '🃏 ' + CARDS[i][1] + ' ist jetzt die aktive Karte (nur eine gleichzeitig).' : 'Keine Karte aktiv.'); break; }
     case 'wsel': ui.wsel = +el.dataset.w; renderWardrobe(); break;
-    case 'sellCard': { const i = +el.dataset.i; if ((P.cn[i] || 0) <= cardNeed(i)) break; const v = sellValue(i); P.cn[i]--; coinsDazu(v, 'Karte verkauft'); savePlayer(); const y = window.scrollY; renderAlbum(); window.scrollTo(0, y); toast('🪙 +' + v + ' Coins'); break; }
+    case 'sellCard': { const i = +el.dataset.i; if ((P.cn[i] || 0) <= cardNeed(i)) break; const v = sellValue(i); P.cn[i]--; coinsDazu(v, 'Karte verkauft'); savePlayer(); const y = window.scrollY; renderAlbum(); window.scrollTo(0, y); toast('🪙 +' + v + ' MuDi-Coins'); break; }
     case 'useJoker': { const i = +el.dataset.i; if (P.jokers <= 0 || P.cards.includes(i)) break; P.jokers--; P.cn[i] = Math.min(255, (P.cn[i] || 0) + 3); const un = P.cn[i] >= cardNeed(i); if (un){ P.cards.push(i); P.cards.sort((a, b) => a - b); } savePlayer(); const y = window.scrollY; renderAlbum(); window.scrollTo(0, y); toast(un ? '🎉 ' + CARDS[i][1] + ' freigeschaltet!' : '🃏 +3 Teile für ' + CARDS[i][1]); if (un){ Sound.levelup(); confetti(60); } break; }
     case 'shop': go('shop'); break;
     case 'buyChest': buyChest(el.dataset.t); break;
@@ -5466,7 +5486,7 @@ function addCos(weights){
   if (!pools[r].length) r = [0, 1, 2].find(k => pools[k].length);
   const i = pick(pools[r]); grantCos(i); return i;
 }
-// Jede Kiste hat genau 5 Belohnungen: 1× Coins, 2× Kartenteil, 2× Ausrüstung (auch schon vorhandene).
+// Jede Kiste hat genau 5 Belohnungen: 1× MuDi-Coins, 2× Kartenteil, 2× Ausrüstung (auch schon vorhandene).
 // cardW = Gewichte für [gewöhnlich, selten, episch, legendär]; cosW = Gewichte für [gewöhnlich, selten, episch] bei Ausrüstung.
 const CHEST_DEF = {
   common:{coins:[8, 15], cardW:[100, 0, 0, 0], cosW:[90, 10, 0]},
@@ -5477,7 +5497,7 @@ const CHEST_DEF = {
 const CHEST_PRICE = {common:50, rare:200, epic:500, legendary:1000};
 const CHEST_INFO = {common:'Gewöhnliche Karten', rare:'Gewöhnliche und seltene Karten', epic:'Bis zu epischen Karten – ganz selten ein Joker!', legendary:'Alle Karten, auch legendäre'};
 const SELL_VALUE = [2, 6, 15, 40];
-const DUP_COINS = [5, 15, 40];   // Coins für einen doppelten Gegenstand aus der Kiste: gewöhnlich, selten, episch
+const DUP_COINS = [5, 15, 40];   // MuDi-Coins für einen doppelten Gegenstand aus der Kiste: gewöhnlich, selten, episch
 const FORM_PRICE = 1500;          // Preis jeder Grundform im Shop (mehr als eine legendäre Kiste)
 const JOKER_P = 0.015;   // Chance pro Kartenplatz in einer epischen Kiste – die seltenste Belohnung im Spiel
 const shopPrice = t => Math.round(CHEST_PRICE[t] * (1 - fxIs(activeFx(), 'shopDiscount') / 100));
@@ -5486,7 +5506,7 @@ function drawCos(weights){
   const pools = [0, 1, 2].map(r => COS.map((c, i) => i).filter(i => COS[i].src === 'C' && !COS[i].off && COS[i].s !== 'bg' && COS[i].r === r));
   const r = pickW(weights.map((v, k) => pools[k].length ? v : 0)), i = pick(pools[r]), dup = owns(i);
   if (!dup){ grantCos(i); return {t:'cos', i, dup}; }
-  const n = DUP_COINS[COS[i].r] || DUP_COINS[0]; coinsDazu(n, 'Doppelter Gegenstand');   // schon vorhanden: Coins je nach Seltenheit
+  const n = DUP_COINS[COS[i].r] || DUP_COINS[0]; coinsDazu(n, 'Doppelter Gegenstand');   // schon vorhanden: MuDi-Coins je nach Seltenheit
   return {t:'cos', i, dup, n};
 }
 function openChest(tier){
@@ -5502,6 +5522,7 @@ function openChest(tier){
 }
 function endRound(){
   if (R && R.tut) return endTutorial();
+  afLetzte = null;
   R.ended = true; R.running = false; document.body.classList.remove('fire'); Music.stop();
   const id = R.id, isl = R.isl, review = id < 0, lp = Math.round(R.lp * 10) / 10;
   ensureDaily(); ensureReview();
@@ -5531,7 +5552,7 @@ function endRound(){
   const newDay = learning && P.stats.lastDay !== dayNum();
   let fxNote = '';
   if (learning && R.fx && R.fx.k === 'bonusPiece' && Math.random() * 100 < R.fx.v){ const c = drawCard([100, 0, 0, 0]); if (c) fxNote = '🃏 ' + CARDS[R.fx.i][1] + ' bringt ein Extra-Kartenteil: ' + CARDS[c.i][0] + ' (' + c.n + ' / ' + c.need + ')'; }
-  if (learning && R.fx && R.fx.k === 'coinsRound'){ coinsDazu(R.fx.v, 'Karte'); fxNote = '🪙 +' + R.fx.v + ' Coins von ' + CARDS[R.fx.i][1]; }
+  if (learning && R.fx && R.fx.k === 'coinsRound'){ coinsDazu(R.fx.v, 'Karte'); fxNote = '🪙 +' + R.fx.v + ' MuDi-Coins von ' + CARDS[R.fx.i][1]; }
   let chest = null, mission = false, mega = null;
   if (learning){ const tier = id === -2 ? 'common' : R.defeated ? (R.damage >= R.hpMax * goldF() && (replay || R.lp >= goldLp()) ? 'epic' : 'rare') : 'common'; chest = {tier, rewards:openChest(tier)}; }
   if (learning){ P.daily.rounds++; if (P.stats.lastDay !== dayNum()){ P.stats.lastDay = dayNum(); P.stats.days = (P.stats.days || 0) + 1; } if (CFG.daily.on && !P.daily.done && P.daily.rounds >= DAILY_ROUNDS){ P.daily.done = true; mission = true; P.stats.missions = (P.stats.missions || 0) + 1; mega = openChest(CFG.daily.chest); } }
@@ -5564,7 +5585,7 @@ function endRound(){
   const res = {game:ARENA, xpGekappt:!!(mpR && mpR.gekappt), id, isl, review, newWorld, practice, practiceFixed:pCore.filter(f => R.okSet.has(f) && !R.wrongList.includes(f)).length, practiceCore:pCore.length, xpGain:P.xp - xpBefore, training:R.training, lp, correct:R.correct, wrong:R.wrong, maxCombo:R.maxCombo, defeated:R.defeated, defeatLeft:R.defeatLeft, timeMax:R.timeMax, fxNote, presUp, pres:review ? 0 : P.pres[id], damage:R.damage, hpMax:R.hpMax, hpLeft:R.hp,
     hpPct:Math.ceil(R.hp / R.hpMax * 100), bits, newBits, prevStars, prevBest, prevLast, newRecord:!review && prevBest > 0 && R.correct > prevBest, firstTry:!review && prevBest === 0,
     wrongList:R.wrongList.slice(), wrongShown:R.wrongShown, chest, counts:learning, dailyWasDone, mission, mega, merkNew:wDone && WORLD_MERK[isl.world] ? WORLD_MERK[isl.world] : null, rankUp:rankNow > rank0 ? rankNow : 0, rankItems, levelBefore, levelAfter:levelInfo(P.xp).level, msBefore:P.msPaid || 0, msAfter:levelInfo(P.xp).stars, levelItems, achs, pass, rowNew, newSureList:P.fl.map((l, i) => l === 3 && R.flStart[i] < 3 ? i : -1).filter(i => i >= 0), goldGoal:R.hpMax * goldF(), lastDmg:R.lastDmg};
-  res.msgs = buildMessages(res);
+  res.msgs = buildMessages(res); res.auftrag = afLetzte;
   setTimeout(() => renderResults(res), 350);
 }
 // Echte Beinahe-Treffer: nur, wenn es wirklich knapp war.
@@ -5614,7 +5635,7 @@ function buildMessages(r){
 //   next: {id, label, sub}, again: {id, label} | null,  wait: true/false (Knöpfe erst nach dem Öffnen der Kiste)
 // }
 function resultScreenHTML(v){
-  const resMon = P && !teacherMode ? '<div class="res-mon">' + monsterStage({look:lookOhneKulisse(P.eq), level:levelInfo(P.xp).level, stage:curStage(P), merk:P.merk, form:P.form, expr:v.tone === 'win' ? 'jubel' : v.tone === 'ok' ? 'freude' : 'aufmuntern', size:86, deko:4}) + '</div>' : '';
+  const resMon = P && !teacherMode ? '<div class="res-mon">' + monsterStage({look:P.eq, level:levelInfo(P.xp).level, stage:curStage(P), merk:P.merk, form:P.form, expr:v.tone === 'win' ? 'jubel' : v.tone === 'ok' ? 'freude' : 'aufmuntern', size:86, deko:4}) + '</div>' : '';
   const hero = '<div class="res-hero ' + v.tone + '"><div class="res-icon ' + (v.hero.dead ? 'dead' : '') + '">' + (v.hero.iconHTML || esc(v.hero.icon || '🎮')) + '</div><div class="res-ht"><h1>' + esc(v.hero.title) + '</h1>' + (v.hero.sub ? '<p>' + esc(v.hero.sub) + '</p>' : '') + '</div>' + resMon + '</div>';
   let d = .25;
   const stars = v.stars ? '<div class="rstars">' + v.stars.map(s => '<div class="rs ' + (s.got ? 'got ' : '') + (s.isNew ? 'new' : '') + '" style="--d:' + (s.isNew ? (d += .3) : 0) + 's">' + starSVG(s.got) + '<span>' + esc(s.label) + '</span>' + (s.isNew ? '<em>NEU</em>' : '') + '</div>').join('') + '</div>' : '';
@@ -5630,8 +5651,15 @@ function resultScreenHTML(v){
   const reward = v.reward ? '<div class="chestzone">' + v.reward + '</div>' : '';
   const acts = '<div class="ractions res-actions ' + (v.wait ? 'wait' : '') + '" id="ractions">'
     + '<button class="btn big res-next" data-action="resNext" data-id="' + v.next.id + '"><span>▶ ' + esc(v.next.label) + '</span>' + (v.next.sub ? '<small>' + esc(v.next.sub) + '</small>' : '') + '</button>'
-    + '<div class="res-more">' + (v.again ? '<button class="btn ghost" data-action="again" data-id="' + v.again.id + '">🔁 ' + esc(v.again.label) + '</button>' : '') + '<button class="btn ghost" data-action="toMap">🗺️ Zur Karte</button></div></div>';
-  return '<div class="screen results ' + (v.wait ? 'waiting' : '') + '">' + hero + stars + stats + details + note + reward + review + acts + '</div>';
+    + '<div class="res-more">' + (ui.res && ui.res.auftrag && ui.res.auftrag.fertigJetzt ? '<a class="btn ghost" href="../plattform.html#/kind" style="text-decoration:none">📋 Meine Aufgaben</a>' : '') + (v.again ? '<button class="btn ghost" data-action="again" data-id="' + v.again.id + '">🔁 ' + esc(v.again.label) + '</button>' : '') + '<button class="btn ghost" data-action="toMap">🗺️ Zur Karte</button></div></div>';
+  // Pflicht-Auftrag (plattform/auftrag.js): kleiner Abschnitt mit Balken
+  const afi = ui.res && ui.res.auftrag, afMenge = n => n + (n === 1 ? ' Runde' : ' Runden');
+  const auftragHTML = !afi ? '' : !afi.zaehlt ? '<p class="res-af" style="margin:10px auto 0;opacity:.8;font-size:14px;text-align:center">Diese Runde zählt nicht für deine Aufgabe.</p>'
+    : '<div class="res-af" role="status" style="margin:12px auto 4px;max-width:460px;padding:12px 16px;border-radius:16px;text-align:left;' + (afi.fertigJetzt ? 'background:rgba(34,197,94,.2);border:2px solid #4ade80' : 'background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.18)') + '">'
+      + '<div style="display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:16px"><span>' + (afi.fertigJetzt ? (afi.alleFertig ? '🎉 Alle Aufgaben geschafft!' : '🎉 Aufgabe geschafft!') : '📋 ' + esc(afi.rest || 'Deine Aufgabe')) + '</span><span>' + Math.min(afi.n, afi.soll) + ' von ' + afMenge(afi.soll) + '</span></div>'
+      + '<div style="height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:8px"><i style="display:block;height:100%;border-radius:6px;background:#22c55e;width:' + Math.round(Math.max(0, Math.min(1, +afi.anteil || 0)) * 100) + '%"></i></div>'
+      + (afi.alleFertig ? '<div style="margin-top:6px;font-size:14px">Jetzt darfst du frei spielen.</div>' : '') + '</div>';
+  return '<div class="screen results ' + (v.wait ? 'waiting' : '') + '">' + hero + stars + stats + details + note + auftragHTML + reward + review + acts + '</div>';
 }
 // ---------- Pop-ups von oben, nacheinander ----------
 let resPopTimer = null;
@@ -5736,7 +5764,7 @@ function passStripHTML(res){
 function rewardHTML(r){
   if (r.t === 'form') return '<div class="rw cosrw"><div class="item r2"><span class="iv">' + myMonster('', {form:r.k, expr:'jubel'}) + '</span><span class="in">' + FORM_BODY[r.k].n + '</span><span class="ih">Neue Form</span></div><span>🌟 Neue Form!</span></div>';
   if (r.t === 'cos') return '<div class="rw cosrw">' + cosTileHTML(r.i) + '<span>' + (r.dup ? 'Hast du schon' + (r.n ? ' · 🪙 +' + r.n : '') : 'Neu!') + '</span></div>';
-  if (r.t === 'coins') return '<div class="rw coinrw"><b>🪙 +' + r.n + '</b><span>Coins</span></div>';
+  if (r.t === 'coins') return '<div class="rw coinrw"><b>🪙 +' + r.n + '</b><span>MuDi-Coins</span></div>';
   if (r.t === 'joker') return '<div class="rw cardrw">' + jokerHTML() + '<span>🎉 Joker gefunden!</span></div>';
   if (r.t === 'chesttag') return '<div class="rw chesttag">' + chestSVG(r.tier, true) + '<span>' + TIERNAME[r.tier] + '</span></div>';
   if (r.t === 'xp') return '<div class="rw"><b>+' + r.n + '</b><span>XP' + (r.full ? ' (Album komplett!)' : r.fullCos ? ' (Garderobe komplett!)' : '') + '</span></div>';
@@ -5886,7 +5914,7 @@ function rowModal(rb, next){
   showModal('<div class="rowmedal ' + (big ? 'gold' : '') + '"><span>' + rb.n + '</span></div><h2>' + title + '</h2><p>Diese Aufgaben sitzen jetzt richtig sicher:</p><div class="rowchips">' + rowChipsHTML(rb.n, to) + '</div>'
     + '<p class="hint">🏅 Neues Reihen-Abzeichen · +20 XP</p><button class="btn big" data-m="close">Juhu!</button>', {onClose:next});
 }
-// Belohnungen je Level (einmalig, P.lvPaid): jedes Level Coins, jedes 5. Level eine Kiste (10er episch, 25/50 legendär); je Meisterstern Coins + epische Kiste
+// Belohnungen je Level (einmalig, P.lvPaid): jedes Level MuDi-Coins, jedes 5. Level eine Kiste (10er episch, 25/50 legendär); je Meisterstern MuDi-Coins + epische Kiste
 function payLevelRewards(){   // ab 1.45: Monster-Coins und Level-Gegenstände gibt das Monster-Profil
   if (!mpAktiv) return payLevelRewardsAlt();
   const bel = MP_BEL || [], li = levelInfo(P.xp); MP_BEL = null; P.lvPaid = Math.max(P.lvPaid || 1, li.level); P.msPaid = Math.max(P.msPaid || 0, li.stars);
@@ -5902,26 +5930,26 @@ function payLevelRewardsAlt(){
 }
 function rankModal(r, items, next){
   const R = MM_RANKS[r - 1]; Sound.levelup(); confetti(110);
-  showModal('<div class="lvup"><div class="lvbadge">🏅 MEISTERSCHAFT</div><div class="mmicon">' + R.e + '</div><h2>Mathemonster-Rang ' + R.n + '!</h2><p>' + R.d + ' Geschafft!</p>'
-    + (r < MM_RANKS.length ? '<p class="hint">Nächster Rang: ' + MM_RANKS[r].e + ' ' + MM_RANKS[r].n + ' – ' + MM_RANKS[r].d + '</p>' : '<p class="hint">Das ist der höchste Rang im Mathemonster!</p>')
+  showModal('<div class="lvup"><div class="lvbadge">🏅 MEISTERSCHAFT</div><div class="mmicon">' + R.e + '</div><h2>MuDiverse-Rang ' + R.n + '!</h2><p>' + R.d + ' Geschafft!</p>'
+    + (r < MM_RANKS.length ? '<p class="hint">Nächster Rang: ' + MM_RANKS[r].e + ' ' + MM_RANKS[r].n + ' – ' + MM_RANKS[r].d + '</p>' : '<p class="hint">Das ist der höchste Rang im MuDiverse!</p>')
     + ((items || []).length ? '<div class="rewards">' + items.map(i => '<div class="rw cosrw">' + cosTileHTML(i) + '</div>').join('') + '</div>' : '') + '<button class="btn big" data-m="close">Super!</button></div>', {onClose:next});
 }
 function merkModal(m, next){
   if (mpAktiv){ MPZ.gibMerkmal(m.k + ':' + m.v); MPZ.anziehen({merk:{[m.k]:m.v}}); mpSpiegel(P); }
   P.merk = Object.assign({}, P.merk, {[m.k]:m.v}); normMerk(P); savePlayer(); Sound.levelup(); confetti(100);
   const G = MERK_GROUPS.find(g => g.k === m.k), st = curStage(P);
-  showModal('<div class="lvup"><div class="lvbadge">🌍 WELTMERKMAL</div><div class="mbig lvstage">' + monsterStage({look:lookOhneKulisse(P.eq), level:levelInfo(P.xp).level, stage:Math.max(st, G.stage), form:P.form, merk:P.merk, expr:'staunen', size:80}) + '</div><h2>Neu: ' + m.n + '!</h2><p>Du hast alle Sterne in dieser Welt geholt. Dein Monster trägt jetzt ' + m.n + '.'
-    + (st < G.stage ? ' Sichtbar wird es, sobald dein Monster ' + STAGE_NAMES[G.stage] + ' ist (Level ' + STAGE_LEVELS[G.stage] + ').' : '') + ' Im Umkleidezimmer (👕) unter „Merkmale“ kannst du wählen.</p><button class="btn big" data-m="close">Super!</button></div>', {onClose:next});
+  showModal('<div class="lvup"><div class="lvbadge">🌍 WELTMERKMAL</div><div class="mbig lvstage">' + monsterStage({look:P.eq, level:levelInfo(P.xp).level, stage:Math.max(st, G.stage), form:P.form, merk:P.merk, expr:'staunen', size:80}) + '</div><h2>Neu: ' + m.n + '!</h2><p>Du hast alle Sterne in dieser Welt geholt. Dein Monster trägt jetzt ' + m.n + '.'
+    + (st < G.stage ? ' Sichtbar wird es, sobald dein Monster ' + STAGE_NAMES[G.stage] + ' ist (Level ' + STAGE_LEVELS[G.stage] + ').' : '') + ' Im Umkleidezimmer (Tipp oben links auf dein Monster) unter „Merkmale“ kannst du wählen.</p><button class="btn big" data-m="close">Super!</button></div>', {onClose:next});
 }
 function masterStarModal(next){
   const li = levelInfo(P.xp), pay = payLevelRewards(); Sound.levelup(); confetti(90);
   showModal('<div class="lvup"><div class="lvbadge">⭐ MEISTERSTERN ' + li.stars + '</div><div class="mbig lvstage">' + monsterStage({look:P.eq, level:li.level, stage:curStage(P), merk:P.merk, form:P.form, expr:'jubel', size:80}) + '</div><h2>Neuer Meisterstern!</h2><p>Dein Monster ist Level ' + LEVEL_MAX + ' und lernt immer weiter.</p>'
-    + (pay.coins ? '<p><b>🪙 +' + pay.coins + ' Coins</b></p>' : '') + (pay.mcoins ? '<p><b>' + ZMuenzen.muenze('monster', 26, 'Monster-Coins') + ' +' + pay.mcoins + ' Monster-Coins</b></p>' : '') + '<button class="btn big" data-m="close">Weiter</button></div>', {onClose:() => pay.chests.length ? presentChests(pay.chests, next) : next()});
+    + (pay.coins ? '<p><b>🪙 +' + pay.coins + ' MuDi-Coins</b></p>' : '') + (pay.mcoins ? '<p><b>' + ZMuenzen.muenze('monster', 26, 'Monster-Coins') + ' +' + pay.mcoins + ' Monster-Coins</b></p>' : '') + '<button class="btn big" data-m="close">Weiter</button></div>', {onClose:() => pay.chests.length ? presentChests(pay.chests, next) : next()});
 }
 function levelUpModal(res, next){
   const L = res.levelAfter, B = res.levelBefore, stageUp = Math.max(stageFor(L), P.stF || 0) > Math.max(stageFor(B), P.stF || 0), items = res.levelItems || [], pay = payLevelRewards();
   Sound.levelup(); confetti(90);
-  showModal('<div class="lvup"><div class="lvbadge">LEVEL ' + L + '</div><div class="mbig lvstage">' + monsterStage({look:P.eq, level:L, stage:curStage(P), merk:P.merk, form:P.form, expr:'staunen', size:80}) + '</div><h2>' + (stageUp ? 'Dein Monster hat sich verwandelt!' : 'Level aufgestiegen!') + '</h2>' + (stageUp ? '<p>' + STAGE_TEXT[curStage(P)] + '</p>' : '') + ANIMS.filter(a => a.lv > B && a.lv <= L).map(a => '<p><b>🎬 Neue Animation: ' + a.n + '!</b> Wähle sie im Kleiderschrank unter „Merkmale“.</p>').join('') + (pay.coins ? '<p><b>🪙 +' + pay.coins + ' Coins</b>' + (pay.chests.length ? ' und ' + (pay.chests.length === 1 ? 'eine Kiste' : pay.chests.length + ' Kisten') : '') + '</p>' : '')
+  showModal('<div class="lvup"><div class="lvbadge">LEVEL ' + L + '</div><div class="mbig lvstage">' + monsterStage({look:P.eq, level:L, stage:curStage(P), merk:P.merk, form:P.form, expr:'staunen', size:80}) + '</div><h2>' + (stageUp ? 'Dein Monster hat sich verwandelt!' : 'Level aufgestiegen!') + '</h2>' + (stageUp ? '<p>' + STAGE_TEXT[curStage(P)] + '</p>' : '') + ANIMS.filter(a => a.lv > B && a.lv <= L).map(a => '<p><b>🎬 Neue Animation: ' + a.n + '!</b> Wähle sie im Kleiderschrank unter „Merkmale“.</p>').join('') + (pay.coins ? '<p><b>🪙 +' + pay.coins + ' MuDi-Coins</b>' + (pay.chests.length ? ' und ' + (pay.chests.length === 1 ? 'eine Kiste' : pay.chests.length + ' Kisten') : '') + '</p>' : '')
     + (pay.mcoins ? '<p><b>' + ZMuenzen.muenze('monster', 26, 'Monster-Coins') + ' +' + pay.mcoins + ' Monster-Coins</b> – im Monster-Laden im Umkleidezimmer einlösen</p>' : '') + (items.length ? '<p><b>Neu freigeschaltet:</b></p><div class="rewards">' + items.map(i => '<div class="rw cosrw">' + cosTileHTML(i) + '</div>').join('') + '</div>' : '') + '<button class="btn big" data-m="close">Weiter</button></div>', {onClose:() => pay.chests.length ? presentChests(pay.chests, next) : next()});
 }
 function missionModal(res, next){
@@ -5979,13 +6007,13 @@ function renderTeacher(){
   const navHTML = rahmen ? window.ZRahmen.seitenleiste({ ic, basis:'../', wo:'mudi-arena', seite:T_SEITE[tTab] || '', klasse:T.className, T,
     sv:!!(ADM && ADM.acc && ADM.acc.role === 'schoolAdmin'), eigen:(wo, k) => 'data-t="tab" data-tab="' + (Object.keys(T_SEITE).find(t => T_SEITE[t] === k) || 'dash') + '"' }) : '';
   app.innerHTML = dsShell({attr:'t', sub:'Lehrkraft-Bereich', marke:rahmen, navHTML, nav, active:tTab, title:esc(tabs.find(x => x[0] === tTab)[1]),
-    ctx:'<span class="ds-chip strong">' + ic('people') + esc(T.className) + '</span>' + (rahmen ? '<span class="ds-chip"><img src="icons/icon-192.png" alt="" style="width:18px;height:18px;border-radius:5px;vertical-align:-4px">Mathemonster</span>' : '') + (cloudOn() ? '<span class="ds-chip" id="tcloud">☁️ verbunden</span>' : '<span class="ds-chip">nur auf diesem Gerät</span>'),
-    actions:cloudOn() ? acctChipHTML() : '', foot:(rahmen ? '' : platSideLink('lehrkraft')) + (rahmen ? '' : dsSideBtn('t', 'tab', 'question', 'Anleitung', ' data-tab="start"')) +   /* mit Konto: Hilfe zentral in der Seitenleiste (Abschnitt Mathemonster) */
+    ctx:'<span class="ds-chip strong">' + ic('people') + esc(T.className) + '</span>' + (rahmen ? '<span class="ds-chip"><img src="icons/icon-192.png" alt="" style="width:18px;height:18px;border-radius:5px;vertical-align:-4px">MuDiverse</span>' : '') + (cloudOn() ? '<span class="ds-chip" id="tcloud">☁️ verbunden</span>' : '<span class="ds-chip">nur auf diesem Gerät</span>'),
+    actions:cloudOn() ? acctChipHTML() : '', foot:(rahmen ? '' : platSideLink('lehrkraft')) + (rahmen ? '' : dsSideBtn('t', 'tab', 'question', 'Anleitung', ' data-tab="start"')) +   /* mit Konto: Hilfe zentral in der Seitenleiste (Abschnitt MuDiverse) */
     dsSideBtn('t', 'toKids', 'play', 'Zur Spiel-Ansicht') + (cloudOn() ? dsSideBtn('t', 'tLogout', 'sign-out', 'Abmelden') : ''), body});
   const imp = $('#importFile'); if (imp) imp.addEventListener('change', importTeacher);
 }
 function renderTeacherSetup(){
-  app.innerHTML = '<div class="tgate"><div class="tcard narrow"><div class="tlogo big">' + DS_LOGO + 'Multiplikations- und Divisionsmonster <span>Lehrkraft-Ansicht</span></div>'
+  app.innerHTML = '<div class="tgate"><div class="tcard narrow"><div class="tlogo big">' + DS_LOGO + 'MuDiverse <span>Lehrkraft-Ansicht</span></div>'
     + '<p>Hier liest du einmal pro Woche die Codes deiner Klasse ein: Das treibt den Wochen-Boss an, und du siehst, welche Aufgaben sitzen. Alle Daten bleiben auf diesem Gerät.</p>'
     + '<label>Klassenname<input id="suClass" class="tinput" placeholder="z. B. 6a" autocomplete="off"></label>'
     + '<label>Anzahl Kinder in der Klasse<input id="suSize" class="tinput" type="number" value="25" min="1" max="60"></label>'
@@ -6261,7 +6289,7 @@ async function syncWeek(){
 function syncSummary(S, n){ const e = Object.keys(S.errs || {}).length; return '☁️ ' + sessN(S) + ' von ' + n + ' Kindern mit neuen Daten' + (e ? ' · ⚠️ ' + e + ' Fehler' : ''); }
 function arenaTile(id, name, e){
   if (!e) return '<div class="fighter wait" data-id="' + id + '"><span class="fmon">⏳</span><b>' + esc(name) + '</b><small>noch keine Daten</small></div>';
-  return '<div class="fighter in" data-id="' + id + '"><span class="fmon">' + (e.eq ? monsterStage({look:lookOhneKulisse(e.eq), level:e.lvl, stage:e.stage, form:e.form, merk:e.merk, size:88, deko:3}) : '👾') + '</span><b>' + esc(e.name) + '</b><small>' + (e.cnt < e.contrib ? '+' + e.cnt + ' (max)' : '+' + e.cnt) + '</small></div>';
+  return '<div class="fighter in" data-id="' + id + '"><span class="fmon">' + (e.eq ? monsterStage({look:e.eq, level:e.lvl, stage:e.stage, form:e.form, merk:e.merk, size:88, deko:3}) : '👾') + '</span><b>' + esc(e.name) + '</b><small>' + (e.cnt < e.contrib ? '+' + e.cnt + ' (max)' : '+' + e.cnt) + '</small></div>';
 }
 function renderScanSession(){
   dsOn(false);
@@ -6482,7 +6510,7 @@ function exportClassCsv(){
 }
 function printClass(){
   const rows = classRows(), box = document.createElement('div'); box.id = 'printarea';
-  box.innerHTML = '<h1>Mathemonster – Klassenübersicht' + (T.className ? ' ' + esc(T.className) : '') + '</h1><p>Stand: ' + fmtDate(new Date()) + '</p><table><thead><tr>' + CLASS_HEAD.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+  box.innerHTML = '<h1>MuDiverse – Klassenübersicht' + (T.className ? ' ' + esc(T.className) : '') + '</h1><p>Stand: ' + fmtDate(new Date()) + '</p><table><thead><tr>' + CLASS_HEAD.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
   document.body.appendChild(box); document.body.classList.add('printing');
   const done = () => { document.body.classList.remove('printing'); box.remove(); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done); setTimeout(done, 120000);
@@ -6941,7 +6969,7 @@ function timeSectionHTML(){
 function dataTabCloudHTML(){
   return timeSectionHTML() + '<section class="tcard"><h3>Wochen-Boss</h3><p>Wie viele Lernpunkte jedes Kind beitragen muss, damit die Klasse den Wochen-Boss besiegt.</p>'
     + '<div class="lvpick">' + Object.keys(LEVELS).map(k => '<button class="tbtn ' + (k === levelOf() ? 'primary' : '') + '" data-t="setLevel" data-l="' + k + '">' + LEVELS[k].n + ' · ' + LEVELS[k].per + '</button>').join('') + '</div><p class="small">' + Object.keys(LEVELS).map(k => '<b>' + LEVELS[k].n + ':</b> ' + LEVELS[k].per + ' Lernpunkte pro Kind (höchstens ' + (LEVELS[k].per * CAP_F) + ') – ' + LEVELS[k].d).join('<br>') + '</p></section>'
-    + '<section class="tcard"><h3>Kinder und Sicherung</h3><p>Kinder, Anmelde-Codes und die Sicherung der ganzen Klasse verwaltest du in der Lernplattform. Die Sicherung dort enthält auch die Daten des Mathemonsters.</p>'
+    + '<section class="tcard"><h3>Kinder und Sicherung</h3><p>Kinder, Anmelde-Codes und die Sicherung der ganzen Klasse verwaltest du in der Lernplattform. Die Sicherung dort enthält auch die Daten des MuDiverse.</p>'
     + (platformAvailable() ? '<div class="tbtnrow"><a class="tbtn" href="' + PLATFORM_URL + '#/lehrkraft/klasse">' + ic('people') + '<span>Zur Lernplattform: Klasse und Team</span></a></div>' : '') + '</section>'
     + '<section class="tcard"><h3>Datenschutz</h3><p class="small">Die Spielstände der Kinder liegen unter ihrem 8-stelligen Anmelde-Code in der Online-Datenbank der Lernplattform: Vorname bzw. Spitzname, Fortschritt und Fehlerstatistik – keine weiteren persönlichen Daten. Lass die Kinder nur Vornamen oder Spitznamen verwenden und kläre den Einsatz mit eurer Schulleitung bzw. dem Datenschutz.</p></section>'
     + '<section class="tcard"><h3>Über diese Version</h3><p class="small"><b>Version ' + APP_VERSION + ' (' + APP_BUILD + ')</b>' + (offlineReady() ? ' · Offline-Modus bereit' : '') + '<br>Verändert nach „Mal-Monster“ von Laurentius Dressel (CC BY-NC-SA 4.0): vier Welten (Mal, Geteilt, Platzhalter, Mix) mit Reihen-Inseln, Wiederholungsinseln und Endbossen, nur kleines Einmaleins, einstellbare Rundenzeit. Nur nicht-kommerziell nutzbar, Weitergabe unter gleicher Lizenz.</p></section>';
@@ -6960,7 +6988,7 @@ function dataTabHTML(){
 }
 function exportTeacher(){
   const data = JSON.stringify(T, null, 1), blob = new Blob([data], {type:'application/json'}), url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = 'MuDi-Monster_' + (T.className || 'Klasse').replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + todayStr() + '.json';
+  const a = document.createElement('a'); a.href = url; a.download = 'MuDiverse_' + (T.className || 'Klasse').replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + todayStr() + '.json';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 function importTeacher(e){
@@ -7222,9 +7250,9 @@ async function aAct(label, target, fn){
   await aLog(label, target); aPing(); await aLoadData(); toast('✔ ' + esc(label));
 }
 // ---- Ansichten ----
-function aGate(inner){ return '<div class="tgate"><div class="tcard narrow"><div class="tlogo big">' + DS_LOGO + 'Plattform-Konto <span>Mathemonster</span></div>' + inner + '</div></div>'; }
+function aGate(inner){ return '<div class="tgate"><div class="tcard narrow"><div class="tlogo big">' + DS_LOGO + 'Plattform-Konto <span>MuDiverse</span></div>' + inner + '</div></div>'; }
 function aTabs(){
-  // Nur Spielinhalte des Mathemonsters. Konten, Schulen, Sicherungen, Protokoll usw. liegen in der Verwaltung (verwaltung/).
+  // Nur Spielinhalte des MuDiverse. Konten, Schulen, Sicherungen, Protokoll usw. liegen in der Verwaltung (verwaltung/).
   const t = [], any = l => l.some(can);
   if (any(['universes_manage', 'games_manage'])) t.push(['worlds', '🌌 Universen und Welten']);
   if (any(['seasons_edit', 'seasons_publish'])) t.push(['pass', '🎫 Monster-Pass']);
@@ -7240,11 +7268,11 @@ function renderAdmin(){
   // Anmeldung, Zwei-Faktor und Konto liegen in der Verwaltung; danach kommt man hierher zurück.
   if (aScreen !== 'home' || !ADM){ app.innerHTML = aGate('<h2>Weiter zur Anmeldung …</h2>'); location.replace(VERWALTUNG_URL + '?ret=inhalte'); return; }
   const tabs = aTabs();
-  if (!tabs.length){ app.innerHTML = aGate('<h2>Keine Inhalte-Rechte</h2><p class="small">Dein Konto darf die Inhalte des Mathemonsters nicht bearbeiten.</p><button class="tbtn primary" data-a="toVerwaltung">Zur Verwaltung</button><button class="tbtn ghost" data-a="toTeacher">Zur Lehrkraft-Ansicht</button>'); return; }
+  if (!tabs.length){ app.innerHTML = aGate('<h2>Keine Inhalte-Rechte</h2><p class="small">Dein Konto darf die Inhalte des MuDiverse nicht bearbeiten.</p><button class="tbtn primary" data-a="toVerwaltung">Zur Verwaltung</button><button class="tbtn ghost" data-a="toTeacher">Zur Lehrkraft-Ansicht</button>'); return; }
   if (!tabs.some(t => t[0] === aTab)) aTab = tabs[0][0];
   const nav = ADS_GROUPS.map(([g, keys]) => ({group:g, items:tabs.filter(t => keys.includes(t[0])).map(t => [t[0], dsLabel(t[1]), ADS_ICON[t[0]] || 'dot', ''])}));
   const body = {worlds:aWorldsHTML, pass:aPassHTML, rewards:aRewardsHTML, missions:aMissionsHTML, points:aPointsHTML}[aTab]();
-  app.innerHTML = dsShell({attr:'a', sub:'Inhalte des Mathemonsters', nav, active:aTab, title:esc(dsLabel(tabs.find(t => t[0] === aTab)[1])), ctx:'<span class="ds-chip">' + ic('person') + esc(ADM.email) + '</span>',
+  app.innerHTML = dsShell({attr:'a', sub:'Inhalte des MuDiverse', nav, active:aTab, title:esc(dsLabel(tabs.find(t => t[0] === aTab)[1])), ctx:'<span class="ds-chip">' + ic('person') + esc(ADM.email) + '</span>',
     actions:'<button class="tbtn" data-a="preview" title="Öffnet das Spiel in einem neuen Tab – so, wie Kinder es sehen. Es wird nichts gespeichert.">' + ic('eye') + '<span>Spiel-Vorschau</span></button><button class="tbtn icon" data-a="refresh" title="Aktualisieren" aria-label="Daten neu laden">' + ic('sync') + '</button>',
     foot:dsSideBtn('a', 'toVerwaltung', 'shield-lock', 'Zur Verwaltung') + dsSideBtn('a', 'logout', 'sign-out', 'Abmelden'), body});
 }
@@ -7263,12 +7291,12 @@ const DEFAULT_UNIVERSES = {};   // aus UNIVERSE_DEFS (Spielcode): Name, Leitsatz
 Object.values(UNIVERSE_DEFS).forEach(u => { const w = {}; u.worlds.forEach((d, i) => { w[d.id] = Object.assign({title:WORLD_THEMES[d.theme].name, name:WORLD_THEMES[d.theme].name, theme:d.theme, order:i + 1, active:!!u.playable}, d.learn ? {learn:d.learn} : {}); });
   DEFAULT_UNIVERSES[u.id] = {title:u.name, emoji:u.emoji, tagline:u.tagline, math:u.math, active:true, order:u.order, worlds:w}; });
 const DEFAULT_GAMES = {'mudi-arena':{title:'Einmaleins-Arena', universe:'mudi', worlds:['mudi-mul', 'mudi-div', 'mudi-gap', 'mudi-mix'], active:true, status:'live', order:1}};
-const TIER_LABEL = {xp:'XP', c:'Gegenstand', C:'großer Gegenstand', F:'Finale (Gegenstände)', sp:'Coins', cc:'Gewöhnliche Kiste', cr:'Seltene Kiste', ce:'Epische Kiste', cl:'Legendäre Kiste'};
+const TIER_LABEL = {xp:'XP', c:'Gegenstand', C:'großer Gegenstand', F:'Finale (Gegenstände)', sp:'MuDi-Coins', cc:'Gewöhnliche Kiste', cr:'Seltene Kiste', ce:'Epische Kiste', cl:'Legendäre Kiste'};
 const CFG_LABEL = {
   pass:{daily:'Pass-Punkte pro Tag (Höchstzahl)', perTier:'Punkte pro Pass-Stufe'},
   points:{learnBase:'Grundpunkte pro Lern-Runde', perLp:'Punkte pro richtiger Aufgabe (höchstens 10 je Runde) bzw. Lernpunkt', perStar:'Punkte pro neuem Stern', perSure:'Punkte pro neu sicherer Aufgabe', bonusMult:'Faktor bei Bonus-Inseln und Tages-Wiederholung', trainPerLp:'Trainingsrunde: Punkte pro Lernpunkt', trainPerStar:'Trainingsrunde: Punkte pro neuem Stern'},
   daily:{rounds:'Lern-Runden für die Tagesmission'},
-  rewards:{xpMult:'XP-Faktor', coinMult:'Coins-Faktor in Kisten', passCoins:'Coins auf Pass-Stufen „Coins“', passXp:'XP auf Pass-Stufen „XP“'}
+  rewards:{xpMult:'XP-Faktor', coinMult:'MuDi-Coins-Faktor in Kisten', passCoins:'MuDi-Coins auf Pass-Stufen „MuDi-Coins“', passXp:'XP auf Pass-Stufen „XP“'}
 };
 const mergeDef = (def, cur) => { const o = {}; Object.keys(def).forEach(k => { o[k] = Object.assign({}, def[k], cur[k] || {}); }); Object.keys(cur).forEach(k => { if (!o[k]) o[k] = cur[k]; }); return o; };
 const aUnivs = () => { const m = mergeDef(DEFAULT_UNIVERSES, platOf().universes || {}); Object.keys(m).forEach(u => { const d = (DEFAULT_UNIVERSES[u] || {}).worlds, c = ((platOf().universes || {})[u] || {}).worlds; if (d || c) m[u].worlds = mergeDef(d || {}, c || {}); }); return m; }, aGames = () => mergeDef(DEFAULT_GAMES, platOf().games || {});
@@ -7348,7 +7376,7 @@ function dsShell(o){
   const nav = o.nav.filter(g => g.items.length).map(g => '<div class="ds-ng">' + (g.group ? '<div class="ds-ngt">' + esc(g.group) + '</div>' : '') + g.items.map(([k, l, i, b]) =>
     '<button class="ttab ds-ni' + (k === o.active ? ' on' : '') + '" data-' + o.attr + '="tab" data-tab="' + k + '"' + (k === o.active ? ' aria-current="page"' : '') + ' title="' + esc(l) + '">' + ic(i) + '<span class="ds-nl">' + esc(l) + '</span>' + (b ? '<em class="ds-nb" data-n="' + b + '" aria-label="' + b + ' offen"></em>' : '') + '</button>').join('') + '</div>').join('');
   return '<div class="ds-app' + (dsRail ? ' rail' : '') + '">'
-    + '<aside class="ds-side" id="dsSide" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + (o.marke ? window.ZRahmen.LOGO : DS_LOGO) + '</span>' + (o.marke ? window.ZRahmen.marke() : '<span class="ds-bt"><b>Mathemonster</b><small>' + esc(o.sub) + '</small></span>') + '<button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
+    + '<aside class="ds-side" id="dsSide" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + (o.marke ? window.ZRahmen.LOGO : DS_LOGO) + '</span>' + (o.marke ? window.ZRahmen.marke() : '<span class="ds-bt"><b>MuDiverse</b><small>' + esc(o.sub) + '</small></span>') + '<button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
     + '<div class="ds-unis" aria-hidden="true">' + Object.keys(UNIVERSE_DEFS).map(u => '<i style="background:' + dsUniColor(u) + '"></i>').join('') + '</div>'
     + (o.navHTML || '<nav class="ttabs ds-nav">' + nav + '</nav>')
     + '<div class="ds-sfoot">' + (o.foot || '') + dsThemeSwitch() + '<button class="ds-ni ds-railbtn" data-ds="rail" title="Seitenleiste ein- oder ausklappen">' + ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span></button></div></aside>'
@@ -7725,7 +7753,7 @@ function aRewardsHTML(){
   const src = c => c.src === 'S' ? 'Start' : typeof c.src === 'number' ? 'ab Level ' + c.src : c.src === 'C' ? 'Kisten' : String(c.src).indexOf('A:') === 0 ? 'Erfolg' : String(c.src).indexOf('R:mm') === 0 ? 'Meisterschaft ' + MM_RANKS[+String(c.src).slice(4) - 1].n : /^P\d+$/.test(c.src) ? 'Pass: ' + (SEASONS[+c.src.slice(1) - 1] ? SEASONS[+c.src.slice(1) - 1].n : 'Kapitel ' + c.src.slice(1)) : '–';
   const list = COS.map((c, i) => [c, i]).filter(([c]) => !f || c.n.toLowerCase().includes(f) || ckey(c).includes(f)).slice(0, 120);
   return aCfgForm('rewards', 'Globale Belohnungsregeln', 'Gelten für alle Kinder ab dem nächsten Laden des Spiels. Bereits erhaltene Belohnungen ändern sich nicht.', 'rewards_edit')
-    + '<section class="tcard"><h3>Kisten</h3><div class="tablewrap"><table class="ttable"><thead><tr><th>Kiste</th><th>Coins</th><th>Kartenteile</th><th>Gegenstände</th><th>Preis im Shop</th></tr></thead><tbody>' + Object.entries(CHEST_DEF).map(([t, d]) => '<tr><td>' + TIERNAME[t] + '</td><td>' + Math.round(d.coins[0] * cfg.rewards.coinMult) + '–' + Math.round(d.coins[1] * cfg.rewards.coinMult) + '</td><td>2</td><td>2</td><td>' + CHEST_PRICE[t] + '</td></tr>').join('') + '</tbody></table></div></section>'
+    + '<section class="tcard"><h3>Kisten</h3><div class="tablewrap"><table class="ttable"><thead><tr><th>Kiste</th><th>MuDi-Coins</th><th>Kartenteile</th><th>Gegenstände</th><th>Preis im Shop</th></tr></thead><tbody>' + Object.entries(CHEST_DEF).map(([t, d]) => '<tr><td>' + TIERNAME[t] + '</td><td>' + Math.round(d.coins[0] * cfg.rewards.coinMult) + '–' + Math.round(d.coins[1] * cfg.rewards.coinMult) + '</td><td>2</td><td>2</td><td>' + CHEST_PRICE[t] + '</td></tr>').join('') + '</tbody></table></div></section>'
     + '<section class="tcard"><h3>Inventargegenstände (' + COS.length + ')</h3><p class="small">Gegenstände aus Kisten kannst du aus den Kisten nehmen (zum Beispiel, um sie für eine Saison aufzusparen). Gegenstände in Saisons ordnest du im Tab „Monster-Pass“ zu. Neue Gegenstände mit eigener Grafik brauchen eine Programmänderung.</p><div class="tbtnrow"><input class="tinput" id="aItemQ" style="max-width:280px" placeholder="Suchen (Name oder Kennung)" value="' + esc(aItemFilter) + '"><button class="tbtn" data-a="itemFilter">Suchen</button></div>'
     + '<div class="tablewrap"><table class="ttable"><thead><tr><th></th><th>Gegenstand</th><th>Kennung</th><th>Herkunft</th><th>In Kisten</th></tr></thead><tbody>' + list.map(([c, i]) => { const chestable = c.src0 === 'C' && !/^P\d+$/.test(c.src), off = items[ckey(c)] && items[ckey(c)].chest === false;
       return '<tr><td style="width:48px">' + itemVisual(i) + '</td><td>' + esc(c.n) + '</td><td class="small"><code>' + esc(ckey(c)) + '</code></td><td class="small">' + src(c) + '</td><td>' + (chestable ? (can('rewards_edit') ? '<button class="tbtn" data-a="itemChest" data-k="' + esc(ckey(c)) + '" data-on="' + (off ? '1' : '0') + '">' + (off ? '✗ nein – aufnehmen' : '✓ ja – herausnehmen') + '</button>' : off ? '✗' : '✓') : '–') + '</td></tr>'; }).join('') + '</tbody></table></div>' + (list.length >= 120 ? '<p class="small">Nur die ersten 120 Treffer – bitte Suche eingrenzen.</p>' : '') + '</section>';
@@ -8022,7 +8050,7 @@ function peInit(){
   const pe = PE(); if (!pe || peOk) return;
   peStart();
   pe.init({
-    spielName:'MuDi-Monster', version:APP_VERSION,
+    spielName:'MuDiverse', version:APP_VERSION,
     plattformUrl:PLATFORM_URL + '#/kind',
     kind:() => P && !teacherMode ? {name:P.name, code:P.code} : {name:'', code:''},
     funktionen:{schrift:false, kontrast:false},   // Schriftgröße und Kontrast unterstützt das Monster (noch) nicht
@@ -8079,7 +8107,7 @@ async function adoptPlatformKid(code){
 }
 function platformMsg(title, text){
   document.body.className = 'w1';
-  app.innerHTML = '<div class="screen onboard"><div class="obinner"><div class="logo"><span>Multiplikations-</span><span>und Divisions-</span><span>monster</span></div><h2 style="margin:18px 0 8px">' + title + '</h2><p class="tagline">' + text + '</p><a class="btn big" href="' + PLATFORM_URL + '#/">🏠 Zur Lernplattform</a></div></div>';
+  app.innerHTML = '<div class="screen onboard"><div class="obinner"><div class="logo"><span>MuDiverse</span></div><h2 style="margin:18px 0 8px">' + title + '</h2><p class="tagline">' + text + '</p><a class="btn big" href="' + PLATFORM_URL + '#/">🏠 Zur Lernplattform</a></div></div>';
 }
 let pfBusy = false;
 async function kidStart(){
@@ -8143,7 +8171,7 @@ route();
 
 // Für automatische Tests
 window.__J = {jIsland, J_DEFS, get JS(){ return JS; }};
-window.__MM = {get J3(){ return J3; }, ROWS, pidx, rowLevelOf, NP, NI, encodeSave, parseCode, codeText, textToBytes, get P(){ return P; }, get R(){ return R; }, get T(){ return T; }, get CFG(){ return CFG; }, startTour, helpCenter, HELP_TOPICS, WORLDS, UNLOCK_NAMES, LEARN_AREAS, UNIVERSE_DEFS, showChestModal, presentChest, presentChests, openChest, buyChest, CARDS, COS, claimPass, passReward, openChestAnim, get PRACTICE(){ return PRACTICE; }, resultScreenHTML, genericResultView, arenaResultView, startPractice, get SEASONS(){ return SEASONS; }, applyPlatform, normalizePass, inBonus, curPass, passReached, passTiers, claimOne, addPassPoints, missionTick, gameActive, playerFromSnap, ISLANDS, PAIRS, NCOS, ci, COS, tdModel, dbRounds, dbRange, dbBuckets, syncProfile, get TD(){ return TD; }, tdLoad, startRound, islandUnlocked, worldUnlocked, levelInfo, islandsOfWorld, WORLD_START, masteredCount, checkCmds, get SEASONS2(){ return SEASONS; }};
+window.__MM = {get J3(){ return J3; }, ROWS, pidx, rowLevelOf, NP, NI, encodeSave, parseCode, codeText, textToBytes, get P(){ return P; }, get R(){ return R; }, endRound, get T(){ return T; }, get CFG(){ return CFG; }, startTour, helpCenter, HELP_TOPICS, WORLDS, UNLOCK_NAMES, LEARN_AREAS, UNIVERSE_DEFS, showChestModal, presentChest, presentChests, openChest, buyChest, CARDS, COS, claimPass, passReward, openChestAnim, get PRACTICE(){ return PRACTICE; }, resultScreenHTML, genericResultView, arenaResultView, startPractice, get SEASONS(){ return SEASONS; }, applyPlatform, normalizePass, inBonus, curPass, passReached, passTiers, claimOne, addPassPoints, missionTick, gameActive, playerFromSnap, ISLANDS, PAIRS, NCOS, ci, COS, tdModel, dbRounds, dbRange, dbBuckets, syncProfile, get TD(){ return TD; }, tdLoad, startRound, islandUnlocked, worldUnlocked, levelInfo, islandsOfWorld, WORLD_START, masteredCount, checkCmds, get SEASONS2(){ return SEASONS; }};
 })();
 
 </script>

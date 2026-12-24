@@ -15,28 +15,33 @@
   const BEREICHE_ALLE = Object.assign({ 0: 'Pizzeria-Dienst (alt)' }, BEREICHE);
   const BEREICH_IDS = [1, 2, 3, 4, 5, 6];
   const STUFEN = {
-    1: ['Zähler und Nenner (Bruchwörter)', 'Gleich große Teile (Gerecht geteilt?)', 'Brüche darstellen (selbst belegen)', 'Brüche ablesen (Wie viel ist noch da?)', 'Vergleichen: gleicher Nenner', 'Vergleichen: gleicher Zähler'],
-    2: ['Erweitern am Bild (feiner schneiden)', 'Erweitern rechnen (Faktor finden)', 'Kürzen (gröber schneiden)', 'Gemeinsamer Nenner (gleich fein schneiden)', 'Vergleichen mit verschiedenen Nennern'],
-    3: ['Addieren, gleicher Nenner', 'Subtrahieren, gleicher Nenner', 'Addieren, verschiedene Nenner', 'Subtrahieren, verschiedene Nenner'],
-    4: ['Unechte Brüche', 'Gemischte Zahlen', 'Gemischte Zahl in unechten Bruch', 'Unechter Bruch in gemischte Zahl'],
-    5: ['Brüche einordnen (bis 1 km)', 'Selbst einteilen', 'Gemischte Zahlen einordnen', 'Unechte Brüche einordnen (erst umwandeln)', 'Ablesen als gemischte Zahl'],
-    6: ['Zahl mal Bruch (Reste in den Karton)', 'Bruch von einer Menge (auf Teller verteilen)', 'Bruch mal Bruch am Bild (Partypizza)', 'Bruch mal Bruch rechnen']
+    1: ['Zähler und Nenner (Wort → Bruch)', 'Gleich große Teile (Gerecht geteilt?)', 'Brüche darstellen (Bruch → Pizza)', 'Brüche ablesen (Wie viel ist noch da?)', 'Vergleichen: gleicher Nenner', 'Vergleichen: gleicher Zähler'],
+    2: ['Erweitern am Bild (feiner schneiden)', 'Erweitern rechnen (Faktor finden)', 'Kürzen (Stücke zusammenlegen)', 'Gemeinsamer Nenner (gleich fein schneiden)', 'Ungleichnamige Brüche vergleichen'],
+    3: ['Gleichnamige Brüche addieren', 'Gleichnamige Brüche subtrahieren', 'Ungleichnamige Brüche addieren', 'Ungleichnamige Brüche subtrahieren'],
+    4: ['Unechte Brüche', 'Gemischte Zahlen', 'Gemischte Zahl → unechter Bruch', 'Unechter Bruch → gemischte Zahl'],
+    5: ['Den Zahlenstrahl einteilen', 'Brüche einordnen (Haus setzen)', 'Gemischte Zahlen einordnen', 'Unechte Brüche einordnen (erst umwandeln)', 'Am Zahlenstrahl ablesen'],
+    6: ['Zahl mal Bruch (Reste in den Karton)', 'Bruchteil einer Menge (auf Teller verteilen)', 'Brüche multiplizieren am Bild (Partypizza)', 'Brüche multiplizieren rechnen']
   };
   const stufeName = (b, s) => (STUFEN[b] && STUFEN[b][s - 1]) || (b === 0 ? 'gemischte Aufträge (alte Version)' : '');
   const NENNER = [2, 3, 4, 5, 6, 8, 10, 12], NENNER_STD = [2, 3, 4, 6, 8];
   const LADEN = {};   // Laden der Version 2 entfällt (die eigene Pizzeria kommt mit Etappe 5)
-  const BEREIT = 7, MAXHILFE = 3;   // nächste Stufe ab 7 von 10 Punkten und höchstens 3 Aufgaben mit Hilfe
+  /* Ab Version 3.2: Eine Stufe ist geschafft nach 2 Runden mit mindestens 9 Punkten (ohne Hilfe richtig), nicht unbedingt hintereinander.
+     Dann öffnet sich die nächste Stufe. Die Runde meldet in z.bereit, ob die Stufe danach geschafft ist.
+     Ältere Runden (bis 3.1) zählen nach der alten Regel (7 Punkte, höchstens 3 Hilfen); was so geschafft war, bleibt geschafft. */
+  const BEREIT = 7, MAXHILFE = 3, G_PUNKTE = 9, G_RUNDEN = 2;
   const punkteVon = z => +z.punkte || 0;
   const istBereit = z => !z.abgebrochen && (z.bereit != null ? !!z.bereit : punkteVon(z) >= BEREIT && (+z.hilfe || 0) <= MAXHILFE);
+  const ist9 = z => !z.abgebrochen && (+z.gespielt || 0) >= (+z.anzahl || 10) && punkteVon(z) >= G_PUNKTE;
   const vKlein = (a, b) => { const x = String(a || '0').split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
   /* Umrechnung älterer Runden (Zählung ab 2.1): alter Bereich → [neuer Bereich, neue Stufe] */
   const ALT = { 1: [null, [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [3, 1]], 2: [null, [2, 1], [2, 5], [2, 2], [2, 3], [2, 3]], 3: [null, [1, 3], [1, 4], [4, 1], [4, 2]], 4: [null, [5, 1], [5, 2], [5, 3], [5, 5]], 5: [null, [6, 1], [6, 2], [6, 3], [6, 4]] };
   function posVon(r) {
     const z = (r && r.z) || {}; let b = +z.bereich || 0, s = +z.stufe || 0;
-    if (!vKlein(r && r.v, '3.0.0')) return [b, s];
+    /* 3.2: Bereich 5 neu geordnet. Die alten Stufen 1 (einordnen) und 2 (selbst einteilen) zählen als Stufe 2 „Brüche einordnen“. */
+    if (!vKlein(r && r.v, '3.0.0')) return b === 5 && s <= 2 && vKlein(r.v, '3.2.0') ? [5, 2] : [b, s];
     if (b === 6) return [0, 1];
     if (vKlein(r.v, '2.1.0') && b === 2 && s >= 2) s++;
-    const m = ALT[b] && ALT[b][s]; return m ? m.slice() : [0, 0];
+    const m = ALT[b] && ALT[b][s]; return m ? (m[0] === 5 && m[1] <= 2 ? [5, 2] : m.slice()) : [0, 0];
   }
   const bereichVon = r => posVon(r)[0];
   const stufeVon = r => posVon(r)[1];
@@ -59,7 +64,7 @@
     erwBild: 'erweitern', erwNenner: 'erweitern', feiner: 'erweitern', kuerzNenner: 'kuerzen', kuerzen: 'kuerzen', kuerzBild: 'kuerzen', kuerzVoll: 'kuerzen', hauptnenner: 'nenner',
     plus: 'plus', plusG: 'plus', minusG: 'plus', plusV: 'plus', minusV: 'plus',
     unecht: 'unecht', gemischt: 'unecht', gemZuUnecht: 'unecht', unechtZuGem: 'unecht',
-    strahl: 'strahl', strahlTeilen: 'strahl', strahlGross: 'strahl', strahlGem: 'strahl', strahlUnecht: 'strahl', strahlAblesen: 'strahl',
+    strahl: 'strahl', strahlTeilen: 'strahl', strahlEinteilen: 'strahl', strahlGross: 'strahl', strahlGem: 'strahl', strahlUnecht: 'strahl', strahlAblesen: 'strahl',
     malGanz: 'mal', malGanzR: 'mal', menge: 'mal', mengeGramm: 'mal', blechMal: 'mal', partyMal: 'mal', malBruch: 'mal', rezept: 'rezept' };
   const fall = t => FALL_VON[t.f] || 'teil';
   const ART = { bilden: 'Bruchwort legen', detektiv: 'Gerecht geteilt?', darstellen: 'Bruch darstellen', da: 'Ablesen (noch da)', weg: 'Ablesen (genascht, alt)', streifen: 'Streifen belegen (alt)', blech: 'Blech ablesen (alt)',
@@ -67,7 +72,7 @@
     erwBild: 'Erweitern am Bild', erwNenner: 'Erweitern rechnen', feiner: 'Feiner schneiden (alt)', kuerzNenner: 'Kürzen auf Nenner (alt)', kuerzen: 'Kürzen', kuerzBild: 'Stücke zusammenlegen (alt)', kuerzVoll: 'Vollständig kürzen (alt)', hauptnenner: 'Gemeinsamer Nenner',
     plus: 'Addieren (alt)', plusG: 'Addieren, gleicher Nenner', minusG: 'Subtrahieren, gleicher Nenner', plusV: 'Addieren, verschiedene Nenner', minusV: 'Subtrahieren, verschiedene Nenner',
     unecht: 'Unechter Bruch', gemischt: 'Gemischte Zahl', gemZuUnecht: 'Gemischte Zahl → unechter Bruch', unechtZuGem: 'Unechter Bruch → gemischte Zahl',
-    strahl: 'Zahlenstrahl einordnen', strahlTeilen: 'Zahlenstrahl einteilen', strahlGross: 'Zahlenstrahl bis 2 und 3 (alt)', strahlGem: 'Gemischte Zahl einordnen', strahlUnecht: 'Unechten Bruch einordnen', strahlAblesen: 'Zahlenstrahl ablesen',
+    strahl: 'Zahlenstrahl einordnen', strahlTeilen: 'Einteilen und einordnen', strahlEinteilen: 'Zahlenstrahl einteilen (ein Stück)', strahlGross: 'Zahlenstrahl bis 2 und 3 (alt)', strahlGem: 'Gemischte Zahl einordnen', strahlUnecht: 'Unechten Bruch einordnen', strahlAblesen: 'Zahlenstrahl ablesen',
     malGanz: 'Zahl mal Bruch', malGanzR: 'Zahl mal Bruch (alt)', menge: 'Bruch von einer Menge', mengeGramm: 'Bruch von Gramm (alt)', blechMal: 'Bruch mal Bruch am Blech (alt)', partyMal: 'Bruch mal Bruch an der Partypizza', malBruch: 'Bruch mal Bruch rechnen', rezept: 'Rezept (alt)' };
   // Fehlerarten (d), so wie das Spiel sie an der Eingabe erkennt
   const FEHLER = {
@@ -86,6 +91,9 @@
     nennerMal: 'Nenner mitmultipliziert (Zahl mal Bruch)', tellerFalsch: 'Falsch viele Teller (Nenner)', nehmenFalsch: 'Falsch viele Teller genommen (Zähler)', nurGeteilt: '„von“: nur geteilt, nicht malgenommen', malGenommen: '„von“: malgenommen statt geteilt', zaehlen: 'Falsch gezählt',
     senkrecht: 'Partypizza falsch senkrecht geteilt', waagrecht: 'Partypizza falsch waagrecht geteilt', salamiFalsch: 'Salami falsch gelegt', pilzeFalsch: 'Pilze falsch gelegt',
     nurSalami: 'Bruch mal Bruch: nur einen Faktor gezählt', nurPilze: 'Bruch mal Bruch: nur einen Faktor gezählt', feldNenner: 'Felder addiert statt multipliziert', kreuz: 'Über Kreuz multipliziert', nurZaehler: 'Nur den Zähler multipliziert',
+    // ab 3.2
+    wasGleich: 'Nicht erkannt, ob Zähler oder Nenner gleich ist', nurDa: 'Beim Nenner nur die Stücke gezählt, die noch da sind', alle: 'Alle Stücke statt der gemeinten gezählt', feiner: 'Feiner geschnitten statt nach dem Nenner',
+    gekuerzt: 'Richtig, aber gekürzt statt Stücke gezählt', minus: 'Minus statt geteilt', teilen: 'Falsch geteilt', ganzerKm: 'Ein Stück für einen ganzen Kilometer gehalten', nennerAlsKm: 'Nenner als Kilometer gelesen',
     // ältere Versionen
     gruppeGemischt: 'Gruppen ohne gemeinsamen Teiler gebildet', reihe: 'Nur eine Reihe des Blechs gezählt', nurSosse: 'Bruch mal Bruch: nur einen Faktor gezählt', nurKaese: 'Bruch mal Bruch: nur einen Faktor gezählt',
     geteiltZaehler: '„von“: durch den Zähler geteilt', party: 'Ganze Pizzen falsch bestimmt', querFalsch: 'Quer falsch geschnitten', kaeseFalsch: 'Käse falsch belegt', mehrFalsch: '„Mehr oder weniger?“ falsch eingeschätzt', nichtGleich: 'Gleichwertigkeit nicht erkannt'
@@ -123,7 +131,7 @@
   };
   const NAME = k => (FOERDER[k] && FOERDER[k][0]) || FEHLER[k] || k;
 
-  function leer() { return { runden: [], aufgaben: 0, ohne: 0, punkte: 0, hilfe: 0, hilfen: 0, best: {}, bereit: {}, stufen: {}, fall: {}, fallF: {}, art: {}, artF: {}, nen: {}, nenF: {}, rf: {}, rfA: {}, fehlerAufg: [], zuletzt: 0, dauer: 0, letzte: null, muenzen: 0, dienst: 0 }; }
+  function leer() { return { runden: [], aufgaben: 0, ohne: 0, punkte: 0, hilfe: 0, hilfen: 0, best: {}, bereit: {}, r9: {}, stufen: {}, fall: {}, fallF: {}, art: {}, artF: {}, nen: {}, nenF: {}, rf: {}, rfA: {}, fehlerAufg: [], zuletzt: 0, dauer: 0, letzte: null, muenzen: 0, dienst: 0, schicht: 0 }; }
   const zahlenAus = x => typeof x === 'string' && /^\d+\/\d+$/.test(x) ? [+x.split('/')[1]] : [];
   function nennerVon(t) {
     if (['blechMal', 'malBruch', 'partyMal'].includes(t.f)) return [+t.b, +t.d].filter(Boolean);
@@ -137,8 +145,9 @@
       const z = r.z || {}, [b, st] = posVon(r), key = b + '-' + st;
       a.runden.push(r); a.zuletzt = Math.max(a.zuletzt, r.t || 0); a.dauer += +z.dauer || 0; a.muenzen += +z.muenzen || 0;
       if (!a.letzte) a.letzte = { b, s: st };
-      if (b === 0) a.dienst++;
-      if (b >= 1 && b <= 6 && st) { a.stufen[key] = (a.stufen[key] || 0) + 1; if (!z.abgebrochen) a.best[key] = Math.max(a.best[key] || 0, punkteVon(z)); if (istBereit(z)) a.bereit[key] = true; }
+      if (z.schicht) a.schicht++; else if (b === 0) a.dienst++;
+      if (b >= 1 && b <= 6 && st) { a.stufen[key] = (a.stufen[key] || 0) + 1; if (!z.abgebrochen) a.best[key] = Math.max(a.best[key] || 0, punkteVon(z)); if (istBereit(z)) a.bereit[key] = true;
+        if (ist9(z)) { a.r9[key] = (a.r9[key] || 0) + 1; if (a.r9[key] >= G_RUNDEN) a.bereit[key] = true; } }
       (z.liste || []).forEach(t => {
         const fa = fall(t), erst = istPunkt(t), falsch = !t.ok || (t.v || 1) > 1;
         a.aufgaben++; if (erst) a.punkte++; if (!falsch && !t.h) a.ohne++; if (t.h || falsch) { a.hilfe++; a.hilfen += +t.h || 0; }
@@ -147,7 +156,7 @@
         nennerVon(t).forEach(n => { a.nen[n] = (a.nen[n] || 0) + 1; if (falsch || t.h) a.nenF[n] = (a.nenF[n] || 0) + 1; });
         (t.d || []).forEach(d => { a.rf[d] = (a.rf[d] || 0) + 1; });
         Array.from(new Set(t.d || [])).forEach(d => { a.rfA[d] = (a.rfA[d] || 0) + 1; });
-        if (falsch || t.h) a.fehlerAufg.push(Object.assign({ t: r.t, bereich: b, stufe: st }, t, { ber: b, st }));
+        if (falsch || t.h) { const tb = z.schicht ? +t.ber || 0 : b, ts = z.schicht ? +t.st || 0 : st; a.fehlerAufg.push(Object.assign({ t: r.t, bereich: tb, stufe: ts, schicht: z.schicht ? 1 : undefined }, t, { ber: tb, st: ts })); }
       });
     });
     return a;
@@ -191,8 +200,10 @@
   const vgText = v => {
     v = v || {};
     const n = Array.isArray(v.nenner) && v.nenner.length ? v.nenner : NENNER_STD, b = bereicheVon(v);
-    return 'Nenner ' + n.join(', ') + ' · ' + (b.length === 6 ? 'alle Bereiche' : 'Bereiche ' + b.join(', '));
+    const f = v.frei && typeof v.frei === 'object' ? Object.keys(v.frei).filter(k => b.includes(+k)).map(k => +v.frei[k] ? 'B' + k + ' bis Stufe ' + v.frei[k] : 'B' + k) : [];
+    return 'Nenner ' + n.join(', ') + ' · ' + (b.length === 6 ? 'alle Bereiche' : 'Bereiche ' + b.join(', ')) + (f.length ? ' · freigeschaltet: ' + f.join(', ') : '')
+      + (v.pizzeria === 'aus' ? ' · Pizzeria geschlossen' : +v.gaeste && +v.gaeste !== 8 ? ' · ' + v.gaeste + ' Gäste pro Schicht' : '');
   };
-  window.BPAuswertung = { SPIEL, BEREICHE, BEREICHE_ALLE, BEREICH_IDS, STUFEN, stufeName, anzahl, STUFEN_GESAMT, NENNER, NENNER_STD, LADEN, BEREIT, MAXHILFE, punkteVon, istBereit, stufeVon, bereichVon, posVon, posText,
+  window.BPAuswertung = { SPIEL, BEREICHE, BEREICHE_ALLE, BEREICH_IDS, STUFEN, stufeName, anzahl, STUFEN_GESAMT, NENNER, NENNER_STD, LADEN, BEREIT, MAXHILFE, G_PUNKTE, G_RUNDEN, ist9, punkteVon, istBereit, stufeVon, bereichVon, posVon, posText,
     FAELLE, FALL_VON, ART, FEHLER, FOERDER, NAME, foerderText, fall, leer, auswerten, empfohlen, geschafft, hinweise, hinweisTxt, ueberblick, bereicheVon, vgText };
 })();

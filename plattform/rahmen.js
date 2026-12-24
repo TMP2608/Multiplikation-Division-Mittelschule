@@ -1,7 +1,7 @@
 /* =========================================================================
    Zahlorama – gemeinsame Seitenleiste des Lehrkraft-Bereichs
-   Eine Navigation für Lernplattform, Mathemonster, Kontospiel und
-   Zehnerübergang: oben die Klasse (Übersicht, Kinder, Spiele und Auftrag,
+   Eine Navigation für Lernplattform, MuDiverse, Kontospiel und
+   Zehnerübergang: oben die Klasse (Übersicht, Kinder, Spiele, Aufträge,
    Klasse und Team), darunter jedes Spiel mit seinen Unterseiten (aus
    katalog.js, Feld „seiten“), für die Schul-Verwaltung zusätzlich „Schule“.
    Jede Seite behält Kopfzeile, Fußbereich und Daten; nur die Einträge sind gleich.
@@ -11,7 +11,7 @@
   'use strict';
   const PLATTFORM = 'plattform.html';
   // Seiten der Lernplattform: [Kennung, Titel, Symbol]
-  const KLASSE = [['uebersicht', 'Übersicht', 'home'], ['kinder', 'Kinder', 'people'], ['spiele', 'Spiele und Auftrag', 'unlock'], ['klasse', 'Klasse und Team', 'gear']];
+  const KLASSE = [['uebersicht', 'Übersicht', 'home'], ['kinder', 'Kinder', 'people'], ['spiele', 'Spiele', 'unlock'], ['auftraege', 'Aufträge', 'megaphone'], ['klasse', 'Klasse und Team', 'gear']];
   const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   /* Welche Spiele für eine Klasse eine Rolle spielen (Seitenleiste, Übersicht):

@@ -1,6 +1,6 @@
 {
-  "name": "Multiplikations- und Divisionsmonster",
-  "short_name": "MuDi-Monster",
+  "name": "MuDiverse",
+  "short_name": "MuDiverse",
   "description": "Einmaleins-Lernspiel: Malnehmen, Teilen und Lückenaufgaben in vier Welten.",
   "lang": "de",
   "start_url": "./index.html",
