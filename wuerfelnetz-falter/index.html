@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="de" class="zr-spiel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Würfelnetz-Falter</title>
+<!-- Würfelnetz-Falter – aus _vorlage/ gebaut (Konzept: claude/Konzept_Wuerfelnetz-Falter.md im Projekt).
+     Etappe 1: Startseite und Bereich 1 „Würfel verstehen“ (Stufen 1–4). -->
+<style>
+:root{--ink:#27343f;--mut:#64748b;--card:#fffdf9;--line:#e3ded3;--blue:#1f5fc4;--bench:#dcb78c;--bench-t:#5b3d1f}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink)}
+main{max-width:1160px;margin:0 auto;padding:6px 14px 20px;zoom:var(--pe-schrift-faktor,1)}
+button{font:inherit;color:inherit}button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.karte{background:var(--card);border:2px solid var(--line);border-radius:20px}
+/* Startseite */
+.start{display:grid;grid-template-columns:1fr 1fr .95fr;gap:14px;align-items:stretch}
+.start h2{margin:6px 4px 10px;font-size:28px}
+.bk{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:12px;margin-bottom:12px;cursor:pointer;min-height:136px}
+.bk .pic{width:92px;height:112px;border-radius:14px;flex:none;display:grid;place-items:center;background:#f6e6d6}
+.q .bk .pic{background:#e3ebf4}.bk b{display:block;font-size:20px;line-height:1.25}
+.bk[aria-disabled=true]{cursor:default;background:#eef0f3}.bk[aria-disabled=true] .pic{opacity:.45}
+.punkte{display:flex;gap:6px;margin-top:10px}.punkte i{width:14px;height:14px;border-radius:50%;background:#e5e7eb;border:2px solid #cbd5e1}
+.punkte i.zs-geschafft{background:#f2a24a!important;border-color:#d98320!important}.punkte i.zs-sicher{background:#4cb86c!important;border-color:#2f9a50!important}
+.bald{font-size:14px;color:var(--mut);font-weight:700;margin-top:8px}
+.fabrik{display:flex;flex-direction:column;align-items:center;padding:14px;background:#fff8ec}
+.fabrik h2{margin:0 0 8px;font-size:24px}
+.raum{position:relative;width:100%;aspect-ratio:1505/1045;border-radius:14px;overflow:hidden}
+.raum img{position:absolute}.raum .r{inset:0;width:100%;height:100%}.raum .m{left:15%;top:31%;width:40%}
+.gross-mon{width:200px;height:220px;margin-top:auto}.gross-mon svg{width:100%;height:100%;display:block}
+/* Stufenwahl */
+.stufen{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
+.stufe{position:relative;text-align:left;padding:16px;cursor:pointer;min-height:110px;display:flex;flex-direction:column}
+.stufe b{font-size:21px}.zurueck{min-height:48px;padding:0 18px;border-radius:14px;cursor:pointer;font-weight:800}
+/* Spielbildschirm: A – Werkbank links, Faltfenster rechts */
+.frage{display:flex;align-items:center;justify-content:center;min-height:66px;font-size:28px;font-weight:800;text-align:center;padding:8px 16px}
+.flaechen{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin-top:10px}
+.bank,.fenster{position:relative;height:clamp(300px,calc(100vh - 290px),500px);border-radius:22px;overflow:hidden}
+.bank{background:var(--bench)}.bank>b{position:absolute;left:16px;top:12px;color:var(--bench-t)}
+.fenster{display:flex;flex-direction:column;padding:8px}
+.bank svg,.fenster>svg{width:100%;height:100%;min-height:0;display:block;touch-action:manipulation}
+.fenster>svg{flex:1}
+.knopfreihe{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:4px 0}
+.kn{min-height:56px;min-width:72px;padding:0 18px;border-radius:16px;border:2px solid var(--line);background:#fff;color:#27343f;font-size:21px;font-weight:800;cursor:pointer}
+.kn.blau{background:#2563eb;border-color:#2563eb;color:#fff}.kn.falsch{background:#fee2e2;border-color:#dc2626;color:#7f1d1d;animation:wackel .35s}
+.unten{display:flex;gap:12px;align-items:center;margin-top:10px}
+.mon{width:84px;height:92px;flex:none}.mon svg{width:100%;height:100%;display:block}
+.sag{flex:1;display:flex;align-items:center;gap:10px;min-height:76px;padding:10px 12px 10px 18px;font-size:22px;font-weight:600}
+.sag span{flex:1}
+.laut{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:#fff;border:2px solid var(--line);color:#27343f;cursor:pointer}
+.tipp{cursor:pointer}.leuchtet{animation:puls 1.1s ease-in-out infinite}
+.flug{position:fixed;z-index:30;width:70px;height:70px;border:3px solid #8a5a2b;pointer-events:none;transition:all .6s cubic-bezier(.4,0,.2,1)}
+.plopp{animation:plopp .5s}
+.uebung{background:#dcfce7;border-radius:999px;padding:3px 12px;font-size:15px;font-weight:800;position:absolute;right:14px;top:10px;color:#14532d}
+@keyframes puls{50%{opacity:.45}}@keyframes wackel{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}@keyframes plopp{40%{transform:scale(1.08)}}
+[data-pe-bewegung="wenig"] *{animation:none!important;transition:none!important}
+[data-pe-kontrast="hoch"] .karte,[data-pe-kontrast="hoch"] .kn{border:3px solid #000}
+@media (max-width:900px){.start{grid-template-columns:1fr 1fr}.fabrik{grid-column:1/-1}.gross-mon{width:150px;height:165px}}
+@media (max-width:760px){.flaechen{grid-template-columns:1fr}.fenster{order:-1;height:320px}.bank{height:270px}.frage{font-size:22px}.sag{font-size:18px}.mon{width:60px;height:66px}.unten{flex-wrap:wrap}.sag{flex-basis:calc(100% - 80px)}.unten>.kn{flex:1}}
+@media (max-width:560px){.start{grid-template-columns:1fr}}
+@media (orientation:landscape) and (max-height:500px){.bank,.fenster{height:250px}}
+</style>
+<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script>
+<script src="../kern/monster-plumi.js"></script>
+<script src="../kern/monster-pizza.js"></script>
+<script src="../kern/monster-teile.js"></script>
+<script src="../kern/monster.js"></script>
+<script src="../kern/monster-szenen.js"></script>
+<script src="../kern/muenzen.js"></script>
+<script src="../kern/monster-profil.js"></script>
+<script src="../kern/umkleiden-knopf.js"></script>
+</head>
+<body>
+<header class="zr-kopf mit-infos">
+  <a class="zr-rund" id="heim" href="../plattform.html#/kind" aria-label="Zurück zur Plattform" style="text-decoration:none;font-size:26px;font-weight:800">‹</a>
+  <button class="zr-knopf abort" id="abortBtn" aria-label="Runde beenden" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span class="zr-weg">Beenden</span></button>
+  <h1 class="zr-kopf-titel">Würfelnetz-Falter</h1>
+  <div class="zr-kopf-infos"><span class="zr-chip" id="info" hidden></span></div>
+  <button class="zr-rund gear" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</header>
+<div class="zr-balken" aria-hidden="true"><i id="balken"></i></div>
+<main id="app"></main>
+
+<script src="../config.js"></script>
+<script src="../kern/testmodus.js"></script>
+<script src="../plattform/kern.js"></script>
+<script src="../plattform/sperre.js"></script>
+<script src="../plattform/einstellungen.js"></script>
+<script src="../plattform/endseite.js"></script>
+<script>
+'use strict';
+const SPIEL_ID = 'wuerfelnetz', SPIEL_NAME = 'Würfelnetz-Falter', SPIEL_VERSION = '0.1.0';
+const N = 5, UEBUNGEN = 2;
+/* Nur gebaute Bereiche stehen hier – sonst würden Stufen ohne Inhalt freigeschaltet. */
+const BEREICHE = [{ id: 'w1', name: 'Würfel verstehen', stufen: ['Teile sammeln', 'Klebestreifen', 'Fläche für Fläche', 'Wohin kommt sie?'] }];
+
+const $ = s => document.querySelector(s), app = $('#app');
+if (window.ZKopf && ZKopf.icon) { $('#gear').innerHTML = ZKopf.icon('zahnrad'); $('#abortBtn').innerHTML = ZKopf.icon('x') + '<span class="zr-weg">Beenden</span>'; }
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const zufall = l => l[Math.floor(Math.random() * l.length)];
+const mische = l => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+const merke = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return v === undefined ? '1' : null; } };
+
+/* ---------- Spielkern, Einstellungen, Stufen ---------- */
+const PE = window.PlattformEinstellungen || null;
+let R = null, seite = 'start';
+const K = window.ZSpielkern ? ZSpielkern.start({ id: SPIEL_ID, name: SPIEL_NAME, version: SPIEL_VERSION,
+  postausgangKey: c => SPIEL_ID + '_out_v1:' + c, nameKey: c => SPIEL_ID + '_name:' + c, vorgabeKey: c => SPIEL_ID + '_vg_v1:' + c,
+  beiVorgabe: v => { if (window.ZStufen) ZStufen.vorgabe(v); neuZeichnen(); } })
+  : { kind: () => ({ code: '', name: '' }), rundeMerken: () => false, peOptionen: x => x || {}, vorgabe: () => null };
+const kindJetzt = () => K.kind();
+if (PE) PE.init(K.peOptionen({ funktionen: { ton: false, musik: false } }));
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#gear') && PE) { e.preventDefault(); PE.oeffnen(); } });
+const ZS = () => window.ZStufen || null;
+function neuZeichnen() { if (R) return; if (seite === 'stufen') stufenSeite(); else startseite(); }
+if (ZS()) { ZStufen.init({ spiel: SPIEL_ID, kind: kindJetzt, bereiche: BEREICHE, beiAenderung: neuZeichnen }); ZStufen.vorgabe(K.vorgabe()); ZStufen.laden(); }
+
+/* ---------- Würfelnetze (alle Lagen werden berechnet, nichts von Hand) ---------- */
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+function baum(cells, root) {
+  const par = cells.map(() => null), order = [root], seen = new Set([root]);
+  for (let q = 0; q < order.length; q++) { const i = order[q];
+    DIRS.forEach(([dx, dy]) => { const j = cells.findIndex(c => c[0] === cells[i][0] + dx && c[1] === cells[i][1] + dy);
+      if (j >= 0 && !seen.has(j)) { seen.add(j); par[j] = { p: i, d: [dx, dy] }; order.push(j); } }); }
+  return { par, order, ganz: order.length === cells.length };
+}
+/* 3D-Lage jeder Fläche. a[i] = 0 (flach) … 1 (um 90° hochgeklappt) */
+function falten(cells, B, a) {
+  const T = [];
+  B.order.forEach(i => { const v = B.par[i];
+    if (!v) { T[i] = p => p; return; }
+    const [dx, dy] = v.d, c = cells[v.p], h = [c[0] + .5 + dx * .5, c[1] + .5 + dy * .5], w = a[i] * Math.PI / 2, C = Math.cos(w), S = Math.sin(w), Tp = T[v.p];
+    T[i] = p => { const u = (p[0] - h[0]) * dx + (p[1] - h[1]) * dy, z = p[2], nu = u * C - z * S, nz = u * S + z * C; return Tp([p[0] + (nu - u) * dx, p[1] + (nu - u) * dy, nz]); };
+  });
+  return T;
+}
+/* Wo liegt jede Fläche an der fertigen Kiste? */
+function plaetze(cells, B) {
+  const T = falten(cells, B, cells.map(() => 1)), r = cells[B.order[0]], m = [r[0] + .5, r[1] + .5, .5];
+  return cells.map((c, i) => { const p = T[i]([c[0] + .5, c[1] + .5, 0]), d = p.map((v, k) => Math.round((v - m[k]) * 2));
+    return d[2] < 0 ? 'boden' : d[2] > 0 ? 'deckel' : d[1] > 0 ? 'vorn' : d[1] < 0 ? 'hinten' : d[0] < 0 ? 'links' : 'rechts'; });
+}
+const NETZE = (() => {
+  let formen = new Map([['0,0', [[0, 0]]]]);
+  for (let n = 1; n < 6; n++) { const neu = new Map();
+    formen.forEach(f => f.forEach(([x, y]) => DIRS.forEach(([dx, dy]) => { const c = [x + dx, y + dy];
+      if (f.some(q => q[0] === c[0] && q[1] === c[1])) return;
+      const g = f.concat([c]), mx = Math.min(...g.map(q => q[0])), my = Math.min(...g.map(q => q[1])), z = g.map(q => [q[0] - mx, q[1] - my]).sort((p, q) => p[1] - q[1] || p[0] - q[0]);
+      neu.set(z.join(';'), z); })));
+    formen = neu; }
+  return [...formen.values()].filter(f => {
+    let kanten = 0; f.forEach(([x, y]) => { if (f.some(q => q[0] === x + 1 && q[1] === y)) kanten++; if (f.some(q => q[0] === x && q[1] === y + 1)) kanten++; });
+    return kanten === 5 && new Set(plaetze(f, baum(f, 0))).size === 6;
+  });
+})();
+const breit = f => Math.max(...f.map(q => q[0])) + 1, hoch = f => Math.max(...f.map(q => q[1])) + 1;
+const viererReihe = f => hoch(f) === 4 && [0, 1, 2].some(x => f.filter(q => q[0] === x).length === 4);   // leicht: vier untereinander
+/* Netz mit Boden. Der Deckel soll am Rand hängen, damit er zuletzt zugeklappt werden kann. */
+function netzMitBoden(leicht) {
+  const l = [];
+  NETZE.filter(f => hoch(f) <= 4 && viererReihe(f) === leicht).forEach(cells => cells.forEach((c, root) => {
+    const B = baum(cells, root), pl = plaetze(cells, B), deckel = pl.indexOf('deckel');
+    if (!B.par.some(v => v && v.p === deckel)) l.push({ cells, root, B, pl, deckel });
+  }));
+  return zufall(l);
+}
+
+/* ---------- Die Kiste in 3D (SVG) ---------- */
+const TON = { aussen: ['#f0cf9c', '#e2bb83', '#d3a86e'], innen: '#c99f70', rand: '#8a5a2b' };
+const sicht = (yaw, el) => { const cy = Math.cos(yaw * Math.PI / 180), sy = Math.sin(yaw * Math.PI / 180), se = Math.sin(el * Math.PI / 180), ce = Math.cos(el * Math.PI / 180);
+  return p => { const x = p[0] * cy - p[1] * sy, y = p[0] * sy + p[1] * cy; return [x, y * se - p[2] * ce, y * ce + p[2] * se]; }; };
+/* o: {netz, a, yaw, el, mass, weg:Set, farbe(i), tippbar(i), streifen:[{i,j,aktiv}], extra} */
+/* Ausschnitt: Die fertige Kiste steht groß in der Mitte, das flache Netz passt ganz ins Fenster; dazwischen gleitend. */
+function ausschnitt(cells, B, a, P, mass) {
+  const rahmen = w => { const T = falten(cells, B, cells.map(() => w)), pts = []; cells.forEach((c, i) => [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([u, v]) => pts.push(P(T[i]([c[0] + u, c[1] + v, 0])))));
+    const x = pts.map(p => p[0]), y = pts.map(p => p[1]), x0 = Math.min(...x), x1 = Math.max(...x), y0 = Math.min(...y), y1 = Math.max(...y);
+    return { m: Math.min(mass, 360 / (x1 - x0), 340 / (y1 - y0)), x: (x0 + x1) / 2, y: (y0 + y1) / 2 }; };
+  const t = a.reduce((n, v, i) => n + (B.par[i] ? v : 0), 0) / (cells.length - 1), f = rahmen(0), z = rahmen(1);
+  return { m: f.m + (z.m - f.m) * t, x: f.x + (z.x - f.x) * t, y: f.y + (z.y - f.y) * t };
+}
+function kisteSVG(o) {
+  const { cells, B } = o.netz, T = falten(cells, B, o.a), P = sicht(o.yaw, o.el), F = ausschnitt(cells, B, o.a, P, o.mass || 120), mass = F.m;
+  const pr = q => { const v = P(q); return [200 + (v[0] - F.x) * mass, 190 + (v[1] - F.y) * mass, v[2]]; };
+  const faces = cells.map((c, i) => {
+    const pts = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => pr(T[i]([c[0] + u, c[1] + v, 0])));
+    const mitte = pr(T[i]([c[0] + .5, c[1] + .5, 0])), innen = pr(T[i]([c[0] + .5, c[1] + .5, 1]))[2] - mitte[2] > 0.01;   // sehen wir die Innenseite?
+    return { i, pts, mitte, innen };
+  }).filter(f => !(o.weg && o.weg.has(f.i))).sort((a, b) => a.mitte[2] - b.mitte[2]);
+  return '<svg viewBox="0 0 400 380" role="img" aria-label="Kiste">' + faces.map(f => {
+    const steil = Math.abs(f.pts[1][1] - f.pts[0][1]) + Math.abs(f.pts[2][1] - f.pts[1][1]);
+    let fill = f.innen ? TON.innen : TON.aussen[f.i % 2 ? 1 : steil > mass ? 2 : 0];
+    if (o.farbe && o.farbe(f.i)) fill = o.farbe(f.i);
+    const tipp = !f.innen && o.tippbar && o.tippbar(f.i);
+    return '<polygon points="' + f.pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" fill="' + fill + '" stroke="' + TON.rand + '" stroke-width="3" stroke-linejoin="round"' + (tipp ? ' class="tipp" data-flaeche="' + f.i + '" role="button" tabindex="0" aria-label="Fläche antippen"' : '') + '/>';
+  }).join('') + (o.streifen || []).map(s => {
+    const c = cells[s.i], [dx, dy] = s.d, x = c[0] + .5 + dx * .5, y = c[1] + .5 + dy * .5;
+    const p = pr(T[s.i]([x - Math.abs(dy) * .4, y - Math.abs(dx) * .4, 0])), q = pr(T[s.i]([x + Math.abs(dy) * .4, y + Math.abs(dx) * .4, 0]));
+    const l = 'x1="' + p[0] + '" y1="' + p[1] + '" x2="' + q[0] + '" y2="' + q[1] + '" stroke-linecap="round"';
+    return s.aktiv ? '<g class="tipp" data-streifen role="button" tabindex="0" aria-label="Klebestreifen abziehen"><line ' + l + ' stroke="#fff" stroke-width="44" opacity="0.01"/><line class="leuchtet" ' + l + ' stroke="#ffd23f" stroke-width="30"/><line ' + l + ' stroke="#2563eb" stroke-width="14"/></g>'
+      : '<line ' + l + ' stroke="#f3e7c4" stroke-width="13" opacity="' + (p[2] + q[2] > 0 ? .95 : 0) + '" pointer-events="none"/>';
+  }).join('') + '</svg>';
+}
+
+/* ---------- Die Werkbank (flaches Netz) ---------- */
+function netzSVG(netz, o) {
+  const { cells } = netz, w = breit(cells), h = hoch(cells), s = Math.min(100, 560 / w, 380 / h), x0 = (640 - w * s) / 2, y0 = 40 + (400 - h * s) / 2;
+  return '<svg viewBox="0 0 640 460" role="group" aria-label="Netz auf der Werkbank">' + cells.map((c, i) => {
+    if (o.nur && !o.nur.has(i)) return '';
+    const x = x0 + c[0] * s, y = y0 + c[1] * s, tipp = o.tippbar && o.tippbar(i), f = (o.farbe && o.farbe(i)) || '#f6dcb4', t = o.text && o.text(i);
+    return '<g' + (tipp ? ' class="tipp" data-flaeche="' + i + '" role="button" tabindex="0" aria-label="Fläche antippen"' : '') + '><rect x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" fill="' + f + '" stroke="' + TON.rand + '" stroke-width="3"' + (o.leuchtet === i ? ' class="leuchtet"' : '') + '/>'
+      + (t ? '<text x="' + (x + s / 2) + '" y="' + (y + s / 2 + 7) + '" text-anchor="middle" font-size="' + Math.min(22, s / 4) + '" font-weight="800" fill="#5b3d1f" pointer-events="none">' + t + '</text>' : '') + '</g>';
+  }).join('') + '</svg>';
+}
+
+/* ---------- Monster (eigenes Monster des Kindes, mit Bauhelm) ---------- */
+const HELM = '<g><path d="M54 58 Q56 10 100 8 Q144 10 146 58 Z" fill="#f5c331" stroke="#b98a0c" stroke-width="4" stroke-linejoin="round"/><path d="M100 8 V56" stroke="#ffd95c" stroke-width="12" stroke-linecap="round"/><rect x="42" y="52" width="116" height="14" rx="7" fill="#e8b21c" stroke="#b98a0c" stroke-width="4"/></g>';
+function monsterMitHelm() {
+  if (typeof monsterSVG !== 'function') return '';
+  let d = { look: {}, level: 1, stage: 0, form: 'rund' };
+  try { if (kindJetzt().code && window.MonsterProfil) d = MonsterProfil.zeichenDaten({}); } catch (e) { /* ohne Profil: Standard-Monster */ }
+  try { d = Object.assign({}, d, { look: Object.assign({}, d.look, { head: undefined }), blink: true }); return monsterSVG(d).replace(/<\/svg>\s*$/, HELM + '</svg>'); } catch (e) { return ''; }
+}
+try { if (window.MonsterProfil && kindJetzt().code) { MonsterProfil.beiAenderung(() => neuZeichnen()); } } catch (e) { /* */ }
+
+/* ---------- Startseite ---------- */
+const SCHLOSS = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const ic = i => '<svg viewBox="0 0 80 100" width="72" height="90" aria-hidden="true" stroke="#a8784a" stroke-width="1.5" stroke-linejoin="round">' + i + '</svg>';
+const q = (x, y, w, h, f) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (f || '#e0b380') + '"/>';
+const BILD = [
+  ic('<path d="M10 36L40 22L70 36L40 50Z" fill="#eabd85"/><path d="M10 36L40 50V84L10 70Z" fill="#cd9a63"/><path d="M70 36L40 50V84L70 70Z" fill="#b67f4e"/>'),
+  ic([q(30, 10, 20, 20), q(10, 30, 20, 20), q(30, 30, 20, 20), q(50, 30, 20, 20), q(30, 50, 20, 20), q(30, 70, 20, 20)].join('')),
+  ic('<path d="M8 40L30 30L52 40L30 50Z" fill="#8fbac0"/><path d="M8 40L30 50V78L8 68Z" fill="#83aab3"/><path d="M52 40L30 50V78L52 68Z" fill="#c4915e"/><path d="M58 30L74 22V48L58 56Z" fill="#a9c8cb"/>'),
+  ic('<path d="M6 44L48 26L74 38L32 56Z" fill="#eabd85"/><path d="M6 44L32 56V80L6 68Z" fill="#cd9a63"/><path d="M74 38L32 56V80L74 62Z" fill="#b67f4e"/>'),
+  ic([q(24, 4, 32, 20), q(10, 24, 14, 26), q(24, 24, 32, 26), q(56, 24, 14, 26), q(24, 50, 32, 20), q(24, 70, 32, 26)].join('')),
+  ic(q(18, 18, 46, 50, '#eec28a') + '<path d="M10 80L66 56L72 68L16 92Z" fill="#8fa9ad"/>')];
+const KARTEN = [['Würfel verstehen', 4, 'w1'], ['Würfelnetze', 5], ['Gegenüber und nebeneinander', 4], ['Quader verstehen', 6], ['Quadernetze', 5], ['Wie viel Karton?', 5]];
+function karte(i) {
+  const [name, n, id] = KARTEN[i], offen = !!id;
+  return '<button class="karte bk"' + (offen ? ' data-bereich="' + id + '"' : ' aria-disabled="true"') + '><span class="pic">' + BILD[i] + '</span><span><b>' + name + '</b>'
+    + (offen ? '<span class="punkte" aria-hidden="true">' + Array.from({ length: n }, (_, s) => '<i class="' + (ZS() ? ZS().klasse(id, s + 1) : '') + '"></i>').join('') + '</span>' : '<span class="bald" style="display:block">' + SCHLOSS + ' Kommt bald</span>') + '</span></button>';
+}
+function startseite() {
+  R = null; seite = 'start'; $('#heim').hidden = false; $('#abortBtn').hidden = true; $('#info').hidden = true; $('#balken').style.width = '0';
+  app.innerHTML = '<div class="start"><section><h2>Würfel</h2>' + [0, 1, 2].map(karte).join('') + '</section><section class="q"><h2>Quader</h2>' + [3, 4, 5].map(karte).join('')
+    + '</section><section class="karte fabrik"><h2>Deine Kistenfabrik</h2><div class="raum"><img class="r" src="bilder/fabrik-raum.webp" alt=""><img class="m" src="bilder/faltmaschine.webp" alt="Faltmaschine"></div><p class="bald">' + SCHLOSS + ' Kommt bald</p><div class="gross-mon">' + monsterMitHelm() + '</div></section></div>';
+}
+function stufenSeite() {
+  R = null; seite = 'stufen'; $('#heim').hidden = true; $('#abortBtn').hidden = true; $('#info').hidden = true; $('#balken').style.width = '0';
+  const b = BEREICHE[0];
+  app.innerHTML = '<p><button class="karte zurueck" data-home>← Zurück</button></p><h2>' + b.name + '</h2><div class="stufen">' + b.stufen.map((n, i) => { const s = i + 1, offen = !ZS() || ZS().offen(b.id, s);
+    return '<button class="karte stufe ' + (ZS() ? ZS().klasse(b.id, s) : '') + '" data-stufe="' + s + '"' + (offen ? '' : ' aria-disabled="true"') + '><span>Stufe ' + s + '</span><b>' + n + '</b>' + (ZS() ? ZS().markeHTML(b.id, s) : '') + '</button>'; }).join('')
+    + '</div>' + (ZS() ? ZS().legendeHTML() : '');
+}
+
+/* ---------- Runde ---------- */
+function aufgabe(s, i) {
+  const leicht = i < 3;
+  if (s === 1) { const n = netzMitBoden(true); return { netz: n, yaw: 30 + 90 * Math.floor(Math.random() * 4), el: 32, weg: new Set(), phase: 'sammeln' }; }
+  const n = netzMitBoden(leicht);
+  if (s === 2) {   // Klebestreifen an den 7 Kanten, die im Netz nicht zusammenhängen; Reihenfolge: außen zuerst (Deckel-Seite)
+    const a = n.cells.map((c, k) => k === n.root ? 0 : 1), T = falten(n.cells, n.B, a.map(() => 1)), m = {};
+    n.cells.forEach((c, k) => DIRS.forEach(d => { const h = T[k]([c[0] + .5 + d[0] * .5, c[1] + .5 + d[1] * .5, 0]), key = h.map(v => Math.round(v * 2)).join(',');
+      const fest = DIRS.length && n.cells.some((o, j) => j !== k && o[0] === c[0] + d[0] && o[1] === c[1] + d[1]);
+      if (!fest && !m[key]) m[key] = { i: k, d, key, f: [k] }; else if (!fest) m[key].f.push(k); }));
+    const tiefe = k => n.B.par[k] ? 1 + tiefe(n.B.par[k].p) : 0, streifen = Object.values(m);
+    streifen.sort((x, y) => Math.max(...y.f.map(tiefe)) - Math.max(...x.f.map(tiefe)));
+    return { netz: n, a: n.cells.map(() => 1), streifen, k: 0, yaw: 30, el: 42, phase: 'kleben' };
+  }
+  if (s === 3) return { netz: n, a: n.cells.map(() => 0), oben: new Set([n.root]), yaw: 30, el: 38, phase: 'klappen' };
+  const andere = n.cells.map((c, k) => k).filter(k => k !== n.root && k !== n.deckel);
+  return { netz: n, a: n.cells.map(() => 0), fragen: i < 2 ? [n.deckel].concat(mische(andere).slice(0, 1)) : mische(andere).slice(0, 2).concat([n.deckel]), k: 0, gefunden: new Set(), yaw: 30, el: 38, phase: 'wo' };
+}
+/* Teile eines Netzes einer Fläche zuklappen: nur was im Netz am schon Stehenden hängt, der Deckel zuletzt */
+const klappbar = (A, i) => !A.oben.has(i) && A.netz.B.par[i] && A.oben.has(A.netz.B.par[i].p) && (i !== A.netz.deckel || A.oben.size === 5);
+/* Welche Flächen dürfen nach k abgezogenen Streifen flach liegen? */
+function flachNach(A, k) {
+  const ab = new Set(A.streifen.slice(0, k).map(s => s.key)), kinder = i => A.netz.cells.map((c, j) => j).filter(j => A.netz.B.par[j] && A.netz.B.par[j].p === i);
+  const teil = i => [i].concat(...kinder(i).map(teil));
+  return A.netz.cells.map((c, i) => i !== A.netz.root && teil(i).every(j => A.streifen.every(s => !s.f.includes(j) || ab.has(s.key))));
+}
+
+function rundeStarten(s, mitUebung) {
+  const u = mitUebung ? UEBUNGEN : 0;
+  R = { b: 'w1', s, u, i: 0, richtig: 0, falsch: 0, hilfe: 0, liste: [], t0: Date.now(), gespielt: 0 };
+  $('#abortBtn').hidden = false; $('#heim').hidden = true; neueAufgabe();
+}
+const start = s => rundeStarten(s, !merke(SPIEL_ID + '_ueb' + s + ':' + (kindJetzt().code || 'gast')));
+function neueAufgabe() {
+  R.A = aufgabe(R.s, R.i < R.u ? 0 : R.i - R.u); R.fehler = 0; R.h = 0; R.hmax = 0; R.wrong = null; R.note = ''; R.busy = false; zeichne();
+}
+const uebt = () => R.i < R.u;
+
+/* Ein Satz je Schritt: [Frage oben, Monster-Satz, Hilfe 1, Hilfe 3-Aktion] */
+function texte() {
+  const A = R.A, s = R.s, ue = uebt();
+  if (A.phase === 'fertig') return [R.s === 2 ? 'Das flache Bild heißt Netz.' : R.s === 1 ? 'Ein Würfel hat 6 gleich große Quadrate.' : 'Die Kiste ist zu!', A.lob || 'Richtig!'];
+  if (s === 1) {
+    if (A.phase === 'sammeln') return ['Wie viele Flächen hat der Würfel?', ue ? 'Ich zeig es dir. Tippe die blaue Fläche an.' : 'Tippe eine Fläche an.', 'Hast du schon hinten und unten geschaut?'];
+    if (A.phase === 'zahl') return ['Wie viele Flächen hat der Würfel?', 'Zähle die Quadrate.', 'Zähle jedes Quadrat einmal.'];
+    return ['Sind alle Flächen gleich groß?', 'Schau dir den Stapel an.', 'Schaut ein Quadrat am Rand hervor?'];
+  }
+  if (s === 2) return A.phase === 'kleben' ? ['Klapp den Würfel auf.', 'Zieh den leuchtenden Streifen ab.', 'Such den blauen Streifen mit gelbem Rand.'] : ['Wie viele Quadrate hängen zusammen?', 'Zähle auf der Werkbank.', 'Tippe mit dem Finger auf jedes Quadrat.'];
+  if (s === 3) return ['Klapp die Kiste zu.', ue ? 'Tippe links das blaue Quadrat an.' : 'Tippe links ein Quadrat neben einer Wand an.', 'Welches Quadrat hängt am Boden oder an einer Wand?'];
+  return ['Wohin kommt das blaue Quadrat?', ue ? 'Klapp im Kopf. Der Boden bleibt liegen.' : 'Wohin klappt es?', 'Auf welcher Seite vom Boden liegt es im Netz?'];
+}
+const WOHIN = [['hinten', '⬆'], ['links', '⬅'], ['deckel', '⬛'], ['rechts', '➡'], ['vorn', '⬇']];
+const BLAU = '#7fb2ff';
+const knopf = (w, t, extra) => '<button class="kn' + (R.wrong === w ? ' falsch' : '') + (extra || '') + '" data-w="' + w + '">' + t + '</button>';
+function ziel() {   // was soll als Nächstes angetippt werden (Übung und Hilfe 2)
+  const A = R.A;
+  if (R.s === 3 && A.phase === 'klappen') return A.netz.B.order.find(i => klappbar(A, i));
+  return null;
+}
+function zeichne() {
+  const A = R.A, s = R.s, t = texte(), zeig = uebt() || R.h >= 2;
+  $('#info').hidden = false; $('#info').textContent = uebt() ? 'Übung ' + (R.i + 1) + ' von ' + R.u : 'Stufe ' + s + ' · ' + (R.i - R.u + 1) + '/' + N;
+  $('#balken').style.width = Math.round(Math.max(0, R.i - R.u) / N * 100) + '%';
+  let bank = '', fenster = '', knoepfe = '';
+  if (s === 1) {
+    const n = A.netz, weg = A.weg;
+    const blau = zeig && A.phase === 'sammeln' ? sichtbare().find(i => !weg.has(i)) : null;
+    fenster = kisteSVG({ netz: n, a: n.cells.map(() => 1), yaw: A.yaw, el: A.el, weg, tippbar: () => A.phase === 'sammeln', farbe: i => i === blau ? BLAU : null });
+    if (weg.size === 6) fenster = '<svg viewBox="0 0 400 380" aria-label="Alle Flächen sind gesammelt"><g fill="none" stroke="#c4a074" stroke-width="3" stroke-dasharray="10 8"><path d="M200 60L304 120V240L200 300L96 240V120Z"/><path d="M96 120L200 180L304 120M200 180V300"/></g></svg>';
+    if (A.phase === 'sammeln') knoepfe = '<button class="kn" data-dreh>⟲ Drehen</button><button class="kn" data-kipp>⇅ Umdrehen</button>';
+    else if (A.phase === 'zahl') knoepfe = [4, 5, 6, 8].map(z => knopf('z' + z, z)).join('');
+    else if (A.phase === 'gleich') knoepfe = knopf('ja', 'Ja', ' blau') + knopf('nein', 'Nein', ' blau');
+    const stapel = A.phase === 'gleich' || A.phase === 'fertig';
+    bank = '<svg viewBox="0 0 640 460" aria-label="Gesammelte Quadrate">' + Array.from({ length: weg.size }, (_, k) => { const x = stapel ? 225 + k * 8 : 80 + (k % 3) * 170, y = stapel ? 100 + k * 8 : 60 + Math.floor(k / 3) * 170;
+      return '<rect x="' + x + '" y="' + y + '" width="150" height="150" fill="#f6dcb4" stroke="' + TON.rand + '" stroke-width="3"/>'; }).join('')
+      + '<text data-zaehler x="320" y="435" text-anchor="middle" font-size="24" font-weight="800" fill="#5b3d1f">Gesammelt: ' + weg.size + '</text></svg>';
+  } else if (s === 2) {
+    const n = A.netz, akt = A.streifen[A.k];
+    fenster = kisteSVG({ netz: n, a: A.a, yaw: A.yaw, el: A.el, mass: 110, streifen: A.phase === 'kleben' && !R.busy ? A.streifen.slice(A.k).map(x => Object.assign({ aktiv: x === akt }, x)) : [] });
+    const flach = flachNach(A, A.k); const nur = new Set(n.cells.map((c, i) => i).filter(i => i === n.root || flach[i]));
+    bank = netzSVG(n, { nur, text: i => i === n.root ? 'Boden' : '' });
+    if (A.phase === 'zaehlen') knoepfe = [4, 5, 6, 7].map(z => knopf('z' + z, z)).join('');
+  } else {
+    const n = A.netz, frage = A.phase === 'wo' ? A.fragen[A.k] : -1, z = zeig ? ziel() : null;
+    const hf = i => i === frage ? BLAU : null;
+    fenster = kisteSVG({ netz: n, a: A.a, yaw: A.yaw, el: A.el, mass: 120, farbe: hf });
+    if (s === 3) bank = netzSVG(n, { text: i => i === n.root ? 'Boden' : A.oben.has(i) ? '✓' : '', farbe: i => i === z ? BLAU : A.oben.has(i) ? '#e2bb83' : null, tippbar: i => A.phase === 'klappen' && i !== n.root && !A.oben.has(i) });
+    else {
+      const NAME = { hinten: 'hinten', links: 'links', deckel: 'Deckel', rechts: 'rechts', vorn: 'vorn' };
+      bank = netzSVG(n, { leuchtet: frage, farbe: hf, text: i => i === n.root ? 'Boden' : A.gefunden.has(i) ? NAME[n.pl[i]] : '' });
+      if (A.phase === 'wo') knoepfe = WOHIN.map(([w, p]) => knopf(w, '<span aria-hidden="true">' + p + '</span> ' + NAME[w], R.h >= 2 && w === n.pl[frage] ? ' blau' : '')).join('');
+    }
+  }
+  const verdeckt = s === 1 && A.phase === 'sammeln' && A.weg.size < 6 && sichtbare().every(i => A.weg.has(i));
+  const sag = R.note || (verdeckt ? 'Dreh die Kiste um.' : R.h === 1 || R.h === 2 ? t[2] : t[1]);
+  R.sagText = t[0] + ' ' + sag;
+  app.innerHTML = '<div class="karte frage">' + t[0] + '</div><div class="flaechen"><div class="bank"><b>Deine Werkbank</b>' + bank + (uebt() ? '<span class="uebung">Übung</span>' : '') + '</div>'
+    + '<div class="karte fenster' + (A.plopp ? ' plopp' : '') + '">' + fenster + (knoepfe ? '<div class="knopfreihe">' + knoepfe + '</div>' : '') + '</div></div>'
+    + '<div class="unten"><div class="mon">' + monsterMitHelm() + '</div><div class="karte sag" role="status"><span>' + sag + '</span><button class="laut" type="button" data-laut aria-label="Vorlesen">' + (window.ZVorlesen ? ZVorlesen.icon() : '🔊') + '</button></div>'
+    + (A.phase === 'fertig' ? '<button class="kn blau" data-weiter>' + (R.i + 1 >= R.u + N ? 'Ergebnis ansehen' : 'Nächste Aufgabe') + '</button>' : '<button class="kn" data-hilfe>Hilfe</button>') + '</div>';
+  A.plopp = false;
+}
+
+/* ---------- Schritte ---------- */
+function sichtbare() {
+  const A = R.A, P = sicht(A.yaw, A.el), r = A.netz.cells[A.netz.root], m = [r[0] + .5, r[1] + .5, .5], T = falten(A.netz.cells, A.netz.B, A.netz.cells.map(() => 1));
+  return A.netz.cells.map((c, i) => { const p = T[i]([c[0] + .5, c[1] + .5, 0]); return { i, d: P([p[0] - m[0], p[1] - m[1], p[2] - m[2]])[2] }; }).filter(x => x.d > 0.05).map(x => x.i);
+}
+const ruhig = () => document.documentElement.getAttribute('data-pe-bewegung') === 'wenig' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animiere(dauer, schritt, ende) {
+  const r = R, A = R.A; R.busy = true; const t0 = performance.now(); if (ruhig()) dauer = 1;
+  const lauf = t => { if (R !== r || R.A !== A) return; const k = Math.min(1, (t - t0) / dauer); schritt(k * k * (3 - 2 * k)); zeichne(); if (k < 1) requestAnimationFrame(lauf); else { R.busy = false; if (ende) ende(); zeichne(); } };
+  requestAnimationFrame(lauf);
+}
+function richtigFertig(lob) { R.A.phase = 'fertig'; R.A.lob = lob; R.note = ''; R.h = 0; R.wrong = null; }
+function falschTipp(w, satz) { R.fehler++; R.wrong = w; R.note = satz; zeichne(); }
+function weiterSchritt() { R.note = ''; R.h = 0; R.wrong = null; }
+function tippFlaeche(i, el) {
+  const A = R.A; if (R.busy) return;
+  if (R.s === 1 && A.phase === 'sammeln') {
+    if (A.weg.has(i)) return;
+    const von = el.getBoundingClientRect(); A.weg.add(i); weiterSchritt(); zeichne();
+    const nach = app.querySelectorAll('.bank rect'), z = nach[nach.length - 1];
+    if (z && !ruhig()) { const b = z.getBoundingClientRect(), f = document.createElement('div'); f.className = 'flug'; f.style.cssText = 'left:' + von.left + 'px;top:' + von.top + 'px;width:' + von.width + 'px;height:' + von.height + 'px;background:#f6dcb4'; document.body.appendChild(f); z.style.opacity = 0;
+      requestAnimationFrame(() => requestAnimationFrame(() => { f.style.left = b.left + 'px'; f.style.top = b.top + 'px'; f.style.width = b.width + 'px'; f.style.height = b.height + 'px'; })); setTimeout(() => { f.remove(); z.style.opacity = 1; }, 650); }
+    if (A.weg.size === 6) { const r = R; R.busy = true; setTimeout(() => { if (R === r && R.A === A) { R.busy = false; A.phase = 'zahl'; zeichne(); } }, ruhig() ? 50 : 800); }
+    return;
+  }
+  if (R.s === 3 && A.phase === 'klappen') {
+    if (!klappbar(A, i)) return falschTipp(null, i === A.netz.deckel ? 'Der Deckel kommt ganz zum Schluss.' : 'Erst die Wand daneben.');
+    A.oben.add(i); weiterSchritt();
+    animiere(600, k => A.a[i] = k, () => { if (A.oben.size === 6) { A.plopp = true; richtigFertig('Super, alles zugeklappt!'); } });
+  }
+}
+function streifenAb() {
+  const A = R.A; if (R.busy || A.phase !== 'kleben') return;
+  const vor = flachNach(A, A.k); A.k++; const jetzt = flachNach(A, A.k), neu = A.netz.cells.map((c, i) => i).filter(i => jetzt[i] && !vor[i]); weiterSchritt();
+  const weiter = () => {
+    if (A.k >= A.streifen.length) { A.phase = 'zaehlen'; return; }
+    drehZu(A.streifen[A.k]);
+  };
+  if (neu.length) animiere(650, k => neu.forEach(i => A.a[i] = 1 - k), () => { weiter(); }); else { weiter(); zeichne(); }
+}
+/* Kiste so drehen, dass der nächste Streifen vorn ist */
+function drehZu(s) {
+  const A = R.A, c = A.netz.cells[s.i], T = falten(A.netz.cells, A.netz.B, A.a), r = A.netz.cells[A.netz.root], h = T[s.i]([c[0] + .5 + s.d[0] * .5, c[1] + .5 + s.d[1] * .5, 0]), x = h[0] - r[0] - .5, y = h[1] - r[1] - .5;
+  if (Math.hypot(x, y) > .2) A.yaw = Math.atan2(x, y) * 180 / Math.PI + 25;
+}
+function antwort(w) {
+  const A = R.A; if (R.busy) return;
+  if (R.s === 1) {
+    if (A.phase === 'zahl') { if (w !== 'z6') return falschTipp(w, 'Zähle noch einmal.'); weiterSchritt(); A.phase = 'gleich'; return zeichne(); }
+    if (A.phase === 'gleich') { if (w !== 'ja') return falschTipp(w, 'Kein Quadrat schaut über.'); richtigFertig('Richtig! Alle 6 sind gleich groß.'); return zeichne(); }
+  }
+  if (R.s === 2 && A.phase === 'zaehlen') { if (w !== 'z6') return falschTipp(w, 'Zähle noch einmal.'); richtigFertig('Richtig! 6 Quadrate bilden ein Netz.'); return zeichne(); }
+  if (R.s === 4 && A.phase === 'wo') {
+    const i = A.fragen[A.k]; if (w !== A.netz.pl[i]) return falschTipp(w, 'Noch nicht. Klapp es im Kopf hoch.');
+    A.gefunden.add(i); weiterSchritt(); A.k++;
+    if (A.k >= A.fragen.length) { A.k--; A.phase = 'schau';
+      A.yaw = 30; animiere(1500, k => A.netz.cells.forEach((c, j) => { if (j !== A.netz.root) A.a[j] = j === A.netz.deckel ? Math.max(0, k * 2 - 1) : Math.min(1, k * 2); }), () => { A.plopp = true; richtigFertig('Richtig gefaltet im Kopf!'); }); }
+    else zeichne();
+  }
+}
+function hilfe() {
+  const A = R.A; if (R.busy || A.phase === 'fertig') return;
+  R.h = Math.min(3, R.h + 1); R.hmax = Math.max(R.hmax, R.h); R.note = '';
+  if (R.h === 2) { R.note = R.s === 1 && A.phase === 'sammeln' ? 'Tippe die blaue Fläche an.' : R.s === 3 ? 'Das blaue Quadrat geht jetzt.' : R.s === 4 ? 'Schau auf den blauen Knopf.' : ''; }
+  if (R.h === 3) {
+    R.h = 0;
+    if (R.s === 1) { if (A.phase === 'sammeln') { let v = sichtbare().find(i => !A.weg.has(i)); if (v === undefined) { A.el = -A.el; A.yaw += 180; v = sichtbare().find(i => !A.weg.has(i)); } if (v !== undefined) { zeichne(); const el = app.querySelector('[data-flaeche="' + v + '"]'); if (el) return tippFlaeche(v, el); } return zeichne(); } return antwort(A.phase === 'zahl' ? 'z6' : 'ja'); }
+    if (R.s === 2) return A.phase === 'kleben' ? streifenAb() : antwort('z6');
+    if (R.s === 3) return tippFlaeche(ziel());
+    return antwort(A.netz.pl[A.fragen[A.k]]);
+  }
+  zeichne();
+}
+function weiter() {
+  if (!uebt()) { const ok = R.fehler === 0 && R.hmax < 2; if (ok) R.richtig++; else R.falsch++; if (R.hmax >= 2) R.hilfe++; R.liste.push({ a: 'Aufgabe ' + (R.liste.length + 1), ok, v: R.fehler + 1 }); }
+  R.i++;
+  if (R.u && R.i === R.u) merke(SPIEL_ID + '_ueb' + R.s + ':' + (kindJetzt().code || 'gast'), '1');
+  if (R.i >= R.u + N) return rundeEnde(false);
+  neueAufgabe();
+}
+
+/* ---------- Ende ---------- */
+function melden(abgebrochen) {
+  if (!R || R.gemeldet || !R.liste.length) return; R.gemeldet = true;
+  K.rundeMerken({ c: R.richtig, f: R.falsch, z: { bereich: R.b, stufe: R.s, anzahl: N, gespielt: R.liste.length, hilfe: R.hilfe, abgebrochen: abgebrochen ? 1 : 0, dauer: Math.round((Date.now() - R.t0) / 1000), liste: R.liste } });
+}
+function rundeEnde(abgebrochen) {
+  const r = R; melden(abgebrochen);
+  if (abgebrochen) return stufenSeite();
+  const zr = ZS() ? ZS().runde(r.b, r.s, { richtig: r.richtig, gesamt: N, mitHilfe: r.hilfe }) : null;
+  stufenSeite(); $('#balken').style.width = '100%';
+  if (window.ZEndseite) ZEndseite.zeigen({ richtig: r.richtig, gesamt: N, name: kindJetzt().name,
+    knoepfe: [{ text: 'Nochmal üben', aktion: () => rundeStarten(r.s, false) }, { text: 'Zu den Stufen', aktion: stufenSeite }],
+    hinweis: zr && zr.text ? { text: zr.text, art: zr.neuOffen ? 'neu' : zr.nachher } : null });
+}
+
+/* ---------- Bedienung ---------- */
+function klick(e) {
+  const t = sel => e.target.closest(sel); let el;
+  if ((el = t('[data-laut]')) && R) { if (window.ZVorlesen) ZVorlesen.sprechen(R.sagText); return; }
+  if ((el = t('[data-bereich]'))) return stufenSeite();
+  if (t('[data-home]')) return startseite();
+  if ((el = t('[data-stufe]'))) { if (el.getAttribute('aria-disabled') !== 'true') start(+el.dataset.stufe); return; }
+  if (!R) return;
+  if (t('[data-weiter]')) return weiter();
+  if (t('[data-hilfe]')) return hilfe();
+  if (t('[data-dreh]')) { const A = R.A, y = A.yaw; return animiere(450, k => A.yaw = y + 90 * k); }
+  if (t('[data-kipp]')) { const A = R.A, y = A.el; return animiere(450, k => A.el = y * (1 - 2 * k)); }
+  if (t('[data-streifen]')) return streifenAb();
+  if ((el = t('[data-flaeche]'))) return tippFlaeche(+el.getAttribute('data-flaeche'), el);
+  if ((el = t('[data-w]'))) return antwort(el.getAttribute('data-w'));
+}
+app.addEventListener('click', klick);
+app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('g[data-streifen],[data-flaeche]')) { e.preventDefault(); klick(e); } });
+
+$('#abortBtn').addEventListener('click', () => {
+  if (!R) return;
+  if (!window.ZMeldung) return rundeEnde(true);
+  ZMeldung.frage({ titel: 'Runde beenden?', text: 'Die Aufgaben, die du schon gelöst hast, werden gespeichert.', ja: 'Ja, beenden' }).then(ja => { if (ja && R) rundeEnde(true); });
+});
+startseite();
+(function einfuehrung() {
+  const key = SPIEL_ID + '_einf:' + (kindJetzt().code || 'gast');
+  if (merke(key) || !window.ZMeldung) return;
+  ZMeldung.einfuehrung({ titel: SPIEL_NAME, satz: 'Wir bauen Kisten. Ich zeig dir, wie es geht.' }).then(w => { merke(key, '1'); if (w === 'los') start(1); });
+})();
+window.addEventListener('pagehide', () => melden(true));
+</script>
+</body>
+</html>
