@@ -6,7 +6,7 @@
 <title>Vorzeichen-Labor</title>
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
-<link rel="stylesheet" href="../plattform/spiele.css">
+<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -108,8 +108,8 @@ body.ohne-roboter .track{display:none}
 .pad .vz.p.sel{background:var(--blueS);border:4px solid var(--blue)}.pad .vz.n.sel{background:var(--redS);border:4px solid var(--red)}
 .frage{margin:0;font-size:18px;font-weight:700}
 /* Vorlesen (wie im Kontospiel) */
-.laut{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;display:inline-grid;place-items:center;font-size:17px;flex:none;background:var(--paper);border:2px solid var(--line);color:var(--ink)}
-.lesbar{position:relative;padding-right:46px!important}.lesbar>.laut{position:absolute;top:6px;right:6px}
+.laut{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:inline-grid;place-items:center;font-size:17px;flex:none;background:var(--paper);border:2px solid var(--line);color:var(--ink)}
+.lesbar{position:relative;padding-right:54px!important}.lesbar>.laut{position:absolute;top:6px;right:6px}
 .say.lesbar>.laut{top:50%;transform:translateY(-50%)}
 /* Rückblick-Satz und Regel-Tafel */
 .rb{background:var(--bg);border-radius:14px;padding:10px 12px;font-size:17px;font-weight:700;margin:0}
@@ -214,6 +214,14 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 [data-pe-kontrast="hoch"] button{border-width:3px}
 [data-pe-kontrast="hoch"] .say,[data-pe-kontrast="hoch"] .track{border:2px solid var(--ink)}
 </style>
+<script src="../kern/monster-plumi.js"></script>
+<script src="../kern/monster-pizza.js"></script>
+<script src="../kern/monster-teile.js"></script>
+<script src="../kern/monster.js"></script>
+<script src="../kern/monster-szenen.js"></script>
+<script src="../kern/muenzen.js"></script>
+<script src="../kern/monster-profil.js"></script>
+<script src="../kern/umkleiden-knopf.js"></script>   <!-- Monster links oben (22.12.2026) -->
 </head>
 <body>
 <header class="zr-kopf mit-infos">
@@ -310,6 +318,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 </div></div>
 
 <script src="../config.js"></script>
+<script src="../kern/testmodus.js"></script>
 <script src="../plattform/kern.js"></script>
 <script src="../plattform/sperre.js"></script>
 <script src="../plattform/einstellungen.js"></script>
@@ -317,7 +326,10 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 <script>
 'use strict';
 {
-const SPIEL_ID='vorzeichen-labor',SPIEL_NAME='Vorzeichen-Labor',SPIEL_VERSION='2.1.0';
+const SPIEL_ID='vorzeichen-labor',SPIEL_NAME='Vorzeichen-Labor',SPIEL_VERSION='2.6.0';
+/* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Nachricht der Lehrkraft, Lizenzsperre */
+const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL_ID,name:SPIEL_NAME,version:SPIEL_VERSION,postausgangKey:c=>'rl_out_v1:'+c,nameKey:c=>'rl_name:'+c,
+  beiName:()=>{if(atHome())renderMenu()},beiNachricht:cmd=>{if(ZS())ZS().vorgabe(cmd&&cmd.vorgaben&&cmd.vorgaben[SPIEL_ID]||null)}}):{kind:()=>({code:'',name:''}),code:()=>'',postausgang:()=>[],offen:()=>0,rundeMerken:()=>false,senden:()=>Promise.resolve(),vorgabe:()=>null,peOptionen:x=>x||{},bereit:Promise.resolve()};
 const $=id=>document.getElementById(id);
 const N=10,PAD=36;
 let TRACK_H=250,LINEY=180;   // aus der Höhe der Bahn (CSS); der Roboter steht über den Strichen
@@ -328,13 +340,7 @@ const MAXF=[0,5,5,10,10];   // größter Faktor je Stufe
 const PF=(()=>{try{const v=JSON.parse(sessionStorage.getItem('pf_kind')||'null');return v&&v.code?v:null}catch(e){return null}})();
 const URLP=new URLSearchParams(location.search);
 const gueltig=c=>window.Kern?Kern.validCode(Kern.normCode(c)):/^[A-HJ-NP-Z2-9]{8}$/.test(String(c).toUpperCase());
-function kindJetzt(){
-  const roh=(PF&&PF.code)||URLP.get('code')||'',code=String(roh).toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(!gueltig(code))return{code:'',name:''};
-  let name=(PF&&PF.name)||URLP.get('name')||'';
-  if(!name)try{name=localStorage.getItem('rl_name:'+code)||''}catch(e){}
-  return{code,name:String(name)};
-}
+function kindJetzt(){return K.kind()}   // Spielkern
 
 /* ---------- Hilfsfunktionen ---------- */
 const sg=v=>v<0?-1:1;
@@ -354,10 +360,11 @@ function sprechText(t){
     .replace(/ · /g,' mal ').replace(/·/g,' mal ').replace(/ = /g,' ist ').replace(/ \+ /g,' plus ').replace(/[„“"…→]/g,'').replace(/\s+/g,' ').trim();
 }
 function vorlesen(t){
-  if(!TTS||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(sprechText(t));u.lang='de-DE';u.rate=.9;
+  if(!TTS||!t)return;if(window.ZVorlesen)return ZVorlesen.sprechen(sprechText(t));   // gemeinsame Stimme und Knopf (plattform/vorlesen.js)
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(sprechText(t));u.lang='de-DE';u.rate=.9;
     const v=speechSynthesis.getVoices().find(x=>/^de/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}
 }
-const lautBtn=()=>TTS?'<button class="laut" type="button" data-laut aria-label="Vorlesen" title="Vorlesen">🔊</button>':'';
+const lautBtn=()=>TTS?'<button class="laut" type="button" data-laut aria-label="Vorlesen" title="Vorlesen">'+(window.ZVorlesen?ZVorlesen.icon():'🔊')+'</button>':'';
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-laut]');if(!b)return;e.stopPropagation();e.preventDefault();
   const box=b.closest('.lesbar');if(box){const c=box.cloneNode(true);c.querySelectorAll('.laut,button').forEach(x=>x.remove());vorlesen(c.innerText||c.textContent)}},true);
 /* Fehlerart einer falschen Antwort: vz = nur Vorzeichen falsch, add = plus statt mal gerechnet (z. B. (−3)·(−4) = −7),
@@ -784,11 +791,12 @@ function rundeEnde(){
   const besser=!best||P>best.s||(P==best.s&&H<(best.h??99));
   const neu=besser?{s:P,h:H,r:ready||!!(best&&best.r)}:ready&&!best.r?Object.assign({},best,{r:true}):null;
   if(neu)try{localStorage.setItem(bestKey(level),JSON.stringify(neu))}catch(e){}
+  const zr=!T&&ZS()?ZS().runde('v',level,{richtig:P,gesamt:N,mitHilfe:H}):null;   // Stufe: geschafft/sicher, nächste öffnen (plattform/stufen.js)
   ergebnisMelden(false);
-  const k=[{text:'Nochmal üben',aktion:()=>startLevel(level)}];
-  if(level<4)k.push({text:'Nächste Stufe',aktion:()=>startLevel(level+1)});
+  const k=[{text:'Nochmal üben',aktion:()=>startLevel(level)}],weiter={text:'Weiter zu Stufe '+(level+1),aktion:()=>startLevel(level+1)};
+  if(level<4&&(!ZS()||ZS().offen('v',level+1))){if(zr&&zr.neuOffen)k.unshift(weiter);else k.push(weiter)}   // gerade aufgegangen: „Weiter“ als Hauptknopf
   k.push({text:'Zur Startseite',aktion:goHome});
-  if(window.ZEndseite){window.ZEndseite.zeigen({richtig:P,gesamt:N,name:kindJetzt().name,knoepfe:k});return}
+  if(window.ZEndseite){window.ZEndseite.zeigen({richtig:P,gesamt:N,name:kindJetzt().name,knoepfe:k,hinweis:zr&&zr.text?{text:zr.text,art:zr.neuOffen?'neu':zr.nachher}:null});return}
   $('endPkt').textContent=`${P} von ${N} Punkten`;
   $('endBtns').innerHTML='';
   k.forEach((x,i)=>{const b=document.createElement('button');b.className='big'+(i==0?' pri':'');b.textContent=x.text;b.onclick=()=>{$('endOv').hidden=true;x.aktion()};$('endBtns').append(b)});
@@ -796,23 +804,8 @@ function rundeEnde(){
 }
 
 /* ---------- Ergebnisse speichern (Abschnitt 6): Postausgang pro Kind, dann Kern.rundeMelden ---------- */
-const OUT_KEY=()=>'rl_out_v1:'+kindJetzt().code;
-const postausgang=()=>{try{const v=JSON.parse(localStorage.getItem(OUT_KEY())||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}};
-const postSpeichern=l=>{try{localStorage.setItem(OUT_KEY(),JSON.stringify(l))}catch(e){}};
-let sendetGerade=null;
-function senden(mitFehler){
-  const code=window.Kern&&Kern.normCode(kindJetzt().code);
-  if(!code||!Kern.validCode(code))return Promise.resolve();
-  if(sendetGerade)return sendetGerade;
-  sendetGerade=(async()=>{
-    let l=postausgang();
-    while(l.length){
-      const e=l[0];
-      try{await Kern.rundeMelden(code,e.key,e.runde)}catch(err){if(mitFehler)throw err;return}
-      l=postausgang().filter(x=>x.key!==e.key);postSpeichern(l);if(PE)PE.statusGeaendert()}
-  })().finally(()=>{sendetGerade=null;if(PE)PE.statusGeaendert()});
-  return sendetGerade;
-}
+/* Postausgang und Senden: plattform/spielkern.js (bisheriger Speicherort bleibt) */
+const postausgang=()=>K.postausgang(),senden=m=>K.senden(m);
 /* act/<Code>/<Schlüssel>: g, t, v, c (Punkte = erste Eingabe richtig), f, z (Stufe, Punkte, Aufgaben mit Hilfe, bereit, Liste).
    Liste je Aufgabe: a, b, r, ok (am Ende gelöst), v (Versuche), h (Hilfen), e (falsche Eingaben), d (Fehlerarten vz/add/eins/beides),
    k (falsch eingestellt: blick, lauf, zahl). Keine Lernpunkte (lp). */
@@ -826,12 +819,9 @@ function ergebnisMelden(abgebrochen){
     z:{stufe:level,anzahl:N,gespielt:S.liste.length,punkte:S.punkte,hilfe:H,bereit:!abgebrochen&&bereit(S.punkte,H),
        abgebrochen:!!abgebrochen,dauer:Math.round((t-S.t0)/1000),liste:S.liste}};
   if(S.regel)runde.z.regel=S.regel;   // Stufe 2: Regel beim ersten Antippen richtig? {gleich, versch}
-  const l=postausgang();l.push({key:Kern.rundenSchluessel(t),runde});postSpeichern(l);
-  if(PE)PE.statusGeaendert();senden(false);
+  K.rundeMerken(runde);
 }
-addEventListener('online',()=>senden(false));
 addEventListener('pagehide',()=>{if(S&&!S.gemeldet&&S.liste.length)ergebnisMelden(S.i<N)});
-setTimeout(()=>senden(false),1500);
 
 /* ---------- Startseite ---------- */
 function homeArt(){
@@ -843,15 +833,21 @@ function homeArt(){
   s+=`<text x="${x(-2.6)}" y="40" text-anchor="middle" style="font:800 30px 'Baloo 2',sans-serif">(<tspan fill="var(--red)">−</tspan>2) · (<tspan fill="var(--red)">−</tspan>2) = (<tspan fill="var(--blue)">+</tspan>4)</text></svg>`;
   $('homeArt').innerHTML=s;
 }
+/* Stufen freischalten (plattform/stufen.js, 23.12.2026): nur offene Stufen sind wählbar, die nächste öffnet sich, wenn die vorige sicher ist. */
+const ZS=()=>window.ZStufen||null;
 function renderMenu(){
-  const rec=recLevel();
+  const zs=ZS(),rec=zs?((zs.empfehlung()||{}).stufe||1):recLevel();
   document.querySelectorAll('.choice').forEach(c=>{
-    const l=+c.dataset.l,b=bestOf(l);
-    c.querySelectorAll('.tag,.best').forEach(e=>e.remove());
+    const l=+c.dataset.l,b=bestOf(l),zu=!!(zs&&!zs.offen('v',l));
+    c.querySelectorAll('.tag,.best,.zs-marke').forEach(e=>e.remove());
+    c.classList.remove('zs-offen','zs-geschafft','zs-sicher','zs-zu');
     c.classList.toggle('rec',l==rec);
+    if(zs){c.classList.add(zs.klasse('v',l));c.setAttribute('aria-disabled',zu?'true':'false');const m=zs.markeHTML('v',l);if(m)c.insertAdjacentHTML('beforeend',m)}
     if(l==rec)c.insertAdjacentHTML('afterbegin','<span class="tag">Empfohlen</span>');
-    if(b)c.insertAdjacentHTML('beforeend',`<span class="best">Bestwert: ${b.s} ${b.s==1?'Punkt':'Punkte'}</span>`);
+    if(b&&!zu)c.insertAdjacentHTML('beforeend',`<span class="best">Bestwert: ${b.s} ${b.s==1?'Punkt':'Punkte'}</span>`);
   });
+  let lg=$('zsLegende');if(zs&&!lg){$('choices').insertAdjacentHTML('afterend','<div id="zsLegende"></div>');lg=$('zsLegende')}
+  if(lg)lg.innerHTML=zs?zs.legendeHTML():'';
   $('askBox').hidden=true;$('choices').hidden=false;
   const k=kindJetzt();$('homeHallo').textContent=k.name?`Hallo ${k.name}!`:'Willkommen!';
 }
@@ -871,6 +867,8 @@ function startLevel(l){
   neueRunde();requestAnimationFrame(layout);
 }
 function chooseLevel(l){
+  const zs=ZS();
+  if(zs){if(zs.offen('v',l))startLevel(l);return}   // gesperrte Stufen lassen sich nicht starten
   if(l>1&&!bestOf(l-1)){
     const rec=recLevel();
     $('askText').textContent=`Du hast Stufe ${l-1} („${NAMES[l-1]}“) noch nicht gespielt. Möchtest du trotzdem mit Stufe ${l} starten?`;
@@ -960,36 +958,27 @@ document.addEventListener('keydown',e=>{
 /* ---------- Einstellungen (Abschnitt 7) ---------- */
 const PE=window.PlattformEinstellungen||null;
 if(PE){
-  PE.init({
-    spielName:SPIEL_NAME,version:SPIEL_VERSION,
-    plattformUrl:'../plattform.html#/kind',
-    knopf:false,
-    funktionen:{ton:false,musik:false},
-    kind:kindJetzt,
-    speicherstatus:kindJetzt().code&&window.Kern?()=>({offen:postausgang().length}):undefined,
-    jetztSpeichern:kindJetzt().code&&window.Kern?()=>senden(true):undefined,
-    abmelden:kindJetzt().code?()=>{try{sessionStorage.removeItem('pf_kind')}catch(e){}location.href='../plattform.html'}:undefined,
+  PE.init(K.peOptionen({   // Standard-Einträge (Speichern, Abmelden) aus dem Spielkern
     spielBereich:platz=>{
       platz.innerHTML='<div style="display:grid;gap:8px"><button type="button" data-pe="menu" style="min-height:46px;width:100%;border-radius:12px;font:inherit;font-weight:800">Zur Startseite (Stufe wählen)</button><button type="button" data-pe="tut" style="min-height:46px;width:100%;border-radius:12px;font:inherit;font-weight:800">Einführung nochmal spielen</button></div>';
       platz.addEventListener('click',e=>{const b=e.target.closest('[data-pe]');if(!b||(S&&S.busy))return;PE.schliessen();abbrechenFragen(b.dataset.pe=='tut'?startTut:goHome)});
     }
-  });
+  }));
   $('gear').hidden=false;
 }
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#gear')&&PE){e.preventDefault();PE.oeffnen()}});
 
-/* ---------- Nachricht der Lehrkraft: Name und Lizenzsperre (Abschnitt 9) ---------- */
-(async()=>{
-  const code=window.Kern&&Kern.normCode(kindJetzt().code);if(!code||!Kern.validCode(code))return;
-  let cmd;try{cmd=await Kern.readCmd(code)}catch(e){return}
-  if(cmd&&cmd.name&&!(PF&&PF.name)){try{localStorage.setItem('rl_name:'+code,String(cmd.name))}catch(e){}if(atHome())renderMenu();if(PE&&PE.neuLesen)PE.neuLesen()}
-  if(window.ZSperre&&await ZSperre.pruefen(cmd,p=>Kern.cTry(p)))ZSperre.zeigen(kindJetzt().name);
-})();
+/* Nachricht der Lehrkraft (Name, Stufen-Freigaben, Lizenzsperre): plattform/spielkern.js */
 
+if(ZS()){ZS().init({spiel:SPIEL_ID,kind:kindJetzt,beiAenderung:()=>{if(atHome())renderMenu()},
+  bereiche:[{id:'v',name:SPIEL_NAME,stufen:NAMES.slice(1)}],
+  // alte Bestwerte: „bereit“ = geschafft; gespielte und die empfohlene Stufe bleiben offen
+  uebernahme:()=>{const l=[];let hi=0;for(let s=1;s<=4;s++){const b=bestOf(s);if(b&&b.r){l.push({stufe:s,st:1,offen:true});hi=s}else if(b)l.push({stufe:s,offen:true})}if(hi&&hi<4)l.push({stufe:hi+1,offen:true});return l}});
+ ZS().laden()}
 homeArt();goHome();
 $('tutBtn').onclick=startTut;
 $('skipBtn').onclick=()=>{introGesehen();$('startOv').hidden=true};
-if(!introSchonGesehen())$('startOv').hidden=false;
+if(!introSchonGesehen()){if(window.ZMeldung)ZMeldung.einfuehrung({titel:'Das Vorzeichen-Labor',satz:'Ein Roboter springt auf dem Zahlenstrahl. Ich zeig dir in 4 Aufgaben, wie es geht.'}).then(w=>$(w==='los'?'tutBtn':'skipBtn').click());else $('startOv').hidden=false}   // Einführung: plattform/meldung.js (Variante B)
 {const hi=document.querySelector('.home-info');if(hi)hi.insertAdjacentHTML('afterbegin',lautBtn())}
 }
 </script>

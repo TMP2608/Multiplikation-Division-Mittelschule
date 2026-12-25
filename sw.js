@@ -3,7 +3,7 @@
 // und nimmt nur ohne Internet die zuletzt gespeicherte Fassung.
 // Anfragen an Firebase (andere Adresse) werden NIE zwischengespeichert.
 // Ordner: jedes Spiel in einem eigenen Ordner neben plattform.html, App-Icons im Unterordner icons/.
-const CACHE = 'mudi-1.69.0';
+const CACHE = 'mudi-1.71.0';
 const CORE = ['./', './index.html', './config.js',
   // Lernplattform
   './plattform.html', './plattform/kern.js', './plattform/katalog.js', './plattform/rahmen.js', './plattform/app.js', './plattform/ds.css', './plattform/style.css',
@@ -33,7 +33,8 @@ const CORE = ['./', './index.html', './config.js',
   './prozent-laden/bilder/pl-pflanze.webp', './prozent-laden/bilder/pl-einkaufswagen.webp', './prozent-laden/bilder/pl-kleiderstaender.webp', './prozent-laden/bilder/pl-obst-gemuese.webp', './prozent-laden/icons/icon-192.png', './prozent-laden/icons/apple-touch-icon-180.png',
   // Bruch-Pizzeria (Brüche: Bruchbegriff, Vergleichen, Addieren, Erweitern und Kürzen, Zahlenstrahl, Malnehmen)
   './bruch-pizzeria/index.html', './bruch-pizzeria/pizzeria.js', './bruch-pizzeria/pizzeria-raum.js', './bruch-pizzeria/bilder/aquarium.webp', './bruch-pizzeria/bilder/jukebox.webp', './bruch-pizzeria/bilder/kraeuterbeet.webp', './bruch-pizzeria/bilder/lichterkette.webp', './bruch-pizzeria/bilder/motorroller.webp', './bruch-pizzeria/bilder/olivenbaum.webp', './bruch-pizzeria/bilder/pizzaofen-2.webp', './bruch-pizzeria/bilder/pizzaofen-3-gold.webp', './bruch-pizzeria/bilder/pizzaofen-3.webp', './bruch-pizzeria/bilder/pizzaofen-start.webp', './bruch-pizzeria/bilder/rutsche-verbunden.webp', './bruch-pizzeria/bilder/sonnenschirm.webp', './bruch-pizzeria/bilder/tretroller.webp', './bruch-pizzeria/bilder/ufo.webp',
-  './bruch-pizzeria/merkheft.js', './bruch-pizzeria/merk-bilder.js', './bruch-pizzeria/lehrkraft.html', './bruch-pizzeria/icons/icon-192.png', './bruch-pizzeria/icons/apple-touch-icon-180.png'];
+  './bruch-pizzeria/merkheft.js', './bruch-pizzeria/merk-bilder.js', './bruch-pizzeria/lehrkraft.html', './bruch-pizzeria/icons/icon-192.png', './bruch-pizzeria/icons/apple-touch-icon-180.png',
+  './wuerfelnetz-falter/index.html', './wuerfelnetz-falter/bilder/fabrik-raum.webp', './wuerfelnetz-falter/bilder/faltmaschine.webp', './wuerfelnetz-falter/icons/icon-192.png', './wuerfelnetz-falter/icons/apple-touch-icon-180.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(new Request(u, {cache: 'reload'})).catch(() => null)))).then(() => self.skipWaiting()));

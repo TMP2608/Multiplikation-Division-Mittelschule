@@ -1,7 +1,7 @@
 /* =========================================================================
-   Zahlorama – gemeinsames Aussehen der normalen Spiele (alle außer dem Mathemonster)
+   Zahlorama – gemeinsames Aussehen der normalen Spiele (alle außer dem MuDiverse)
    Entscheidung Betreiber 13.12.2026: Hintergrund „sanfter Verlauf“ (wie die gemeinsame
-   Endseite) und eine helle Kopfleiste mit festem Aufbau:
+   Endseite). Kopfleiste seit 23.12.2026: plattform/kopfleiste.js. Fester Aufbau:
      links „Beenden“ · Spielname · Infokästchen · rechts Zahnrad · darunter Fortschrittsbalken.
    Farben, die im Spiel etwas bedeuten (z. B. Plus/Minus), bleiben in den Spielen.
    Einbau: <link rel="stylesheet" href="../plattform/spiele.css">, <html class="zr-spiel">,
@@ -28,29 +28,6 @@
 html.zr-spiel{background:var(--zr-g2)}
 html.zr-spiel body{overflow-x:clip;background:radial-gradient(circle at 10% 6%,var(--zr-b1),transparent 40%),radial-gradient(circle at 92% 92%,var(--zr-b2),transparent 42%),linear-gradient(155deg,var(--zr-g1),var(--zr-g2) 52%,var(--zr-g3));background-attachment:fixed;background-color:var(--zr-g2)}
 
-/* ---------- Kopfleiste ---------- */
-.zr-kopf{display:flex;align-items:center;gap:8px;min-height:58px;padding:7px max(2vw,12px);background:var(--zr-kopf);border-bottom:1px solid var(--zr-linie);color:var(--zr-text);
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-sizing:border-box;font-size:16px;line-height:1.2}
-.zr-kopf.voll{width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}
-.zr-kopf .zr-kopf-titel{margin:0;font-size:21px;font-weight:800;color:var(--zr-akzent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;background:none;-webkit-text-fill-color:currentColor}
-.zr-kopf .zr-kopf-infos{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-left:auto;min-width:0}
-.zr-kopf .zr-chip{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:5px 11px;border-radius:10px;background:var(--zr-chip);color:var(--zr-chip-text);font-size:15px;font-weight:700;white-space:nowrap;border:0}
-.zr-kopf button.zr-chip{cursor:pointer;font:inherit;font-size:15px;font-weight:700;box-shadow:none;margin:0;min-width:0}
-.zr-kopf .zr-knopf{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:42px;min-width:0;margin:0;padding:6px 13px;border-radius:12px;border:2px solid var(--zr-linie);background:var(--zr-knopf);color:var(--zr-text);font:inherit;font-size:16px;font-weight:700;cursor:pointer;box-shadow:none;white-space:nowrap}
-.zr-kopf .zr-knopf svg{width:16px;height:16px;flex:none}
-.zr-kopf .zr-knopf.warn{border-color:var(--zr-warn);color:var(--zr-warn)}
-.zr-kopf .zr-rund{flex:none;display:grid;place-items:center;width:44px;height:44px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:2px solid var(--zr-linie);background:var(--zr-knopf);color:var(--zr-text);cursor:pointer;box-shadow:none}
-.zr-kopf .zr-rund svg{width:22px;height:22px}
-.zr-kopf .zr-knopf:focus-visible,.zr-kopf .zr-rund:focus-visible,.zr-kopf button.zr-chip:focus-visible{outline:3px solid var(--zr-akzent);outline-offset:2px}
-.zr-balken{height:6px;background:var(--zr-balken);overflow:hidden}
-.zr-balken.voll{width:100vw;margin-left:calc(50% - 50vw)}
-.zr-balken>i{display:block;height:100%;width:0;background:var(--zr-akzent);border-radius:0 6px 6px 0;transition:width .4s}
-[data-pe-bewegung="wenig"] .zr-balken>i{transition:none}
-[data-pe-kontrast="hoch"] .zr-kopf .zr-knopf,[data-pe-kontrast="hoch"] .zr-kopf .zr-rund,[data-pe-kontrast="hoch"] .zr-kopf .zr-chip{border:3px solid #000}
-[data-pe-kontrast="hoch"] .zr-kopf{-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom-width:3px;border-color:#000}
-[data-pe-schrift="gross"] .zr-kopf{font-size:18px}[data-pe-schrift="gross"] .zr-kopf .zr-chip,[data-pe-schrift="gross"] .zr-kopf .zr-knopf{font-size:18px}
-/* schmal: Spielname weg, sobald Infos in der Leiste stehen; sehr schmal: nur Symbol im Beenden-Knopf */
-@media (max-width:640px){.zr-kopf.mit-infos .zr-kopf-titel{display:none}.zr-kopf .zr-chip{font-size:14px;padding:4px 8px;min-height:30px}}
-@media (max-width:480px){.zr-kopf .zr-kopf-infos{gap:4px}.zr-kopf .zr-chip,.zr-kopf button.zr-chip{font-size:13px;padding:4px 7px}}
-@media (max-width:400px){.zr-kopf{gap:5px;padding:6px 8px}.zr-kopf .zr-knopf .zr-weg{display:none}.zr-kopf .zr-knopf{padding:6px 10px}.zr-kopf .zr-rund{width:38px;height:38px}}
-@media print{.zr-kopf,.zr-balken{display:none}}
+/* ---------- Kopfleiste ----------
+   Steht seit 23.12.2026 nur noch im Baustein plattform/kopfleiste.js (Variante B „Schwebende Kapsel“).
+   Jedes Spiel lädt ihn direkt nach dieser Datei: <script src="../plattform/kopfleiste.js"></script> */

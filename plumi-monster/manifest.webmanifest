@@ -1,6 +1,6 @@
 {
-  "name": "Additions- und Subtraktionsmonster",
-  "short_name": "PluMi-Monster",
+  "name": "PluMiverse",
+  "short_name": "PluMiverse",
   "description": "Lernspiel für Plus und Minus: Addieren, Subtrahieren und Lückenaufgaben in vier Welten.",
   "lang": "de",
   "start_url": "./index.html",

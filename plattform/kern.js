@@ -1,9 +1,9 @@
 /* =========================================================================
    Lernplattform – Kern
-   Gemeinsame Bausteine der Plattform-Hülle. Alles hier ist dem Mathemonster
+   Gemeinsame Bausteine der Plattform-Hülle. Alles hier ist dem MuDiverse
    (index.html, Version 1.23.0) nachgebildet, damit beide mit denselben Daten
    arbeiten: gleiche Datenbank, gleiche Kindercodes, gleiche Klassen-Anmeldung
-   und Verschlüsselung, gleiche Konten. Kinder werden zentral hier angelegt; das Mathemonster übernimmt sie (ab 1.25.1).
+   und Verschlüsselung, gleiche Konten. Kinder werden zentral hier angelegt; das MuDiverse übernimmt sie (ab 1.25.1).
    ========================================================================= */
 (function () {
   'use strict';
@@ -137,7 +137,20 @@
   async function loadMe() {
     const [me, acc, roles] = await Promise.all([cGet('members/' + ADM.uid), cTry('access/' + ADM.uid), cTry('roles')]);
     ADM.me = me || null; ADM.acc = acc || null; ADM.roles = roles || {}; ADM.perms = me && me.active === true ? effPerms(acc, ADM.roles) : {};
+    await kollegiumLaden();
     return me;
+  }
+  /* Rolle je Schule (24.12.2026): eigener Eintrag schoolTeachers/<Schule>/<Konto> mit role ('teacher' | 'schoolAdmin') und status.
+     Schul-Verwaltung ist man nur an den Schulen, an denen dort role = 'schoolAdmin' und status = 'active' steht.
+     Übergang: Konten mit der alten Rolle access/role = 'schoolAdmin' gelten an allen ihren Schulen weiter als Schul-Verwaltung,
+     bis der Betreiber sie in der Verwaltung umstellt. */
+  async function kollegiumLaden() {
+    const out = {};
+    const sids = ADM && ADM.me && ADM.me.schools ? Object.keys(ADM.me.schools).filter(x => ADM.me.schools[x]) : [];
+    await Promise.all(sids.map(async sid => { const e = await cTry('schoolTeachers/' + sid + '/' + ADM.uid); if (e) out[sid] = e; }));
+    ADM.st = out;
+    try { sessionStorage.setItem('zr_sv', JSON.stringify(svSchulen())); } catch (e) { /* */ }
+    return out;
   }
   const anzeigeName = me => me ? (me.anrede && me.anrede !== 'Vorname' && me.nachname ? me.anrede + ' ' + me.nachname : (me.vorname || me.name || me.email || '')) : '';
   // eigenen Eintrag im Kollegium der Stammschule anlegen bzw. angleichen (Anfrage an die Schul-Verwaltung)
@@ -145,9 +158,11 @@
     const sid = me.regSchool; if (!sid || !(me.schools && me.schools[sid]) || !ADM.verified) return null;
     const cur = await cTry('schoolTeachers/' + sid + '/' + ADM.uid);
     if (cur && cur.status === 'rejected' && me.status === 'disabled') return cur;
-    const want = { name: String(me.name || ADM.email).slice(0, 80), email: ADM.email, status: me.status, role: acc && acc.role === SCHOOL_ADMIN ? SCHOOL_ADMIN : 'teacher', at: (cur && cur.at) || TS };
+    if (cur && (cur.status === 'disabled' || cur.status === 'rejected')) return cur;   // Zugang an dieser Schule beendet: nur die Schul-Verwaltung ändert das
+    const want = { name: String(me.name || ADM.email).slice(0, 80), email: ADM.email, status: me.status, role: cur && cur.role ? cur.role : acc && acc.role === SCHOOL_ADMIN ? SCHOOL_ADMIN : 'teacher', at: (cur && cur.at) || TS };
     if (me.anrede) want.anrede = String(me.anrede).slice(0, 20);
-    if (cur && cur.status === want.status && cur.role === want.role && cur.name === want.name && (cur.anrede || '') === (want.anrede || '')) return cur;
+    if ((cur && cur.betrieb) || (acc && acc.role === ADMIN_ROLE)) want.betrieb = true;   // Betreiber: die Schul-Verwaltung kann den Eintrag nicht ändern
+    if (cur && cur.status === want.status && cur.role === want.role && cur.name === want.name && (cur.anrede || '') === (want.anrede || '') && !!cur.betrieb === !!want.betrieb) return cur;
     try { await cPut('schoolTeachers/' + sid + '/' + ADM.uid, want); } catch (e) { /* ältere Regeln: Anfrage sieht dann nur die Plattform-Verwaltung */ }
     return want;
   }
@@ -216,7 +231,16 @@
   // Überall abmelden: alle Anmeldungen vor jetzt werden ungültig (Regel validAfter), danach auch hier abmelden
   async function ueberallAbmelden() { if (!ADM) return; await cPut('members/' + ADM.uid + '/validAfter', TS); logout(); }
   const can = p => !!(ADM && ADM.perms && ADM.perms[p]);
-  const istSchulVerwaltung = () => !!(ADM && ADM.state === 'ok' && ADM.acc && ADM.acc.role === SCHOOL_ADMIN);
+  // Schulen, an denen das Konto Schul-Verwaltung ist (neu: je Schule; alt: Rolle des Kontos)
+  function svSchulen() {
+    if (!ADM || !ADM.me || !ADM.me.schools) return [];
+    const alle = Object.keys(ADM.me.schools).filter(x => ADM.me.schools[x]), st = ADM.st || {};
+    if (ADM.acc && ADM.acc.role === SCHOOL_ADMIN) return alle;
+    return alle.filter(x => st[x] && st[x].role === SCHOOL_ADMIN && st[x].status === 'active');
+  }
+  // ohne Schule: an irgendeiner Schule; mit Schule: genau dort
+  const istSchulVerwaltung = sid => !!(ADM && ADM.state === 'ok' && (sid ? svSchulen().includes(sid) : svSchulen().length > 0));
+  const altesSV = () => !!(ADM && ADM.acc && ADM.acc.role === SCHOOL_ADMIN);
   const istAdmin = () => !!(ADM && ADM.state === 'ok' && PERMS.some(p => p !== 'classes_own' && can(p)));
   async function audit(action, target, kind) {
     if (!ADM) return;
@@ -250,15 +274,30 @@
   }
 
   /* ---------------- Schul-Verwaltung ---------------- */
-  const meineSchulen = () => (ADM && ADM.me && ADM.me.schools) ? Object.keys(ADM.me.schools).filter(s => ADM.me.schools[s]) : [];
+  const meineSchulen = () => (ADM && ADM.me && ADM.me.schools) ? Object.keys(ADM.me.schools).filter(s => ADM.me.schools[s] && !(ADM.st && ADM.st[s] && (ADM.st[s].status === 'disabled' || ADM.st[s].status === 'rejected'))) : [];
   async function kollegium(sid) { return (await cGet('schoolTeachers/' + sid)) || {}; }
+  /* Anfragen bestätigen/ablehnen wirken auf das Konto (es wartet noch). Zugang beenden und wieder freischalten wirken
+     nur an dieser Schule (24.12.2026): Eintrag im Kollegium und die Schule im Konto. Das Konto selbst bleibt aktiv. */
   async function lkSetzen(uid, sid, art) {
-    const m = { freischalten: { status: 'active', active: true, approvedBy: ADM.uid, approvedAt: TS }, ablehnen: { status: 'disabled', active: false },
-      sperren: { status: 'disabled', active: false, validAfter: TS }, entsperren: { status: 'active', active: true } }[art];
     const st = { freischalten: 'active', ablehnen: 'rejected', sperren: 'disabled', entsperren: 'active' }[art];
-    await cPatch('members/' + uid, m);
-    await cPatch('schoolTeachers/' + sid + '/' + uid, { status: st });
-    await audit({ freischalten: 'Lehrkraft freigeschaltet (Schul-Verwaltung)', ablehnen: 'Anfrage abgelehnt (Schul-Verwaltung)', sperren: 'Zugang beendet (Schul-Verwaltung)', entsperren: 'Zugang wieder freigeschaltet (Schul-Verwaltung)' }[art], uid + ' · ' + sid, 'accounts');
+    if (art === 'freischalten' || art === 'ablehnen') {
+      await cPatch('members/' + uid, art === 'freischalten' ? { status: 'active', active: true, approvedBy: ADM.uid, approvedAt: TS } : { status: 'disabled', active: false });
+      await cPatch('schoolTeachers/' + sid + '/' + uid, { status: st });
+    } else if (art === 'sperren') {
+      await cPatch('schoolTeachers/' + sid + '/' + uid, { status: 'disabled' });
+      await cPut('members/' + uid + '/schools/' + sid, null);
+    } else {
+      await cPut('members/' + uid + '/schools/' + sid, true);
+      await cPatch('schoolTeachers/' + sid + '/' + uid, { status: 'active' });
+      try { await cPatch('members/' + uid, { status: 'active', active: true }); } catch (e) { /* Konto war nicht gesperrt */ }
+    }
+    await audit({ freischalten: 'Lehrkraft freigeschaltet (Schul-Verwaltung)', ablehnen: 'Anfrage abgelehnt (Schul-Verwaltung)', sperren: 'Zugang an der Schule beendet (Schul-Verwaltung)', entsperren: 'Zugang an der Schule wieder freigeschaltet (Schul-Verwaltung)' }[art], uid + ' · ' + sid, 'accounts');
+  }
+  // Rolle an einer Schule: 'teacher' oder 'schoolAdmin' (nur für andere aktive Lehrkräfte dieser Schule)
+  async function svRolle(uid, sid, role) {
+    if (role !== 'teacher' && role !== SCHOOL_ADMIN) throw new Error('Unbekannte Rolle');
+    await cPatch('schoolTeachers/' + sid + '/' + uid, { role });
+    await audit(role === SCHOOL_ADMIN ? 'Zur Schul-Verwaltung gemacht (Schul-Verwaltung)' : 'Rolle Schul-Verwaltung entzogen (Schul-Verwaltung)', uid + ' · ' + sid, 'accounts');
   }
 
   /* ---------------- Klassen (ab Etappe 2: mit Konto, ohne Klassenpasswort) ----------------
@@ -309,7 +348,7 @@
 
   let K = null;   // geöffnete Klasse: {id, name, lastT, T, acl, meta, sid, schoolName}
   const KEY_KLASSE = 'pf_klasse';
-  const ichName = () => (anzeigeName(ADM && ADM.me) || (ADM && ADM.email) || 'Lehrkraft').slice(0, 60);   // Sitzung: zuletzt geöffnete Klasse (gemeinsam mit Mathemonster und Spielen)
+  const ichName = () => (anzeigeName(ADM && ADM.me) || (ADM && ADM.email) || 'Lehrkraft').slice(0, 60);   // Sitzung: zuletzt geöffnete Klasse (gemeinsam mit MuDiverse und Spielen)
 
   async function pushT(T) {
     const t = Date.now();
@@ -326,6 +365,7 @@
     const out = await Promise.all(Object.keys(liste).map(async cid => {
       const [acl, meta, neu] = await Promise.all([cTry('classAcl/' + cid + '/' + ADM.uid), cTry('classMeta/' + cid), cTry('klassen/' + cid + '/t')]);
       if (!acl) return null;
+      if (!meta && !neu && !istAdmin()) return null;   // Klasse einer Schule, an der der Zugang beendet ist (nicht mehr lesbar)
       return { id: cid, name: (meta && meta.name) || liste[cid], meta: meta || {}, leitung: acl.owner === true, umzug: !neu, aufgeloest: !!(meta && meta.aufgeloest) };
     }));
     return out.filter(k => k && !k.aufgeloest).sort((x, y) => String(y.meta.schuljahr || '').localeCompare(String(x.meta.schuljahr || '')) || (x.meta.stufe || 99) - (y.meta.stufe || 99) || x.name.localeCompare(y.name, 'de', { numeric: true }));
@@ -641,7 +681,7 @@
     await cPut('cmds/' + code, Object.assign({}, cur, { pf }, via()));
   }
   // Vorgaben der Lehrkraft für ein Spiel: cmds/<Code>/vorgaben/<Spiel-ID> (null = keine Vorgabe).
-  // Ändert t nicht, damit das Mathemonster nichts neu ausführt.
+  // Ändert t nicht, damit das MuDiverse nichts neu ausführt.
   async function sendVorgabe(code, spiel, v) {
     let cur = {}; try { cur = (await cGet('cmds/' + code)) || {}; } catch (e) { /* leer */ }
     const vg = Object.assign({}, cur.vorgaben || {});
@@ -688,6 +728,7 @@
   // runde: { g, t, v, c, f, ... } – wird unverändert gespeichert. Gleicher Schlüssel = gleiche Runde (doppeltes Senden schadet nicht).
   async function rundeMelden(code, schluessel, runde) {
     if (!validCode(code)) throw new Error('Ungültiger Code');
+    if (window.ZTest && window.ZTest.an(code)) return;   // Testkind (kern/testmodus.js): Runden zählen nirgends
     const g = String(runde.g || ''); if (!/^[a-z0-9-]{2,40}$/.test(g)) throw new Error('Ungültige Spiel-ID');
     const schon = await cTry('act/' + code + '/' + schluessel);
     await cPatch('act/' + code, { [schluessel]: runde });
@@ -698,9 +739,19 @@
       lastRound: runde.t || Date.now(), v: runde.v || '' } });
   }
 
+  /* ---------------- Stufen der Spiele (plattform/stufen.js, 23.12.2026) ----------------
+     sync/<Code>/stufen/<Spiel-ID> = { <Bereich>: { o, s1: {st, n, w, z, t}, … } } – Kind schreibt, Lehrkraft liest. */
+  const stufenLesen = (code, spiel) => cGet('sync/' + code + '/stufen/' + spiel);
+  async function stufenSchreiben(code, spiel, d) {
+    if (!validCode(code)) throw new Error('Ungültiger Code');
+    if (!/^[a-z0-9-]{2,40}$/.test(String(spiel || ''))) throw new Error('Ungültige Spiel-ID');
+    if (window.ZTest && window.ZTest.an(code)) return;   // Testkind: nichts speichern
+    await cPut('sync/' + code + '/stufen/' + spiel, d);
+  }
+
   /* ---------------- Kinderliste der Klasse (eine Quelle für alle Spiele) ----------------
      Maßgeblich ist die Klasse in der Cloud. Kinder stehen in T.plattform.kinder (angelegt in der Plattform)
-     und/oder in T.students (Klassenliste des Mathemonsters, mit Spielstand-Schnappschuss).
+     und/oder in T.students (Klassenliste des MuDiverse, mit Spielstand-Schnappschuss).
      Je Code gibt es genau einen Eintrag. Doppelte Monster-Einträge mit demselben Code werden gezählt. */
   function kinderListe(T) {
     const P = plat(T), list = [], byCode = {};
@@ -750,11 +801,11 @@
 
   /* ---------------- Abgleich: Klasse ↔ Cloud ↔ Spiele ----------------
      Prüft für jedes Kind der Klasse, ob alles, was die Spiele brauchen, in der Cloud stimmt, und repariert es:
-       cmds/<Code>.name     Name (Plattform-Kind oder ausstehende Namensänderung)  → Mathemonster, Kontospiel, Zehnerübergang
+       cmds/<Code>.name     Name (Plattform-Kind oder ausstehende Namensänderung)  → MuDiverse, Kontospiel, Zehnerübergang
        cmds/<Code>.pf       freigeschaltete Spiele und Auftrag                       → Kinder-Startseite
        cmds/<Code>.vorgaben Vorgaben der Lehrkraft je Spiel                          → z. B. Zehnerübergang
        kidLinks/<Code>      Zuordnung zur Klasse (nur bei abgesicherten Klassen)
-     Außerdem: Ist das Kind schon in der Klassenliste des Mathemonsters? Code in der Verwaltung geändert (moved)?
+     Außerdem: Ist das Kind schon in der Klassenliste des MuDiverse? Code in der Verwaltung geändert (moved)?
      Ergebnis je Kind: {status: 'ok'|'wartet'|'fehler', probleme: [...], repariert: [...]}.
      Fehler und Reparaturen landen im Protokoll der Klasse und (Fehler) als Ereignis „sync_fail“ in der Verwaltung. */
   async function abgleich(opt) {
@@ -777,7 +828,7 @@
       try {
         if (patch.name) { await sendCmd(k.code, { name: patch.name }); r.repariert.push('Name „' + patch.name + '“ an das Kind gesendet'); cmd = Object.assign({}, cmd, { name: patch.name }); }
         if (pf) {
-          const ist = cmd && cmd.pf ? JSON.stringify({ s: cmd.pf.spiele || [], a: cmd.pf.auftrag || null, sid: cmd.pf.sid || '' }) : '', soll = JSON.stringify({ s: pf.spiele || [], a: pf.auftrag || null, sid: pf.sid || '' });
+          const ist = cmd && cmd.pf ? JSON.stringify({ s: cmd.pf.spiele || [], a: cmd.pf.auftrag || null, af: cmd.pf.auftraege || [], sid: cmd.pf.sid || '' }) : '', soll = JSON.stringify({ s: pf.spiele || [], a: pf.auftrag || null, af: pf.auftraege || [], sid: pf.sid || '' });
           if (ist !== soll) { await sendPlatform(k.code, pf); if (cmd && cmd.pf && !opt.pfGewollt) r.repariert.push('Freigaben und Auftrag aktualisiert'); }
         }
         const V = P.vorgaben && typeof P.vorgaben === 'object' ? P.vorgaben : {};
@@ -786,8 +837,8 @@
           if ((soll ? soll.t : 0) !== (ist ? ist.t : 0)) { await sendVorgabe(k.code, spiel, soll); r.repariert.push('Vorgabe für ' + spiel + ' übertragen'); }
         }
       } catch (e) { r.status = 'fehler'; r.probleme.push('Übertragen an das Kind fehlgeschlagen: ' + fehlerText(e)); }
-      if (k.doppelt > 1) r.probleme.push('Steht ' + k.doppelt + '× in der Klassenliste des Mathemonsters (wird dort beim nächsten Öffnen zusammengeführt).');
-      if (!k.imMonster) { r.hinweis = save ? 'spielt schon – wird beim Öffnen der Mathemonster-Auswertung übernommen' : 'wird beim Öffnen der Mathemonster-Auswertung angelegt'; if (r.status === 'ok') r.status = 'wartet'; }
+      if (k.doppelt > 1) r.probleme.push('Steht ' + k.doppelt + '× in der Klassenliste des MuDiverse (wird dort beim nächsten Öffnen zusammengeführt).');
+      if (!k.imMonster) { r.hinweis = save ? 'spielt schon – wird beim Öffnen der MuDiverse-Auswertung übernommen' : 'wird beim Öffnen der MuDiverse-Auswertung angelegt'; if (r.status === 'ok') r.status = 'wartet'; }
       else if (save === null && k.imMonster) r.hinweis = 'kein Spielstand in der Cloud – das Kind hat sich noch nicht mit dem Code angemeldet';
       return r;
     }
@@ -812,12 +863,12 @@
   window.Kern = {
     esc, trimName, fmtCode, normCode, validCode, freeCode, nameFromSave, TS,
     accountsOn, login, loginMfa, restore, logout, ueberallAbmelden, can, get ADM() { return ADM; }, loadMe, kontoPruefen, neuPruefen, bestaetigungSenden, passwortLink,
-    istSchulVerwaltung, istAdmin, anzeigeName, schulVerzeichnis, registrieren, profilAbschliessen, meineSchulen, kollegium, lkSetzen, audit, emailKey,
+    istSchulVerwaltung, svSchulen, altesSV, kollegiumLaden, svRolle, istAdmin, anzeigeName, schulVerzeichnis, registrieren, profilAbschliessen, meineSchulen, kollegium, lkSetzen, audit, emailKey,
     meineKlassen, klasseOeffnen, klasseAnlegen, schuljahrJetzt, schuljahrNach, zielSchuljahr, wechselStand, heute, versetzen, ohneKlasse, svSchuljahr, svFreigeben, JAHR_MS, klassenName, stufeText, stufeLesen, naechsteStufe, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
     tPerm, loadAcl, linkKids, unlinkKid, team, teamHinzu, teamEntfernen, leitungUebergeben, klasseVerlassen, schulKlasseEintragen,
     schulKinder, schulKlassen, schulEintrag, schulEintragName, schulEintragWeg, abgeben, holen, schulAbgleich, altUebernehmen,
     sendCmd, sendPlatform, readCmd, lizenzStand, kindGesperrt, trotzSperre, get nurLesen() { return nurLesen; }, readSync, readMoved, readActs, readSaveName, readPlatform, cTry,
-    rundenSchluessel, rundeMelden, sendVorgabe,
+    rundenSchluessel, rundeMelden, sendVorgabe, stufenLesen, stufenSchreiben,
     kinderListe, nameKey, protokollRein, abgleich, ereignisMelden, fehlerText
   };
 })();

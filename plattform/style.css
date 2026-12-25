@@ -117,6 +117,27 @@ body:not(.ds) label { display: block; font-size: .95rem; color: var(--text-leise
 }
 .heute-karte .text { flex: 1; min-width: 220px; }
 .heute-karte .gross { font-size: 1.25rem; font-weight: 600; color: #0c447c; }
+.af-box { margin: 18px 0 6px; }
+.af-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.af-kopf b { font-size: 1.05rem; }
+.af-bar { display: block; height: 10px; border-radius: 6px; background: #e6e3da; overflow: hidden; margin: 8px 0 4px; }
+.af-bar.gross { height: 14px; border-radius: 8px; margin: 0 0 14px; }
+.af-bar i { display: block; height: 100%; background: #1d9e75; border-radius: inherit; }
+.af-liste { display: grid; gap: 12px; }
+.af-k { display: flex; align-items: center; gap: 16px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); padding: 16px 18px; }
+.af-k .symbol { width: 52px; height: 52px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; background: #f1efe8; }
+.af-m { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.af-m .gross { font-size: 1.2rem; font-weight: 600; }
+.af-m .af-text { font-weight: 500; }
+.af-m .leise { color: var(--text-leise); }
+.af-rest { font-weight: 600; color: #854f0b; }
+.af-los { min-height: 56px; padding: 0 26px; font-size: 1.1rem; display: inline-flex; align-items: center; flex: none; }
+.af-k.ok { background: #e3f5e8; border-color: #9fd8ae; }
+.af-k.ok .symbol { background: #1d9e75; color: #fff; font-weight: 700; }
+.af-k.ok .gross, .af-k.ok .af-rest { color: #135c3f; }
+.af-frei { margin: 14px 0 0; padding: 12px 16px; border-radius: var(--radius); background: #e3f5e8; color: #135c3f; font-weight: 600; }
+.kachel.zu { cursor: default; opacity: .55; background: #f4f3ef; }
+.kachel.zu:hover { border-color: var(--linie); }
 .abschnitt { margin: 30px 0 14px; color: var(--text-leise); font-size: 1rem; font-weight: 600; }
 .zurueck { margin-bottom: 18px; }
 
@@ -213,7 +234,7 @@ button.gefahr-knopf { color: var(--hilfe); border-color: #f09595; }
   #toast, .toast, .modal-back { display: none !important; }
 }
 
-/* ===== Lehrkraftbereich im Designsystem des Mathemonsters ================ */
+/* ===== Lehrkraftbereich im Designsystem des MuDiverse ================ */
 body.ds .pf-row{display:grid;grid-template-columns:minmax(180px,1.6fr) minmax(120px,1fr) minmax(110px,.9fr) 80px 90px;gap:14px;align-items:center;padding:10px;border-bottom:1px solid var(--line2);border-radius:10px}
 body.ds .pf-row:last-of-type{border-bottom:0}
 body.ds .pf-row:hover{background:var(--hover)}
@@ -310,7 +331,7 @@ body.ds .ku-a .dblink{margin-left:0}
 body.ds .ku-a .dblink:last-child{margin-left:auto}
 body.ds .ku-a .dblink .ic{width:12px;height:12px;vertical-align:-1px}
 body.ds .ku-abw{font-size:11.5px;color:var(--warn);font-weight:650}
-/* Mathemonster: Schwierigkeit je Kind (Pop-up) */
+/* MuDiverse: Schwierigkeit je Kind (Pop-up) */
 body.ds .ku-diff{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line2);padding:8px 0 10px}
 body.ds .ku-diff-l{font-size:12px;font-weight:650;color:var(--ink2);display:flex;align-items:center;gap:5px}
 body.ds .ku-diff-l .ic{width:13px;height:13px}
@@ -437,7 +458,7 @@ body.ds .ls-leer .ic{width:24px;height:24px;color:var(--ink3)}
 body.ds .ls-sp li.aufg span{font-size:13px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.01em}
 body.ds .ls-sp li.aufg b{font-size:11px;font-weight:600;color:var(--ink3)}
 
-/* „So wird gerechnet“ in den Auswertungen der Spiele (wie im Mathemonster) */
+/* „So wird gerechnet“ in den Auswertungen der Spiele (wie im MuDiverse) */
 body.ds .fa-how{padding:12px 16px}
 body.ds .fa-how summary{cursor:pointer}
 body.ds .fa-how ul{margin:8px 0 0 18px;padding:0;font-size:13.5px;color:var(--db-ink2);line-height:1.5}
@@ -685,6 +706,19 @@ body.ds .pf-af-form{border:1px solid var(--line);border-radius:12px;padding:4px 
 body.ds .pf-af-form h4{margin:10px 0 0;font-size:15px}
 body.ds .pf-af-form .pf-frei-seg{margin-top:2px}
 body.ds .pf-af-kids small{color:var(--warn);font-size:11.5px}
+/* Pflicht-Aufträge (Seite „Aufträge“) */
+body.ds .pf-afk{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+body.ds .pf-afk .dbmeter{max-width:420px}
+body.ds .pf-afk-d summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2)}
+body.ds .pf-afk-d[open] summary{margin-bottom:6px}
+body.ds .pf-afk-z{display:grid;grid-template-columns:minmax(110px,180px) 1fr auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+body.ds .pf-afk-z small{color:var(--ink2)}
+body.ds .pf-af-reihe{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:10px}
+body.ds .pf-af-reihe label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+body.ds .pf-af-reihe .tinput{min-width:140px}
+body.ds .pf-af-reihe input[type=number]{width:110px;min-width:0}
+body.ds .pf-af-chk{flex-direction:row!important;align-items:center;gap:8px!important;align-self:flex-end;min-height:40px}
+@media (max-width:640px){body.ds .pf-afk-z{grid-template-columns:1fr}}
 body.ds .ov5-tl>i img{width:26px;height:26px;border-radius:6px}
 body.ds .kp-auftrag{display:flex;align-items:center;gap:6px;margin:6px 0 0!important;color:var(--acc-ink)!important;font-weight:600}
 body.ds .kp-auftrag .ic{width:15px;height:15px}
@@ -757,3 +791,71 @@ body.ds .zr-sp-t{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-si
 body.ds .zr-sp-t img{width:36px;height:36px;border-radius:22%}
 body.ds[data-pe-kontrast="hoch"] .zr-ab,:root[data-pe-kontrast="hoch"] body.ds .zr-ab{background:#fff;border:1px solid #000;color:#000}
 @media print{body.ds .zr-info{display:block}body.ds .zr-steil{break-inside:avoid}}
+
+/* ===== Bedienung (24.12.2026): Knöpfe als Knöpfe, mindestens 44 px, Gefährliches rot, Startseite, Feld „Klasse · Schule“ ===== */
+body.ds .tbtn{min-height:44px}
+body.ds .tbtn.icon{min-width:44px}
+body.ds .tbtn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--ink);box-shadow:0 1px 0 rgba(30,20,90,.06)}
+body.ds .tbtn.ghost:hover{background:var(--hover);border-color:color-mix(in srgb,var(--line) 50%,var(--ink3))}
+body.ds .tbtn.danger,body.ds .tbtn.danger.ghost{background:var(--bad-soft);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent);color:var(--bad)}
+body.ds .tbtn.danger:hover{border-color:var(--bad)}
+body.ds .pf-acts .tbtn{min-height:40px;font-size:13.5px;padding:0 11px}
+body.ds .pf-acts .tbtn .ic{width:15px;height:15px}
+body.ds .pf-row{grid-template-columns:minmax(180px,1.5fr) minmax(110px,.9fr) minmax(100px,.8fr) 70px minmax(250px,auto)}
+body.ds .zr-q{width:32px;height:32px;font-size:14px}
+body.ds .dbchip{min-height:40px;border:1px solid var(--line)}
+body.ds .dbchip.on{border-color:var(--acc)}
+body.ds .ov5-seg button{min-height:38px}
+body.ds .ov5-games button:not(.tbtn),body.ds .ov5-filt button{min-height:40px}
+body.ds .pf-frei-seg button{min-height:40px}
+body.ds .ku-a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+body.ds .ku-a .tbtn{min-height:40px;font-size:13.5px;padding:0 12px}
+body.ds .ku-a .tbtn.ku-ls{margin-left:auto}
+body.ds .pf-af-a{display:flex;gap:8px;flex-wrap:wrap}
+body.ds .pf-af-a .tbtn{min-height:40px;font-size:13.5px;padding:0 12px}
+body.ds .pf-kurz{margin:4px 0 0;color:var(--ink2);font-size:13.5px}
+body.ds .zr-info-b{margin:0 0 10px}
+/* Seitenleiste: Fuß kompakt, damit nichts abgeschnitten wird */
+body.ds .ds-sfoot .ds-ni{min-height:40px}
+body.ds .ds-sfoot .ds-theme button{min-height:34px}
+/* Startseite */
+body.ds .pf-start .pf-schulgr .dbp-h h3{display:flex;align-items:center;gap:8px}
+body.ds .pf-start .pf-klgrid{margin-top:4px}
+body.ds .pf-start .pf-links{margin-top:6px}
+body.ds .pf-svbox{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+body.ds .pf-svbox>.ic{width:22px;height:22px;color:var(--acc);flex:none}
+body.ds .pf-svbox>div{flex:1;display:flex;flex-direction:column;gap:2px}
+body.ds .pf-svbox span{font-size:13.5px;color:var(--ink2)}
+body.ds .pf-svbox.offen{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 7%,var(--surface))}
+body.ds .pf-svbox.offen span{color:var(--acc-ink,var(--acc));font-weight:600}
+body.ds .pf-schritte .dbp-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+body.ds .pf-schr{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+body.ds .pf-schr li{display:flex;align-items:center;gap:12px;border:1px solid var(--line2);border-radius:12px;padding:10px 12px}
+body.ds .pf-schr li>div{flex:1;display:flex;flex-direction:column;gap:2px}
+body.ds .pf-schr li>div span{font-size:13.5px;color:var(--ink2)}
+body.ds .pf-schr-n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:color-mix(in srgb,var(--acc) 12%,var(--surface));color:var(--acc-ink,var(--acc));flex:none}
+body.ds .pf-schr li.ok{opacity:.75}
+body.ds .pf-schr li.ok .pf-schr-n{background:var(--good,#1b7a3d);color:#fff}
+body.ds .pf-schr-n .ic{width:16px;height:16px}
+@media (max-width:640px){body.ds .pf-schr li{flex-wrap:wrap}body.ds .pf-schr li .tbtn{width:100%}body.ds .pf-svbox{flex-wrap:wrap}body.ds .pf-svbox .tbtn{width:100%}}
+/* Menü des Feldes „Klasse · Schule“ */
+.zr-wmenu{position:fixed;z-index:200;width:320px;max-width:calc(100vw - 16px);max-height:min(70vh,560px);overflow:auto;background:var(--surface,#fff);color:var(--ink,#1d1b2e);border:1px solid var(--line,#ddd);border-radius:14px;box-shadow:0 14px 36px rgba(20,14,60,.22);padding:8px}
+.zr-wmenu .zr-wm-g{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2,#777);padding:10px 10px 4px}
+.zr-wmenu .zr-wm-i{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:14.5px;text-align:left;cursor:pointer}
+.zr-wmenu .zr-wm-i span{flex:1}
+.zr-wmenu .zr-wm-i em{font-style:normal;font-size:12px;color:var(--ink2,#777)}
+.zr-wmenu .zr-wm-i .ic{width:17px;height:17px;flex:none}
+.zr-wmenu .zr-wm-i:hover,.zr-wmenu .zr-wm-i:focus-visible{background:var(--hover,#f1effa);outline:none}
+.zr-wmenu .zr-wm-i.on{background:color-mix(in srgb,var(--acc,#5b47d6) 12%,transparent);font-weight:650}
+.zr-wmenu .zr-wm-i.acc{color:var(--acc-ink,#4a35c9);font-weight:650}
+.zr-wmenu .zr-wm-t{border-top:1px solid var(--line,#eee);margin:6px 0}
+/* Schul-Verwaltung */
+body.ds .sv-kpis{margin-bottom:2px}
+body.ds .sv-lk .sv-rolle{margin:0;min-height:40px;max-width:220px}
+body.ds .sv-hinweise{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+body.ds .sv-hinweise li{display:flex;align-items:center;gap:10px;border:1px solid var(--line2);border-radius:10px;padding:10px 12px}
+body.ds .sv-hinweise li span{flex:1}
+body.ds .sv-hinweise .ic{width:18px;height:18px;color:var(--warn,#a76b00)}
+.zr-wmenu .zr-wm-leer{margin:0;padding:2px 10px 6px;font-size:13px;color:var(--ink2,#777)}
+/* Fuß der Seitenleiste bleibt sichtbar, die Einträge darüber scrollen */
+body.ds .ds-side .ds-sfoot{position:sticky;bottom:calc(-12px - env(safe-area-inset-bottom));background:var(--surface);padding-bottom:12px;z-index:1}

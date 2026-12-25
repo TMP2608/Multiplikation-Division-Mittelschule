@@ -1,7 +1,7 @@
-/* Designsystem des Mathemonsters (Lehrkraft- und Verwaltungsbereich), unverändert übernommen aus index.html (Version 1.23.0).
+/* Designsystem des MuDiverse (Lehrkraft- und Verwaltungsbereich), unverändert übernommen aus index.html (Version 1.23.0).
    Nur die Abschnitte, die der Lehrkraftbereich der Lernplattform braucht. Änderungen bitte nicht hier, sondern in plattform/style.css. */
 
-/* ===== aus dem Mathemonster: Grundlagen (Zeilen 17–30) ===== */
+/* ===== aus dem MuDiverse: Grundlagen (Zeilen 17–30) ===== */
 :root{
   --ink:#fff;--muted:#cfc6f5;--yellow:#ffd23f;--pink:#ff4fa3;--cyan:#3ee6ff;--green:#3ddc84;--red:#ff5d73;--orange:#ff9f43;
   --font:ui-rounded,"SF Pro Rounded","Nunito","Varela Round","Arial Rounded MT Bold",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -17,7 +17,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 input,textarea{font-family:inherit;-webkit-user-select:text;user-select:text}
 h1,h2,h3{margin:0}
 
-/* ===== aus dem Mathemonster: Fenster (Zeilen 123–132) ===== */
+/* ===== aus dem MuDiverse: Fenster (Zeilen 123–132) ===== */
 .modal-back{position:fixed;inset:0;background:rgba(5,2,20,.72);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;animation:fadein .2s}
 .modal{background:linear-gradient(#3b2b8f,#231760);border-radius:28px;padding:24px 22px;max-width:470px;width:100%;max-height:92vh;max-height:92dvh;overflow:auto;box-shadow:0 22px 60px rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.13);animation:popin .28s cubic-bezier(.2,1.5,.4,1);text-align:center}
 .modal h2{font-size:26px;margin-bottom:8px}
@@ -29,12 +29,12 @@ h1,h2,h3{margin:0}
 @keyframes fadein{from{opacity:0}}
 @keyframes popin{from{transform:scale(.8);opacity:0}}
 
-/* ===== aus dem Mathemonster: Hinweise (Zeilen 247–249) ===== */
+/* ===== aus dem MuDiverse: Hinweise (Zeilen 247–249) ===== */
 .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#1a1240;font-weight:900;padding:14px 20px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:80;max-width:min(92vw,520px);text-align:center;animation:toastin .25s cubic-bezier(.2,1.5,.4,1);transition:opacity .35s,transform .35s}
 .toast.out{opacity:0;transform:translate(-50%,20px)}
 @keyframes toastin{from{transform:translate(-50%,40px);opacity:0}}
 
-/* ===== aus dem Mathemonster: Lehrkraft (Zeilen 451–601) ===== */
+/* ===== aus dem MuDiverse: Lehrkraft (Zeilen 451–601) ===== */
 /* ===================== Teacher ===================== */
 body.teacher{background:#f3f1fa;background-image:none;color:#1d1640;-webkit-user-select:text;user-select:text}
 body.teacher .screen{min-height:0}
@@ -175,7 +175,7 @@ body.teacher .modal .mbtns{justify-content:flex-end}
 .errlist li b{font-size:18px}
 
 
-/* ===== aus dem Mathemonster: Dashboards (Zeilen 1134–1258) ===== */
+/* ===== aus dem MuDiverse: Dashboards (Zeilen 1134–1258) ===== */
 /* ===== Dashboards (Lehrkraft und Verwaltung): sachlich, klar getrennt vom bunten Spielbereich ===== */
 .dash{--db-s1:#257de0;--db-s2:#6a4ce2;--db-s3:#00a37f;--db-s4:#f47230;--db-good:#0aac23;--db-warn:#fbb315;--db-bad:#dc3c3d;
   color:var(--db-ink);display:flex;flex-direction:column;gap:14px;font-weight:500}
@@ -302,7 +302,7 @@ html[data-ds-theme=dark] body.ds .dash{--db-s1:#3b8ff0;--db-s2:#9887ef;--db-s3:#
 body.ds .dbst-i{color:#fff}
 
 
-/* ===== aus dem Mathemonster: Designsystem (Zeilen 1371–1611) ===== */
+/* ===== aus dem MuDiverse: Designsystem (Zeilen 1371–1611) ===== */
 /* ===================== Designsystem Lehrkraft- und Verwaltungsbereich (body.ds) ===================== */
 /* Farb-Tokens: alle Bausteine nutzen nur diese Variablen – so wirken hell und dunkel identisch aufgebaut. */
 body.ds{--bg:#f4f5f9;--surface:#fff;--surface2:#f8f9fc;--hover:#f2f3f8;--line:#e2e5ee;--line2:#eef0f5;--ink:#151927;--ink2:#555c6f;--ink3:#8a90a2;
@@ -543,7 +543,7 @@ body.ds .ttable td .tbtn{min-height:32px;padding:0 10px;font-size:13px}
 /* Druck: Seitenleiste ausblenden */
 @media print{.ds-side,.ds-top,.ds-scrim{display:none!important}.ds-app{display:block}}
 
-/* ===== aus dem Mathemonster: Klassenliste (Zeilen 1657–1706) ===== */
+/* ===== aus dem MuDiverse: Klassenliste (Zeilen 1657–1706) ===== */
 /* ===== Klassenverwaltung ===== */
 body.teacher .tbody:has(.clsv){max-width:1280px;background:transparent}
 .cl-tools{display:flex;flex-direction:column;gap:12px;padding:14px 16px}
@@ -595,7 +595,7 @@ body.teacher .tbody:has(.clsv){max-width:1280px;background:transparent}
 .cl-prof-need{background:var(--warn-soft, #fff5dc);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px}.cl-prof-need ul{margin:4px 0 0 18px;padding:0}.cl-prof-need .ic{width:15px;height:15px;vertical-align:-2px}
 
 
-/* Übersicht der Spiele-Auswertungen (wie im Mathemonster 1.38.0) */
+/* Übersicht der Spiele-Auswertungen (wie im MuDiverse 1.38.0) */
 .ov-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 12px}
 .ov-k{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--db-line);background:var(--db-card);color:var(--db-ink);font:inherit;cursor:pointer}
 .ov-k:hover{border-color:var(--acc)}

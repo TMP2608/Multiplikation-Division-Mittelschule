@@ -10,6 +10,7 @@
   'use strict';
   // get: Funktion (Pfad) → Promise<JSON|null>, die das Spiel ohnehin zum Lesen nutzt
   async function pruefen(cmd, get) {
+    if (window.ZTest && window.ZTest.jetzt()) return false;   // Testkind: nie gesperrt
     const sid = cmd && cmd.pf && cmd.pf.sid; if (!sid || typeof get !== 'function') return false;
     try { const ab = await get('schoolIndex/' + sid + '/sperrAb'); return typeof ab === 'number' && Date.now() >= ab; } catch (e) { return false; }
   }

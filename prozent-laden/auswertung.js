@@ -74,14 +74,19 @@
     zSchieben: ['Prozentstreifen nutzen', 'Setzt den Schieber falsch.']
   };
 
-  function leer() { return { runden: [], aufgaben: 0, ohne: 0, punkte: 0, hilfe: 0, hilfen: 0, bereit: {}, fall: {}, fallF: {}, weg: {}, wegF: {}, nen: {}, nenF: {}, rf: {}, rfA: {}, kf: {}, kfA: {}, fehlerAufg: [], zuletzt: 0, dauer: 0, best: {}, stufen: {} }; }
+  function leer() { return { ab: { W: { best: {}, bereit: {} }, G: { best: {}, bereit: {} }, p: { best: {}, bereit: {} } }, laden: { schichten: 0, kunden: 0, ok: 0, gr: null }, werkstatt: null, runden: [], aufgaben: 0, ohne: 0, punkte: 0, hilfe: 0, hilfen: 0, bereit: {}, fall: {}, fallF: {}, weg: {}, wegF: {}, nen: {}, nenF: {}, rf: {}, rfA: {}, kf: {}, kfA: {}, fehlerAufg: [], zuletzt: 0, dauer: 0, best: {}, stufen: {} }; }
   // Nenner einer Aufgabe (beim Vergleich beide)
   const nennerVon = () => [];
   function auswerten(liste) {
     const a = leer();
     liste.filter(r => r && r.g === SPIEL).sort((x, y) => y.t - x.t).forEach(r => {
-      const z = r.z || {}, st = +z.stufe || 0;
+      const z = r.z || {}, laden = z.ort === 'laden', st = laden ? 0 : +z.stufe || 0;
+      if (z.ort === 'werkstatt') { if (!a.werkstatt && Array.isArray(z.werkstatt)) a.werkstatt = z.werkstatt.slice(); a.zuletzt = Math.max(a.zuletzt, r.t || 0); return; }   // Werkstatt: nur der Stand des Hefts
       a.runden.push(r); a.zuletzt = Math.max(a.zuletzt, r.t || 0); a.dauer += +z.dauer || 0;
+      /* Ab 5.0 (Prozent-Welt): Abteilungen W, G, p mit eigenen Stufen, Schichten im Laden, Stationen der Werkstatt */
+      if (!a.werkstatt && Array.isArray(z.werkstatt)) a.werkstatt = z.werkstatt.slice();
+      if (laden) { a.laden.schichten++; if (!a.laden.gr && z.gr) a.laden.gr = z.gr; (z.liste || []).forEach(t => { a.laden.kunden++; if (t.ok && (t.v || 1) === 1 && !t.h) a.laden.ok++; }); }
+      else if (z.ort === 'abteilung' && a.ab[z.bereich] && st) { const A = a.ab[z.bereich]; if (!z.abgebrochen) A.best[st] = Math.max(A.best[st] || 0, punkteVon(z)); if (istBereit(z)) A.bereit[st] = true; }
       if (st) { a.stufen[st] = (a.stufen[st] || 0) + 1; if (!z.abgebrochen) a.best[st] = Math.max(a.best[st] || 0, punkteVon(z)); if (istBereit(z)) a.bereit[st] = true; }
       (z.liste || []).forEach(t => {
         const fa = fall(t), erst = !!t.ok && (t.v || 1) === 1, falsch = !erst;
@@ -123,7 +128,9 @@
   }
   const zahlenText = z => ZW[z] || ZW.leicht;
   // Vorgabe als Text: Zahlen, Wege, Bereiche, Rechner (ohne Vorgabe: leicht, nur Dreisatz, alle Bereiche, kein Rechner)
-  const vgText = v => { v = v || {}; const w = (v.wege && v.wege.length ? v.wege : ['d']).map(x => WEGE[x]).filter(Boolean), b = (v.bereiche && v.bereiche.length ? v.bereiche : ['W', 'G', 'p']);
+  const LADEN = { an: 'Laden öffnet ab Stufe 2', aus: 'Laden geschlossen', direkt: 'Laden sofort offen' };
+  const vgText = v => vgTextAlt(v) + (v && v.laden && v.laden !== 'an' ? ' · ' + LADEN[v.laden] : '') + (v && v.stufenOffen ? ' · alle Stufen offen' : '');
+  const vgTextAlt = v => { v = v || {}; const w = (v.wege && v.wege.length ? v.wege : ['d']).map(x => WEGE[x]).filter(Boolean), b = (v.bereiche && v.bereiche.length ? v.bereiche : ['W', 'G', 'p']);
     return zahlenText(v.zahlen) + ' · Wege: ' + w.join(', ') + ' · ' + (b.length === 3 ? 'alle Bereiche' : 'gesucht: ' + b.map(x => BEREICHE[x]).join(', ')) + (Array.isArray(v.stufen) && v.stufen.length && v.stufen.length < 4 ? ' · Stufen ' + v.stufen.join(', ') : ''); };
-  window.PLAuswertung = { SPIEL, STUFEN, WEGE, BEREICHE, BEREICHE_ALLE, vgText, BEREIT, MAXHILFE, ZAHLEN, ZW, punkteVon, istBereit, FAELLE, RECHEN, EINSTELLEN, FOERDER, fall, leer, auswerten, hoechste, empfohlen, hinweise, hinweisTxt, ueberblick, zahlenText };
+  window.PLAuswertung = { LADEN, SPIEL, STUFEN, WEGE, BEREICHE, BEREICHE_ALLE, vgText, BEREIT, MAXHILFE, ZAHLEN, ZW, punkteVon, istBereit, FAELLE, RECHEN, EINSTELLEN, FOERDER, fall, leer, auswerten, hoechste, empfohlen, hinweise, hinweisTxt, ueberblick, zahlenText };
 })();

@@ -6,7 +6,7 @@
    Nur echte Daten: sync/<Code>/games/<Spiel> (vom Spiel gemeldet) und act/<Code> (Runden der Spiele).
    Keine Aussage ohne genug Daten:
      – Kontospiel/Zehnerübergang: Urteil über einen Bereich erst ab MIN = 10 Aufgaben.
-     – Mathemonster: Einteilung je Aufgabe kommt vom Spiel (lsFact). „Stärke“ erst, wenn mindestens
+     – MuDiverse: Einteilung je Aufgabe kommt vom Spiel (lsFact). „Stärke“ erst, wenn mindestens
        75 % ALLER Aufgaben der Reihe sicher sind und keine wackelt; „üben“ ab 2 Aufgaben mit Schwierigkeiten,
        die zugleich mindestens 30 % der bearbeiteten sind (jede Aufgabe gehört zu zwei Reihen); unter 3 bearbeiteten = offen.
      – Förderhinweise mit denselben Schwellen wie die Auswertungen der Spiele
@@ -39,10 +39,10 @@
     return { wochen: w, satz: saetze.join(' · '), leer: !summe(w.map(x => x.runden)) };
   }
 
-  /* ---------- Mathemonster: Daten und Einteilung kommen aus dem Spiel (sync…ls, sync…pos) ---------- */
+  /* ---------- MuDiverse: Daten und Einteilung kommen aus dem Spiel (sync…ls, sync…pos) ---------- */
   // Monster-Spiele: gleiche Auswertung, eigene Kennung und Namen (MuDi = Einmaleins-Reihen, PluMi = Aufgabentypen)
-  const MUDI = { id: 'mudi-arena', reihe: (n, ls) => n + 'er-Reihe', kurzReihe: (n, ls) => n + 'er', sw: x => Math.max(x[0], x[1]) + ' · ' + Math.min(x[0], x[1]), name: 'Mathemonster', alt: true };
-  const PLUMI = { id: 'plumi-arena', reihe: (n, ls) => (ls.rn && ls.rn[n]) || 'Aufgabentyp ' + n, kurzReihe: (n, ls) => (ls.rn && ls.rn[n]) || 'Typ ' + n, sw: x => String(x), name: 'PluMi-Monster', alt: false };
+  const MUDI = { id: 'mudi-arena', reihe: (n, ls) => n + 'er-Reihe', kurzReihe: (n, ls) => n + 'er', sw: x => Math.max(x[0], x[1]) + ' · ' + Math.min(x[0], x[1]), name: 'MuDiverse', alt: true };
+  const PLUMI = { id: 'plumi-arena', reihe: (n, ls) => (ls.rn && ls.rn[n]) || 'Aufgabentyp ' + n, kurzReihe: (n, ls) => (ls.rn && ls.rn[n]) || 'Typ ' + n, sw: x => String(x), name: 'PluMiverse', alt: false };
   const monsterRunden = (d, M) => d.acts.filter(r => M.alt ? (r.g || M.id) === M.id : r.g === M.id);
   function monster(d, M) {
     M = M || MUDI;
@@ -53,7 +53,7 @@
     if (!gespielt) return null;
     const neu4 = summe(runden.filter(r => Date.now() - r.t < 28 * DAY).map(r => r.n));
     const vl = verlauf(runden, neu4 ? neu4 + (neu4 === 1 ? ' Aufgabe' : ' Aufgaben') + ' in den letzten 4 Wochen neu sicher geworden' : '');
-    if (!ls) return { ohne: 'Der genaue Lernstand erscheint, sobald das Kind mit der aktuellen Version des ' + (M.alt ? 'Mathemonsters' : M.name) + ' spielt.', verlauf: vl };
+    if (!ls) return { ohne: 'Der genaue Lernstand erscheint, sobald das Kind mit der aktuellen Version des ' + (M.alt ? 'MuDiverse' : M.name) + ' spielt.', verlauf: vl };
     const quelle = !(g && g.ls) ? 'Stand aus der Klassenliste – wird genauer, sobald das Kind wieder spielt.' : '';
     // Spielfortschritt
     const wd = ls.wd || [], ok = summe(wd.map(x => x[0])), alle = summe(wd.map(x => x[2]));
@@ -232,7 +232,7 @@
 
   /* ---------- Prozent-Laden (Runden aus act, Einteilung wie in prozent-laden/lehrkraft.html; auswertung.js mit FAELLE, istBereit, STUFEN) ---------- */
   function prozentLaden(d, id = 'prozent-laden', BA = window.PLAuswertung) {
-    const rs = d.acts.filter(r => r.g === id).sort((a, b) => b.t - a.t);
+    const rs = d.acts.filter(r => r.g === id && !['laden', 'werkstatt'].includes((r.z || {}).ort)).sort((a, b) => b.t - a.t);   // Stufen nur aus Abteilungen
     if (!rs.length || !BA) return rs.length ? allgemein(d, id) : null;
     const ST = BA.STUFEN, ZIEL = BA.BEREIT, best = {}, gespielt = {}, bereit = {};
     rs.forEach(r => { const z = r.z || {}, s = +z.stufe || 0; if (!s) return; gespielt[s] = (gespielt[s] || 0) + 1; if (!z.abgebrochen) { best[s] = Math.max(best[s] || 0, +z.punkte || 0); if (BA.istBereit(z)) bereit[s] = true; } });
@@ -304,7 +304,7 @@
      d = {sync, acts} (wie im Kind-Fenster), von/bis = Zeitraum (ms).
      Liefert {imZeitraum, pos, sub, hinweis:{t, k}, richtig, aufgaben, runden} oder null (noch nie gespielt).
      Kontospiel und Zehnerübergang: dieselben Regeln wie ihre eigenen Übersichten (kontospiel/auswertung.js,
-     zehneruebergang/auswertung.js). Mathemonster: Regeln der Monster-Übersicht, berechnet aus dem, was das
+     zehneruebergang/auswertung.js). MuDiverse: Regeln der Monster-Übersicht, berechnet aus dem, was das
      Spiel an die Plattform meldet (Inselstand, Lernstand je Aufgabe, Runden). */
   const imZ = (r, von, bis) => r.t >= von && r.t <= bis;
   function kurzMonster(d, von, bis, M) {

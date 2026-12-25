@@ -13,8 +13,8 @@ window.KATALOG = [
   {
     id: 'mudi-arena',
     icon: 'mudi-monster/icons/icon-192.png',                 // App-Icon (Seitenleiste des Lehrkraft-Bereichs)
-    titel: 'Multiplikations- und Divisionsmonster',
-    kurz: 'Mathemonster',
+    titel: 'MuDiverse',
+    kurz: 'MuDiverse',
     symbol: '<img src="mudi-monster/icons/icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',   // App-Icon
     bereich: 'Zahlen und Rechnen',
     zweck: 'Festigen',
@@ -30,6 +30,8 @@ window.KATALOG = [
   },
   {
     id: 'kontospiel',
+    // Pflicht-Aufträge (plattform/auftrag.js): Bereiche wie in plattform/stufen.js des Spiels; „deine Stufe“ = die Stufe, an der das Kind gerade arbeitet
+    auftragBereiche: [{ id: 'k', name: 'Kontospiel', stufen: ['Mit Sicherheitsnetz', 'Karten allein legen', 'Rechnen und prüfen', 'Kopfrechnen'] }],
     icon: 'kontospiel/icons/icon-192.png',                 // App-Icon (Seitenleiste des Lehrkraft-Bereichs)
     titel: 'Kontospiel',
     kurz: 'Kontospiel',
@@ -40,12 +42,15 @@ window.KATALOG = [
     start: 'kontospiel/index.html',               // Ordner kontospiel/ neben plattform.html
     auswertung: 'kontospiel/lehrkraft.html',      // Auswertung für Lehrkräfte (Partien aus act/<Code>, g = 'kontospiel')
     auswertungKind: 'kontospiel/lehrkraft.html#/kind/',   // + Code: Seite eines Kindes
-    seiten: [['uebersicht', 'Übersicht', 'home', 'kontospiel/lehrkraft.html#/'], ['fehler', 'Fehleranalyse', 'crosshairs', 'kontospiel/lehrkraft.html#/fehler']],
+    seiten: [['uebersicht', 'Übersicht', 'home', 'kontospiel/lehrkraft.html#/'], ['fehler', 'Fehleranalyse', 'crosshairs', 'kontospiel/lehrkraft.html#/fehler'],
+      ['vorgaben', 'Vorgaben', 'gear', 'kontospiel/lehrkraft.html#/vorgaben']],
     bereit: true
   },
   {
-    id: 'rechentrainer',
-    icon: 'zehneruebergang/icons/icon-192.png',                 // App-Icon (Seitenleiste des Lehrkraft-Bereichs)                          // Kennung bleibt (wie in der Verwaltung)
+    id: 'rechentrainer',                          // Kennung bleibt (wie in der Verwaltung)
+    // Pflicht-Aufträge (plattform/auftrag.js): Bereiche wie in plattform/stufen.js des Spiels; „deine Stufe“ = die Stufe, an der das Kind gerade arbeitet
+    auftragBereiche: [20, 100, 1000].flatMap(rg => [['p', 'Plus'], ['m', 'Minus'], ['pm', 'Plus und Minus']].map(([k, n]) => ({ id: k + rg, name: n + ' bis ' + rg, stufen: ['Geführt', 'Frei'] }))),
+    icon: 'zehneruebergang/icons/icon-192.png',                 // App-Icon (Seitenleiste des Lehrkraft-Bereichs)
     titel: 'Übung Zehnerübergang',
     kurz: 'Zehnerübergang',
     symbol: '<img src="zehneruebergang/icons/icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',   // App-Icon
@@ -61,6 +66,8 @@ window.KATALOG = [
   },
   {
     id: 'vorzeichen-labor',
+    // Pflicht-Aufträge (plattform/auftrag.js): Bereiche wie in plattform/stufen.js des Spiels; „deine Stufe“ = die Stufe, an der das Kind gerade arbeitet
+    auftragBereiche: [{ id: 'v', name: 'Vorzeichen-Labor', stufen: ['Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Roboter'] }],
     icon: 'vorzeichen-labor/icons/icon-192.png',        // App-Icon (Seitenleiste des Lehrkraft-Bereichs)
     titel: 'Vorzeichen-Labor',
     kurz: 'Vorzeichen-Labor',
@@ -71,14 +78,15 @@ window.KATALOG = [
     start: 'vorzeichen-labor/index.html',              // Ordner vorzeichen-labor/ neben plattform.html
     auswertung: 'vorzeichen-labor/lehrkraft.html',     // Auswertung für Lehrkräfte (Runden aus act/<Code>, g = 'vorzeichen-labor')
     auswertungKind: 'vorzeichen-labor/lehrkraft.html#/kind/',   // + Code: Seite eines Kindes
-    seiten: [['uebersicht', 'Übersicht', 'home', 'vorzeichen-labor/lehrkraft.html#/'], ['fehler', 'Fehleranalyse', 'crosshairs', 'vorzeichen-labor/lehrkraft.html#/fehler']],
+    seiten: [['uebersicht', 'Übersicht', 'home', 'vorzeichen-labor/lehrkraft.html#/'], ['fehler', 'Fehleranalyse', 'crosshairs', 'vorzeichen-labor/lehrkraft.html#/fehler'],
+      ['vorgaben', 'Vorgaben', 'gear', 'vorzeichen-labor/lehrkraft.html#/vorgaben']],
     bereit: true
   },
   {
     id: 'plumi-arena',
     icon: 'plumi-monster/icons/icon-192.png',                // App-Icon (Seitenleiste des Lehrkraft-Bereichs)
-    titel: 'Additions- und Subtraktionsmonster',
-    kurz: 'PluMi-Monster',
+    titel: 'PluMiverse',
+    kurz: 'PluMiverse',
     symbol: '<img src="plumi-monster/icons/icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',   // App-Icon
     bereich: 'Zahlen und Rechnen',
     zweck: 'Festigen',
@@ -92,22 +100,35 @@ window.KATALOG = [
   },
   {
     id: 'prozent-laden',
+    // Pflicht-Aufträge (plattform/auftrag.js): Bereiche wie in plattform/stufen.js des Spiels; „deine Stufe“ = die Stufe, an der das Kind gerade arbeitet
+    auftragBereiche: [{ id: 'W', name: 'Prozentwert (Rabattschilder)', stufen: [] }, { id: 'G', name: 'Grundwert (Inventur)', stufen: [] }, { id: 'p', name: 'Prozentsatz (Preistafel)', stufen: [] }],
+    auftragOrte: [{ k: 'laden', t: 'Schichten im eigenen Laden', kurz: 'im Laden' }],
     icon: 'prozent-laden/icons/icon-192.png',             // App-Icon (Seitenleiste des Lehrkraft-Bereichs)
     titel: 'Prozent-Laden',
     kurz: 'Prozent-Laden',
     symbol: '<img src="prozent-laden/icons/icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',   // App-Icon
     bereich: 'Zahlen und Rechnen',
     zweck: 'Verstehen',
-    beschreibung: 'Einführung der Prozentrechnung (Klasse 7 bis 9) im Laden und in Situationen aus der Berufsorientierung. Die Kinder ordnen wie im Heft zu, was gegeben und was gesucht ist (Prozentwert, Grundwert oder Prozentsatz, gemischt). Gerechnet wird mit einem Werkzeug: Dreisatz, Formel-Dreieck, Faktor oder Prozentstreifen. Ein Taschenrechner ist immer dabei. Die Lehrkraft schaltet Wege und Bereiche frei und wählt die Zahlen (leicht, mittel, schwer). Vier Stufen von „Mit Sicherheitsnetz“ bis „Sachaufgaben“.',
+    beschreibung: 'Prozent-Welt (Klasse 7 bis 9): In der Werkstatt entdecken die Kinder in 8 Stationen, was Prozent bedeutet, und sammeln Merksätze im Werkstattheft. Im Kaufhaus üben sie in drei Abteilungen (Prozentwert W, Grundwert G, Prozentsatz p) mit vier Stufen nacheinander. Im eigenen Laden bedienen sie Kunden mit gemischten Fragen und richten den Laden mit Prozent-Coins ein. Wie im Heft ordnen sie immer zuerst, was gegeben und was gesucht ist, und rechnen mit Dreisatz, Formel oder Faktor.',
     start: 'prozent-laden/index.html',                   // Ordner prozent-laden/ neben plattform.html
     auswertung: 'prozent-laden/lehrkraft.html',          // Auswertung für Lehrkräfte (Runden aus act/<Code>, g = 'prozent-laden')
     auswertungKind: 'prozent-laden/lehrkraft.html#/kind/',   // + Code: Seite eines Kindes
+    // Teile für Aufträge der Lehrkraft (Spiele und Auftrag → „Was genau?“). Das Spiel zählt ab dem Auftrag selbst mit.
+    auftragTeile: [
+      { k: 'abt-W', t: 'Abteilung W (Prozentwert) auf der eigenen Stufe', einheit: 'Runden' },
+      { k: 'abt-G', t: 'Abteilung G (Grundwert) auf der eigenen Stufe', einheit: 'Runden' },
+      { k: 'abt-p', t: 'Abteilung p (Prozentsatz) auf der eigenen Stufe', einheit: 'Runden' },
+      { k: 'laden', t: 'Schichten im eigenen Laden', einheit: 'Schichten' },
+      { k: 'werkstatt', t: 'Stationen in der Werkstatt (die nächsten offenen)', einheit: 'Stationen' }
+    ],
     seiten: [['uebersicht', 'Übersicht', 'home', 'prozent-laden/lehrkraft.html#/'], ['fehler', 'Fehleranalyse', 'crosshairs', 'prozent-laden/lehrkraft.html#/fehler'],
       ['vorgaben', 'Vorgaben', 'gear', 'prozent-laden/lehrkraft.html#/vorgaben']],
     bereit: true
   },
   {
     id: 'bruch-pizzeria',
+    // Pflicht-Aufträge (plattform/auftrag.js): Bereiche wie in plattform/stufen.js des Spiels; „deine Stufe“ = die Stufe, an der das Kind gerade arbeitet
+    auftragBereiche: [['Brüche verstehen'], ['Erweitern, Kürzen und Vergleichen'], ['Addieren und Subtrahieren'], ['Unechte Brüche und gemischte Zahlen'], ['Zahlenstrahl'], ['Malnehmen']].map(([n], i) => ({ id: 'b' + (i + 1), name: 'Bereich ' + (i + 1) + ' (' + n + ')', stufen: [] })),
     icon: 'bruch-pizzeria/icons/icon-192.png',            // App-Icon (Seitenleiste des Lehrkraft-Bereichs)
     titel: 'Bruch-Pizzeria',
     kurz: 'Bruch-Pizzeria',
@@ -121,6 +142,21 @@ window.KATALOG = [
     seiten: [['uebersicht', 'Übersicht', 'home', 'bruch-pizzeria/lehrkraft.html#/'], ['fehler', 'Fehleranalyse', 'crosshairs', 'bruch-pizzeria/lehrkraft.html#/fehler'],
       ['vorgaben', 'Vorgaben', 'gear', 'bruch-pizzeria/lehrkraft.html#/vorgaben']],
     bereit: true
+  },
+  {
+    // Würfelnetz-Falter: noch im Aufbau (nur Bereich 1). Sichtbar NUR für Testkinder (Testmodus in der Verwaltung).
+    // Wenn das Spiel fertig ist: die Zeile „get bereit()“ durch „bereit: true“ ersetzen.
+    id: 'wuerfelnetz',
+    auftragBereiche: [{ id: 'w1', name: 'Würfel verstehen', stufen: ['Teile sammeln', 'Klebestreifen', 'Fläche für Fläche', 'Wohin kommt sie?'] }],
+    icon: 'wuerfelnetz-falter/icons/icon-192.png',
+    titel: 'Würfelnetz-Falter',
+    kurz: 'Würfelnetz-Falter',
+    symbol: '<img src="wuerfelnetz-falter/icons/icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',
+    bereich: 'Raum und Form',
+    zweck: 'Verstehen',
+    beschreibung: 'Würfel und Würfelnetze Schritt für Schritt verstehen.',
+    start: 'wuerfelnetz-falter/index.html',
+    get bereit() { return !!(window.ZTest && ZTest.jetzt()); }
   }
 ];
 
@@ -139,7 +175,7 @@ window.ZAHLORAMA_INFO = {
     'Zahlorama ist eine Lernplattform mit Mathespielen für die Grund-, Mittel- und Förderschule.',
     'Die Kinder melden sich mit ihrem Code an und sehen nur die Spiele, die du freigeschaltet hast. Die Spiele zeigen Fehler nicht einfach an, sondern helfen in kleinen Schritten weiter.',
     'Du schaltest Spiele für die ganze Klasse oder einzelne Kinder frei, gibst Aufträge, legst Einstellungen je Spiel fest und siehst in den Auswertungen, wer übt, wo jedes Kind steht und wer Hilfe braucht. Alle Angaben beruhen nur auf echten Spieldaten.',
-    'Jedes Kind hat ein eigenes Monster. Es wächst mit jedem Üben und begleitet das Kind über die Schuljahre hinweg. Heute ist es in den Monster-Spielen dabei; nach und nach kommt es in weitere Spiele. Die Kinder statten es mit Gegenständen aus, die sie sich erspielen. Das Monster belohnt Üben, nicht Glück oder Geld.',
+    'Jedes Kind hat ein eigenes Monster. Es wächst mit jedem Üben und begleitet das Kind über die Schuljahre hinweg. Heute ist es in den Monster-Spielen und im Prozent-Laden dabei; nach und nach kommt es in weitere Spiele. Die Kinder statten es mit Gegenständen aus, die sie sich erspielen. Das Monster belohnt Üben, nicht Glück oder Geld.',
     '„Im Lehrplan ab Jgst. …“ zeigt, wann ein Thema laut LehrplanPLUS Bayern zum ersten Mal vorkommt. Die Spiele eignen sich genauso zum Wiederholen und Fördern in späteren Klassen.'
   ],
   zwecke: [['Entdecken', 'eine Regel selbst herausfinden'], ['Verstehen', 'Neues schrittweise erlernen'], ['Üben', 'einen Rechenweg sicher anwenden'], ['Festigen', 'bis zur Automatisierung trainieren']]
@@ -162,9 +198,12 @@ window.ZAHLORAMA_INFO = {
       { titel: 'Negative Zahlen addieren und subtrahieren', ab: 6, zweck: 'Entdecken und Verstehen', punkte: ['Guthaben- und Schuldenkarten nehmen oder abgeben, den Kontostand am Zahlenstrahl verfolgen', 'Vier Stufen: Mit Sicherheitsnetz → Karten allein legen → Rechnen und prüfen → Kopfrechnen'] }] },
     'vorzeichen-labor': { teile: [
       { titel: 'Multiplikation mit negativen Zahlen', ab: 6, zweck: 'Entdecken', punkte: ['Ein Roboter springt auf dem Zahlenstrahl. Die Kinder füllen eine Regel-Tafel und finden die Vorzeichenregel selbst.', 'Vier Stufen von „Mit Sicherheitsnetz“ bis „Ohne Roboter“'] }] },
-    'prozent-laden': { teile: [
-      { titel: 'Prozentrechnung (Prozentwert, Grundwert, Prozentsatz)', ab: 7, zweck: 'Verstehen und Üben', punkte: ['Im Laden und in Situationen aus der Berufsorientierung: erst zuordnen, was gegeben und was gesucht ist, dann mit einem Werkzeug rechnen (Dreisatz, Formel-Dreieck, Faktor oder Prozentstreifen). Ein Taschenrechner ist immer dabei.', 'Vier Stufen bis zu Sachaufgaben. Du wählst Wege, Bereiche und Zahlen (leicht, mittel, schwer).'] }] },
-    'bruch-pizzeria': { kurz: 'Sechs Bereiche mit vier bis sechs Stufen. Jede Aufgabe läuft in kleinen Schritten mit Hilfe in drei Stufen. Du wählst die Nenner und die sichtbaren Bereiche (auch als Grundpaket für Förderklassen).', teile: [
+    'prozent-laden': { kurz: 'Die Prozent-Welt hat drei Orte: Werkstatt, Kaufhaus und den eigenen Laden. Die Kinder ordnen immer zuerst, was gegeben und was gesucht ist. Prozent-Coins aus dem Laden fließen in die Einrichtung, Erfahrung in das Monster.', teile: [
+      { titel: 'Werkstatt: Was ist Prozent?', ab: 7, zweck: 'Entdecken und Verstehen', punkte: ['8 Stationen: Hunderterfeld, das Ganze ist 100 %, Teil und Ganzes, wichtige Anteile, G p W ordnen, Dreisatz, Faktor, Formel-Dreieck', 'Ausprobieren, drei Fragen, dann ein Merksatz fürs Werkstattheft. Keine Prozent-Coins, kein Zeitdruck.', 'Die Stationen 6 bis 8 gibst du frei (Vorgaben).'] },
+      { titel: 'Kaufhaus: Prozentwert, Grundwert, Prozentsatz', ab: 7, zweck: 'Üben', punkte: ['Drei Abteilungen: W (Rabattschilder), G (Inventur), p (Preistafel)', 'Je vier Stufen nacheinander, von „Mit Sicherheitsnetz“ bis Sachaufgaben. Geschafft: mindestens 7 Punkte, höchstens 3 Aufgaben mit Hilfe.', 'Rechnen mit Dreisatz, Formel-Dreieck, Faktor oder Prozentstreifen, Taschenrechner immer dabei'] },
+      { titel: 'Eigener Laden: gemischt anwenden', ab: 7, zweck: 'Festigen', punkte: ['Schichten mit 10 Kunden, die gemischt nach W, G oder p fragen. Die Schwierigkeit passt sich je Typ an.', 'Öffnet ab Stufe 2 einer Abteilung, sofort oder gar nicht (deine Wahl). Aufträge mit Anzahl (z. B. 3 Schichten) zählt das Spiel selbst.'] }
+    ] },
+    'bruch-pizzeria': { kurz: 'Sechs Bereiche mit vier bis sechs Stufen. Jede Aufgabe läuft in kleinen Schritten mit Hilfe in drei Stufen; die erste Aufgabe erklärt das Monster. Eine Stufe öffnet sich nach 2 Runden mit mindestens 9 Punkten in der Stufe davor. Du wählst die Nenner und die sichtbaren Bereiche (auch als Grundpaket für Förderklassen) und kannst Stufen freischalten. In der eigenen Pizzeria bedienen die Kinder in einer Schicht Gäste mit Aufgaben aus geschafften Stufen, verdienen Pizza-Coins und richten ihre Pizzeria ein (Sie können die Pizzeria schließen und die Zahl der Gäste festlegen).', teile: [
       { titel: 'Brüche verstehen', ab: 6, zweck: 'Verstehen', punkte: ['Zähler und Nenner, gleich große Teile, Brüche darstellen, ablesen und vergleichen'] },
       { titel: 'Erweitern, Kürzen und Vergleichen', ab: 6, zweck: 'Verstehen und Üben', punkte: ['Mit gemeinsamem Nenner vergleichen'] },
       { titel: 'Addieren und Subtrahieren', ab: 6, zweck: 'Verstehen und Üben', punkte: [] },

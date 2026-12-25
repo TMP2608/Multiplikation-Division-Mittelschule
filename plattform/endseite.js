@@ -1,6 +1,6 @@
 /* =========================================================================
-   Zahlorama – Endseite der normalen Spiele (nicht Mathemonster)
-   Datei: plattform/endseite.js · Version 1.0.1 (13.12.2026)
+   Zahlorama – Endseite der normalen Spiele (nicht MuDiverse)
+   Datei: plattform/endseite.js · Version 1.3.0 (23.12.2026: Vorlesen über plattform/vorlesen.js)
 
    Alle normalen Spiele zeigen am Ende einer Runde dieselbe Seite:
    Lob mit Namen · große Zahl „x von y richtig“ · ein Lob-Satz mit 🔊 · höchstens drei Knöpfe.
@@ -14,9 +14,13 @@
          { text: 'Nochmal üben', aktion: () => … },                 // 1. Knopf = Hauptknopf
          { text: 'Fehler-Aufgaben üben', aktion: () => … },         // optional, spieleigen
          { text: 'Zur Startseite', aktion: () => … }
-       ]
+       ],
+       hinweis: { text: 'Super! Stufe 2 ist jetzt offen.', art: 'neu' }   // optional (plattform/stufen.js): neu | sicher | geschafft
      });
      ZEndseite.schliessen();   // schließt die Seite (passiert auch automatisch beim Tippen auf einen Knopf)
+     ZEndseite.auftrag(info);  // kommt von plattform/auftrag.js (über den Spielkern), vor oder nach zeigen():
+                               // Abschnitt „Deine Aufgabe“ mit Balken; ist sie gerade fertig: „Aufgabe geschafft!“,
+                               // Konfetti und Hauptknopf „Zu meinen Aufgaben“. Ohne Auftrag bleibt die Seite wie bisher.
 
    Beachtet die Einstellungen des Kindes (plattform/einstellungen.js):
    data-pe-bewegung="wenig" → kein Konfetti, keine Animation · --pe-schrift-faktor → große Schrift ·
@@ -38,7 +42,7 @@
                satz: ['Üben macht stark. Probier es gleich noch einmal!', 'Jede Runde macht dich besser.'] }
   ];
 
-  var host = null, root = null, letzte = {};
+  var host = null, root = null, letzte = {}, jetzt = null, afWartet = null;
 
   function wahl(liste, stufe, art) {   // nicht zweimal hintereinander derselbe Satz
     var k = stufe + art, i = Math.floor(Math.random() * liste.length);
@@ -56,6 +60,7 @@
   var kannSprechen = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
   function sprechen(text) {
     if (!kannSprechen) return;
+    if (window.ZVorlesen) { ZVorlesen.sprechen(text); return; }   // gemeinsame Stimme und Knopf (plattform/vorlesen.js)
     try {
       speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text); u.lang = 'de-DE'; u.rate = 0.9;
@@ -90,7 +95,7 @@
     '.zahl{font-size:min(calc(72px*var(--f)),38cqw);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}',
     '.von{font-size:min(calc(18px*var(--f)),9cqw);font-weight:700;color:var(--leise);margin-top:4px}',
     '.satz{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 22px;font-size:calc(19px*var(--f));line-height:1.35;font-weight:600}',
-    '.laut{flex:none;width:46px;height:46px;border-radius:50%;border:2px solid var(--akzent);background:var(--karte);color:var(--akzent);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}',
+    '.laut{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--akzent);background:var(--karte);color:var(--akzent);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}',
     '.knoepfe{display:grid;gap:10px}',
     'button.k{width:100%;min-height:calc(56px*var(--f));border-radius:16px;font:inherit;font-size:calc(19px*var(--f));font-weight:750;cursor:pointer;padding:8px 14px;',
     'border:2px solid var(--linie);background:var(--karte);color:var(--text);box-shadow:0 3px 0 var(--linie)}',
@@ -98,6 +103,19 @@
     ':host(.kontrast) button.k.haupt{background:#0039a6}',
     'button:active{transform:translateY(2px)}',
     'button:focus-visible{outline:4px solid #f59e0b;outline-offset:3px}',
+    /* Hinweis zur Stufe (plattform/stufen.js) */
+    '.hw-z{margin:0 0 16px}.hw{display:inline-block;padding:8px 16px;border-radius:999px;font-weight:800;font-size:calc(16px*var(--f));line-height:1.3;background:#e0e7ff;color:#1e3a8a}',
+    '.hw.neu,.hw.sicher{background:#dcfce7;color:#14532d}.hw.geschafft{background:#ffedd5;color:#7c2d12}',
+    ':host(.kontrast) .hw{background:#fff;color:#000;border:3px solid #000}',
+    /* Deine Aufgabe (plattform/auftrag.js) */
+    '.af{margin:0 0 16px;padding:12px 16px;border-radius:18px;background:#eef2ff;text-align:left;border:2px solid transparent}',
+    '.af b{display:block;font-size:calc(14px*var(--f));color:var(--leise);font-weight:750}',
+    '.af .aft{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:calc(18px*var(--f));font-weight:800;margin:2px 0 8px}',
+    '.af .afb{height:12px;border-radius:6px;background:#dbe3f3;overflow:hidden}.af .afb i{display:block;height:100%;border-radius:6px;background:#16a34a;transition:width .8s}',
+    '.af.ok{background:#dcfce7;border-color:#86efac}.af.ok b{color:#14532d}.af.ok .aft{color:#14532d}',
+    '.af.nein{background:transparent;padding:0;text-align:center}.af.nein span{color:var(--leise);font-size:calc(15px*var(--f));font-weight:600}',
+    '@media (prefers-color-scheme:dark){:host(:not(.hell)) .af{background:#26324a}:host(:not(.hell)) .af .afb{background:#3a4653}:host(:not(.hell)) .af.ok{background:#173d27;border-color:#2f7a48}:host(:not(.hell)) .af.ok b,:host(:not(.hell)) .af.ok .aft{color:#bbf7d0}:host(:not(.hell)) .af.nein{background:transparent}}',
+    ':host(.kontrast) .af{background:#fff;border:3px solid #000}:host(.kontrast) .af .afb i{background:#00561b}',
     /* Einblenden */
     '.karte{animation:rein .45s cubic-bezier(.2,.8,.2,1) both}',
     '@keyframes rein{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}',
@@ -120,6 +138,7 @@
     var s = 0; while (s < LOB.length - 1 && anteil < LOB[s].ab) s++;
     var titel = mitName(wahl(LOB[s].titel, s, 't'), name), satz = wahl(LOB[s].satz, s, 's');
     var knoepfe = (o.knoepfe || []).filter(function (k) { return k && k.text; }).slice(0, 3);
+    var hw = o.hinweis && o.hinweis.text ? o.hinweis : null, hwArt = hw && /^(neu|sicher|geschafft)$/.test(hw.art || '') ? hw.art : 'info';
 
     schliessen();
     host = document.createElement('zahlorama-endseite');
@@ -130,8 +149,8 @@
     if (d.getAttribute('data-theme') === 'light') host.classList.add('hell');
 
     var U = 2 * Math.PI * 80, ziel = U * (1 - anteil);
-    var vorlesen = titel + ' Du hast ' + richtig + ' von ' + gesamt + ' Aufgaben richtig. ' + satz;
-    root.innerHTML = '<style>' + CSS + '</style>' +
+    var vorlesen = titel + ' Du hast ' + richtig + ' von ' + gesamt + ' Aufgaben richtig. ' + satz + (hw ? ' ' + hw.text : '');
+    root.innerHTML = '<style>' + CSS + (window.ZVorlesen ? ZVorlesen.css : '') + '</style>' +
       '<div class="grund"><div class="karte" role="dialog" aria-modal="true" aria-labelledby="t">' +
       '<div class="konfetti" aria-hidden="true"></div>' +
       '<h1 id="t">' + esc(titel) + '</h1>' +
@@ -139,15 +158,16 @@
       '<svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="zverlauf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>' +
       '<circle class="bahn" cx="90" cy="90" r="80"/><circle class="wert" cx="90" cy="90" r="80" stroke-dasharray="' + U.toFixed(1) + '" stroke-dashoffset="' + (ruhig ? ziel : U).toFixed(1) + '"/></svg>' +
       '<div class="mitte"><span class="zahl">' + richtig + '</span><span class="von">von ' + gesamt + ' richtig</span></div></div>' +
-      '<p class="satz"><span>' + esc(satz) + '</span>' + (kannSprechen ? '<button class="laut" type="button" aria-label="Vorlesen">🔊</button>' : '') + '</p>' +
+      '<p class="satz"><span>' + esc(satz) + '</span>' + (kannSprechen ? '<button class="laut" type="button" aria-label="Vorlesen">' + (window.ZVorlesen ? ZVorlesen.icon() : '🔊') + '</button>' : '') + '</p>' +
+      (hw ? '<p class="hw-z"><span class="hw ' + hwArt + '">' + esc(hw.text) + '</span></p>' : '') +
+      '<div class="af-z"></div>' +
       '<div class="knoepfe">' + knoepfe.map(function (k, i) { return '<button class="k' + (i === 0 ? ' haupt' : '') + '" type="button" data-i="' + i + '">' + esc(k.text) + '</button>'; }).join('') + '</div>' +
       '</div></div>';
     document.body.appendChild(host);
+    jetzt = { knoepfe: knoepfe, ruhig: ruhig, vorlesen: vorlesen };
 
-    var laut = root.querySelector('.laut'); if (laut) laut.addEventListener('click', function () { sprechen(vorlesen); });
-    Array.prototype.forEach.call(root.querySelectorAll('button.k'), function (b) {
-      b.addEventListener('click', function () { var k = knoepfe[+b.getAttribute('data-i')]; schliessen(); if (k.aktion) k.aktion(); });
-    });
+    var laut = root.querySelector('.laut'); if (laut) laut.addEventListener('click', function () { sprechen(jetzt ? jetzt.vorlesen : vorlesen); });
+    knoepfeBinden();
     // Ring füllt sich, Konfetti ab 80 %
     if (!ruhig) {
       requestAnimationFrame(function () { requestAnimationFrame(function () { var w = root && root.querySelector('.wert'); if (w) w.setAttribute('stroke-dashoffset', ziel.toFixed(1)); }); });
@@ -157,12 +177,45 @@
         kf.innerHTML = h;
       }
     }
+    if (afWartet && Date.now() - afWartet.t < 8000) auftrag(afWartet.info);
+    afWartet = null;
     return { titel: titel, satz: satz, vorlesen: vorlesen };
+  }
+  function knoepfeBinden() {
+    Array.prototype.forEach.call(root.querySelectorAll('button.k'), function (b) {
+      b.addEventListener('click', function () { var k = jetzt.knoepfe[+b.getAttribute('data-i')]; schliessen(); if (k && k.aktion) k.aktion(); });
+    });
+  }
+  function konfetti() {
+    var kf = root && root.querySelector('.konfetti'); if (!kf || jetzt.ruhig) return;
+    var farben = ['#f97316', '#2563eb', '#16a34a', '#a855f7', '#eab308', '#ec4899'], h = '';
+    for (var i = 0; i < 36; i++) h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + farben[i % farben.length] + ';animation-delay:' + (Math.random() * 0.5).toFixed(2) + 's;animation-duration:' + (1.3 + Math.random() * 0.9).toFixed(2) + 's"></i>';
+    kf.innerHTML = h;
+  }
+  /* Abschnitt „Deine Aufgabe“ (plattform/auftrag.js). info = { zaehlt, text, n, soll, einheit, anteil, fertigJetzt, alleFertig, rest, basis } */
+  function auftrag(info) {
+    if (!info) return;
+    if (!host || !root) { afWartet = { info: info, t: Date.now() }; return; }
+    var z = root.querySelector('.af-z'); if (!z) return;
+    if (!info.zaehlt) { z.innerHTML = '<div class="af nein"><span>Diese Runde zählt nicht für deine Aufgabe.</span></div>'; return; }
+    var menge = function (n) { return info.einheit === 'minuten' ? n + (n === 1 ? ' Minute' : ' Minuten') : n + (n === 1 ? ' Runde' : ' Runden'); };
+    var ok = !!info.fertigJetzt, titel = ok ? (info.alleFertig ? 'Alle Aufgaben geschafft!' : 'Aufgabe geschafft!') : info.rest || '';
+    z.innerHTML = '<div class="af' + (ok ? ' ok' : '') + '" role="status"><b>' + (ok ? (info.alleFertig ? 'Jetzt darfst du frei spielen.' : 'Deine Aufgabe') : 'Deine Aufgabe') + '</b>'
+      + '<div class="aft"><span>' + esc(titel) + '</span><span>' + Math.min(info.n, info.soll) + ' von ' + menge(info.soll) + '</span></div>'
+      + '<div class="afb" role="img" aria-label="' + Math.min(info.n, info.soll) + ' von ' + menge(info.soll) + '"><i style="width:' + Math.round(Math.max(0, Math.min(1, +info.anteil || 0)) * 100) + '%"></i></div></div>';
+    jetzt.vorlesen += ' ' + titel + ' ' + Math.min(info.n, info.soll) + ' von ' + menge(info.soll) + '.';
+    if (ok) {
+      var zu = { text: 'Zu meinen Aufgaben', aktion: function () { location.href = (info.basis || '../') + 'plattform.html#/kind'; } };
+      jetzt.knoepfe = [zu].concat(jetzt.knoepfe.filter(function (k) { return k.text !== zu.text; })).slice(0, 3);
+      var kn = root.querySelector('.knoepfe');
+      if (kn) { kn.innerHTML = jetzt.knoepfe.map(function (k, i) { return '<button class="k' + (i === 0 ? ' haupt' : '') + '" type="button" data-i="' + i + '">' + esc(k.text) + '</button>'; }).join(''); knoepfeBinden(); }
+      konfetti();
+    }
   }
   function schliessen() {
     if (kannSprechen) try { speechSynthesis.cancel(); } catch (e) { /* */ }
     if (host && host.parentNode) host.parentNode.removeChild(host);
-    host = root = null;
+    host = root = null; jetzt = null;
   }
-  window.ZEndseite = { zeigen: zeigen, schliessen: schliessen, offen: function () { return !!host; }, version: '1.0.1' };
+  window.ZEndseite = { zeigen: zeigen, schliessen: schliessen, auftrag: auftrag, offen: function () { return !!host; }, version: '1.3.0' };
 })();

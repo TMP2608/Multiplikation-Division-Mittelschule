@@ -80,7 +80,7 @@
       return '<div class="ds-app' + (dsRail ? ' rail' : '') + '">'
         + '<aside class="ds-side" aria-label="Navigation"><div class="ds-brand"><span class="ds-logo">' + LOGO + '</span>' + ZRahmen.marke() + '<button class="ds-ibtn ds-close" data-ds="close" aria-label="Menü schließen">' + ic('x') + '</button></div>'
         + '<div class="ds-unis" aria-hidden="true"><i style="background:#0e9384"></i><i style="background:#6a4ce2"></i><i style="background:#2f7fd6"></i></div>'
-        + ZRahmen.seitenleiste({ ic, basis: '../', wo: SPIEL, seite: s.active, klasse: C.K.T.className, T: C.K.T, sv: C.istSchulVerwaltung(), eigen: (wo, k) => 'data-go="#/' + (k === 'uebersicht' ? '' : k) + '"' })
+        + ZRahmen.seitenleiste({ ic, basis: '../', wo: SPIEL, seite: s.active, klasse: C.K.T.className, schule: C.K.schoolName || '', sid: C.K.sid, T: C.K.T, sv: C.istSchulVerwaltung(C.K.sid), eigen: (wo, k) => 'data-go="#/' + (k === 'uebersicht' ? '' : k) + '"' })
         + '<div class="ds-sfoot">' + themeSwitch()
         + '<button class="ds-ni ds-railbtn" data-ds="rail" title="Seitenleiste ein- oder ausklappen">' + ic(dsRail ? 'sidebar-expand' : 'sidebar-collapse') + '<span class="ds-nl">Einklappen</span></button></div></aside>'
         + '<div class="ds-scrim" data-ds="close"></div>'
@@ -195,5 +195,5 @@
     return R;
   }
 
-  window.ZAuswertungLK = { einrichten, version: '1.0.0' };
+  window.ZAuswertungLK = { einrichten, version: '1.1.0' };
 })();

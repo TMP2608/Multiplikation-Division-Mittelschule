@@ -6,6 +6,8 @@
    katalog.js, Feld „seiten“), für die Schul-Verwaltung zusätzlich „Schule“.
    Jede Seite behält Kopfzeile, Fußbereich und Daten; nur die Einträge sind gleich.
    Ein neues Spiel erscheint hier, sobald es in katalog.js „seiten“ hat.
+   Oben steht das Feld „Klasse · Schule“ (24.12.2026): Ein Tipp öffnet auf der Lernplattform die Liste aller
+   Klassen (nach Schulen) mit „Neue Klasse“ und „Schul-Verwaltung“; in den Spielen führt es zur Startseite.
    ========================================================================= */
 (function () {
   'use strict';
@@ -33,7 +35,17 @@
       + 'body.ds a.ds-ni{text-decoration:none}'
       + 'body.ds .ds-ni .zr-ico{width:20px;height:20px;border-radius:5px;flex:none;margin:0 -1px;object-fit:cover}'
       + '.ds-app.rail .ds-ni.zr-sub{padding:0}'
-      + '@media (max-width:1100px) and (min-width:761px){.ds-app .ds-ni.zr-sub{padding:0}}';
+      + '@media (max-width:1100px) and (min-width:761px){.ds-app .ds-ni.zr-sub{padding:0}}'
+      + 'body.ds .zr-wechsel{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;margin:2px 0 8px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}'
+      + 'body.ds .zr-wechsel:hover{border-color:var(--acc);background:var(--hover)}'
+      + 'body.ds .zr-wechsel:focus-visible{outline:none;box-shadow:var(--ring)}'
+      + 'body.ds .zr-wechsel .zr-w-t{display:flex;flex-direction:column;min-width:0;flex:1}'
+      + 'body.ds .zr-wechsel small{font-size:11.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + 'body.ds .zr-wechsel b{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + 'body.ds .zr-wechsel .ic{width:18px;height:18px;color:var(--ink2);flex:none}'
+      + '.ds-app.rail .zr-wechsel .zr-w-t{display:none}.ds-app.rail .zr-wechsel{justify-content:center;padding:8px 0}'
+      + '@media (max-width:1100px) and (min-width:761px){.ds-app .zr-wechsel .zr-w-t{display:none}.ds-app .zr-wechsel{justify-content:center;padding:8px 0}}'
+      + 'body.ds-nav-open .ds-side .zr-wechsel .zr-w-t{display:flex}body.ds-nav-open .ds-side .zr-wechsel{justify-content:flex-start;padding:8px 12px}';
     (document.head || document.documentElement).appendChild(st);
   }
 
@@ -43,11 +55,26 @@
        wo:     'plattform' oder die Spiel-Kennung (z. B. 'kontospiel'),
        seite:  aktive Unterseite (z. B. 'kinder', 'fehler'),
        klasse: Klassenname (Überschrift der ersten Gruppe),
-       sv:     true, wenn das Konto die Schul-Verwaltung hat; svOffen: Anzahl offener Anfragen,
+       sv:     true, wenn das Konto an der Schule der Klasse Schul-Verwaltung ist; svOffen: Anzahl offener Anfragen,
+       sid:    Schule der Klasse (Feld „Schul-Verwaltung“ führt dorthin), schule: Name der Schule (im Feld oben),
+       wechsel:false = ohne Feld „Klasse · Schule“,
        eigen:  (wo, kennung) => Attribute für Einträge der eigenen Seite (statt href) oder '',
        T:      Klassendaten (zeigt nur die Spiele der Klasse, siehe spieleDerKlasse); ohne T alle Spiele.
                Das gerade geöffnete Spiel steht immer da.
      } */
+  // Schulen mit Schul-Verwaltung (von der Lernplattform beim Anmelden gemerkt), für Seiten ohne eigene Prüfung
+  function svAusSpeicher(sid) { try { const l = JSON.parse(sessionStorage.getItem('zr_sv') || '[]'); return sid ? l.includes(sid) : l.length > 0; } catch (e) { return false; } }
+  /* Feld „Klasse · Schule“: w = { oben, titel, unten, basis } */
+  function wechselKnopf(w, ic) {
+    stil(); ic = ic || (() => '');
+    return '<button type="button" class="zr-wechsel" data-zr-wechsel data-href="' + escH((w.basis || '') + PLATTFORM + '#/lehrkraft/start') + '" title="Klasse oder Schule wechseln" aria-haspopup="menu">'
+      + '<span class="zr-w-t"><small>' + escH(w.oben || 'Klasse') + '</small><b>' + escH(w.titel || 'Alle Klassen') + '</b>' + (w.unten ? '<small>' + escH(w.unten) + '</small>' : '') + '</span>' + ic('arrow-switch') + '</button>';
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-zr-wechsel]'); if (!b) return;
+    e.preventDefault();
+    if (typeof window.ZRahmen.onWechsel === 'function') window.ZRahmen.onWechsel(b); else location.href = b.dataset.href;
+  });
   function seitenleiste(o) {
     stil();
     const ic = o.ic || (() => ''), basis = o.basis || '', derKlasse = o.T ? spieleDerKlasse(o.T) : null;
@@ -58,14 +85,16 @@
       const kopf = (eig ? '<button type="button" ' + eig : '<a href="' + escH(href) + '"') + ' class="ttab ds-ni' + (an ? ' on' : '') + (cls ? ' ' + cls : '') + '"' + (an ? ' aria-current="page"' : '') + ' title="' + escH(titel) + '">';
       return kopf + (symbol && symbol.bild ? '<img class="zr-ico" src="' + escH(symbol.bild) + '" alt="" aria-hidden="true">' : ic(symbol)) + '<span class="ds-nl">' + escH(titel) + '</span>' + (badge ? '<em class="ds-nb" aria-label="' + badge + ' offen">' + badge + '</em>' : '') + (eig ? '</button>' : '</a>');
     };
-    let h = '<div class="ds-ng"><div class="ds-ngt">' + escH(o.klasse ? 'Klasse ' + o.klasse : 'Klasse') + '</div>'
+    const sv = !!(o.sv || svAusSpeicher(o.sid));
+    let h = (o.wechsel === false ? '' : wechselKnopf({ oben: 'Klasse', titel: o.klasse || '', unten: o.schule || '', basis }, ic))
+      + '<div class="ds-ng"><div class="ds-ngt">Klasse</div>'
       + KLASSE.map(([k, t, i]) => eintrag(basis + PLATTFORM + '#/lehrkraft/' + k, 'plattform', k, t, i, o.wo === 'plattform' && o.seite === k)).join('') + '</div>';
     if (spiele.length) h += '<div class="ds-ng"><div class="ds-ngt">Spiele</div>' + spiele.map(s => {
       const offen = o.wo === s.id, start = s.seiten[0];
       return eintrag(basis + start[3], s.id, start[0], s.kurz || s.titel, s.icon ? { bild: basis + s.icon } : 'play', false, 'zr-spiel' + (offen ? ' offen' : ''))
         + (offen ? s.seiten.map(([k, t, i, url]) => eintrag(basis + url, s.id, k, t, i, o.seite === k, 'zr-sub')).join('') : '');
     }).join('') + '</div>';
-    if (o.sv) h += '<div class="ds-ng"><div class="ds-ngt">Schule</div>' + eintrag(basis + PLATTFORM + '#/schule', 'schule', 'schule', 'Schul-Verwaltung', 'organization', o.wo === 'schule', '', o.svOffen || 0) + '</div>';
+    if (sv) h += '<div class="ds-ng"><div class="ds-ngt">Schule</div>' + eintrag(basis + PLATTFORM + '#/schule/uebersicht' + (o.sid ? '/' + encodeURIComponent(o.sid) : ''), 'schule', 'schule', 'Schul-Verwaltung', 'organization', o.wo === 'schule', '', o.svOffen || 0) + '</div>';
     // Hilfe und Mein Konto: auf allen Lehrkraft-Seiten (Seiten der Plattform)
     h += '<div class="ds-ng zr-konto">' + eintrag(basis + PLATTFORM + '#/lehrkraft/hilfe' + (o.wo === 'mudi-arena' ? '/mathemonster' : o.wo && o.wo !== 'plattform' && o.wo !== 'schule' ? '/auswertung' : ''), 'plattform', 'hilfe', 'Hilfe', 'question', o.wo === 'plattform' && o.seite === 'hilfe')
       + eintrag(basis + PLATTFORM + '#/lehrkraft/konto', 'plattform', 'konto', 'Mein Konto', 'person', o.wo === 'plattform' && o.seite === 'konto') + '</div>';
@@ -93,5 +122,5 @@
     return '<div class="kv" role="img" aria-label="Anteil ' + escH(was) + ' je Woche"><div class="kv-bars" style="--n:' + W.length + '">' + spalten + '</div></div>'
       + '<p class="kv-note">' + (mit.length ? 'Anteil der Aufgaben, die die Klasse ' + escH(was) + ' hat, je Woche (Montag bis Sonntag). Erst ab ' + MIN_WOCHE + ' Aufgaben in einer Woche steht ein Wert.' : 'Noch zu wenige Aufgaben für einen Verlauf – ab ' + MIN_WOCHE + ' Aufgaben in einer Woche erscheint ein Wert.') + '</p>';
   }
-  window.ZRahmen = { seitenleiste, marke, LOGO, KLASSE, spieleDerKlasse, wochen, wochenStart, wochenBalken };
+  window.ZRahmen = { seitenleiste, wechselKnopf, svAusSpeicher, marke, LOGO, KLASSE, spieleDerKlasse, wochen, wochenStart, wochenBalken, onWechsel: null };
 })();
