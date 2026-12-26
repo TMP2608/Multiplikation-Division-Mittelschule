@@ -20,6 +20,7 @@
 <script src="../plattform/rahmen.js"></script>
 <script src="../kern/monster-plumi.js"></script>
 <script src="../kern/monster-pizza.js"></script>
+<script src="../kern/monster-wuerfel.js"></script>
 <script src="../kern/monster-teile.js"></script>
 <script src="../kern/monster.js"></script>
 <script src="../kern/monster-szenen.js"></script>
@@ -1012,6 +1013,8 @@ body.teacher .modal .mbtns{justify-content:flex-end}
 @media (prefers-reduced-motion:reduce){.respop,.respop.out{transition:opacity .2s}.respop .rp-bar i{transition:none}}
 
 .stratbox em{font-style:normal;font-size:clamp(16px,2.3vh,21px);font-weight:900;color:#5b3df5}
+.stratbox em.zerleg i{font-style:normal}.stratbox em.zerleg .zp{color:#1565c0}.stratbox em.zerleg .zm{color:#d32f2f}
+.stratbox em.zerleg{color:#3a2400;background:rgba(255,255,255,.6);border-radius:12px;padding:4px 10px}
 
 /* ===================== Tagesmission groß ===================== */
 .dailyrow{display:flex;gap:12px;padding:10px 14px 4px;max-width:1100px;width:100%;margin:0 auto;flex:none;align-items:stretch}
@@ -2052,6 +2055,7 @@ body.quiet .mymon.hop{animation:none}
 .pchip{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.08);font-weight:800;font-size:13px;border:2px solid transparent}
 .pchip.cur{background:rgba(255,210,63,.18);border-color:var(--yellow)}.pchip.done{background:rgba(61,220,132,.15)}.pchip.locked{opacity:.55}
 .parr{font-style:normal;opacity:.5}
+button.pchip{font:inherit;font-weight:800;font-size:13px;color:inherit;cursor:pointer;min-height:40px}button.pchip:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}.pchip.open{border-color:rgba(255,255,255,.25)}.pcl{font-style:normal;display:inline-block;min-width:20px;padding:1px 6px;margin-left:2px;border-radius:999px;background:#e8463c;color:#fff;font-size:12px}
 .plock{margin:10px 0;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.08);border:2px dashed rgba(255,255,255,.3);font-weight:800}
 .tform{display:block;width:78px;height:78px;margin:0 auto}.tform svg{width:100%;height:100%}
 .pmiss{margin-top:12px;padding:12px;border-radius:16px;background:rgba(255,255,255,.07);text-align:left}
@@ -2280,6 +2284,15 @@ function pmStrategy(st){
   if (st.op === 'gap') t = 'Wie viel fehlt von ' + fmt(st.a) + ' bis ' + fmt(st.b) + '? ' + t + '. Zusammen: ' + fmt(st.ans);
   if (st.op === 'gapm') t = 'Wie viel musst du wegnehmen? ' + t + '. Zusammen: ' + fmt(st.ans);
   return t;
+}
+// Zehnerübergang: zweite Zahl zerlegen (Entscheidung 25.12.2026, nur PluMiverse). Nur wenn ein Sprung am Zehner geteilt wird.
+function pmZerlegen(st){
+  if (st.op !== '+' && st.op !== '−') return '';
+  const dir = st.op === '+' ? 1 : -1, {jumps} = pmStepJumps(st);
+  const e = st.b % 10, L = jumps.length;   // nur der Zehnerübergang: genau ein geteilter Sprung, und zwar bei den Einern
+  if (!e || L !== placeParts(st.b).length + 1 || Math.abs(jumps[L - 1]) + Math.abs(jumps[L - 2]) !== e) return '';
+  const z = dir > 0 ? ' <i class="zp">+</i> ' : ' <i class="zm">−</i> ', q = ' <i class="zq">=</i> ';   // Rechenzeichen farbig: Plus blau, Minus rot
+  return 'Zerlege die ' + fmt(st.b) + ': ' + fmt(st.a) + z + fmt(st.b) + q + fmt(st.a) + z + jumps.map(j => fmt(Math.abs(j))).join(z);
 }
 function pmLine(st){
   const {from, jumps} = pmStepJumps(st);
@@ -2721,30 +2734,62 @@ const gameActive = (g = ARENA) => { const G = PLAT.games[g], U = PLAT.universes[
 // ---- Monster-Pass: Saison-Fortschritt (P.pass) und Bonus-Stufen (P.passB) getrennt ----
 const seasonStarted = S => !S.start || S.start <= Date.now();
 const seasonEnded = S => S.status === 'archived' || (S.end && S.end <= Date.now());
-function inBonus(){ const S = SEASONS[P.pass.s]; if (!S) return true; if (P.pass.pts > 0 || P.pass.claimed > 0) return false; return !seasonStarted(S) || seasonEnded(S); }
-const curPass = () => inBonus() ? P.passB : P.pass;
+// Pass je Welt (ab 2.7.0, Beschluss 14.12.2026): Jedes Kapitel hat seinen eigenen Stand in P.passK[k] = {pts, claimed}.
+// P.pass.s ist nur noch das angezeigte Kapitel; SEASONS.length = endlose Bonus-Stufen (P.passB).
+function ensurePassK(p){
+  p = p || P; if (!p) return []; const N = SEASONS.length;
+  if (!Array.isArray(p.passK) || p.passV !== 4){   // Umstellung vom fortlaufenden Pass: Kapitel vor s sind voll und abgeholt, s hat den laufenden Stand
+    const K = SEASONS.map(() => ({pts:0, claimed:0})), s0 = Math.min(Math.max(0, (p.pass && p.pass.s) | 0), N);
+    for (let k = 0; k < s0; k++) K[k] = {pts:SEASONS[k].tiers.length * WPASS_PTS, claimed:SEASONS[k].tiers.length};
+    if (s0 < N){ K[s0] = {pts:(p.pass.pts | 0), claimed:(p.pass.claimed | 0)};
+      for (let k = s0; k + 1 < N; k++){ const cap = SEASONS[k].tiers.length * WPASS_PTS; if (K[k].pts <= cap) break; K[k + 1].pts += K[k].pts - cap; K[k].pts = cap; } }   // früher ging der Überschuss ins nächste Kapitel mit
+    if (N){ p.passK = K; p.passV = 4; }
+  }
+  if (p.passK && p.passK.length < N) for (let k = p.passK.length; k < N; k++) p.passK.push({pts:0, claimed:0});
+  if (!p.pass) p.pass = {s:0, pts:0, claimed:0};
+  p.pass.s = Math.min(Math.max(0, p.pass.s | 0), N);
+  return p.passK || [];
+}
+function inBonus(){ return P.pass.s >= SEASONS.length; }
+const kapStand = k => k >= SEASONS.length ? P.passB : (ensurePassK(P)[k] || {pts:0, claimed:0});
+const curPass = () => kapStand(P.pass.s);
 const passTiers = () => { const S = SEASONS[P.pass.s]; return S && !inBonus() ? S.tiers.length : 0; };
 // Welten-Pass: Kapitel öffnen sich mit ihrer Welt, der Bonuspfad nach allen Endbossen; Sternli nur mit allen Sternen
 const allBossesFor = p => WORLDS.every((W, w) => (p.stars[worldEnd(w)] & 1) === 1);
 const allStarsFor = p => p.stars.every(v => (v & 7) === 7);
 function chapterOpenFor(p, s){ const S = SEASONS[s]; if (!S || S.w == null) return true; return S.w < 0 ? allBossesFor(p) : unlockedFor(p.stars, p.teacherUnlock, WORLD_START[S.w]); }
 const chapterOpen = s => chapterOpenFor(P, s);
-// Höchstpunktzahl im aktuellen Kapitel: volle Stufen; mehr nur, wenn das nächste Kapitel schon offen ist (der Rest geht dorthin mit)
-function passCapFor(p, s){ const S = SEASONS[s]; if (!S) return 65000; return s + 1 < SEASONS.length && chapterOpenFor(p, s + 1) ? 65000 : S.tiers.length * PASS_PTS; }
-function sternBlocked(){ const S = SEASONS[P.pass.s]; return !!(S && !inBonus() && S.tiers[S.tiers.length - 1].t === 'form' && !allStarsFor(P)); }
+const kapOf = w => SEASONS.findIndex(S => S.w === w);
+const bonusKap = () => SEASONS.findIndex(S => S.w != null && S.w < 0);
+const kapCap = k => SEASONS[k] ? SEASONS[k].tiers.length * PASS_PTS : 65000;
+const kapVoll = k => !!SEASONS[k] && kapStand(k).pts >= kapCap(k);
+const kapFertig = k => !!SEASONS[k] && kapStand(k).claimed >= SEASONS[k].tiers.length;
+const weltKapitelVoll = () => SEASONS.every((S, k) => !(S.w >= 0) || kapVoll(k));
+// Punkte gehen in das Kapitel der gespielten Welt. Ist es voll: in den Bonuspfad (wenn offen), danach in die endlosen Bonus-Stufen.
+function passFollow(w){
+  let k = kapOf(w); if (k < 0) return;
+  if (kapVoll(k)){ const b = bonusKap(); if (b >= 0 && chapterOpen(b)) k = !kapVoll(b) ? b : kapFertig(b) ? SEASONS.length : k; }
+  P.pass.s = k;
+}
+// Höchstpunktzahl im Kapitel: volle Stufen (Pass je Welt, kein Überlauf ins nächste Kapitel)
+function passCapFor(p, s){ return kapCap(s); }   // jedes Kapitel nur bis zu seiner letzten Stufe
+const sternFrei = () => allStarsFor(P) && weltKapitelVoll();   // Sternli: alle Sterne, alle vier Kapitel voll (Endbosse: Bonuspfad offen)
+function sternBlockedFor(k){ const S = SEASONS[k]; return !!(S && S.tiers[S.tiers.length - 1].t === 'form' && !sternFrei()); }
+function sternBlocked(){ return !inBonus() && sternBlockedFor(P.pass.s); }
 const chapterWhen = S => S.w >= 0 ? 'sobald die ' + WORLDS[S.w].title + ' frei ist' : 'sobald du alle Endbosse besiegt hast';
 // Hinweis, wenn keine Pass-Punkte mehr dazukommen
 function passCapNote(){
   if (inBonus()) return ''; const s = P.pass.s, S = SEASONS[s]; if (!S) return '';
   if (!chapterOpen(s)) return '🔒 ' + S.n + ' öffnet sich, ' + chapterWhen(S) + '.';
-  if (P.pass.pts < S.tiers.length * PASS_PTS) return '';
-  if (sternBlocked()) return '⭐ Hol dir alle Sterne in allen Welten – dann bekommst du Sternli!';
-  const N = SEASONS[s + 1];
-  return N && !chapterOpen(s + 1) ? '✅ ' + S.n + ' voll! Weiter geht\'s mit dem ' + N.n + ', ' + chapterWhen(N) + '.' : '';
+  if (curPass().pts < kapCap(s)) return '';
+  if (sternBlocked()) return '⭐ Für Sternli brauchst du alle Sterne in allen Welten und alle vier Kapitel voll.';
+  if (S.w < 0) return '';
+  const b = bonusKap();
+  return '✅ ' + S.n + ' voll! ' + (b >= 0 && chapterOpen(b) ? 'Neue Punkte aus dieser Welt gehen in den Bonuspfad.' : 'Neue Punkte aus dieser Welt zählen nicht mehr. Spiel in einer anderen Welt weiter.');
 }
 function normalizePass(p){
   p = p || P; if (!p) return; if (!p.passB) p.passB = {pts:0, claimed:0};
-  if (p.passV !== 2 && p.passV !== 3){   // Bonus-Fortschritt aus Version ≤ 1.6 (lag in pass.pts/claimed hinter dem letzten Pass)
+  if (!(p.passV >= 2)){   // Bonus-Fortschritt aus Version ≤ 1.6 (lag in pass.pts/claimed hinter dem letzten Pass)
     if (p.pass.s >= (p.passVN || SEASONS_BUILTIN.length)){ p.passB = {pts:p.pass.pts, claimed:p.pass.claimed}; p.pass.pts = 0; p.pass.claimed = 0; }
     p.passV = 2; delete p.passVN;
   }
@@ -2753,11 +2798,12 @@ function normalizePass(p){
   if (p.passM && (!SEASONS[p.pass.s] || p.passM.sid !== SEASONS[p.pass.s].id)) p.passM = null;
   // Umstellung auf den Welten-Pass (1.30): Gegenstände bleiben; der alte Fortschritt wird als Punkte gutgeschrieben,
   // so weit die Kapitel offen sind. Die Belohnungen dafür kann das Kind im neuen Pass abholen.
-  if (p.passV !== 3 && SEASONS.length){
+  if (p.passV < 3 && SEASONS.length){
     const old = Math.max(0, (p.pass.s || 0) * 1500 + (p.pass.pts || 0));
     let room = 0; for (let k = 0; k < SEASONS.length; k++){ if (!chapterOpenFor(p, k)) break; room += SEASONS[k].tiers.length * WPASS_PTS; if (!chapterOpenFor(p, k + 1)) break; }
     p.pass = {s:0, pts:Math.min(old, room, 65000), claimed:0}; p.passM = null; p.passV = 3;
   }
+  if (SEASONS.length) ensurePassK(p);
 }
 // Saisonmissionen: Fortschritt nur für die aktuelle Saison; erreichte Missionen bringen Pass-Punkte (ohne Tageslimit)
 function missionTick(ev){
@@ -2806,7 +2852,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '2.6.0', APP_BUILD = '23.12.2026';
+const APP_VERSION = '2.8.0', APP_BUILD = '25.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'pm_player_v1', TKEY = 'pm_teacher_v1', PRKEY = 'pm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -2898,21 +2944,37 @@ function grantCos(i){ if (i == null || owns(i)) return false; if (mpAktiv) MPZ.g
 function syncLevelItems(){ const L = levelInfo(P.xp).level, got = []; COS.forEach((c, i) => { if (typeof c.src === 'number' && c.src <= L && grantCos(i)) got.push(i); }); return got; }
 function checkAchievements(silent){ const got = []; ACHS.forEach(a => { if (P.ach.includes(a.k)) return; if (a.v(P) >= a.goal){ P.ach.push(a.k); GRANT_H = 'Erfolg im PluMiverse'; const items = achItems(a.k).filter(i => grantCos(i)); GRANT_H = 'PluMiverse'; if (ACH_MC[a.k] && mpAktiv) MPZ.geld('monster', ACH_MC[a.k], 'Erfolg ' + a.n, 'ach-' + a.k); if (silent) items.forEach(i => { P.newCos = P.newCos.filter(x => x !== i); }); got.push({a, items}); } }); return got; }
 function ensurePassDay(){ const t = todayStr(); if (P.passDay.date !== t) P.passDay = {date:t, pts:0}; }
-const passReached = () => { const r = Math.floor(curPass().pts / PASS_PTS); return inBonus() ? r : Math.min(passTiers(), r); };
-const passClaimable = () => { let n = Math.max(0, passReached() - curPass().claimed); if (n && sternBlocked() && passReached() >= passTiers()) n--; return n; };
+function passReachedFor(k){ const r = Math.floor(kapStand(k).pts / PASS_PTS); return k >= SEASONS.length ? r : Math.min(SEASONS[k].tiers.length, r); }
+function passClaimableFor(k){
+  if (k >= SEASONS.length){ const b = bonusKap(); if (b >= 0 && !kapFertig(b)) return 0; }   // endlose Bonus-Stufen erst nach dem Bonuspfad
+  const R0 = passReachedFor(k); let n = Math.max(0, R0 - kapStand(k).claimed);
+  if (n && sternBlockedFor(k) && R0 >= SEASONS[k].tiers.length) n--; return n;
+}
+const passReached = () => passReachedFor(P.pass.s);
+const passClaimable = () => passClaimableFor(P.pass.s);
+const passClaimAll = () => { let n = 0; for (let k = 0; k <= SEASONS.length; k++) n += passClaimableFor(k); return n; };   // alle Kapitel zusammen (für Hinweise)
+function passEntry(){   // beim Öffnen der Pass-Seite: Kapitel mit Belohnungen zeigen
+  if (!P) return; ensurePassK(P);
+  if (passClaimable() > 0) return;
+  for (let k = 0; k <= SEASONS.length; k++) if (passClaimableFor(k) > 0){ P.pass.s = k; return; }
+}
 function addPassPoints(n){   // Welten-Pass: keine Tagesgrenze, aber Deckel pro Kapitel (siehe passCapFor)
   const g0 = Math.max(0, Math.round(n || 0)); if (!g0) return {gain:0, capped:false};
   if (inBonus()){ P.passB.pts = Math.min(65000, P.passB.pts + g0); return {gain:g0, capped:false}; }
   const s = P.pass.s; if (!chapterOpen(s)) return {gain:0, capped:true, locked:true};
-  const g = Math.max(0, Math.min(g0, passCapFor(P, s) - P.pass.pts)); P.pass.pts += g; return {gain:g, capped:g < g0};
+  const c = curPass(), g = Math.max(0, Math.min(g0, passCapFor(P, s) - c.pts)); c.pts += g; return {gain:g, capped:g < g0};
 }
 const myLook = () => P.eq;
 const myMonster = (cls, x) => monsterSVG(Object.assign({look:P.eq, level:levelInfo(P.xp).level, stage:curStage(P), form:P.form, merk:P.merk, cls:(cls || '') + (x && x.blink && P.anim ? ' manim-' + P.anim : '')}, x || {}, x && x.blink && P.anim ? {cls:(cls || '') + ' manim-' + P.anim} : {}));   // form: Grundform (später aus dem Shop)
 const myStage = x => monsterStage(Object.assign({look:P.eq, level:levelInfo(P.xp).level, stage:curStage(P), form:P.form, merk:P.merk, blink:true, deko:0, cls:P.anim ? 'manim-' + P.anim : ''}, x || {}));   // Monster mit Kulisse im Kästchen
 function ensureDaily(){ const t = todayStr(); if (P.daily.date !== t) P.daily = {date:t, rounds:0, done:false, pm:{}}; if (!P.daily.pm) P.daily.pm = {}; }
+// Freischaltung durch die Lehrkraft (ab 2.7.0): teacherUnlock ≥ 16 ist eine Bitmaske einzelner Welten (16 | Bits),
+// kleinere Werte sind die alte Form „bis Welt …“ (-1 = keine).
+const tuMaske = tu => tu >= 16 ? tu & 15 : tu >= 0 ? (1 << (tu + 1)) - 1 : 0;
+const tuOffen = (tu, w) => !!(tuMaske(tu) & (1 << w));
 function unlockedFor(stars, tu, i){
   if (i === 0 || PREVIEW || TESTKIND) return true;
-  const isl = ISLANDS[i]; if (isl.world <= tu) return true;
+  const isl = ISLANDS[i]; if (tuOffen(tu, isl.world)) return true;
   if (i === WORLD_START[isl.world] && WORLDS[isl.world].unlock === 'start') return true;                                  // von der Lehrkraft freigeschaltet
   if (i === WORLD_START[isl.world]) return worldGate(stars, isl.world).ok;   // neue Welt: Endboss besiegt + genug Sterne in der vorigen Welt (Sterne bleiben im Spielstand, also dauerhaft)
   return (stars[isl.prev] & 1) === 1;
@@ -3014,16 +3076,17 @@ function encodeSave(p){
   SLOTS.forEach(sl => w.u8(p.eq[sl.k] == null || p.eq[sl.k] >= Math.min(NCOS_SAVE, 255) ? 255 : p.eq[sl.k]));
   p.wbg.forEach(v => w.u8(v < 0 ? 255 : v));
   const ob = Array(NCOS_SAVE).fill(0); p.own.forEach(i => { if (i < NCOS_SAVE) ob[i] = 1; }); w.bits(ob, 1);
-  w.u8(p.pass.s); w.u16(p.pass.pts); w.u16(p.pass.claimed);
+  { const pk = (p.passK || [])[p.pass.s] || {pts:0, claimed:0}; w.u8(p.pass.s); w.u16(Math.min(65535, pk.pts)); w.u16(Math.min(65535, pk.claimed)); }   // ab 2.7.0: angezeigtes Kapitel (Stände je Kapitel stehen am Ende)
   w.u16(Math.min(65535, p.stats.revenge)); w.u8(Math.min(255, p.stats.maxCombo));
   w.u16(Math.min(65535, p.stats.learn)); w.u16(Math.min(65535, p.stats.train)); w.u24(Math.round(p.stats.lpt || 0)); w.u16(Math.min(65535, p.stats.days || 0)); w.u16(Math.min(65535, p.stats.missions || 0));
   // ab 1.29.0 angehängt (ältere Versionen lesen darüber hinweg): gewählte Form und eigene Formen als Bitmaske nach FORM_ORDER
   w.u8(Math.max(0, FORM_ORDER.indexOf(p.form || 'rund'))); w.u8(FORM_ORDER.reduce((m, k, i) => m | ((p.forms || []).includes(k) ? 1 << i : 0), 1));
-  w.u8(p.passV === 3 ? 3 : 2);   // ab 1.30: Pass-Version (3 = Welten-Pass)
+  w.u8(p.passV >= 3 ? Math.min(4, p.passV) : 2);   // ab 1.30: Pass-Version (3 = Welten-Pass, 4 = Pass je Welt)
   w.u8(p.lvV === 2 ? 2 : 1); w.u8(Math.min(255, p.stF || 0));   // ab 1.32: Levelkurve und gesicherte Entwicklungsstufe
   { const m = p.merk || {}; w.u8(Math.max(0, MERK_CODE.fl.indexOf(m.fl || '')) | Math.max(0, MERK_CODE.ho.indexOf(m.ho || '')) << 2 | Math.max(0, MERK_CODE.au.indexOf(m.au || '')) << 3); }   // ab 1.33: Weltmerkmale
   w.u8(Math.max(0, ANIMS.findIndex(a => a.k === (p.anim || ''))));   // ab 1.34: Lieblingsanimation
   { const L = Object.entries(p.ch || {}).filter(([k, c]) => c && c.n > 0 && (!c.t || c.t > hourNow())); w.u8(Math.min(255, L.length)); L.slice(0, 255).forEach(([k, c]) => { w.u8(+k); w.u8(c.n); w.u24(c.t || 0); }); }
+  if (p.passV === 4 && Array.isArray(p.passK)){ w.u8(0xA4); w.u8(p.passK.length); p.passK.forEach(x => { w.u16(Math.min(65535, x.pts | 0)); w.u8(Math.min(255, x.claimed | 0)); }); }   // ab 2.7.0: Pass je Welt
   w.u16(crc16(w.a));
   return w.a;
 }
@@ -3062,6 +3125,7 @@ function parseCode(bytes){
   s.anim = ''; s.merk = {}; if (r.i < r.a.length){ const b = r.u8(); s.merk = {fl:MERK_CODE.fl[b & 3] || '', ho:MERK_CODE.ho[b >> 2 & 1] || '', au:MERK_CODE.au[b >> 3 & 1] || ''}; }
   if (r.i < r.a.length){ const a = ANIMS[r.u8()]; s.anim = a ? a.k : ''; }
   s.ch = {}; if (r.i < r.a.length){ const n = r.u8(); for (let k = 0; k < n; k++){ const i = r.u8(), c = r.u8(), t = r.u24(); if (i < NI) s.ch[i] = {n:c, t}; } }
+  if (r.i + 2 <= r.a.length && r.a[r.i] === 0xA4){ r.i++; const n = r.u8(); s.passK = []; for (let k = 0; k < n && r.i + 3 <= r.a.length; k++) s.passK.push({pts:r.u16(), claimed:r.u8()}); }   // ab 2.7.0: Pass je Welt
   return {type:'save', data:s};
 }
 function playerFromSnap(s, old){
@@ -3071,9 +3135,9 @@ function playerFromSnap(s, old){
   s.errs.forEach(([i, c]) => { if (i < NP) p.fw[i] = c; });
   if (s.fr) p.fr = s.fr.slice(); if (s.fw) p.fw = s.fw.slice(); if (s.code) p.code = s.code; if (s.saveR) p.saveR = s.saveR;
   p.fd = Array(NP).fill(s.day); p.stats = Object.assign({lastDay:s.day}, s.stats);
-  p.ch = Object.assign({}, s.ch); p.form = s.form; p.forms = s.forms; normForms(p); p.passV = s.passV === 3 ? 3 : 2;   // Codes mit altem Pass werden in normalizePass umgestellt
+  p.ch = Object.assign({}, s.ch); p.form = s.form; p.forms = s.forms; normForms(p); p.passV = s.passK ? 4 : s.passV === 3 || s.passV === 4 ? 3 : 2;   // Codes mit altem Pass werden in normalizePass umgestellt
   p.stF = s.stF || 0; p.lvV = s.lvV === 2 ? 2 : 1; migrateLevel(p); p.merk = s.merk || {}; normMerk(p); p.anim = s.anim || ''; { const li = levelInfo(p.xp); p.lvPaid = li.level; p.msPaid = li.stars; }
-  p.eq = Object.assign({}, DEFAULT_EQ, s.eq); p.own = Array.from(new Set(STARTER.concat(s.own))).sort((a, b) => a - b); p.pass = Object.assign({}, s.pass);
+  p.eq = Object.assign({}, DEFAULT_EQ, s.eq); p.own = Array.from(new Set(STARTER.concat(s.own))).sort((a, b) => a - b); p.pass = Object.assign({}, s.pass); if (s.passK) p.passK = s.passK.map(x => ({pts:x.pts, claimed:x.claimed}));
   p.rowBadges = currentRowBadges(p.fl);
   if (old){ p.sound = old.sound; p.music = old.music; }
   // noch nicht übertragene Runden dieses Kindes behalten (vom aktuellen Stand oder aus dem Geräte-Profil)
@@ -3418,7 +3482,7 @@ const CMD_KEY = ARENA + '-cmd';   // Freischalten, Rundenzeit, Anpassungen gelte
 async function sendCmd(code, patch){
   let cur = {}; try { cur = (await cGet('cmds/' + code)) || {}; } catch(e){}
   const t = Date.now(), vg = Object.assign({}, cur.vorgaben || {}), own = Object.assign({}, vg[CMD_KEY] || {}), neu = Object.assign({}, cur, tAuth && tAuth.acl ? {via:tAuth.id} : {});
-  Object.keys(patch).forEach(k => { if (k === 'name') neu.name = patch[k]; else own[k] = patch[k]; });
+  Object.keys(patch).forEach(k => { if (k === 'name') neu.name = patch[k]; else if (k === 'uw') own.uw = ((patch.uw | 0) | (Number.isInteger(own.uw) ? own.uw : 0)) & 15; else own[k] = patch[k]; });   // uw: neue Welten zu bereits gesendeten dazu
   if (patch.name) neu.t = t;
   own.t = t; vg[CMD_KEY] = own; neu.vorgaben = vg;
   await cPut('cmds/' + code, neu);
@@ -3443,7 +3507,10 @@ async function checkCmds(force){
   if (Math.max(tg, tn) <= last) return;
   const msgs = [];
   if (tg > last){
-    if (g.unlock != null && g.unlock >= 0 && g.unlock <= 3 && g.unlock > P.teacherUnlock){ P.teacherUnlock = g.unlock; msgs.push('🔓 ' + UNLOCK_NAMES[g.unlock] + ' freigeschaltet!'); }
+    { const alt = tuMaske(P.teacherUnlock); let neu = alt;   // Welten freischalten: uw = Bitmaske einzelner Welten (neu), unlock = „bis Welt …“ (alt)
+      if (Number.isInteger(g.uw)) neu |= g.uw & 15;
+      if (g.unlock != null && g.unlock >= 0 && g.unlock <= 3) neu |= (1 << (g.unlock + 1)) - 1;
+      if (neu !== alt){ P.teacherUnlock = 16 | neu; const w = WORLDS.map((W, i) => i).filter(i => (neu & ~alt) & (1 << i)); msgs.push('🔓 ' + w.map(i => WORLDS[i].title).join(', ') + ' freigeschaltet!'); } }
     if (g.adapt){ P.adapt = {extra:clamp(+g.adapt.extra || 0, 0, 300), calm:!!g.adapt.calm, quiet:!!g.adapt.quiet}; peNeu(); }   // still anwenden – Vorgaben der Lehrkraft sieht das Kind nicht
     if (g.sec && +g.sec !== ROUND_MS / 1000){ setRoundSec(g.sec); msgs.push('⏱️ Rundenzeit: ' + (ROUND_MS / 1000) + ' Sekunden'); }
   }
@@ -3585,6 +3652,7 @@ function go(screen){
   achMigrate();
   ensureCode(); checkCmds(); if (P.outbox && P.outbox.length && !actBusy) cloudPush();
   if (Date.now() - platLast > 600000){ platLast = Date.now(); loadPlatform().then(ok => { if (ok && P && (!R || R.ended) && !teacherMode && !$('.modal-back') && $('.islands, .map')) go('map'); }); }
+  if (screen === 'pass') passEntry();
   ({map:renderMap, shop:renderShop, album:renderAlbum, monster:renderWardrobe, pass:renderPass, settings:renderSettings, achs:renderAchs}[screen] || renderMap)();
   applyBg();
 }
@@ -3787,7 +3855,7 @@ function missionMiniHTML(){
 function topbarHTML(){
   // Gemeinsame Kopfleiste aller Spiele (plattform/kopfleiste.js, Variante B „Schwebende Kapsel“, hier immer dunkel). Stand 23.12.2026
   const li = levelInfo(P.xp); ensureDaily();
-  const cl = passClaimable(), n = dailyOpenCount(), nw = achNew().length;
+  const cl = passClaimAll(), n = dailyOpenCount(), nw = achNew().length;
   const mon = '<button class="zr-mon avatar" data-action="monster" aria-label="Mein Monster">' + myStage({size:48}) + '<span class="zr-mon-lv">' + li.level + '</span>' + (P.newCos.length ? '<span class="newdot"></span>' : '') + '</button>';
   if (!window.ZKopf) return '<header class="topbar">' + mon + '</header>';
   return ZKopf.html({ dunkel: true, klebt: true, monster: mon, titel: P.name, unter: COS[P.eq.title].n,
@@ -5147,7 +5215,7 @@ function renderMap(){
   if (use3) j3Mount(w, ids, fr);
   else jMount(w, ids, fr, nodes);
   if (!P.seenHowto){ P.seenHowto = true; P.tour = 1; TOUR_OPEN = true; savePlayer(); setTimeout(() => startTour(() => tipOnce('island', '.node.current', '👆 Hier geht\'s los!', 300)), 350); }
-  else if (passClaimable() > 0) tipOnce('pass', '.passbtn', '🎁 Hier holst du deine Pass-Belohnung ab!', 900);
+  else if (passClaimAll() > 0) tipOnce('pass', '.passbtn', '🎁 Hier holst du deine Pass-Belohnung ab!', 900);
 }
 function openIslandSheet(id){
   const isl = ISLANDS[id];
@@ -5417,8 +5485,10 @@ function renderPass(){
       : state === 'locked' ? (sternLock && t <= reached ? '<span class="tneed">⭐ alle Sterne</span>' : !open ? '<span class="tneed">🔒</span>' : '<span class="tneed">' + (t * PASS_PTS - curPass().pts) + ' Punkte</span>') : '';
     track += '<div class="tier ' + state + ' ' + cls + '" id="tier' + t + '"><div class="tn">Stufe ' + t + '</div><div class="tv">' + vis + '</div><div class="tl">' + label + '</div>' + btn + '</div>';
   }
-  const chips = SEASONS.map((C, k) => { const st = k < s || bonus ? 'done' : k === s ? 'cur' : chapterOpen(k) ? 'open' : 'locked';
-    return '<span class="pchip ' + st + '">' + (st === 'done' ? '✅' : st === 'locked' ? '🔒' : C.e) + ' ' + esc(C.n.replace('-Kapitel', '')) + '</span>'; }).join('<i class="parr">›</i>') + '<i class="parr">›</i><span class="pchip ' + (bonus ? 'cur' : 'locked') + '">♾️ Bonus-Stufen</span>';
+  const bk = bonusKap(), endlos = bk < 0 || kapFertig(bk);
+  const chip = (k, st, icon, name) => { const n = passClaimableFor(k); return '<button class="pchip ' + st + '" data-action="passView" data-k="' + k + '"' + (k === s ? ' aria-current="true"' : '') + '>' + icon + ' ' + esc(name) + (n ? ' <em class="pcl">' + n + '</em>' : '') + '</button>'; };
+  const chips = SEASONS.map((C, k) => { const st = k === s ? 'cur' : kapFertig(k) ? 'done' : chapterOpen(k) ? 'open' : 'locked';
+    return chip(k, st, kapFertig(k) ? '✅' : !chapterOpen(k) ? '🔒' : C.e, C.n.replace('-Kapitel', '')); }).join('') + chip(SEASONS.length, bonus ? 'cur' : endlos ? 'open' : 'locked', endlos ? '♾️' : '🔒', 'Bonus-Stufen');
   const note = passCapNote();
   const lastT = S ? S.tiers[NT - 1] : null;
   const fin = !S ? '' : lastT.t === 'form'
@@ -5434,7 +5504,7 @@ function renderPass(){
     + '<div class="ptrack" id="ptrack">' + track + '</div>'
     + fin
     + '<div class="passinfo"><h3>So sammelst du Pass-Punkte</h3><ul><li>Jede Lern-Runde: <b>' + K.learnBase + ' Punkte</b> (auf Inseln mit 3 Sternen: ' + PASS_REPLAY_BASE + ')</li><li>Jeder Lernpunkt 🧠: <b>' + K.perLp + ' Punkt' + (K.perLp === 1 ? '' : 'e') + '</b> (neue und wackelige Aufgaben zählen voll, sichere kaum)</li><li>Jeder neue Stern: <b>' + K.perStar + ' Punkte</b></li><li>Jede Aufgabe, die du neu sicher kannst: <b>' + K.perSure + ' Punkte</b></li><li>🎫 Bonus-Inseln und 🧠 Tages-Wiederholung: <b>' + K.bonusMult + '× Punkte</b></li><li>🎯 Jede Tagesaufgabe: <b>' + DAILY_PASS_PTS + ' Punkte</b></li><li>Jede Stufe braucht <b>' + PASS_PTS + '</b> Punkte</li></ul>'
-    + '<p class="hint">Jedes Kapitel gehört zu einer Welt und öffnet sich mit ihr. Ist ein Kapitel voll, geht es erst mit der nächsten Welt weiter. Der Bonuspfad öffnet sich, wenn du alle Endbosse besiegt hast.</p></div>'
+    + '<p class="hint">Jedes Kapitel gehört zu einer Welt und öffnet sich mit ihr. Punkte aus einer Welt füllen nur ihr Kapitel. Ist es voll, zählen weitere Punkte dieser Welt erst wieder im Bonuspfad. Der Bonuspfad öffnet sich, wenn du alle Endbosse besiegt hast.</p></div>'
     + '</div></div>';
   const tgt = $('#tier' + Math.min(to, Math.max(from, claimed + 1)));
   if (tgt) requestAnimationFrame(() => { const tr = $('#ptrack'); if (tr) tr.scrollLeft = tgt.offsetLeft - tr.clientWidth / 2 + tgt.clientWidth / 2; });
@@ -5446,17 +5516,15 @@ function giveSplitter(out){
 function claimOne(){
   if (passClaimable() <= 0) return null;
   const bonus = inBonus(), c = curPass(), s = P.pass.s, t = c.claimed + 1, rw = passReward(s, t), out = [];
-  if (rw.t === 'form' && !allStarsFor(P)) return null;   // Sternli nur mit allen Sternen
+  if (rw.t === 'form' && !sternFrei()) return null;   // Sternli nur mit allen Sternen und vier vollen Kapiteln
   if (rw.t === 'form'){ const k = rw.f || 'stern'; if (mpAktiv) MPZ.gibForm(k, 'Pass'); if (!P.forms.includes(k)) P.forms.push(k); out.push({t:'form', k}); }
   else if (rw.t === 'xp'){ coinsDazu(PASS_XP, 'Pass'); out.push({t:'coins', n:PASS_XP}); }   // ab 1.45: Pass-Stufe „XP“ gibt PluMi-Coins
   else if (rw.t === 'sp'){ coinsDazu(PASS_COINS, 'Pass'); out.push({t:'coins', n:PASS_COINS}); }
   else if (PASS_CHEST[rw.t]){ const tier = PASS_CHEST[rw.t]; out.push({t:'chest', tier, rewards:openChest(tier)}); }
   else (rw.items || []).forEach(i => { if (grantCos(i)) out.push({t:'cos', i}); });
   c.claimed = t; let done = null;
-  if (!bonus && t >= passTiers()){   // Saison geschafft → nächste verfügbare Saison oder Bonus-Stufen; Punkte-Überschuss geht mit
-    done = SEASONS[s]; const over = Math.max(0, P.pass.pts - t * PASS_PTS);
-    P.pass.s++; P.pass.pts = 0; P.pass.claimed = 0; P.passM = null; normalizePass();
-    curPass().pts += over;
+  if (!bonus && t >= passTiers()){   // Kapitel geschafft (Pass je Welt: kein Sprung ins nächste Kapitel; nach dem Bonuspfad kommen die Bonus-Stufen)
+    done = SEASONS[s]; if (SEASONS[s].w < 0) P.pass.s = SEASONS.length;
   }
   return {t, s, out, done};
 }
@@ -5493,9 +5561,10 @@ function achModal(x, next){
   showModal('<div class="mmicon">🏅</div><h2>Erfolg geschafft!</h2><p><b>' + esc(x.a.n) + '</b><br>' + esc(x.a.d) + '</p>' + (x.items.length ? '<div class="rewards">' + x.items.map(i => '<div class="rw cosrw">' + cosTileHTML(i) + '<span>Neu!</span></div>').join('') + '</div>' : '') + '<button class="btn big" data-m="close">Weiter</button>', {onClose:next});
 }
 function seasonDoneModal(S, next){
-  const N = inBonus() ? null : SEASONS[P.pass.s]; Sound.levelup(); confetti(140);
-  const txt = N ? (chapterOpen(P.pass.s) ? 'Weiter geht\'s mit dem <b>' + N.e + ' ' + esc(N.n) + '</b> – mit neuen Belohnungen!' : 'Als Nächstes kommt das <b>' + N.e + ' ' + esc(N.n) + '</b>. Es öffnet sich, ' + chapterWhen(N) + '.')
-    : 'Du hast den ganzen Monster-Pass geschafft! Ab jetzt gibt es Bonus-Stufen.';
+  Sound.levelup(); confetti(140);
+  const offen = SEASONS.filter((C, k) => C.w >= 0 && !kapFertig(k)).map(C => C.n);
+  const txt = S.w < 0 ? 'Du hast den ganzen Monster-Pass geschafft! Ab jetzt gibt es Bonus-Stufen.'
+    : offen.length ? 'Alle Belohnungen aus diesem Kapitel gehören dir. Spiel in den anderen Welten weiter – dort warten noch Kapitel auf dich.' : 'Alle vier Kapitel sind geschafft! Besiege alle Endbosse – dann öffnet sich der Bonuspfad.';
   showModal('<div class="mmicon">' + S.e + '</div><h2>' + esc(S.n) + ' geschafft!</h2><p>' + txt + '</p><button class="btn big" data-m="close">Weiter</button>', {onClose:next});
 }
 function backupBanner(){
@@ -5593,6 +5662,7 @@ function kidAction(a, el){
     case 'pass': go('pass'); break;
     case 'rowInfo': { const n = +el.dataset.n, lv = rowLevelOf(P.fl, n);
       showModal('<div class="rowmedal ' + (lv === 2 ? 'gold' : lv ? '' : 'off') + '"><span>' + rowMed(n) + '</span></div><h2>' + rowLabel(n) + '</h2><p>' + (lv ? 'Diese Aufgaben kannst du sicher:' : 'Grün = sitzt schon sicher. Die anderen übst du noch:') + '</p><div class="rowchips">' + rowChipsHTML(n, 0, P.fl) + '</div><button class="btn big" data-m="close">OK</button>', {dismissable:true}); break; }
+    case 'passView': { const k = +el.dataset.k; if (k >= 0 && k <= SEASONS.length){ P.pass.s = k; savePlayer(); renderPass(); } break; }
     case 'claim': claimPass(false); break;
     case 'claimAll': claimPass(true); break;
     case 'copyCode': { const t = $('#codetext'); const done = () => toast('Code kopiert ✔'); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(done, () => { t.select(); document.execCommand('copy'); done(); }); else { t.select(); document.execCommand('copy'); done(); } break; }
@@ -5798,7 +5868,7 @@ function showStrategy(err){
   const errText = err ? pmErrText(err, minus ? q : {x:st.a, y:st.b, s:st.ans}) : '';
   const solved = st.op === 'gap' ? fmt(st.a) + ' + ' + fmt(st.ans) + ' = ' + fmt(st.b) : st.op === 'gapm' ? fmt(st.a) + ' − ' + fmt(st.ans) + ' = ' + fmt(st.b) : st.disp + ' = ' + fmt(st.ans);
   sb.innerHTML = '<b>' + esc(solved) + '</b>' + (errText ? '<span class="strat-err">👉 ' + esc(errText) + '</span>' : '') + pmLine(st)
-    + (minus ? '<em>🔄 Denk an die Plusaufgabe: ' + fmt(st.ans) + ' + ' + fmt(st.b) + ' = ' + fmt(st.a) + '</em>' : '') + '<span>💡 ' + esc(pmStrategy(st)) + '</span>'
+    + (minus ? '<em>🔄 Denk an die Plusaufgabe: ' + fmt(st.ans) + ' + ' + fmt(st.b) + ' = ' + fmt(st.a) + '</em>' : '') + (pmZerlegen(st) ? '<em class="zerleg">✂️ ' + pmZerlegen(st) + '</em>' : '') + '<span>💡 ' + esc(pmStrategy(st)) + '</span>'
     + '<button class="btn" id="stratweiter" disabled>Weiter ▶</button><small>' + (R.timed ? '⏸️ Die Uhr steht. ' : '') + 'Danach rechnest du selbst.</small>';
   sb.hidden = false; sb.scrollTop = 0; restart(sb, 'pop');
   R.locked = true;
@@ -5931,6 +6001,7 @@ function endRound(){
   if (learning){ P.daily.rounds++; if (P.stats.lastDay !== dayNum()){ P.stats.lastDay = dayNum(); P.stats.days = (P.stats.days || 0) + 1; } if (CFG.daily.on && !P.daily.done && P.daily.rounds >= DAILY_ROUNDS){ P.daily.done = true; mission = true; P.stats.missions = (P.stats.missions || 0) + 1; mega = openChest(CFG.daily.chest); } }
   if (id === -1 && learning) P.review.done = true;
   const newSure = Math.max(0, masteredCount(P) - R.mStart);
+  passFollow(id >= 0 && ISLANDS[id] ? ISLANDS[id].world : ISLANDS[frontierIsland()].world);   // Pass je Welt
   const tierBefore = passReached(), seasonBefore = P.pass.s, inBefore = curPass().pts % PASS_PTS, K = CFG.points;
   let pts = 0;
   if (learning) pts = Math.round(((replay ? PASS_REPLAY_BASE : K.learnBase) + fxIs(R.fx, 'passRound') + K.perLp * Math.round(R.lp) + K.perStar * popcount(newBits) + K.perSure * newSure) * (R.bonus ? K.bonusMult : 1));
@@ -7297,9 +7368,10 @@ async function cmdSend(id, patch, okMsg){
   try { await sendCmd(st.code, patch); saveTeacher(); toast(okMsg); return true; } catch(e){ toast('⚠️ Senden hat nicht geklappt. Bitte Internet prüfen.'); return false; }
 }
 function unlockCloudModal(id){
-  const st = T.students[id], u = st.latest ? st.latest.unlock : -1, on = {};
-  UNLOCK_NAMES.forEach((n, k) => { on['lv' + k] = async m => { m.close(); await cmdSend(id, {unlock:k}, '🔓 ' + UNLOCK_NAMES[k] + ' für ' + st.name + ' gesendet'); }; });
-  showModal('<h2>🔓 Welt freischalten für ' + esc(st.name) + '</h2><p class="small">Die Freischaltung wird direkt über die Cloud geschickt. Sobald das Kind das Spiel öffnet (mit Internet), ist die Welt frei. Kein Scannen nötig.</p><p class="small">Aktuell: <b>' + (u >= 0 ? UNLOCK_NAMES[u] : 'automatisch nach Sternen') + '</b></p><div class="tbtnrow">' + UNLOCK_NAMES.map((n, k) => '<button class="tbtn" data-m="lv' + k + '">' + n + '</button>').join('') + '</div><div class="mbtns"><button class="btn ghost" data-m="close">Schließen</button></div>', {dismissable:true, on});
+  const st = T.students[id], u = st.latest ? st.latest.unlock : -1, mk = tuMaske(u), on = {};
+  WORLDS.forEach((W, k) => { if (k) on['w' + k] = async m => { m.close(); await cmdSend(id, {uw:1 << k}, '🔓 ' + W.title + ' für ' + st.name + ' gesendet'); }; });
+  const knopf = k => (mk & (1 << k)) ? '<span class="tbtn" aria-disabled="true">✅ ' + esc(WORLDS[k].title) + '</span>' : '<button class="tbtn" data-m="w' + k + '">🔓 ' + esc(WORLDS[k].title) + '</button>';
+  showModal('<h2>🔓 Welt freischalten für ' + esc(st.name) + '</h2><p class="small">Du schaltest jede Welt einzeln frei. Sobald das Kind das Spiel öffnet (mit Internet), ist die Welt frei. Mit der Welt öffnet sich ihr Kapitel im Monster-Pass. Die Kapitel der anderen Welten füllt das Kind nur, wenn es dort spielt.</p><p class="small">Von dir freigeschaltet: <b>' + (mk & 14 ? WORLDS.map((W, k) => k && (mk & (1 << k)) ? W.title : '').filter(Boolean).join(', ') : 'noch keine (Welten öffnen sich nach Sternen)') + '</b></p><div class="tbtnrow">' + WORLDS.map((W, k) => k ? knopf(k) : '').join('') + '</div><div class="mbtns"><button class="btn ghost" data-m="close">Schließen</button></div>', {dismissable:true, on});
 }
 function adaptCloudModal(id){
   const st = T.students[id], a = st.adapt || (st.adapt = Object.assign({extra:0, calm:false, quiet:false}, (st.latest && st.latest.adapt) || {})), on = {}, opts = [0, 10, 20, 30, 45, 60];
@@ -7320,7 +7392,8 @@ function renameCloudModal(id){
 }
 function unlockTabHTMLCloud(){
   return '<section class="tcard"><h3>Welten freischalten</h3><p>Eine neue Welt öffnet sich von selbst, sobald ein Kind in der Welt davor den Endboss besiegt und mindestens 55 von 63 Sternen hat. Du kannst Welten früher freigeben:</p><ul class="tlist"><li><b>Für einzelne Kinder:</b> „Lernstand“ → „Kinder-Tabelle“ → Kind antippen → „Welt freischalten“.</li><li><b>Für die ganze Klasse:</b> hier unten. Alle Kinder mit Anmelde-Code bekommen die Freischaltung, sobald sie das Spiel öffnen.</li></ul>'
-    + '<div class="tbtnrow">' + UNLOCK_NAMES.map((n, i) => '<button class="tbtn" data-t="unlockAll" data-l="' + i + '">' + n + '</button>').join('') + '</div><p class="small">Kinder ohne Anmelde-Code (altes Spiel) erreichst du so nicht. Sie bekommen ihren Code, sobald sie die neue Version öffnen.</p></section>';
+    + '<p class="small">Jede Welt wird einzeln freigeschaltet. Mit der Welt öffnet sich ihr Kapitel im Monster-Pass. Die Kapitel anderer Welten füllen die Kinder nur, wenn sie dort spielen.</p>'
+    + '<div class="tbtnrow">' + WORLDS.map((W, i) => i ? '<button class="tbtn" data-t="unlockAll" data-l="' + i + '">🔓 ' + esc(W.title) + '</button>' : '').join('') + '</div><p class="small">Kinder ohne Anmelde-Code (altes Spiel) erreichst du so nicht. Sie bekommen ihren Code, sobald sie die neue Version öffnen.</p></section>';
 }
 function unlockTabHTML(){ return cloudOn() ? unlockTabHTMLCloud() : unlockTabHTMLLegacy(); }
 function unlockTabHTMLLegacy(){
@@ -7381,7 +7454,8 @@ async function teacherAction(t, el){
       if (t === 'addCodes') addCodesModal(); else createKidsModal(); break;
     case 'codeList': { const l = studentsList().filter(s => s.code).map(s => ({name:s.name, code:s.code})); if (!l.length){ toast('Noch kein Kind mit Code.'); return; } codesListModal(l, 'Anmelde-Codes der Klasse'); break; }
     case 'unlockAll': { const lv = +el.dataset.l, list = studentsList().filter(s => s.code); if (!list.length){ toast('Noch kein Kind mit Anmelde-Code.'); return; }
-      confirmModal(UNLOCK_NAMES[lv] + ' für die ganze Klasse?', list.length + (list.length === 1 ? ' Kind bekommt' : ' Kinder bekommen') + ' die Freischaltung, sobald sie das Spiel öffnen.', 'Freischalten', async () => { let ok = 0; for (const s of list){ try { await sendCmd(s.code, {unlock:lv}); ok++; } catch(e){} } toast('🔓 ' + ok + ' von ' + list.length + ' Kindern bekommen ' + UNLOCK_NAMES[lv]); }); break; }
+      if (!WORLDS[lv] || !lv) return;
+      confirmModal(WORLDS[lv].title + ' für die ganze Klasse freischalten?', list.length + (list.length === 1 ? ' Kind bekommt' : ' Kinder bekommen') + ' die Welt, sobald sie das Spiel öffnen. Die anderen Welten bleiben, wie sie sind.', 'Freischalten', async () => { let ok = 0; for (const s of list){ try { await sendCmd(s.code, {uw:1 << lv}); ok++; } catch(e){} } toast('🔓 ' + ok + ' von ' + list.length + ' Kindern bekommen ' + WORLDS[lv].title); }); break; }
     case 'refreshAll': { const c = studentsList().filter(s => s.code).map(s => s.code); if (!c.length){ toast('Noch kein Kind mit Anmelde-Code. Kinder legst du in der Lernplattform an.'); return; } toast('⏳ Aktualisiere …'); fetchKids(c, 'aktualisiert').then(() => importPlatformKids()); break; }
     case 'tab': tTab = el.dataset.tab; renderTeacher(); break;
     case 'toKids': location.hash = ''; break;
