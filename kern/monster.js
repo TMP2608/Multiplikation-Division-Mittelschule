@@ -315,6 +315,11 @@ function monsterStage(o){
   // Szene mit Boden (kern/monster-szenen.js, Kulisse aus dem Umkleidezimmer): Die Szene ist 400 × 760 groß und unten
   // bündig („cover“). Bei einem quadratischen oder breiten Kästchen liegt ihr Boden (760 − bd) / 400 der Breite über der Unterkante.
   // Das Monster steht darauf und wird so weit verkleinert, dass es ganz zu sehen ist (Stand 22.12.2026).
+  // Miniatur (kleiner runder Rahmen, z. B. Kopfleiste): Ausschnitt der Szene mit Himmel und Boden, Monster groß davor (26.12.2026)
+  if (it && it.bd && o.mini) {
+    return '<div class="mstage mstage-szene mstage-mini ' + (o.stageCls || '') + '" style="position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;' + kulisseCSS(it) + ';background-size:118% auto;background-position:center 84%">'
+      + '<div class="mstage-m" style="position:relative;z-index:1;width:' + sz + '%;height:' + sz + '%;margin-bottom:4%">' + monsterSVG(o) + '</div></div>';
+  }
   if (it && it.bd) {
     const unten = (760 - it.bd) / 4, gr = Math.min(sz, Math.round(100 - unten - 6));
     return '<div class="mstage mstage-szene ' + (o.stageCls || '') + '" style="position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;' + kulisseCSS(it) + '">'

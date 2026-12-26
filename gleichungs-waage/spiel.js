@@ -1,7 +1,7 @@
 /* Gleichungs-Waage – Oberfläche und Abläufe. Rechnen: mathe.js. Rahmen: Bausteine aus ../plattform und ../kern. */
 (function () {
 'use strict';
-const M = window.GWMathe, Q = M.Q, MINUS = '−', VERSION = '0.12.0', SPIEL_ID = 'gleichungs-waage', SPIEL_NAME = 'Gleichungs-Waage';
+const M = window.GWMathe, Q = M.Q, MINUS = '−', VERSION = '0.12.1', SPIEL_ID = 'gleichungs-waage', SPIEL_NAME = 'Gleichungs-Waage';
 const app = document.getElementById('app'), PE = window.PlattformEinstellungen || null;
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

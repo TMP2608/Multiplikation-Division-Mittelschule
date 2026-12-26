@@ -25,7 +25,7 @@
 <script src="../kern/monster.js"></script>
 <script src="../kern/monster-szenen.js"></script>
 <script src="../kern/muenzen.js"></script>
-<script src="../plattform/kopfleiste.js"></script>
+<script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script>
 <script src="../kern/monster-profil.js"></script>
 <script src="../kern/umkleiden-knopf.js"></script>
 <title>PluMiverse</title>
@@ -680,6 +680,13 @@ body.teacher .modal .mbtns{justify-content:flex-end}
 .pfinalitems .item{width:120px;min-height:0}
 .passinfo{margin-top:16px;background:rgba(255,255,255,.06);border-radius:18px;padding:14px 16px}
 .passinfo h3{margin:0 0 6px}.passinfo ul{margin:0;padding-left:20px;line-height:1.6;font-weight:700}
+/* Monster-Pass ohne Scrollen (26.12.2026): Hilfe über den Knopf „?“, Seite passt auf einen Bildschirm */
+.passpage .passhead{position:relative;padding:12px 56px 12px 14px;gap:12px}.passpage .passhelp{position:absolute;top:10px;right:10px;font-weight:900;font-size:20px}
+.passpage .pchips{margin:0 0 8px}.passpage .ptrack{padding:10px 4px 12px;margin:6px 0}
+.passhelpmod .passinfo{margin:0 0 10px;text-align:left}
+@media (min-height:500px){.screen.page.passpage{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}.passpage .pagebody{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}.passpage .ptrack{flex:none}.passpage .pfinal{flex:none;padding:10px}.passpage .pfinalitems .item{width:96px}}
+@media (max-width:600px){.passpage .pemoji{display:none}.passpage .pchips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}.passpage .pchips .pchip{flex:none}.passpage .passhead h2{font-size:19px}.passpage .pfinalitems .item{width:84px}.passpage .pfinal{padding:8px}}
+
 .passstrip{display:flex;align-items:center;gap:12px;width:100%;background:rgba(0,0,0,.28);border:2px solid rgba(255,255,255,.12);border-radius:18px;padding:10px 14px;margin:6px 0;text-align:left}
 .passstrip.up{border-color:var(--green);animation:readyglow 1s ease-in-out infinite alternate}
 .passstrip .pe{font-size:30px}.passstrip .pmid{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -739,6 +746,23 @@ body.teacher .modal .mbtns{justify-content:flex-end}
 .sstatus.train{background:rgba(255,255,255,.12)}
 .sstatus.bonus{background:rgba(61,220,132,.2);border:2px solid rgba(61,220,132,.6)}
 .sabil{background:rgba(0,0,0,.25);border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:700;margin:0 0 8px;text-align:left;line-height:1.35}
+/* Startseite einer Runde ohne Scrollen (26.12.2026) */
+.islmod .modal{max-width:880px;width:min(880px,96vw);padding:18px 20px;overflow:hidden auto}
+.isl2{display:grid;grid-template-columns:minmax(210px,.8fr) 1.2fr;gap:20px;align-items:center}
+.isl-l{text-align:center}.isl-l .sboss{font-size:min(110px,16vh)}.isl-l .sboss .gimg{height:min(220px,30vh);margin:0 auto}
+.islmod h2{font-size:22px;margin:4px 0 2px}.islmod .ssub{margin:0 0 4px;font-size:14px}.islmod .shp{margin:2px 0 0;padding:5px 12px;font-size:14px}
+.islmod .sstatus{margin:0 0 6px;padding:7px 10px;font-size:13px}.islmod .sabil{margin:0 0 6px;padding:6px 10px;font-size:13px}
+.islmod .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 8px}
+.islmod .goals li{flex-direction:column;align-items:center;text-align:center;gap:2px;margin:0;padding:8px 6px;font-size:12.5px;line-height:1.25}
+.islmod .goals li b{min-width:0;font-size:14px}.islmod .goals .star{width:24px;height:24px}
+.islmod .sinfo{margin:0 0 8px;font-size:14px;gap:12px}
+.isl-btns{display:flex;gap:10px;align-items:stretch}.isl-btns .btn{margin:0!important}.isl-btns .btn.big{flex:2;width:auto}.isl-btns .btn.ghost{flex:1}
+@media (orientation:portrait),(max-width:640px){
+  .isl2{grid-template-columns:1fr;gap:6px}.isl-l .sboss .gimg{height:min(150px,17vh)}.isl-l .sboss{font-size:min(80px,10vh)}
+  .islmod .modal{max-width:520px;padding:14px 14px}.islmod h2{font-size:20px}
+}
+@media (max-height:620px){.isl-l .sboss .gimg{height:min(120px,22vh)}.islmod .goals li span{display:none}}
+@media (max-height:460px){.islmod .modal-back,.modal-back.islmod{padding:6px}.islmod .modal{padding:10px 14px;max-height:calc(100dvh - 12px)}.islmod .sabil.gen{display:none}.islmod .sabil,.islmod .sstatus{font-size:12px;padding:4px 8px;margin-bottom:4px}.islmod .goals li{padding:5px 4px}.islmod .sinfo{margin-bottom:5px}.islmod .btn.big{padding-top:8px;padding-bottom:8px}}
 .rstats{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
 .lpstat b{color:#b9ffd2}
 .msg.train{background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3);font-size:15px}
@@ -2029,6 +2053,26 @@ html.has-platform .noplat{display:none!important}
 .atile.open .aic{filter:grayscale(1);opacity:.55}
 .atile.open .aic i{filter:none;opacity:1}
 .atile .newtag{top:-8px;right:-6px}
+/* Erfolge mit 3 Stufen (26.12.2026) */
+.erfpage .achsum{flex-wrap:wrap}.erfpage .achsum .btn{margin-left:auto}
+.egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.etile{display:flex;align-items:center;gap:12px;padding:12px 12px;border-radius:18px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.1)}
+.etile .eic{flex:none;width:54px;height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:30px;background:rgba(255,255,255,.1)}
+.etile .erf-zahl{font-size:22px;font-weight:900}
+.etile .emid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.etile .emid b{font-size:15px}
+.etile .ed{font-size:12.5px;color:var(--muted);font-weight:700;line-height:1.3}.etile small{font-size:12px;color:var(--muted);font-weight:800}
+.estars{display:flex;gap:2px;font-style:normal}.estars .es{font-style:normal;font-size:18px;line-height:1;color:rgba(255,255,255,.22)}.estars .es.on{color:var(--yellow);text-shadow:0 0 6px rgba(255,210,63,.6)}.estars .es.bereit{color:#7dffb0;animation:erfpuls 1.2s infinite}
+.etile .eright{flex:none;text-align:center}.etile .eright .btn{line-height:1.15;padding:8px 12px;font-size:14px}.etile .elohn{font-weight:900;color:var(--muted);font-size:14px}
+.etile.kann{border-color:rgba(61,220,132,.7);background:linear-gradient(180deg,rgba(61,220,132,.16),rgba(255,255,255,.05))}
+.etile.fertig{background:linear-gradient(180deg,rgba(255,210,63,.2),rgba(255,210,63,.05));border-color:rgba(255,210,63,.55)}
+.etile.fertig .eic{background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcf3f 60%,#e89a12)}
+/* Banner oben statt Fenster */
+#bannerbox{position:fixed;top:calc(env(safe-area-inset-top) + 74px);left:0;right:0;margin:0 auto;z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(560px,94vw)}
+.ibanner{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:16px;background:linear-gradient(135deg,#3b2b8f,#2a1d6e);border:2px solid rgba(255,210,63,.7);box-shadow:0 10px 30px rgba(0,0,0,.45);color:#fff;font-size:15px;animation:bannerin .35s ease-out;transition:opacity .45s,transform .45s}
+.ibanner .bi{font-size:24px;flex:none}.ibanner b{min-width:0;overflow-wrap:anywhere}.ibanner.weg{opacity:0;transform:translateY(-12px)}
+@keyframes erfpuls{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes bannerin{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+
 @media (max-width:420px){.achgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.atile{padding:12px 8px}.atile .aic{width:50px;height:50px;font-size:27px}}
 
 /* Kulisse und eigenes Monster (kern/monster.js: monsterStage) */
@@ -2038,6 +2082,66 @@ html.has-platform .noplat{display:none!important}
 .res-mon .mstage{width:100%;height:100%;border-radius:18px;font-size:10px;border:2px solid rgba(255,255,255,.18)}
 @media (max-width:420px){.res-mon{width:80px;height:80px}}
 .bossstage{position:relative}
+/* Welt-Hintergrund im Kampf: Bild nur im Kampffeld (Mitte = freie Fläche für Monster und Gegner) – 26.12.2026 */
+.arena.mit-kulisse{background:linear-gradient(rgba(10,6,30,.10),rgba(10,6,30,.30)),var(--kbg) center 62%/cover no-repeat;border-radius:24px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.35);padding:8px 8px 6px}
+.arena.mit-kulisse .bname,.arena.mit-kulisse .rchips{text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.bossstage::before{content:'';position:absolute;left:50%;bottom:6%;width:min(78%,560px);height:14%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.32),rgba(0,0,0,0));pointer-events:none;z-index:0}
+.bossstage>*{position:relative;z-index:1}
+.screen.page.passpage.mit-kulisse{background:linear-gradient(rgba(12,8,36,.55),rgba(12,8,36,.70)),var(--kbg) center/cover no-repeat fixed}
+/* Kampf-Layout im Handyspiel-Look (26.12.2026, Mock-up „neues Kampf-Layout“): Arena links ~2/3 mit dem ganzen Welt-Bild, Tastatur rechts ~1/3; hochkant Arena oben, Tastatur unten */
+.screen.round.k2{position:relative;display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"left right";gap:0;padding:0;height:100vh;height:100dvh;overflow:hidden}
+.k2 .rleft{grid-area:left;position:relative;overflow:hidden;container-type:size;min-height:0;--f:.72;background:radial-gradient(120% 55% at 50% 100%,rgba(255,255,255,.12),transparent 62%)}
+.k2 .rleft.mit-kulisse{background:var(--kbg) 50% 100%/cover no-repeat}
+.k2 .rtop{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 0 max(12px,env(safe-area-inset-left))}
+.k2 .rtop .ibtn{background:#fff;color:#1a1033;border:3px solid #1a1033;box-shadow:0 4px 0 rgba(26,16,51,.55);border-radius:14px;font-weight:900}
+.k2 .timer{height:42px;padding:0 12px;border-radius:21px;background:rgba(18,12,46,.8);border:3px solid #1a1033;box-sizing:border-box}
+.k2 .timer .tbar{height:14px}.k2 .timer b{font-size:22px;min-width:32px}
+.k2 .lpbadge{height:42px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;border-radius:21px;background:rgba(18,12,46,.8);border:3px solid #1a1033;font-size:19px;min-width:0}
+.k2 .rquest{position:absolute;left:0;right:0;top:calc(max(10px,env(safe-area-inset-top)) + 54px);z-index:5;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.k2 .rquest .task{background:#fff;color:#1a1033;border:4px solid #1a1033;border-radius:24px;box-shadow:0 6px 0 rgba(26,16,51,.55);padding:3px 24px 5px;font-size:clamp(28px,min(8cqh,8.5cqw),62px);text-shadow:none;line-height:1.12;max-width:92%;pointer-events:auto}
+.k2 .rtag{height:auto;padding:2px 12px;border-radius:12px;background:rgba(26,16,51,.8)}
+.k2 .arena{position:absolute;inset:0;display:block;padding:0;gap:0;background:none;box-shadow:none;border-radius:0;--S:max(100cqw,100cqh);--stand:min(calc((1 - var(--f)) * var(--S)),26cqh);--u:min(95cqh,100cqw,calc((100cqh - var(--stand) - 120px) / .62))}
+.k2 .bossstage{position:absolute;inset:0;display:block;width:auto;flex:none}
+.k2 .bossstage::before{display:none}
+.k2 .mspot{position:absolute;left:27%;bottom:var(--stand);transform:translate(-50%,5%);z-index:2}
+.k2 .mspot::before,.k2 .bosswrap::before{content:'';position:absolute;left:50%;bottom:calc(var(--u) * -.03);width:calc(var(--u) * .3);height:calc(var(--u) * .045);transform:translateX(-50%);border-radius:50%;background:rgba(10,6,30,.38);z-index:-1}
+.k2 .bosswrap::before{width:calc(var(--u) * .4);height:calc(var(--u) * .055)}
+.k2 .mymon{position:relative;margin:0;align-self:auto;width:calc(var(--u) * .24);height:calc(var(--u) * .24)}
+.k2 .bosswrap{position:absolute;left:67%;bottom:var(--stand);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:2}
+.k2 .boss{font-size:calc(var(--u) * .25);margin-bottom:calc(var(--u) * -.03)}
+.k2 .bonuschest{width:calc(var(--u) * .3)}
+.k2 .bhud{display:flex;flex-direction:column;align-items:stretch;gap:5px;width:clamp(170px,40cqw,320px);margin-bottom:8px}
+.k2 .bnamerow{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+.k2 .bosstag{flex:none;height:24px;padding:0 9px;border-radius:8px;background:#ffc21a;color:#3a2400;border:3px solid #1a1033;font-size:13px;font-weight:900;display:flex;align-items:center}
+.k2 .bname{font-size:clamp(14px,2.5cqh,20px);line-height:1.15;text-align:center;text-shadow:0 2px 0 #1a1033,0 0 6px rgba(26,16,51,.85);min-width:0}
+.k2 .hp{width:100%;height:28px;border-radius:14px;background:#2a1d55;border:3px solid #1a1033;box-shadow:0 4px 0 rgba(26,16,51,.55);box-sizing:border-box}
+.k2 .hp i{background:#ff4d5e;box-shadow:inset 0 6px 0 rgba(255,255,255,.28)}
+.k2 .hp.gold i{background:#ffc21a}
+.k2 .hp span{font-size:14px;text-shadow:0 2px 0 #1a1033}
+.k2 .rleft>.rchips{position:absolute;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:5;flex-direction:column;align-items:flex-end}
+.k2 .rchip{font-size:13px;background:rgba(18,12,46,.82);border:2px solid #1a1033}
+.k2 .combo{position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:5;width:min(300px,56%);box-sizing:border-box;background:rgba(18,12,46,.82);border:3px solid #1a1033;border-radius:22px;padding:6px 14px}
+.k2 .rright{grid-area:right;display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) 16px;background:#1d1546;border-left:4px solid #0d0824;box-sizing:border-box}
+.k2 .ralabel{font-size:15px;font-weight:800;color:#c3b8ff;margin-bottom:-4px}
+.k2 .answer{width:auto;margin:0;flex:none;height:clamp(58px,12vh,104px);border-radius:22px;background:#0f0a2b;color:#fff;border:4px solid #7b6cff;box-shadow:inset 0 6px 0 rgba(0,0,0,.35);font-size:clamp(38px,8vh,72px)}
+.k2 .answer .ph{opacity:.28}
+.k2 .answer.ok{background:#0f3d2a;border-color:#2fd27a}
+.k2 .answer.bad{background:#3d0f1a;border-color:#ff6b7a}
+.k2 .pad{background:none;border:0;box-shadow:none;border-radius:0;flex:1;min-height:0;width:100%;max-width:none;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding-bottom:7px;align-self:stretch}
+.k2 .key{height:auto;min-height:44px;border-radius:20px;background:#4b3cc4;color:#fff;border:3px solid #0d0824;box-shadow:0 7px 0 #2a1f80,inset 0 4px 0 rgba(255,255,255,.22);font-size:clamp(26px,5.2vh,46px);display:flex;align-items:center;justify-content:center}
+.k2 .key svg{width:.95em;height:.95em}
+.k2 .key.del{background:#ff6b7a;box-shadow:0 7px 0 #b3364a,inset 0 4px 0 rgba(255,255,255,.22)}
+.k2 .key.ok{background:#2fd27a;box-shadow:0 7px 0 #16884a,inset 0 4px 0 rgba(255,255,255,.22)}
+.k2 .key.down{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.45),inset 0 4px 0 rgba(255,255,255,.22);filter:brightness(1.12)}
+@media (max-height:520px){.k2 .ralabel{display:none}.k2 .rright{gap:8px;padding-top:10px;padding-bottom:10px}.k2 .pad{gap:8px;padding-bottom:5px}.k2 .key{border-radius:14px;box-shadow:0 5px 0 #2a1f80}.k2 .key.del{box-shadow:0 5px 0 #b3364a}.k2 .key.ok{box-shadow:0 5px 0 #16884a}.k2 .answer{height:52px;font-size:36px;border-radius:16px}.k2 .timer,.k2 .lpbadge{height:38px}.k2 .rtop .ibtn{width:40px;height:40px}.k2 .rquest{top:calc(max(8px,env(safe-area-inset-top)) + 48px)}}
+@media (max-aspect-ratio:1/1){
+  .screen.round.k2{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"left" "right"}
+  .k2 .rright{border-left:0;border-top:4px solid #0d0824;padding:10px max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));gap:9px}
+  .k2 .ralabel{display:none}
+  .k2 .answer{height:clamp(50px,7.5vh,80px);font-size:clamp(32px,5.6vh,56px);width:min(100%,520px);margin:0 auto}
+  .k2 .pad{flex:none;width:min(100%,520px);margin:0 auto;grid-template-rows:repeat(4,clamp(46px,7vh,80px));gap:9px}
+}
+
 .mymon{position:static;flex:none;align-self:flex-end;margin-right:clamp(10px,5vw,70px);width:clamp(60px,min(20vh,26vw),200px);height:clamp(60px,min(20vh,26vw),200px);pointer-events:none;z-index:2;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
 .mymon svg{width:100%;height:100%}
 .mymon.hop{animation:monhop .35s ease-out}
@@ -2523,6 +2627,8 @@ const blitzNeed = () => Math.max(1, Math.round(BLITZ_LEFT * diffOf().blitz) - (d
 const presF = id => id >= 0 ? 1 + .2 * Math.min(Math.floor((P.pres[id] || 0) / 5), 10) : 1;   // alle 5 Prestige-Stufen +20 % Leben
 const fxIs = (fx, k) => fx && fx.k === k ? fx.v : 0;
 const goldLp = () => GOLD_LP - fxIs(activeFx(), 'goldLp');
+// Tages-Wiederholung (26.12.2026): fällige Aufgaben bringen kaum Lernpunkte – dort zählt für die Epische Kiste nur der Schaden
+const goldLpRunde = () => (R && R.isl && R.isl.review) ? 0 : goldLp();
 const goldF = () => GOLD_F * (1 - fxIs(activeFx(), 'bonusJagd') / 100);
 const passDaily = () => PASS_DAILY + fxIs(activeFx(), 'pass');
 const cardChip = () => { const fx = activeFx(); return fx ? '<span class="rchip abil" title="' + fxText(fx.i) + '">' + CARDS[fx.i][0] + ' ' + fxText(fx.i).replace(/^\S+\s/, '') + '</span>' : ''; };
@@ -2852,7 +2958,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '2.8.0', APP_BUILD = '25.12.2026';
+const APP_VERSION = '2.10.0', APP_BUILD = '26.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'pm_player_v1', TKEY = 'pm_teacher_v1', PRKEY = 'pm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -2861,7 +2967,7 @@ function newPlayer(name, colorIdx){
     stars:Array(NI).fill(0), best:Array(NI).fill(0), last:Array(NI).fill(0), pres:Array(NI).fill(0), ch:{}, adapt:{extra:0, calm:false, quiet:false}, lastPlay:0, lastBackup:0, coins:0, jokers:0, cards:[], cn:Array(CARDS.length).fill(0), card:-1, wbg:[-1, -1, -1, -1], splitter:0,
     fl:Array(NP).fill(0), fw:Array(NP).fill(0), fr:Array(NP).fill(0), teacherUnlock:-1,
     own:STARTER.slice(), eq, newCos:[], pass:{s:0, pts:0, claimed:0}, passB:{pts:0, claimed:0}, code:'', cmdT:0, passDay:{date:'', pts:0}, stats:{revenge:0, maxCombo:0, learn:0, train:0, lpt:0, days:0, missions:0, lastDay:-1}, ach:[], fd:Array(NP).fill(dayNum()), review:{date:'', done:false}, music:true,
-    daily:{date:'', rounds:0, done:false}, sound:true, seenHowto:false, lastPlayed:0, outbox:[], form:'rund', forms:['rund'], merk:{}, anim:'', passV:3, lvV:2, stF:0, lvPaid:1, msPaid:0};   // passV 3 = Welten-Pass (neue Kinder brauchen keine Umstellung)
+    daily:{date:'', rounds:0, done:false}, sound:true, seenHowto:false, lastPlayed:0, outbox:[], form:'rund', forms:['rund'], merk:{}, anim:'', passV:3, lvV:2, stF:0, lvPaid:1, msPaid:0, ec:{}};   // passV 3 = Welten-Pass (neue Kinder brauchen keine Umstellung)
 }
 function loadPlayer(){
   const p = store.get(PKEY, null); if (!p || !p.id) return null;
@@ -3133,7 +3239,7 @@ function playerFromSnap(s, old){
   Object.assign(p, {id:s.id, xp:s.xp, totalCorrect:s.tc, totalAnswered:s.ta, rounds:s.rounds, stars:s.stars.slice(), best:s.best.slice(), last:s.best.slice(),
     pres:s.pres.slice(), adapt:Object.assign({}, s.adapt), lastPlay:s.lastPlay, coins:s.coins, jokers:s.jokers, cn:s.cn.slice(), cards:s.cn.map((v, i) => v >= cardNeed(i) ? i : -1).filter(i => i >= 0), card:(s.card >= 0 && s.cn[s.card] >= cardNeed(s.card)) ? s.card : -1, wbg:s.wbg.slice(), splitter:s.splitter, teacherUnlock:s.unlock, fl:s.fl.slice(), seenHowto:true});
   s.errs.forEach(([i, c]) => { if (i < NP) p.fw[i] = c; });
-  if (s.fr) p.fr = s.fr.slice(); if (s.fw) p.fw = s.fw.slice(); if (s.code) p.code = s.code; if (s.saveR) p.saveR = s.saveR;
+  if (s.fr) p.fr = s.fr.slice(); if (s.fw) p.fw = s.fw.slice(); if (s.code) p.code = s.code; if (s.saveR) p.saveR = s.saveR; if (s.ec && typeof s.ec === 'object') p.ec = Object.assign({}, s.ec);
   p.fd = Array(NP).fill(s.day); p.stats = Object.assign({lastDay:s.day}, s.stats);
   p.ch = Object.assign({}, s.ch); p.form = s.form; p.forms = s.forms; normForms(p); p.passV = s.passK ? 4 : s.passV === 3 || s.passV === 4 ? 3 : 2;   // Codes mit altem Pass werden in normalizePass umgestellt
   p.stF = s.stF || 0; p.lvV = s.lvV === 2 ? 2 : 1; migrateLevel(p); p.merk = s.merk || {}; normMerk(p); p.anim = s.anim || ''; { const li = levelInfo(p.xp); p.lvPaid = li.level; p.msPaid = li.stars; }
@@ -3172,7 +3278,7 @@ function cloudPush(now){ if (PREVIEW || !cloudOn() || !P || !P.code) return; cle
 async function doPush(){
   if (!cloudOn() || !P || !P.code) return; const p = P;
   try {
-    await cPut(SAVE_P + p.code, Object.assign({b:codeText(encodeSave(p)), fr:p.fr.map(v => Math.min(65535, v)), fw:p.fw.map(v => Math.min(65535, v)), t:Date.now()}, p.saveR ? {r:p.saveR} : {}));
+    await cPut(SAVE_P + p.code, Object.assign({b:codeText(encodeSave(p)), fr:p.fr.map(v => Math.min(65535, v)), fw:p.fw.map(v => Math.min(65535, v)), t:Date.now()}, p.saveR ? {r:p.saveR} : {}, p.ec && Object.keys(p.ec).length ? {ec:p.ec} : {}));
     cloudState.ok = Date.now(); cloudState.err = false;
   } catch(e){
     cloudState.err = true;
@@ -3269,7 +3375,7 @@ async function cloudFetchSave(code){
   const v = await cGet(SAVE_P + code); if (!v || !v.b) return null;
   const bytes = textToBytes(v.b); if (!bytes) return null;
   const p = parseCode(bytes); if (p.type !== 'save') return null;
-  const s = p.data; if (Array.isArray(v.fr) && v.fr.length === NP) s.fr = v.fr; if (Array.isArray(v.fw) && v.fw.length === NP) s.fw = v.fw; s.code = code; if (v.r) s.saveR = v.r;
+  const s = p.data; if (Array.isArray(v.fr) && v.fr.length === NP) s.fr = v.fr; if (Array.isArray(v.fw) && v.fw.length === NP) s.fw = v.fw; s.code = code; if (v.r) s.saveR = v.r; if (v.ec && typeof v.ec === 'object') s.ec = v.ec;
   return s;
 }
 // ----- Lehrkraft: Klassendaten verschlüsselt (AES-GCM, Schlüssel aus Passwort per PBKDF2) -----
@@ -3653,7 +3759,7 @@ function go(screen){
   ensureCode(); checkCmds(); if (P.outbox && P.outbox.length && !actBusy) cloudPush();
   if (Date.now() - platLast > 600000){ platLast = Date.now(); loadPlatform().then(ok => { if (ok && P && (!R || R.ended) && !teacherMode && !$('.modal-back') && $('.islands, .map')) go('map'); }); }
   if (screen === 'pass') passEntry();
-  ({map:renderMap, shop:renderShop, album:renderAlbum, monster:renderWardrobe, pass:renderPass, settings:renderSettings, achs:renderAchs}[screen] || renderMap)();
+  ({map:renderMap, shop:renderShop, album:renderAlbum, monster:renderWardrobe, pass:renderPass, settings:renderSettings, achs:renderErfolge, badges:renderAchs}[screen] || renderMap)();
   applyBg();
 }
 const WELT_G = 'linear-gradient(135deg,#1f7a62,#b4471f 55%,#4231b0)';
@@ -3855,8 +3961,8 @@ function missionMiniHTML(){
 function topbarHTML(){
   // Gemeinsame Kopfleiste aller Spiele (plattform/kopfleiste.js, Variante B „Schwebende Kapsel“, hier immer dunkel). Stand 23.12.2026
   const li = levelInfo(P.xp); ensureDaily();
-  const cl = passClaimAll(), n = dailyOpenCount(), nw = achNew().length;
-  const mon = '<button class="zr-mon avatar" data-action="monster" aria-label="Mein Monster">' + myStage({size:48}) + '<span class="zr-mon-lv">' + li.level + '</span>' + (P.newCos.length ? '<span class="newdot"></span>' : '') + '</button>';
+  const cl = passClaimAll(), n = dailyOpenCount(), nw = erfBereit() + achNew().length;
+  const mon = '<button class="zr-mon avatar" data-action="monster" aria-label="Mein Monster">' + myStage({size:74, mini:true}) + '<span class="zr-mon-lv">' + li.level + '</span>' + (P.newCos.length ? '<span class="newdot"></span>' : '') + '</button>';
   if (!window.ZKopf) return '<header class="topbar">' + mon + '</header>';
   return ZKopf.html({ dunkel: true, klebt: true, monster: mon, titel: P.name, unter: COS[P.eq.title].n,
     knoepfe: [
@@ -4059,6 +4165,10 @@ function jBridgesSVG(W, H, pts, open, sc){
 // ---------- Aufbau nach dem Einfügen in die Seite ----------
 let JS = null;   // laufende Szene
 const J_KEY = () => 'pm_j25_' + (P ? P.id : '');
+// Wo das Monster gerade steht (26.12.2026): nach einer Runde bleibt es auf der gespielten Insel und läuft von dort weiter – auch zurück
+const J_HIER = () => 'pm_jhier_' + (P ? P.id : '');
+function jHierMerken(id){ try { store.set(J_HIER(), id); } catch(e){} }
+function jHier(ids){ let h = null; try { h = store.get(J_HIER(), null); } catch(e){} return h != null && ids.includes(h) && islandUnlocked(h) ? h : null; }
 // ---------- 2D-Karte: waagrechter Inselweg mit Kamera (Bedienung wie in der 3D-Karte) ----------
 function j2StageHTML(w, ids, nodes, scene, daily, deco, lock){
   const done = ids.filter(id => P.stars[id]).length;
@@ -4125,13 +4235,15 @@ function jMount(w, ids, fr, nodesHTML){
   j2Controls(stage);
   // Kamera: sofort mittig vor der aktuellen Insel (kein Anflug)
   j2Focus(JS.fi, false);
-  if (j2KeepOver){ j2KeepOver = false; j2Overview(true, false); }
+  const keepOv = j2KeepOver; if (j2KeepOver){ j2KeepOver = false; j2Overview(true, false); }
   let last = null; try { last = store.get(J_KEY(), null); } catch(e){}
   const li = last != null ? ids.indexOf(last) : -1, i0 = JS.fi;
   if (!ids.includes(fr)){ if (here != null) jPlace(here); }
   else jPlace(li >= 0 && li < i0 ? last : fr);
   if (ids.includes(fr) && S && li >= 0 && li < i0 && !jCalm()){ const nf = $('.jisl[data-id="' + fr + '"]', layer); if (nf) nf.classList.add('veil'); JS.pend = fr; JS.pendT = setTimeout(() => { if (!JS || !JS.on || JS.pend !== fr) return; JS.pend = null; jWalk(fr, () => jUnlockFX(fr), true); }, 1300); }
 
+  // Kein neuer Gang geplant: das Monster steht dort, wo es zuletzt hingelaufen ist, die Kamera schaut dorthin
+  if (!JS.pend){ const h = jHier(ids); if (h != null && h !== JS.loc){ jPlace(h); if (!keepOv){ JS.fi = ids.indexOf(h); j2Focus(JS.fi, false); } } }
   if (ids.includes(fr)) store.set(J_KEY(), fr);
 }
 // Kamera: Bildmitte auf Weltposition y (Weg läuft von unten nach oben wie in 3D), Zoomfaktor s
@@ -4210,7 +4322,7 @@ function jPlace(id){ const y = $('#jyou'), p = jPos(id); if (!y || !p) return; J
 // Das Monster läuft über die Brücken von Insel zu Insel (kleine Hüpfer), die Kamera folgt
 function jWalk(to, done, slow){
   const y = $('#jyou'); if (!JS || !y){ if (done) done(); return; }
-  const a = JS.ids.indexOf(JS.loc), b = JS.ids.indexOf(to); if (a < 0 || b < 0 || a === b){ jPlace(to); if (done) done(); return; }
+  const a = JS.ids.indexOf(JS.loc), b = JS.ids.indexOf(to); if (a < 0 || b < 0 || a === b){ jPlace(to); jHierMerken(to); if (done) done(); return; }
   const step = a < b ? 1 : -1, path = []; for (let i = a; i !== b; i += step) path.push(JS.ids[i]); path.push(to);
   const frames = [], hop = 26 * JS.sc;
   for (let k = 0; k < path.length - 1; k++){ const p = jPos(path[k]), q = jPos(path[k + 1]);
@@ -4219,7 +4331,7 @@ function jWalk(to, done, slow){
   const anim = y.animate(frames, {duration:dur, easing:'ease-in-out', fill:'forwards'});
   j2Focus(JS.ids.indexOf(to), true);
   try { Sound.tone(520, .06, 'sine', .05); } catch(e){}
-  anim.onfinish = () => { anim.cancel(); jPlace(to); if (done) done(); };
+  anim.onfinish = () => { anim.cancel(); jPlace(to); jHierMerken(to); if (done) done(); };
 }
 // Reaktion beim Freischalten: Nebel löst sich auf, Lichtring, Blätterregen
 function jUnlockFX(id){
@@ -4234,7 +4346,7 @@ function jSelectIsland(id, open){
   if (J3.on) return j3Select(id, open);
   if (JS && JS.pend != null){ const pf = JS.pend; JS.pend = null; clearTimeout(JS.pendT); const a = $('.jisl[data-id="' + pf + '"]'); if (a){ a.classList.remove('veil'); a.classList.add('reveal'); } }   // Tippen gewinnt gegen den geplanten Gang
   if (!JS || !$('#jstage') || !islandUnlocked(id) || id === JS.loc || jCalm()) return open();
-  if (id === frontierIsland()){ const y = $('#jyou'); if (y) y.getAnimations().forEach(a => a.cancel()); jPlace(id); const art = $('.jisl[data-id="' + id + '"]'); if (art){ art.classList.remove('veil'); art.classList.add('reveal'); } return open(); }
+  if (id === frontierIsland()){ const art = $('.jisl[data-id="' + id + '"]'); if (art){ art.classList.remove('veil'); art.classList.add('reveal'); } }   // ab 26.12.2026: auch zur neuesten Insel läuft das Monster (früher: Sprung)
   const art = $('.jisl[data-id="' + id + '"]'); if (art){ art.classList.add('sel'); setTimeout(() => art.classList.remove('sel'), 900); }
   jWalk(id, open);
 }
@@ -4982,6 +5094,7 @@ function j3Mount(w, ids, fr){
     // geplanter Gang zur neuen Insel – tippt das Kind vorher selbst auf eine Insel, gewinnt das Tippen (j3Select)
     J3.pend = {i:i0, id:fr}; J3.pendT = setTimeout(() => { if (!J3.on || !J3.pend) return; J3.pend = null; j3Walk(fr, () => j3Unlock(i0), true); }, 1400);
   }
+  if (!J3.pend){ const h = jHier(ids); if (h != null && h !== J3.loc){ const hi = ids.indexOf(h); J3.loc = h; J3.s = hi; J3.sGoal = hi; } }   // am gemerkten Platz stehen (26.12.2026)
   if (ids.includes(fr)) store.set(J_KEY(), fr);
   J3.raf = requestAnimationFrame(j3Frame);
 }
@@ -5029,7 +5142,7 @@ const j3Stand = i => v3.add(J3.pts[i], J3_CAM.stand);
 const J3_CAM = {halfV:6.6, halfH:J3_R + 2.2, fillV:.68, fillH:.72, min:20, pitch:.86, aimY:-.6, stand:[-J3_R * .84, .3, J3_R * .18]};
 const J3_hudShift = () => Math.min(.2, (J3.hudH || 0) / Math.max(1, J3.H));
 function j3Walk(to, done, slow){
-  const a = J3.ids.indexOf(J3.loc), b = J3.ids.indexOf(to); if (a < 0 || b < 0 || a === b){ J3.loc = to; if (done) done(); return; }
+  const a = J3.ids.indexOf(J3.loc), b = J3.ids.indexOf(to); if (a < 0 || b < 0 || a === b){ J3.loc = to; jHierMerken(to); if (done) done(); return; }
   const step = a < b ? 1 : -1, way = [j3Stand(a)];
   for (let i = a; i !== b; i += step){ const p = J3.pts[i], q = J3.pts[i + step], d = v3.norm([q[0] - p[0], 0, q[2] - p[2]]);
     const A = v3.add(p, v3.mul(d, J3_R * .92)), B = v3.sub(q, v3.mul(d, J3_R * .92)); const len = Math.hypot(B[0] - A[0], B[2] - A[2]), sag = .6 + len * .06;
@@ -5084,7 +5197,7 @@ function j3Frame(now){
   let youP = j3Stand(Math.max(0, J3.ids.indexOf(J3.loc))), hop = 0, face = 1;
   if (J3.walk){ const W = J3.walk, u = Math.min(1, (now - W.t0) / W.dur), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; youP = j3WalkPos(W, e); hop = Math.abs(Math.sin(e * W.L * 1.1)) * .45;
     const nx = j3WalkPos(W, Math.min(1, e + .01)); face = nx[0] < youP[0] - .001 ? -1 : 1; J3.sGoal = W.a + (W.b - W.a) * e;
-    if (u >= 1){ J3.walk = null; J3.loc = W.to; if (W.done) setTimeout(W.done, 120); } }
+    if (u >= 1){ J3.walk = null; J3.loc = W.to; jHierMerken(W.to); if (W.done) setTimeout(W.done, 120); } }
   J3.fades = J3.fades.filter(f => { const u = Math.min(1, (now - f.t0) / f.dur); J3.G[f.i] = u * u * (3 - 2 * u); return u < 1; });
   // Kamera folgt dem Weg weich
   J3.s += (J3.sGoal - J3.s) * Math.min(1, dt * 3.2);
@@ -5225,11 +5338,12 @@ function openIslandSheet(id){
     + (left > 0 ? '<div class="sstatus train">🔒 <b>Keine Kiste</b> für noch ' + left + ' Stunden. Du kannst trotzdem spielen.</div>' : eps ? '<div class="sstatus bonus">🎁 Epische Kisten hier: ' + eps + ' von ' + CHEST_EPIC_MAX + '</div>' : '');
   const info = isTimed(isl) && !(P.adapt && P.adapt.calm) ? '<div class="sabil">⏱️ <b>Mit Uhr:</b> ' + Math.round(timeFor(isl) / 1000) + ' Sekunden. Beim Rechenweg steht sie.</div>' : '<div class="sabil">🐢 <b>Ohne Uhr:</b> Nimm dir Zeit.</div>';
   const goals = [[1, '1 Stern', '5 Aufgaben beim ersten Mal richtig', 'Gewöhnliche Kiste'], [2, '2 Sterne', '8 richtig', 'Seltene Kiste'], [4, '3 Sterne', 'alle 10 richtig', 'Epische Kiste']];
-  showModal('<div class="sworld">' + WORLDS[isl.world].T.emoji + ' ' + esc(WORLDS[isl.world].title) + '</div><div class="sboss">' + gegnerHTML(isl.boss) + '</div><h2>' + esc(isl.boss[1]) + '</h2><p class="ssub">' + esc(isl.label) + ' · ' + esc(isl.sub) + '</p><div class="shp">' + TASKS + ' Aufgaben</div>'
-    + status + info + '<ul class="goals">' + goals.map(g => '<li class="' + (s & g[0] ? 'got' : '') + '">' + starSVG(s & g[0]) + '<b>' + g[1] + '</b><span>' + g[2] + ' · ' + g[3] + '</span></li>').join('') + '</ul>'
+  // Startseite einer Runde: passt ohne Scrollen auf einen Bildschirm (quer zweispaltig, hochkant kompakt) – 26.12.2026
+  showModal('<div class="isl2"><div class="isl-l"><div class="sworld">' + WORLDS[isl.world].T.emoji + ' ' + esc(WORLDS[isl.world].title) + '</div><div class="sboss">' + gegnerHTML(isl.boss) + '</div><h2>' + esc(isl.boss[1]) + '</h2><p class="ssub">' + esc(isl.label) + ' · ' + esc(isl.sub) + '</p><div class="shp">' + TASKS + ' Aufgaben</div></div>'
+    + '<div class="isl-r">' + status + info + '<ul class="goals">' + goals.map(g => '<li class="' + (s & g[0] ? 'got' : '') + '">' + starSVG(s & g[0]) + '<b>' + g[1] + '</b><span>' + g[2] + ' · ' + g[3] + '</span></li>').join('') + '</ul>'
     + '<div class="sinfo"><span>🏆 Bestes Ergebnis: <b>' + (P.best[id] || '–') + '</b></span><span>🧠 Sicher: <b>' + sure + ' / ' + isl.facts.length + '</b></span></div>'
-    + '<button class="btn big" data-m="go">LOS!</button><button class="btn ghost" data-m="close">Zurück</button>',
-    {dismissable:true, on:{go:m => { m.close(); startRound(id); }}});
+    + '<div class="isl-btns"><button class="btn ghost" data-m="close">Zurück</button><button class="btn big" data-m="go">LOS!</button></div></div></div>',
+    {cls:'islmod', dismissable:true, on:{go:m => { m.close(); startRound(id); }}});
 }
 // Jedes 🪙 im Spiel wird durch das Zeichen der PluMi-Coins ersetzt (kern/muenzen.js; ohne den Baustein: goldene Münze). Stand 22.12.2026
 (function(){
@@ -5357,6 +5471,74 @@ function achMigrate(){
   if (!P || teacherMode || P.achV >= 2) return;
   checkAchievements(true); P.achSeen = P.ach.slice(); P.achV = 2; savePlayer();
 }
+
+// ================= Erfolge mit drei Stufen (26.12.2026, Wunsch Tobias – Vorbild Strategiespiele) =================
+// Jeder Erfolg hat 3 Stufen. Erreichte Stufen holt das Kind auf der Erfolgsseite ab und bekommt PluMi-Coins.
+// Abgeholt wird in P.ec[k] (Anzahl abgeholter Stufen) – lokal und im Cloud-Spielstand (saves/<Code>.ec).
+// Die bisherigen 30 Erfolge laufen als „Abzeichen“ weiter (Gegenstände wie bisher).
+const ERF_LOHN = [25, 75, 150];
+const rowCorrect = (p, n) => p.fr ? rowFacts(n).reduce((z, i) => z + (p.fr[i] || 0), 0) : 0;   // PluMiverse: Aufgabentyp statt Reihe
+const bossesBeaten = p => WORLDS.filter((W, w) => (p.stars[worldEnd(w)] & 1) === 1).length;
+const ERF_CATS = [['rechnen', '🧮', 'Rechnen'], ['reihen', '🧩', 'Aufgabentypen'], ['lernen', '🧠', 'Lernen'], ['welt', '🏝️', 'Inseln und Welten'], ['dran', '📅', 'Dranbleiben'], ['sammeln', '🎁', 'Sammeln']];
+const ERFOLGE = [
+  {k:'treffer', c:'rechnen', i:'🎯', n:'Treffer-Jäger', d:g => 'Löse ' + g + ' Aufgaben richtig.', v:p => p.totalCorrect, g:[100, 1000, 5000]},
+].concat(ROWS.map(n => ({k:'r' + n, c:'reihen', i:'<b class="erf-zahl">' + esc(PM_TYPES[n].med) + '</b>', n:rowLabel(n), d:g => 'Löse ' + g + ' Aufgaben vom Typ „' + rowLabel(n) + '“ richtig.', v:p => rowCorrect(p, n), g:[50, 150, 300]})), [
+  {k:'sicher', c:'lernen', i:'💡', n:'Gedächtnis-Profi', d:g => 'Kann ' + g + ' Aufgaben sicher.', v:p => p.fl.filter(l => l === 3).length, g:[10, 30, NP]},
+  {k:'rache', c:'lernen', i:'💪', n:'Zweite Chance', d:g => 'Löse ' + g + ' Rache-Aufgaben richtig.', v:p => p.stats.revenge, g:[10, 50, 150]},
+  {k:'sterne', c:'welt', i:'⭐', n:'Sternensammler', d:g => 'Sammle ' + g + ' Sterne.', v:p => starsCount(p), g:[10, 60, NI * 3]},
+  {k:'perfekt', c:'welt', i:'💎', n:'Perfektionist', d:g => 'Sammle ' + g + ' Perfekt-Sterne.', v:p => p.stars.filter(x => x & 4).length, g:[5, 20, NI]},
+  {k:'bosse', c:'welt', i:'🐉', n:'Boss-Bezwinger', d:g => 'Besiege ' + (g === 1 ? 'einen Endboss' : g + ' Endbosse') + '.', v:bossesBeaten, g:[1, 2, 4]},
+  {k:'tage', c:'dran', i:'📅', n:'Dranbleiber', d:g => 'Lerne an ' + g + ' verschiedenen Tagen.', v:p => p.stats.days || 0, g:[5, 20, 50]},
+  {k:'runden', c:'dran', i:'📚', n:'Lernrunden-Held', d:g => 'Spiele ' + g + ' Lernrunden.', v:p => p.stats.learn, g:[25, 100, 300]},
+  {k:'mission', c:'dran', i:'🎁', n:'Missionsheld', d:g => 'Schaffe ' + g + ' Tagesmissionen.', v:p => p.stats.missions || 0, g:[5, 20, 60]},
+  {k:'karten', c:'sammeln', i:'🃏', n:'Kartensammler', d:g => 'Sammle ' + g + ' Karten fürs Album.', v:p => p.cards.length, g:[5, 15, 30]},
+  {k:'level', c:'sammeln', i:'👑', n:'Monster-Trainer', d:g => 'Bring dein Monster auf Level ' + g + '.', v:p => levelInfo(p.xp).level, g:[5, 15, 30]}
+]);
+const ERF_BY = {}; ERFOLGE.forEach(e => { ERF_BY[e.k] = e; });
+const erfStufe = e => P ? e.g.filter(g => e.v(P) >= g).length : 0;
+const erfAbgeholt = e => (P && P.ec && P.ec[e.k]) || 0;
+const erfBereit = () => P && !teacherMode ? ERFOLGE.reduce((n, e) => n + Math.max(0, erfStufe(e) - erfAbgeholt(e)), 0) : 0;
+function erfAbholen(k, still){
+  const e = ERF_BY[k]; if (!e) return 0; const a = erfAbgeholt(e); if (a >= erfStufe(e) || a >= 3) return 0;
+  P.ec = Object.assign({}, P.ec || {}); P.ec[k] = a + 1; const n = ERF_LOHN[a]; coinsDazu(n, 'Erfolg'); savePlayer(); cloudPush();
+  if (!still){ Sound.chest(); infoBanner('🪙', '+' + n + ' PluMi-Coins für „' + e.n + '“ (Stufe ' + (a + 1) + ')'); }
+  return n;
+}
+function erfAlleAbholen(){
+  let sum = 0, z = 0; ERFOLGE.forEach(e => { let n; while ((n = erfAbholen(e.k, true))) { sum += n; z++; } });
+  if (sum){ Sound.chest(); confetti(40); infoBanner('🪙', '+' + sum + ' PluMi-Coins für ' + z + (z === 1 ? ' Erfolgsstufe' : ' Erfolgsstufen')); }
+}
+const erfSterne = (ab, st) => [0, 1, 2].map(i => '<i class="es ' + (i < ab ? 'on' : i < st ? 'bereit' : '') + '">★</i>').join('');
+function renderErfolge(){
+  document.body.className = 'w1';
+  const bereit = erfBereit(), ges = ERFOLGE.length * 3, ab = ERFOLGE.reduce((n, e) => n + erfAbgeholt(e), 0);
+  const tile = e => {
+    const a = erfAbgeholt(e), st = erfStufe(e), v = e.v(P), fertig = a >= 3, kann = st > a;
+    const ziel = e.g[Math.min(a, 2)], vorher = a ? e.g[a - 1] : 0, pct = fertig ? 100 : Math.max(0, Math.min(100, Math.round((Math.min(v, ziel) - vorher) / (ziel - vorher) * 100)));
+    return '<div class="etile' + (fertig ? ' fertig' : kann ? ' kann' : '') + '" role="listitem">'
+      + '<span class="eic" aria-hidden="true">' + e.i + '</span><div class="emid"><b>' + esc(e.n) + '</b><div class="estars" aria-label="' + a + ' von 3 Stufen abgeholt">' + erfSterne(a, st) + '</div>'
+      + '<span class="ed">' + (fertig ? 'Alle 3 Stufen geschafft!' : esc(e.d(ziel))) + '</span>'
+      + (fertig ? '' : '<div class="abar" aria-hidden="true"><i style="width:' + pct + '%"></i></div><small>' + Math.min(v, ziel) + ' / ' + ziel + '</small>') + '</div>'
+      + '<div class="eright">' + (fertig ? '<span class="adone">✔</span>' : kann ? '<button class="btn small green" data-action="erfAbholen" data-k="' + e.k + '">🪙 +' + ERF_LOHN[a] + '<br>Abholen</button>' : '<span class="elohn">🪙 +' + ERF_LOHN[a] + '</span>') + '</div></div>';
+  };
+  const badges = ACHS.filter(a => P.ach.includes(a.k)).length;
+  app.innerHTML = '<div class="screen page">' + pageHead('Erfolge') + '<div class="pagebody achpage erfpage">'
+    + '<div class="achsum"><span class="atro" aria-hidden="true">🏆</span><div><b>' + ab + ' von ' + ges + ' Stufen</b><span>Jede Stufe bringt PluMi-Coins: ' + ERF_LOHN.map(n => '🪙 ' + n).join(' · ') + '</span><div class="abar"><i style="width:' + Math.round(ab / ges * 100) + '%"></i></div></div>'
+    + (bereit > 1 ? '<button class="btn green" data-action="erfAlle">🎁 Alle ' + bereit + ' abholen</button>' : '') + '</div>'
+    + ERF_CATS.map(([c, ic, n]) => { const L = ERFOLGE.filter(e => e.c === c); if (!L.length) return '';
+        const sort = L.slice().sort((x, y) => ((erfStufe(y) > erfAbgeholt(y)) - (erfStufe(x) > erfAbgeholt(x))) || ((erfAbgeholt(x) >= 3) - (erfAbgeholt(y) >= 3)));
+        return '<h3>' + ic + ' ' + n + ' <span class="acnt">' + L.reduce((z, e) => z + erfAbgeholt(e), 0) + ' / ' + L.length * 3 + ' ★</span></h3><div class="egrid" role="list">' + sort.map(tile).join('') + '</div>'; }).join('')
+    + '<div class="center" style="margin:18px 0 8px"><button class="btn ghost" data-action="badges">🏅 Abzeichen ansehen (' + badges + ' von ' + ACHS.length + ')</button></div>'
+    + '</div></div>';
+}
+// Banner oben (statt Fenster): erscheint kurz und verschwindet von selbst – für neue Erfolge, Abzeichen und Coins
+function infoBanner(icon, text){
+  let box = document.getElementById('bannerbox'); if (!box){ box = document.createElement('div'); box.id = 'bannerbox'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+  const b = document.createElement('div'); b.className = 'ibanner'; b.innerHTML = '<span class="bi">' + esc(icon || '🏆') + '</span><b>' + esc(text) + '</b>';
+  box.appendChild(b); while (box.children.length > 3) box.firstChild.remove();
+  b.addEventListener('click', () => b.remove());
+  setTimeout(() => { b.classList.add('weg'); setTimeout(() => b.remove(), 500); }, 3800);
+}
 function renderAchs(){
   document.body.className = 'w1';
   const nw = achNew(), done = ACHS.filter(a => P.ach.includes(a.k)).length;
@@ -5369,8 +5551,8 @@ function renderAchs(){
   };
   // Fast geschafft: höchstens 3 offene Erfolge mit dem meisten Fortschritt
   const near = ACHS.filter(a => !P.ach.includes(a.k) && a.v(P) > 0).sort((x, y) => y.v(P) / y.goal - x.v(P) / x.goal).slice(0, 3);
-  app.innerHTML = '<div class="screen page">' + pageHead('Meine Erfolge') + '<div class="pagebody achpage">'
-    + '<div class="achsum"><span class="atro" aria-hidden="true">🏆</span><div><b>' + done + ' von ' + ACHS.length + '</b><span>Erfolgen geschafft</span><div class="abar"><i style="width:' + Math.round(done / ACHS.length * 100) + '%"></i></div></div></div>'
+  app.innerHTML = '<div class="screen page">' + pageHead('Abzeichen') + '<div class="pagebody achpage">'
+    + '<div class="achsum"><span class="atro" aria-hidden="true">🏆</span><div><b>' + done + ' von ' + ACHS.length + '</b><span>Abzeichen geschafft</span><div class="abar"><i style="width:' + Math.round(done / ACHS.length * 100) + '%"></i></div></div></div>'
     + (near.length ? '<h3>⏳ Fast geschafft</h3><div class="achgrid" role="list">' + near.map(tile).join('') + '</div>' : '')
     + ACH_CATS.map(([c, ic, n]) => { const L = ACHS.filter(a => a.c === c), d = L.filter(a => P.ach.includes(a.k)).length;
         return '<h3>' + ic + ' ' + n + ' <span class="acnt">' + d + ' / ' + L.length + '</span></h3><div class="achgrid" role="list">'
@@ -5472,6 +5654,11 @@ function tierVisual(rw){
   if (PASS_CHEST[rw.t]) return [chestSVG(PASS_CHEST[rw.t]), TIERNAME[PASS_CHEST[rw.t]]];
   const i = rw.items[0]; return [itemVisual(i), esc(COS[i].n) + (rw.items.length > 1 ? ' + ' + (rw.items.length - 1) + ' mehr' : '')];
 }
+function passHelpHTML(){
+  const K = CFG.points;
+  return '<div class="passinfo"><h3>So sammelst du Pass-Punkte</h3><ul><li>Jede Lern-Runde: <b>' + K.learnBase + ' Punkte</b> (auf Inseln mit 3 Sternen: ' + PASS_REPLAY_BASE + ')</li><li>Jeder Lernpunkt 🧠: <b>' + K.perLp + ' Punkt' + (K.perLp === 1 ? '' : 'e') + '</b> (neue und wackelige Aufgaben zählen voll, sichere kaum)</li><li>Jeder neue Stern: <b>' + K.perStar + ' Punkte</b></li><li>Jede Aufgabe, die du neu sicher kannst: <b>' + K.perSure + ' Punkte</b></li><li>🎫 Bonus-Inseln und 🧠 Tages-Wiederholung: <b>' + K.bonusMult + '× Punkte</b></li><li>🎯 Jede Tagesaufgabe: <b>' + DAILY_PASS_PTS + ' Punkte</b></li><li>Jede Stufe braucht <b>' + PASS_PTS + '</b> Punkte</li></ul>'
+    + '<p class="hint">Jedes Kapitel gehört zu einer Welt und öffnet sich mit ihr. Punkte aus einer Welt füllen nur ihr Kapitel. Ist es voll, zählen weitere Punkte dieser Welt erst wieder im Bonuspfad. Der Bonuspfad öffnet sich, wenn du alle Endbosse besiegt hast.</p></div>';
+}
 function renderPass(){
   const s = P.pass.s, bonus = inBonus(), S = bonus ? null : SEASONS[s], NT = passTiers(), reached = passReached(), claimed = curPass().claimed, cl = passClaimable();
   const open = bonus || chapterOpen(s), maxed = !bonus && reached >= NT, inTier = maxed ? PASS_PTS : curPass().pts % PASS_PTS;
@@ -5495,17 +5682,16 @@ function renderPass(){
     ? '<div class="pfinal"><b>🌟 Großes Finale auf Stufe ' + NT + ': die Form ' + FORM_BODY[lastT.f || 'stern'].n + '!</b><div class="pfinalitems"><div class="item r2"><span class="iv">' + myMonster('', {form:lastT.f || 'stern', expr:'staunen'}) + '</span><span class="in">' + FORM_BODY[lastT.f || 'stern'].n + '</span></div></div><p class="hint">Dafür brauchst du alle Sterne in allen Welten: <b>' + stars + ' / ' + (NI * 3) + '</b> ⭐</p></div>'
     : '<div class="pfinal"><b>🏆 Kapitel-Finale auf Stufe ' + NT + ':</b><div class="pfinalitems">' + lastT.items.map(i => cosTileHTML(i)).join('') + '</div></div>';
   const K = CFG.points;
-  app.innerHTML = '<div class="screen page">' + pageHead('Monster-Pass') + '<div class="pagebody passbody">'
+  app.innerHTML = '<div class="screen page passpage">' + pageHead('Monster-Pass') + '<div class="pagebody passbody">'
     + '<div class="pchips">' + chips + '</div>'
-    + '<div class="passhead"><div class="pemoji">' + (S ? S.e : '♾️') + '</div><div class="pinfo2"><h2>' + (S ? esc(S.n) : 'Bonus-Stufen') + '</h2><p class="hint">' + (S ? (S.w >= 0 ? 'Kapitel ' + (s + 1) + ' von 4 · ' + esc(WORLDS[S.w].title) : 'Bonuspfad nach allen Welten') + ' · Stufe <b>' + reached + '</b> von ' + NT : 'Du hast den ganzen Pass geschafft. Hier gibt es endlos weitere Belohnungen.') + '</p>'
+    + '<div class="passhead"><button class="ibtn passhelp" data-action="passHelp" aria-label="So sammelst du Pass-Punkte" title="So sammelst du Pass-Punkte">?</button><div class="pemoji">' + (S ? S.e : '♾️') + '</div><div class="pinfo2"><h2>' + (S ? esc(S.n) : 'Bonus-Stufen') + '</h2><p class="hint">' + (S ? (S.w >= 0 ? 'Kapitel ' + (s + 1) + ' von 4 · ' + esc(WORLDS[S.w].title) : 'Bonuspfad nach allen Welten') + ' · Stufe <b>' + reached + '</b> von ' + NT : 'Du hast den ganzen Pass geschafft. Hier gibt es endlos weitere Belohnungen.') + '</p>'
     + '<div class="pbar big"><i style="width:' + Math.round(inTier / PASS_PTS * 100) + '%"></i><span>' + (!open ? 'Noch gesperrt' : maxed ? 'Alle Stufen erreicht!' : inTier + ' / ' + PASS_PTS + ' bis zur nächsten Stufe') + '</span></div></div></div>'
     + (note ? '<div class="plock">' + note + '</div>' : '')
     + (cl > 1 ? '<div class="center"><button class="btn green" data-action="claimAll">🎁 Alle ' + cl + ' Belohnungen abholen</button></div>' : '')
     + '<div class="ptrack" id="ptrack">' + track + '</div>'
     + fin
-    + '<div class="passinfo"><h3>So sammelst du Pass-Punkte</h3><ul><li>Jede Lern-Runde: <b>' + K.learnBase + ' Punkte</b> (auf Inseln mit 3 Sternen: ' + PASS_REPLAY_BASE + ')</li><li>Jeder Lernpunkt 🧠: <b>' + K.perLp + ' Punkt' + (K.perLp === 1 ? '' : 'e') + '</b> (neue und wackelige Aufgaben zählen voll, sichere kaum)</li><li>Jeder neue Stern: <b>' + K.perStar + ' Punkte</b></li><li>Jede Aufgabe, die du neu sicher kannst: <b>' + K.perSure + ' Punkte</b></li><li>🎫 Bonus-Inseln und 🧠 Tages-Wiederholung: <b>' + K.bonusMult + '× Punkte</b></li><li>🎯 Jede Tagesaufgabe: <b>' + DAILY_PASS_PTS + ' Punkte</b></li><li>Jede Stufe braucht <b>' + PASS_PTS + '</b> Punkte</li></ul>'
-    + '<p class="hint">Jedes Kapitel gehört zu einer Welt und öffnet sich mit ihr. Punkte aus einer Welt füllen nur ihr Kapitel. Ist es voll, zählen weitere Punkte dieser Welt erst wieder im Bonuspfad. Der Bonuspfad öffnet sich, wenn du alle Endbosse besiegt hast.</p></div>'
     + '</div></div>';
+  if (S && S.w >= 0) kampfHintergrund($('.screen.passpage'), S.w);
   const tgt = $('#tier' + Math.min(to, Math.max(from, claimed + 1)));
   if (tgt) requestAnimationFrame(() => { const tr = $('#ptrack'); if (tr) tr.scrollLeft = tgt.offsetLeft - tr.clientWidth / 2 + tgt.clientWidth / 2; });
 }
@@ -5631,6 +5817,9 @@ function kidAction(a, el){
     case 'monster': zumUmkleiden(); break;
     case 'album': go('album'); break;
     case 'achs': go('achs'); break;
+    case 'badges': go('badges'); break;
+    case 'erfAbholen': erfAbholen(el.dataset.k); go('achs'); break;
+    case 'erfAlle': erfAlleAbholen(); go('achs'); break;
     case 'code': go('code'); break;
     case 'settings': if (peBereit()) PE().oeffnen(); else go('settings'); break;   // gemeinsamer Einstellungs-Baustein der Plattform; ohne ihn die alte Seite
     case 'back': case 'toMap': go('map'); break;
@@ -5665,6 +5854,7 @@ function kidAction(a, el){
     case 'passView': { const k = +el.dataset.k; if (k >= 0 && k <= SEASONS.length){ P.pass.s = k; savePlayer(); renderPass(); } break; }
     case 'claim': claimPass(false); break;
     case 'claimAll': claimPass(true); break;
+    case 'passHelp': showModal(passHelpHTML() + '<button class="btn big" data-m="close">Verstanden</button>', {cls:'passhelpmod', dismissable:true}); break;
     case 'copyCode': { const t = $('#codetext'); const done = () => toast('Code kopiert ✔'); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(done, () => { t.select(); document.execCommand('copy'); done(); }); else { t.select(); document.execCommand('copy'); done(); } break; }
     case 'toggleSound': P.sound = P.sound === false; savePlayer(); renderSettings(); break;
     case 'howto': case 'help': helpCenter(); break;
@@ -5716,17 +5906,38 @@ function startRound(id){
   const me = R;
   countdown(() => { if (!R || R !== me || R.ended) return; R.running = true; R.lastFrame = performance.now(); Music.start(); nextFact(); requestAnimationFrame(tickRound); if (R.tut) setTimeout(() => tutStep('start'), 300); });
 }
+// Welt-Hintergründe für Runden und Pass (26.12.2026). Bild je Welt in kulisse/kampf-<welt>.webp (quadratisch, unten die Kampffläche).
+// Fehlt ein Bild, bleibt der bisherige Welt-Hintergrund.
+const KAMPF_BILD = {gears:'zahnraeder', forest:'wald', sea:'meer', clouds:'wolken'};
+const KAMPF_F = {gears:.73, forest:.71, sea:.71, clouds:.71};   // Höhe der Mitte der Kampffläche im Bild (0 = oben, 1 = unten)
+const kampfF = w => KAMPF_F[(WORLDS[w] || {}).theme] || .72;
+const kampfOK = {};
+function kampfBild(w, fertig){
+  const W = WORLDS[w], k = W && KAMPF_BILD[W.theme]; if (!k) return null;
+  const url = 'kulisse/kampf-' + k + '.webp';
+  if (kampfOK[url] === true) return url;
+  if (kampfOK[url] === undefined){ kampfOK[url] = 'laedt'; const im = new Image(); im.onload = () => { kampfOK[url] = true; if (fertig) fertig(url); }; im.onerror = () => { kampfOK[url] = false; }; im.src = url; }
+  return null;
+}
+function kampfHintergrund(el, w){
+  if (!el) return; const setz = url => { if (!el.isConnected) return; el.style.setProperty('--kbg', 'url("' + url + '")'); el.classList.add('mit-kulisse'); };
+  const u = kampfBild(w, setz); if (u) setz(u);
+}
 function renderRound(){
   const isl = R.isl;
   setWorldBody(isl.world);
   const chip = R.tut ? '<span class="rchip bonus">🎓 Übungsrunde – zählt nicht</span>' : R.bonus ? '<span class="rchip bonus">🎫 ×2 Bonus</span>' : '';
-  app.innerHTML = '<div class="screen round" id="round">'
+  queueMicrotask(() => kampfHintergrund($('#round .rleft'), isl.world));
+  // Kampf-Layout im Handyspiel-Look (26.12.2026, wie MuDiverse): links die Arena mit dem ganzen Welt-Bild, rechts Hilfen, Antwort und Tastatur
+  app.innerHTML = '<div class="screen round k2" id="round"><div class="rleft" style="--f:' + kampfF(isl.world) + '">'
     + '<div class="rtop"><button class="ibtn" data-action="quitRound" aria-label="Runde abbrechen">✕</button><div class="timer" id="timer"' + (R.timed ? '' : ' style="visibility:hidden"') + '><div class="tbar"><i id="tfill"></i></div><b id="tsec">' + Math.round(R.timeMax / 1000) + '</b></div><span class="lpbadge" id="lpb">✔ 0</span></div>'
-    + '<div class="arena"><div class="bname" id="bname">' + esc(isl.boss[1]) + '</div><div class="rchips">' + chip + cardChip() + '</div><div class="hp" id="hp"><i id="hpfill" style="width:100%"></i><span id="hptext">Aufgabe 1 von ' + R.n + '</span></div>'
-    + '<div class="bossstage"><div class="mymon" id="mymon">' + roundMon() + '</div><div class="boss" id="boss">' + gegnerHTML(isl.boss) + '</div></div></div>'
-    + '<div class="taskbox"><div class="rtag" id="rtag">⚔️ Rache-Aufgabe!</div><div class="task" id="task">&nbsp;</div><div class="stepline" id="stepline"></div><div class="answer" id="answer"><span id="ans"></span></div></div>'
-    + '<div class="helpers" id="helpers"></div>'
-    + '<div class="pad" id="pad">' + ['1','2','3','4','5','6','7','8','9','del','0','ok'].map(k => '<button class="key ' + k + '" data-key="' + k + '" aria-label="' + (k === 'del' ? 'Löschen' : k === 'ok' ? 'Fertig' : k) + '">' + (k === 'del' ? '⌫' : k === 'ok' ? '✓' : k) + '</button>').join('') + '</div>'
+    + '<div class="rquest"><div class="task" id="task">&nbsp;</div><div class="rtag" id="rtag">⚔️ Rache-Aufgabe!</div></div>'
+    + '<div class="arena"><div class="bossstage"><div class="mspot"><div class="mymon" id="mymon">' + roundMon() + '</div></div>'
+    + '<div class="bosswrap"><div class="bhud"><div class="bnamerow">' + (R.id === worldEnd(isl.world) ? '<span class="bosstag">BOSS</span>' : '') + '<div class="bname" id="bname">' + esc(isl.boss[1]) + '</div></div><div class="hp" id="hp"><i id="hpfill" style="width:100%"></i><span id="hptext">Aufgabe 1 von ' + R.n + '</span></div></div>'
+    + '<div class="boss" id="boss">' + gegnerHTML(isl.boss) + '</div></div></div></div>'
+    + '<div class="rchips">' + chip + cardChip() + '</div></div>'
+    + '<div class="rright"><div class="helpers" id="helpers"></div><div class="stepline" id="stepline"></div><div class="ralabel">Deine Antwort</div><div class="answer" id="answer"><span id="ans"></span></div>'
+    + '<div class="pad" id="pad">' + ['1','2','3','4','5','6','7','8','9','del','0','ok'].map(k => '<button class="key ' + k + '" data-key="' + k + '" aria-label="' + (k === 'del' ? 'Löschen' : k === 'ok' ? 'Fertig' : k) + '">' + (k === 'del' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-5 6M12 9l5 6"/></svg>' : k === 'ok' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>' : k) + '</button>').join('') + '</div></div>'
     + '<div class="stratbox" id="stratbox" hidden></div></div>';
   $('#pad').addEventListener('pointerdown', e => { const b = e.target.closest('[data-key]'); if (!b) return; e.preventDefault(); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 110); pressKey(b.dataset.key); });
   $('#helpers').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) useHelp(b.dataset.h); });
@@ -5985,7 +6196,7 @@ function endRound(){
   let chest = null, mission = false, mega = null;
   let chestNote = '';
   if (done){
-    if (review) chest = {tier:'common', rewards:openChest('common')};
+    if (review){ const tier = eff >= 10 ? 'epic' : eff >= 8 ? 'rare' : 'common'; chest = {tier, rewards:openChest(tier)}; }   // 26.12.2026: Wiederholung wie normale Inseln (vorher immer gewöhnlich)
     else if (lockLeft(id) > 0) chestNote = '🔒 Die Kisten dieser Insel sind noch ' + lockLeft(id) + ' Stunden gesperrt.';
     else {
       const tier = eff >= 10 ? 'epic' : eff >= 8 ? 'rare' : 'common';
@@ -6273,10 +6484,10 @@ function openChestAnim(btn, rewards, box, done, tier){
 // ---------- Neue Erfolge: ein Fenster in der Mitte, Antippen schließt es ----------
 function showAchievementsModal(items, done){
   if (!items || !items.length){ if (done) done(); return; }
-  Sound.chest();
-  const m = showModal('<div class="achpop"><h2>✨ Neue Erfolge!</h2><ul>' + items.map((a, i) => '<li style="--d:' + (0.15 + i * 0.18).toFixed(2) + 's"><span>' + esc(a.icon || '🏆') + '</span><b>' + esc(a.text) + '</b></li>').join('') + '</ul><p class="tapnext">Tippe, um weiterzumachen</p></div>', {cls:'tapclose', onClose:done});
-  setTimeout(() => confetti(30), 150);
-  m.el.addEventListener('click', () => m.close());
+  // Ab 26.12.2026 kein Fenster mehr: jede Meldung erscheint kurz als Banner oben (Wunsch Tobias)
+  Sound.chest(); items.slice(0, 3).forEach((a, i) => setTimeout(() => infoBanner(a.icon || '🏆', a.text), i * 450));
+  if (items.length > 3) setTimeout(() => infoBanner('🏆', '… und ' + (items.length - 3) + ' weitere – siehe Erfolge'), 3 * 450);
+  if (done) done();
 }
 // ================= Kisten öffnen – plattformweit nach EINEM Prinzip =================
 // Jede Kiste (Ergebnisseite, Shop, Monster-Pass, Tagesmission und alle künftigen Welten und Spiele) wird so geöffnet:

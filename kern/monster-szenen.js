@@ -197,6 +197,18 @@ const svgBg = body => "url('data:image/svg+xml," + encodeURIComponent(sceneSvg(b
 const PREIS = 500;   // Monster-Coins je Szene im Monster-Laden
 if (typeof COS !== 'undefined') COS.forEach(c => { if (c.s === 'bg' && c.k !== 'welt' && !SCENES[c.k]) c.off = true; });
 // Hochformat als Kulisse eintragen (wie im MuDiverse)
-if (typeof COS !== 'undefined') Object.keys(SCENES).forEach(k => { const c = COS.find(x => x.s === 'bg' && x.k === k); if (!c) return; c.g = svgBg(BREIT[k] ? '<g transform="translate(-700 0)">' + BREIT[k].svg() + '</g>' : SCENES[k]()); c.sz = 'cover'; c.ps = 'center bottom'; delete c.d; c.szene = true; if (BREIT[k]) c.bd = BREIT[k].boden; });   // bd: Boden der Szene (für monsterStage)
-window.MonsterSzenen = { PREIS, NAMEN: Object.keys(SCENES), hoch: k => SCENES[k] ? SCENES[k]() : '', breit: k => BREIT[k] ? BREIT[k].svg() : '', boden: k => (BREIT[k] || {}).boden || 640, hatBreit: k => !!BREIT[k] };
+// Ab 26.12.2026: gemalte Bilder statt der gezeichneten Szenen (ChatGPT, Thema unverändert, Prompts: claude/Kulissen_Prompts.md).
+// kern/kulissen/<name>-breit.webp (1800 × 760, Umkleidezimmer) und <name>-hoch.webp (Mitte, 400 × 760 in doppelter Auflösung).
+// Boden (Füße des Monsters) bei 680 von 760. Die gezeichneten Szenen oben bleiben als Ersatz, falls kein Bildpfad ermittelt werden kann.
+const BILD_BODEN = 680;
+const BILD_ORDNER = (() => { try { const s = document.currentScript && document.currentScript.src; return s ? new URL('kulissen/', s).href : ''; } catch (e) { return ''; } })();
+const bild = (k, art) => BILD_ORDNER + k + '-' + art + '.webp';
+if (typeof COS !== 'undefined') Object.keys(SCENES).forEach(k => { const c = COS.find(x => x.s === 'bg' && x.k === k); if (!c) return;
+  if (BILD_ORDNER) { c.g = "url('" + bild(k, 'hoch') + "')"; c.bd = BILD_BODEN; }
+  else { c.g = svgBg(BREIT[k] ? '<g transform="translate(-700 0)">' + BREIT[k].svg() + '</g>' : SCENES[k]()); if (BREIT[k]) c.bd = BREIT[k].boden; }
+  c.sz = 'cover'; c.ps = 'center bottom'; delete c.d; c.szene = true; });   // bd: Boden der Szene (für monsterStage)
+window.MonsterSzenen = { PREIS, NAMEN: Object.keys(SCENES), hoch: k => SCENES[k] ? SCENES[k]() : '',
+  breit: k => BILD_ORDNER && SCENES[k] ? '<image href="' + bild(k, 'breit') + '" x="0" y="0" width="1800" height="760" preserveAspectRatio="none"/>' : BREIT[k] ? BREIT[k].svg() : '',
+  boden: k => BILD_ORDNER && SCENES[k] ? BILD_BODEN : (BREIT[k] || {}).boden || 640, hatBreit: k => !!BREIT[k],
+  bild: (k, art) => BILD_ORDNER && SCENES[k] ? bild(k, art || 'breit') : '' };
 })();

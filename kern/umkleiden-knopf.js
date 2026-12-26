@@ -10,6 +10,7 @@
 //   ZUmkleiden.monsterHTML()      → HTML des Monster-Knopfs ('' ohne Kind)
 //   ZUmkleiden.sichtbar(false)    → während einer Runde ausblenden, danach wieder true
 //   ZUmkleiden.url()              → Adresse des Umkleidezimmers mit Rückweg in dieses Spiel
+//   ZUmkleiden.titel()            → Name des ausgewählten Titels ('' ohne Kind); steht von selbst als Zeile unter dem Spielnamen
 // Steht in derselben Kopfleiste ein sichtbarer Beenden-Knopf (laufende Runde), fragt ein Tipp auf das Monster vorher nach.
 (function () {
   'use strict';
@@ -30,20 +31,35 @@
       + '.zr-mon .mstage{width:100%;height:100%;border-radius:50%}.zr-mon:focus-visible{outline:3px solid #1f63c9;outline-offset:2px}.zr-mon:active{transform:translateY(1px)}'
       + '.zr-mon-lv{position:absolute;right:-5px;bottom:-5px;min-width:22px;height:22px;padding:0 4px;border-radius:11px;background:#ffd23f;color:#3a1d00;font:800 12px/18px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-sizing:border-box}'
       + '.zr-mon[hidden],.zr-mon-platz[hidden]{display:none}.zr-kopf>.zr-mon{margin-right:2px}'
+      + '.zr-kopf .zk-ehrentitel{display:inline-flex;align-items:center;gap:5px;color:#b8860b;font-weight:800}.zr-kopf.dunkel .zk-ehrentitel{color:#ffd23f}.zr-kopf .zk-ehrentitel::before{content:"";flex:none;width:12px;height:12px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M5 3h14v18l-7-4-7 4z%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M5 3h14v18l-7-4-7 4z%27/%3E%3C/svg%3E") center/contain no-repeat}'
       + '@media (max-width:400px){.zr-mon{width:42px;height:42px}.zr-mon-lv{min-width:19px;height:19px;font-size:11px;line-height:15px}}@media print{.zr-mon{display:none}}';
     (document.head || document.documentElement).appendChild(st);
   }
   function monsterHTML() {
     const M = MP(); if (!M || typeof monsterStage !== 'function' || !kind()) return '';
     let s; try { s = M.stand(); } catch (e) { return ''; }
-    let bild = ''; try { bild = monsterStage(Object.assign({}, M.zeichenDaten({}), { blink: true, size: 84, deko: 0 })); } catch (e) { return ''; }
+    let bild = ''; try { bild = monsterStage(Object.assign({}, M.zeichenDaten({}), { blink: true, size: 74, deko: 0, mini: true })); } catch (e) { return ''; }
     return '<a class="zr-mon" href="' + url() + '" aria-label="Mein Monster – ins Umkleidezimmer" title="Mein Monster"' + (an ? '' : ' hidden') + '>' + bild
       + '<span class="zr-mon-lv" aria-hidden="true">' + (s && s.level ? s.level : 1) + '</span></a>';
+  }
+  // Ausgewählter Titel aus dem Umkleidezimmer (26.12.2026): steht in jeder Kopfleiste als kleine Zeile unter dem Spielnamen
+  function titel() {
+    const M = MP(); if (!M || !kind() || typeof COS === 'undefined') return '';
+    try { const i = M.look().title, c = COS[i]; return c && c.s === 'title' && c.k !== 'none' ? c.n : ''; } catch (e) { return ''; }
+  }
+  function titelZeile(k) {
+    const tb = k && k.querySelector(':scope > .zk-titelblock'); if (!tb) return;
+    const t = titel(), alt = tb.querySelector('.zk-ehrentitel');
+    if (tb.querySelector('.zk-unter:not(.zk-ehrentitel)')) { if (alt) alt.remove(); return; }   // Spiel zeigt schon eine eigene Zeile (MuDiverse/PluMiverse: dort steht der Titel bereits)
+    if (!t) { if (alt) alt.remove(); return; }
+    if (alt) { if (alt.textContent !== t) alt.textContent = t; alt.title = 'Dein Titel: ' + t; return; }
+    const sp = document.createElement('span'); sp.className = 'zk-unter zk-ehrentitel'; sp.textContent = t; sp.title = 'Dein Titel: ' + t; tb.appendChild(sp);
   }
   // Alle Monster-Knöpfe auf der Seite neu zeichnen (nach dem Laden des Profils oder Umziehen)
   function auffrischen() {
     const h = monsterHTML(); if (!h) return;
     document.querySelectorAll('.zr-mon').forEach(a => { const t = document.createElement('div'); t.innerHTML = h; a.replaceWith(t.firstChild); });
+    document.querySelectorAll('header.zr-kopf').forEach(titelZeile);
   }
   function einsetzen(platz) {
     if (!platz) return null; stil();
@@ -55,7 +71,7 @@
     const h = monsterHTML(); if (!h) return;
     stil(); k.insertAdjacentHTML('afterbegin', h);
   }
-  function alleKoepfe() { document.querySelectorAll('header.zr-kopf').forEach(inKopf); }
+  function alleKoepfe() { document.querySelectorAll('header.zr-kopf').forEach(k => { inKopf(k); titelZeile(k); }); }
   function sichtbar(ja) { an = !!ja; document.querySelectorAll('.zr-mon').forEach(a => { a.hidden = !an; }); }
 
   // Während einer Runde: vor dem Verlassen nachfragen
@@ -80,5 +96,5 @@
     new MutationObserver(() => alleKoepfe()).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', los); else los();
-  window.ZUmkleiden = { einsetzen, sichtbar, url, monsterHTML, auffrischen };
+  window.ZUmkleiden = { einsetzen, sichtbar, url, monsterHTML, auffrischen, titel };
 })();
