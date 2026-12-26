@@ -1,6 +1,6 @@
 # Zahlorama – Leitfaden für die Spiele (CLAUDE.md)
 
-Stand: 24.12.2026 · Cache `sw.js`: `mudi-1.69.0`
+Stand: 24.12.2026 · Cache `sw.js`: `mudi-1.71.0`
 
 Diese Datei liegt als `CLAUDE.md` im Hauptordner. Claude Code liest sie bei jeder Sitzung automatisch.
 
@@ -223,6 +223,17 @@ Entscheidungen 24.12.2026:
 Ein leeres, lauffähiges Spiel mit allen Bausteinen (Stand 24.12.2026): Kopfleiste Weg 1 mit Monster, Hintergrund, Stufen freischalten (1 Bereich, 2 Stufen), Spielkern (Kind, Postausgang, Nachricht der Lehrkraft, Sperre, Pflicht-Aufträge), Einstellungen, Vorlesen, Rückfrage beim Beenden, Einführung mit Monster, Endseite mit Stufen-Hinweis. Dazu `lehrkraft.html` (Übersicht, Klasse, Kind, Vorgaben) mit `auswertung.js`. Musterinhalt: Plus-Aufgaben mit Ziffernknöpfen.
 
 So geht's: Ordner kopieren und umbenennen → alle Stellen „HIER ANPASSEN“ ändern (Kennung, Name, Version, Bereiche/Stufen, Aufgaben, Einführungssatz, Auswertung) → Eintrag in `katalog.js` (mit `auftragBereiche` = dieselben Bereiche) → neue Dateien in `sw.js` → Checkliste Abschnitt 12. Inhalte und eigenes Aussehen gehören ins Spiel, den Rahmen nicht nachbauen.
+
+## 4g. Lehrkraft-Bereich, Schul-Verwaltung und Rechte je Schule (24.12.2026)
+
+Gilt für alle Lehrkraft-Seiten (Plattform, Auswertungen der Spiele, Verwaltung). Prüfbericht und Entscheidungen: Projekt-Notiz „Pruefung_Bedienung_Verwaltungsbereiche“.
+- **Startseite** `plattform.html#/lehrkraft/start` im normalen Rahmen: Begrüßung, „Erste Schritte“ (ausblendbar), Kasten „Deine Schule“ für Schul-Verwaltungen, Klassen-Kacheln je Schule mit „Neue Klasse“. `#/lehrkraft/oeffnen/<Klasse>` öffnet eine Klasse.
+- **Feld „Klasse · Schule“** oben in der Seitenleiste (`ZRahmen.wechselKnopf`, in `ZRahmen.seitenleiste` automatisch). Auf der Plattform öffnet es die Liste aller Klassen nach Schulen mit „Neue Klasse“, „Schul-Verwaltung“ und „Startseite“ (`ZRahmen.onWechsel`); in den Spielen führt es zur Startseite. Spiele geben `schule: C.K.schoolName` und `sid: C.K.sid` mit – das macht `auswertung-lehrkraft.js` schon.
+- **Schul-Verwaltung** `#/schule/<reiter>/<Schule>`: Übersicht (Kennzahlen, Zu erledigen, Schule einrichten) · Lehrkräfte (Rolle an dieser Schule, Zugang an dieser Schule beenden) · Klassen und Schuljahr · Einladen. Keine fremden Lernstände.
+- **Rechte je Schule:** Ob jemand Schul-Verwaltung ist, steht im Kollegium der Schule: `schoolTeachers/<Schule>/<Konto>/role` = `teacher` | `schoolAdmin` (mit `status` = `active`). Im Code nur `C.svSchulen()` und `C.istSchulVerwaltung(sid)` benutzen, **nie** `access/role === 'schoolAdmin'` (alte Kontorolle; gilt nur in der Übergangszeit, bis der Betreiber in der Verwaltung „Umstellen“ drückt). Zugang beenden nimmt die Schule aus dem Konto (`members/<Konto>/schools/<Schule>`); Klassenrechte gelten nur, solange die Schule der Klasse im Konto steht (Datenbankregel). `betrieb: true` im Kollegium kennzeichnet Plattformadministratoren.
+- **Verwaltung:** Konto-Dialog mit Plattform-Rolle und Tabelle „Schulen und Rollen“; Übersicht mit Kasten „Testen“ (Testschule, „Mich hier eintragen“, Testklasse, Testkinder) und Seitenleiste „Ansicht wechseln“. Der Testmodus nimmt nur Kinder aus Testschulen.
+- **Knöpfe:** `tbtn` mindestens 44 px; `tbtn ghost` hat einen Rahmen; Gefährliches (Entfernen, Sperren, Zugang beenden) ist `tbtn danger`; Symbole immer mit Wort. Textlinks (`dblink`) nur für Wege, nicht für Aktionen.
+- **Kinderansicht** öffnet sich in einem eigenen Fenster („Kinderansicht öffnen“ im Fuß der Seitenleiste).
 
 ## 5. Kind und Anmeldung
 
