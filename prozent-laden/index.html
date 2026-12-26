@@ -331,6 +331,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 <script src="../kern/testmodus.js"></script>
 <script src="../plattform/kern.js"></script>
 <script src="../kern/monster-pizza.js"></script>
+<script src="../kern/monster-wuerfel.js"></script>
 <script src="../kern/monster-teile.js"></script>
 <script src="../kern/monster.js"></script>
 <script src="../kern/monster-szenen.js"></script>
@@ -348,7 +349,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 <script>
 'use strict';
 {
-const SPIEL_ID='prozent-laden',SPIEL_NAME='Prozent-Laden',SPIEL_VERSION='5.7.0';
+const SPIEL_ID='prozent-laden',SPIEL_NAME='Prozent-Laden',SPIEL_VERSION='5.8.0';
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Vorgabe (Kopie auf dem Gerät), Lizenzsperre.
    Spieleigen bleiben: Schreibweise der Klasse (W/P) und der Auftrag der Lehrkraft (beiNachricht). */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL_ID,name:SPIEL_NAME,version:SPIEL_VERSION,postausgangKey:c=>'pl_out_v1:'+c,nameKey:c=>'pl_name:'+c,vorgabeKey:c=>'pl_vg_v1:'+c,
@@ -979,18 +980,11 @@ function pRechnen(){
     const s=wertVon(S.akt);
     ein=`<div class="opw ein" role="group" aria-label="Rechenzeichen"><button class="${s==MAL?'sel':''}" data-a="op" data-v="${MAL}"><b>${MAL}</b>mal</button><button class="${s==DURCH?'sel':''}" data-a="op" data-v="${DURCH}"><b>${DURCH}</b>geteilt</button></div>`;
   }else{
-    umsch=`<div class="tools umsch" style="--tc:2" role="group" aria-label="Eingabe"><button class="wz" data-a="modus" data-v="feld" aria-pressed="${!S.rechner}">✏️ Eintragen</button><button class="wz" data-a="modus" data-v="rechner" aria-pressed="${!!S.rechner}">🧮 Rechner</button></div>`;
-    if(S.rechner){
-      /* gleiche Lage der Ziffern wie beim Eintragen */
-      const K=[['7'],['8'],['9'],[DURCH,'opk'],['4'],['5'],['6'],[MAL,'opk'],['1'],['2'],['3'],['−','opk'],['0'],[','],['C'],['+','opk']];
-      ein=`<div class="calc ein"><div class="calc-anz" aria-live="polite">${rechnerText()}</div><div class="calc-k">${K.map(([k,c])=>`<button data-a="ck" data-v="${k}"${c?` class="${c}"`:''}>${k}</button>`).join('')}
-        <button data-a="ck" data-v="del" aria-label="Löschen">${LOESCHEN}</button><button class="pri ist" data-a="ck" data-v="=">=</button><span></span>
-        <button class="uebern" data-a="uebern" ${zahl&&R.s!='Fehler'&&R.ok?'':'disabled'}>Ergebnis ins gelbe Feld ↵</button></div></div>`;
-    }else{
-      ein=`<div class="pad ein">${TASTEN_PAD.map(n=>`<button data-a="key" data-v="${n}"${n==','?` aria-label="Komma"${zahl?'':' disabled'}`:''}>${n}</button>`).join('')}
-      <button data-a="key" data-v="del" aria-label="Löschen">${LOESCHEN}</button>
-      <button class="ok pri" data-a="key" data-v="ok" ${zahl&&wertVon(S.akt)?'':'disabled'}>${level==1||S.intro?'OK':'Weiter →'}</button></div>`;
-    }
+    /* Nur noch der Taschenrechner (25.12.2026): tippen, rechnen, dann „Ergebnis ins gelbe Feld“. Wer es im Kopf weiß, tippt die Zahl einfach ein. */
+    const K=[['7'],['8'],['9'],[DURCH,'opk'],['4'],['5'],['6'],[MAL,'opk'],['1'],['2'],['3'],['−','opk'],['0'],[','],['C'],['+','opk']];
+    ein=`<div class="calc ein"><div class="calc-anz" aria-live="polite">${rechnerText()}</div><div class="calc-k">${K.map(([k,c])=>`<button data-a="ck" data-v="${k}"${c?` class="${c}"`:''}>${k}</button>`).join('')}
+      <button data-a="ck" data-v="del" aria-label="Löschen">${LOESCHEN}</button><button class="ist" data-a="ck" data-v="=">=</button><span></span>
+      <button class="uebern pri" data-a="uebern" ${zahl&&R.s!='Fehler'&&(R.ok||R.op)?'':'disabled'}>Ergebnis ins gelbe Feld ↵</button></div></div>`;
   }
   const pruef=level>1&&!S.intro;
   return`${wegeKnoepfe()}${umsch}${ein}<div class="ag-msg">${msgHtml()}</div>
@@ -1044,6 +1038,15 @@ function gleichFuellen(){
   if(t.b=='p'&&!isNaN(b2)&&!isNaN(b3)&&nah(b2,b3,.006)&&wertVon('a2',ws))setze('a3',wertVon('a2',ws));
 }
 /* Stufe 1 (und Einführung): jedes Feld wird sofort geprüft. Ab Stufe 2: weiter zum nächsten Feld, geprüft wird mit „Prüfen“. */
+/* Rechner → gelbes Feld: offene Rechnung erst ausrechnen, Zahl eintragen, Feld abschließen, Rechner leeren */
+function uebernehmen(){
+  const ws=W_();if(!S.akt||feld(S.akt).typ!='num')return;
+  if(R.op&&!R.neu)rechnerTaste('=');
+  if(R.s=='Fehler')return render();
+  const x=num(R.s);if(isNaN(x))return render();
+  ws.v[S.akt]=zf(x);if(ws.falsch==S.akt)ws.falsch=null;
+  rechnerLeeren();feldFertig();
+}
 function feldFertig(){
   const id=S.akt,ws=W_();if(!wertVon(id))return;
   if(level==1||S.intro){
@@ -1163,7 +1166,7 @@ $('bed').addEventListener('click',e=>{
   if(a=='hilfe')return hilfeKnopf();
   if(a=='modus'){S.rechner=v=='rechner';return render()}
   if(a=='ck'){rechnerTaste(v);return render()}
-  if(a=='uebern'){const ws=W_();if(S.akt&&feld(S.akt).typ=='num'&&R.s!='Fehler'){const x=num(R.s);ws.v[S.akt]=isNaN(x)?'':zf(x);if(ws.falsch==S.akt)ws.falsch=null}S.rechner=false;return render()}
+  if(a=='uebern')return uebernehmen();
   if(a=='weiterA')return naechste();
   if(a=='coach')return coachKnopf(v);
 });
@@ -1242,7 +1245,7 @@ $('flaeche').addEventListener('click',e=>{
 let T=null;
 const INTRO_FEST=[
   {w:'Wir lösen eine Aufgabe zusammen. Was gelb leuchtet, ist dran.',t:'Tippe auf „Los geht’s“.',knopf:'Los geht’s'},
-  {hl:'aufg',w:'Lies die Aufgabe. Die Jacke kostet 80 €. Heute gibt es 25 % Rabatt.',t:'Gefragt ist: Wie viel Euro sparst du?',knopf:'Weiter'},
+  {hl:'aufg',w:'Lies die Aufgabe!',t:'Tippe auf „Weiter“, wenn du sie gelesen hast.',knopf:'Weiter'},
   {hl:'angabe',w:'Im Heft schreibst du zuerst auf: Was ist <b>gegeben</b>? Was ist <b>gesucht</b>? Das machst du hier auch.',t:'Tippe auf „Weiter“.',knopf:'Weiter'}];
 const INTRO_KARTE={vG:['80 € ist der Preis vorher: das Ganze. Das ist der Grundwert <b class="cG">G</b>.','Zieh die Karte 80 € zu G.'],
   vp:['25 % ist der Rabatt: der Prozentsatz <b class="cp">p</b>.','Zieh die Karte 25 % zu p.'],
@@ -1257,10 +1260,10 @@ function coachSchritt(){
     if(S.weg=='f'&&!dreiGewaehlt())return{hl:'drei',w:'Gesucht ist W. Deck W im Dreieck ab.',t:'Tippe im Dreieck auf W.',allow:['drei']};
     const id=S.akt,f=feld(id);if(!f)return{w:'',t:''};
     if(f.typ=='op')return{hl:'ein',feld:id,w:opText(t),t:`Tippe auf „${f.soll==MAL?MAL+' mal':DURCH+' geteilt'}“.`,allow:['op']};
-    const soll=sollVon(id,ws,t);
-    if(!T.tippFeld&&f.rolle!='geg'&&!nah(soll,1))T.tippFeld=id;   // Rechner-Tipp nur beim ersten Rechenschritt
-    return{hl:'ein',feld:id,w:hilfeText(id,ws,t,2)+(T.tippFeld==id?' <i>Tipp: Mit 🧮 Rechner kannst du rechnen. „Ergebnis ins gelbe Feld“ trägt die Zahl ein.</i>':''),
-      t:`Tippe <b>${zf(soll)}</b> ein. Dann tippe auf „OK“.`,allow:['key','modus','ck','uebern','fld']};
+    /* Gegebene Werte stehen in der Angabe; gerechnet wird selbst mit dem Taschenrechner (kein Vorsagen der Lösung) */
+    const geg=f.rolle=='geg';
+    return{hl:'ein',feld:id,w:geg?hilfeText(id,ws,t,1):hilfeText(id,ws,t,2),
+      t:geg?'Tippe die Zahl aus der Angabe in den Taschenrechner. Dann tippe auf „Ergebnis ins gelbe Feld“.':'Rechne es im Taschenrechner aus. Dann tippe auf „Ergebnis ins gelbe Feld“.',allow:['key','modus','ck','uebern','fld']};
   }
   return{w:`Geschafft! ${satzLoesung(t)} Jetzt spielst du allein.`,t:'Tippe auf „Zum Spiel“ und wähle eine Stufe.',knopf:'Zum Spiel',ende:1};
 }
@@ -1472,10 +1475,17 @@ document.addEventListener('keydown',e=>{
   if(e.key=='Escape'){if(!$('abortOv').hidden){$('abortOv').hidden=true;nachAbbruch=null;return}if(!$('logOv').hidden){$('logOv').hidden=true;return}}
   if(atHome()||endOffen()||!$('startOv').hidden||!$('abortOv').hidden||!$('logOv').hidden||!$('endOv').hidden||(PE&&PE.istOffen&&PE.istOffen()))return;
   if(!S||S.phase!='rechnen')return;
-  if(/^\d$/.test(e.key))taste(e.key);
-  else if(e.key==','||e.key=='.')taste(',');
-  else if(e.key=='Backspace')taste('del');else if(e.key=='Enter'){e.preventDefault();taste('ok')}
-  else if(e.key=='*'||e.key=='x')taste(MAL);else if(e.key==':'||e.key=='/'){e.preventDefault();taste(DURCH)}
+  const fo=S.akt&&feld(S.akt)&&feld(S.akt).typ=='op';
+  if(fo){if(e.key=='*'||e.key=='x')taste(MAL);else if(e.key==':'||e.key=='/'){e.preventDefault();taste(DURCH)}return}
+  if(T&&!coachErlaubt('ck'))return;
+  if(/^\d$/.test(e.key))rechnerTaste(e.key);
+  else if(e.key==','||e.key=='.')rechnerTaste(',');
+  else if(e.key=='Backspace')rechnerTaste('del');
+  else if(e.key=='Enter'){e.preventDefault();return uebernehmen()}
+  else if(e.key=='*'||e.key=='x')rechnerTaste(MAL);else if(e.key==':'||e.key=='/'){e.preventDefault();rechnerTaste(DURCH)}
+  else if(e.key=='+')rechnerTaste('+');else if(e.key=='-')rechnerTaste('−');else if(e.key=='='){rechnerTaste('=')}
+  else return;
+  render();
 });
 
 /* ---------- Einstellungen (Abschnitt 7) ---------- */

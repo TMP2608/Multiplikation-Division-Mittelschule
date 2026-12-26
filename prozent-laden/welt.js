@@ -10,9 +10,9 @@
   const MP = () => window.MonsterProfil || null;
   const BS = ['W', 'G', 'p'];
   const ABT = {
-    W: { n: 'Rabattschilder', etage: '2. Etage', farbe: '#14B8A6', dunkel: '#0F766E', hell: '#CCFBF1', was: 'Gesucht ist der Teil: Wie viel spart man?', ding: 'Schild' },
-    G: { n: 'Inventur', etage: '1. Etage', farbe: '#7C3AED', dunkel: '#5B21B6', hell: '#EDE9FE', was: 'Gesucht ist das Ganze: Wie viel war es vorher?', ding: 'Fach' },
-    p: { n: 'Preistafel', etage: 'Erdgeschoss', farbe: '#F59E0B', dunkel: '#B45309', hell: '#FEF3C7', was: 'Gesucht sind die Prozent: Wie viel Prozent sind das?', ding: 'Zeile' }
+    W: { n: 'Prozentwert', thema: 'Rabattschilder', etage: '2. Etage', farbe: '#14B8A6', dunkel: '#0F766E', hell: '#CCFBF1', was: 'Gesucht ist der Teil: Wie viel spart man?', ding: 'Schild' },
+    G: { n: 'Grundwert', thema: 'Inventur', etage: '1. Etage', farbe: '#7C3AED', dunkel: '#5B21B6', hell: '#EDE9FE', was: 'Gesucht ist das Ganze: Wie viel war es vorher?', ding: 'Fach' },
+    p: { n: 'Prozentsatz', thema: 'Preistafel', etage: 'Erdgeschoss', farbe: '#F59E0B', dunkel: '#B45309', hell: '#FEF3C7', was: 'Gesucht sind die Prozent: Wie viel Prozent sind das?', ding: 'Zeile' }
   };
   const STUFEN = ['', 'Mit Sicherheitsnetz', 'Zuordnen und rechnen', 'Selbst aufbauen', 'Sachaufgaben'];
   const COIN = {
@@ -171,6 +171,8 @@
   }
   function zeige(v, a) {
     ansicht = v; arg = a == null ? null : a; document.body.classList.add('in-welt'); $('welt').hidden = false;
+    if (window.PLWerkstatt.monsterWeg) window.PLWerkstatt.monsterWeg();
+    $('welt').classList.toggle('ist-strasse', v === 'strasse');   // Straße füllt den ganzen Bildschirm
     if (v !== 'laden') { ladenEdit = false; raum = null; }
     kopf(); neuZeichnen(); $('welt').scrollTop = 0;
   }
@@ -199,7 +201,7 @@
     const etage = (b, top) => { const A = ABT[b], st = abtStand(b), frei = abtFrei(b);
       return '<button class="pw-etage' + (frei ? '' : ' zu') + '" data-pw="abt" data-v="' + b + '" style="top:' + top + '%;--f:' + A.farbe + '">'
         + '<span class="pw-bu" style="background:' + A.farbe + '">' + b + '</span><span><b>' + A.n + '</b><small>' + (frei ? 'Stufe ' + st.s + ' · ' + st.g + ' von 4 sicher' : 'noch gesperrt') + '</small></span></button>'; };
-    const stDone = Object.keys(PR.st).length;
+    const stFrei = window.PLWerkstatt.STATIONEN.filter(x => stationFrei(x.nr)), stDone = stFrei.filter(x => PR.st[x.nr]).length, stN = stFrei.length;
     const ladenTxt = 'Mein Laden';
     const ladenUnter = lo ? (PR.sch ? PR.sch + (PR.sch === 1 ? ' Schicht' : ' Schichten') : 'Kunden warten') : lm === 'aus' ? 'Deine Lehrkraft öffnet ihn' : 'Öffnet ab Stufe 2';
     const bild = '<div class="pw-bild"><img src="bilder/strasse.webp" alt="" draggable="false">'
@@ -208,14 +210,14 @@
       + etage('W', 35.5) + etage('G', 49.5) + etage('p', 64)
       + '<button class="pw-hot" data-pw="geh" data-v="werkstatt" style="left:1%;top:46%;width:29%;height:33%" aria-label="Werkstatt"></button>'
       + '<div class="pw-schild hell" style="left:1.6%;top:51.2%;width:28%;height:6.2%">Werkstatt</div>'
-      + '<div class="pw-pill" style="left:6%;top:75%">' + stDone + ' von 8 Stationen</div>'
+      + '<div class="pw-pill" style="left:6%;top:75%">' + stDone + ' von ' + stN + ' Stationen</div>'
       + '<button class="pw-hot' + (lo ? '' : ' zu') + '" data-pw="geh" data-v="laden" style="left:75.8%;top:46.5%;width:23.2%;height:32%" aria-label="Mein Laden"></button>'
       + '<div class="pw-schild dunkel" style="left:79.6%;top:55.5%;width:14.8%;height:4.2%">' + ladenTxt + '</div>'
       + (lo ? '' : '<div class="pw-zu-laden" style="left:77.5%;top:61%;width:13%">' + ICON.schloss + '<span>' + ladenUnter + '</span></div>')
       + (lo ? '<div class="pw-pill" style="left:80%;top:75%">' + ladenUnter + '</div>' : '') + '</div>';
     const karten = '<div class="pw-karten"><button class="pw-karte" data-pw="geh" data-v="kaufhaus"><span class="pw-k-t">Kaufhaus</span>'
       + BS.map(b => { const A = ABT[b], st = abtStand(b); return '<span class="pw-k-z"><span class="pw-bu" style="background:' + A.farbe + '">' + b + '</span>' + A.n + '<small>' + (abtFrei(b) ? 'Stufe ' + st.s : 'gesperrt') + '</small></span>'; }).join('')
-      + '</button><button class="pw-karte" data-pw="geh" data-v="werkstatt"><span class="pw-k-t">Werkstatt</span><span class="pw-k-u">' + stDone + ' von 8 Stationen im Heft</span></button>'
+      + '</button><button class="pw-karte" data-pw="geh" data-v="werkstatt"><span class="pw-k-t">Werkstatt</span><span class="pw-k-u">' + stDone + ' von ' + stN + ' Stationen im Heft</span></button>'
       + '<button class="pw-karte' + (lo ? '' : ' zu') + '" data-pw="geh" data-v="laden"><span class="pw-k-t">' + ladenTxt + '</span><span class="pw-k-u">' + ladenUnter + '</span></button></div>';
     const af = auftrag(), frei = af && !af.soll ? '<div class="pw-auftrag"><b>Auftrag:</b> ' + esc(af.text) + '</div>' : af && af.fertig ? '<div class="pw-auftrag ok"><b>Auftrag geschafft:</b> ' + esc(af.text) + '</div>' : '';
     return '<div class="pw-strasse">' + bild + karten + frei + '<div class="pw-berater"><div class="pw-b-mon">' + monsterHTML('pw-bm') + '</div><p>' + esc(t.text) + '</p>' + lautKnopf('berater')
@@ -239,7 +241,7 @@
             + '<small class="pw-s-b">' + (lehr ? 'Lehrkraft gibt frei' : !offen ? 'Erst Stufe ' + (vor || s - 1) + ' sicher können' : z === 'sicher' ? 'Sicher' + (best ? ' · Bestwert ' + best.s : '')
               : z === 'geschafft' ? 'Geschafft · noch ' + inf.nochSehrGut + '× fast ohne Fehler' : best ? 'Bestwert ' + best.s + ' von 10' : 'Noch nicht gespielt') + '</small></span></button>';
         }).join('');
-        return '<section class="pw-abt' + (frei ? '' : ' zu') + (fokus === b ? ' fokus' : '') + '" style="--f:' + A.farbe + ';--fd:' + A.dunkel + ';--fh:' + A.hell + '"><div class="pw-abt-k"><span class="pw-bu gross">' + b + '</span><div><small>' + A.etage + '</small><h2>' + A.n + '</h2></div></div>'
+        return '<section class="pw-abt' + (frei ? '' : ' zu') + (fokus === b ? ' fokus' : '') + '" style="--f:' + A.farbe + ';--fd:' + A.dunkel + ';--fh:' + A.hell + '"><div class="pw-abt-k"><span class="pw-bu gross">' + b + '</span><div><small>' + A.etage + ' · ' + A.thema + '</small><h2>' + A.n + '</h2></div></div>'
           + '<p class="pw-abt-w">' + A.was + '</p>' + (frei ? '<div class="pw-leiste">' + leiste + '</div>' : '<p class="pw-gesperrt">' + ICON.schloss + ' Deine Lehrkraft schaltet diese Abteilung frei.</p>') + '</section>';
       }).join('') + '</div></div>';
   }
@@ -255,7 +257,7 @@
     const L = window.PLWerkstatt.STATIONEN;
     return '<div class="pw-ws"><div class="pw-ws-bild"><img src="bilder/werkstatt.webp" alt="" draggable="false"></div><div class="pw-ws-kopf"><p>Hier probierst du aus, wie Prozent funktioniert. Jede Station endet mit einem Merksatz für dein Werkstattheft. In der Werkstatt gibt es keine Prozent-Coins, nur Wissen.</p>'
       + '<button class="pw-sek" data-pw="heft">' + ICON.heft + ' Werkstattheft</button></div><div class="pw-stationen">'
-      + L.map(s => { const frei = stationFrei(s.nr), da = !!PR.st[s.nr];
+      + L.filter(s => stationFrei(s.nr)).map(s => { const frei = true, da = !!PR.st[s.nr];
         return '<button class="pw-station' + (da ? ' da' : '') + (frei ? '' : ' zu') + '" data-pw="station" data-v="' + s.nr + '"' + (frei ? '' : ' aria-disabled="true"') + '><span class="pw-st-n">' + (da ? ICON.haken : frei ? s.nr : ICON.schloss) + '</span>'
           + '<span><b>' + s.titel + '</b><small>' + (frei ? s.kurz : 'Deine Lehrkraft gibt diese Station frei.') + '</small>' + (da ? '<small class="pw-st-da">im Heft</small>' : '') + '</span></button>'; }).join('')
       + '</div></div>';
@@ -267,7 +269,7 @@
     stationZ.Z = window.PLWerkstatt.oeffnen($('pwStation'), nr, {
       bz: PL().bz, zustand: stationZ.Z, introFertig: stationZ.introFertig,
       zurueck: () => { stationZ = null; zeige('werkstatt'); },
-      introStarten: Z => { stationZ.Z = Z; introLaeuft = true; setModus(null); zeigeSpiel(); PL().introStarten(); },
+      monster: () => monsterHTML('ws-mon-m'),
       vorlesen: PL().TTS && PL().TTS() ? html => PL().vorlesen(html) : null,
       fertig: (n, Z) => { const neu = !PR.st[n]; PR.st[n] = Date.now(); const af = auftragZaehlen('werkstatt'); speichern();
         PL().werkstattMelden({ station: n, neu, fehler: (Z && Z.fehler) || 0, werkstatt: Object.keys(PR.st).map(Number).sort((x, y) => x - y) });
@@ -275,7 +277,7 @@
     });
   }
   function heftZeigen() {
-    $('pwHeftListe').innerHTML = window.PLWerkstatt.heftHTML(PR.st, PL().bz);
+    $('pwHeftListe').innerHTML = window.PLWerkstatt.heftHTML(PR.st, PL().bz, stationFrei);
     $('pwHeft').hidden = false; $('pwHeftZu').focus();
   }
 
@@ -336,7 +338,7 @@
     if (!ladenEdit) {
       const typen = ladenTypen();
       el.innerHTML = '<h2>Schicht im Laden</h2><p>10 Kunden kommen an die Kasse. Du weißt vorher nicht, was sie fragen.</p>'
-        + '<ul class="pw-grade">' + typen.map(b => '<li><span class="pw-bu" style="background:' + ABT[b].farbe + '">' + b + '</span>' + ABT[b].n.replace('Rabattschilder', 'Kunden fragen nach W').replace('Inventur', 'Kunden fragen nach G').replace('Preistafel', 'Kunden fragen nach p')
+        + '<ul class="pw-grade">' + typen.map(b => '<li><span class="pw-bu" style="background:' + ABT[b].farbe + '">' + b + '</span>' + ('Kunden fragen nach ' + ABT[b].n).replace('Preistafel', 'Kunden fragen nach p')
           + '<span class="pw-sterne" aria-label="Kunden-Stufe ' + PR.gr[b] + ' von 3">' + [1, 2, 3].map(i => '<i class="' + (i <= PR.gr[b] ? 'an' : '') + '"></i>').join('') + '</span></li>').join('') + '</ul>'
         + '<p class="pw-klein">Sofort richtig: ' + COIN.KUNDE_SOFORT + ' Prozent-Coins. Nach einem Fehler: ' + COIN.KUNDE_FEHLER + ' Prozent-Coins. Dazu ein Bonus für die ganze Schicht.</p>'
         + '<button class="pw-pri gross" data-pw="schicht">Schicht starten</button><button class="pw-sek" data-pw="einrichten">Laden einrichten</button>';
@@ -391,7 +393,7 @@
       return;
     }
     const A = ABT[m.bereich]; el.style.setProperty('--f', A.farbe);
-    el.innerHTML = '<span class="pw-sz-t">' + A.n + '</span><span class="pw-sz-l">' + Array.from({ length: 10 }, (_, i) => '<i class="' + m.bereich + (i < fertig ? ' ok' : i === akt ? ' jetzt' : '') + '"></i>').join('') + '</span><span class="pw-sz-c">' + fertig + ' von 10</span>';
+    el.innerHTML = '<span class="pw-sz-t">' + A.n + ' (' + A.thema + ')</span><span class="pw-sz-l">' + Array.from({ length: 10 }, (_, i) => '<i class="' + m.bereich + (i < fertig ? ' ok' : i === akt ? ' jetzt' : '') + '"></i>').join('') + '</span><span class="pw-sz-c">' + fertig + ' von 10</span>';
   }
 
   /* ---------- Rundenende ---------- */
@@ -535,7 +537,7 @@
   function start() {
     aufbauen(); lokal(); grundpaket();
     if (ZS()) { ZS().init({ spiel: 'prozent-laden', kind: () => PL().kindJetzt(), bereicheStandard: 'alle', stufeErlaubt: (b, s) => stufenFrei().includes(s),
-      bereiche: BS.map(b => ({ id: b, name: ABT[b].n, stufen: STUFEN.slice(1) })), uebernahme: zsUebernahme, beiAenderung: () => { if (!$('welt').hidden) neuZeichnen(); } });
+      bereiche: BS.map(b => ({ id: b, name: ABT[b].n + ' ' + b + ' (' + ABT[b].thema + ')', stufen: STUFEN.slice(1) })), uebernahme: zsUebernahme, beiAenderung: () => { if (!$('welt').hidden) neuZeichnen(); } });
       zsVorgabe(); ZS().uebernehmen(); ZS().laden(); }
     cloudStart(); zeige('strasse');
   }

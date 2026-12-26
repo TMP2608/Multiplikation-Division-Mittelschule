@@ -106,10 +106,10 @@ body.in-welt>header.zr-kopf,body.in-welt>.zr-balken,body.in-welt>main,body.in-we
 .ws-zahl{font-size:20px;font-weight:600;text-align:center}
 .ws-zahl b{font-family:"Space Grotesk",system-ui,sans-serif}
 .pw .cW{color:var(--pw-gruen)}.pw .cG{color:#6D28D9}.pw .cp{color:#C2410C}
-.ws-hf{display:grid;grid-template-columns:44px repeat(10,minmax(0,1fr));gap:3px;width:min(100%,520px)}
-.ws-hf button{min-height:0!important;padding:0!important;border-radius:4px!important;aspect-ratio:1;background:var(--pw-soft)!important;border:1px solid #CBD5E1!important}
+.ws-hf{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;width:min(100%,480px);touch-action:none;user-select:none;-webkit-user-select:none}
+.ws-hf .ws-k{display:block;min-height:0!important;padding:0!important;border-radius:4px!important;aspect-ratio:1;background:var(--pw-soft)!important;border:1px solid #CBD5E1!important}
 .ws-hf .ws-k.an{background:#3D5AFE!important;border-color:#1E3A8A!important}
-.ws-hf .ws-reihe{aspect-ratio:auto;background:var(--pw-soft2)!important;color:var(--pw-blaut)!important;font-size:12px!important;border:0!important}
+.ws-hf.klein{width:min(100%,260px);gap:2px}.ws-hf.klein .ws-k{border-radius:3px!important}
 .ws-ding{font:700 22px "Space Grotesk",system-ui,sans-serif}
 .ws-streifen{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;width:min(100%,560px)}
 .ws-teil{min-height:70px!important;background:var(--pw-soft)!important;border-radius:8px!important;font-size:14px!important;padding:2px!important}
@@ -207,7 +207,6 @@ img.pw-vs{object-fit:contain;width:56px}
 
 /* Dunkel: Stationen und Kunden-Blase lesbar halten */
 .pw-ov{color:var(--pw-ink)}
-.ws-hf .ws-reihe{background:var(--pw-soft2)!important;color:var(--pw-blaut)!important}
 .pw-auftrag{width:min(100%,900px);background:var(--pw-card);border-left:6px solid #3D5AFE;border-radius:14px;padding:10px 14px;font-weight:600;box-shadow:0 2px 8px rgba(31,41,51,.10)}
 .pw-auftrag.ok{border-left-color:#10B981}
 .pw-laut{width:44px;height:44px!important;min-height:44px!important;display:inline-grid;place-items:center;padding:0!important;border-radius:50%!important;background:var(--pw-soft2)!important;font-size:20px!important;flex:none}
@@ -220,3 +219,54 @@ img.pw-vs{object-fit:contain;width:56px}
 
 /* Stufen (plattform/stufen.js): offen = weiß, geschafft = orange, sicher = grün – die Farbe der Abteilung bleibt nur im Kreis */
 .pw-stufe.zs-offen{background:var(--pw-card)!important}
+
+/* Straße über den ganzen Bildschirm (25.12.2026): Das Bild geht über die volle Breite. Ist der Bildschirm höher als das Bild,
+   geht oben der Himmel und unten die Straße weiter; ist er flacher, wird oben Himmel und unten Straße abgeschnitten.
+   Kopfleiste und Lernberater schweben darüber. */
+.pw.ist-strasse .pw-kopfplatz{position:absolute;top:0;left:0;right:0;z-index:4;pointer-events:none}
+.pw.ist-strasse .pw-kopfplatz>*{pointer-events:auto}
+.pw.ist-strasse .pw-inhalt{position:absolute;inset:0;padding:0;overflow:hidden;zoom:1;background:linear-gradient(#B5D4F2 0 50%,#40454F 50% 100%)}
+.pw.ist-strasse .pw-strasse{position:relative;display:block;width:100%;height:100%;min-height:0;container-type:size}
+.pw.ist-strasse .pw-bild{position:absolute;left:0;top:50%;width:100cqw;max-width:none;transform:translateY(-50%);border-radius:0;box-shadow:none}
+.pw.ist-strasse .pw-berater{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(900px,calc(100% - 28px));z-index:3;background:color-mix(in srgb,var(--pw-card) 94%,transparent);backdrop-filter:blur(6px)}
+.pw.ist-strasse .pw-auftrag{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:min(900px,calc(100% - 28px));z-index:3}
+/* Handy und flache Handys quer: Bild oben über die volle Breite, darunter die Karten auf der Straße */
+@media(max-width:599px),(max-height:480px) and (max-width:900px){
+  .pw.ist-strasse .pw-inhalt{overflow:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(#B5D4F2 0 90px,#40454F 90px)}
+  .pw.ist-strasse .pw-strasse{display:flex;flex-direction:column;align-items:center;gap:12px;height:auto;min-height:100%;padding:0 12px 16px;container-type:inline-size}
+  .pw.ist-strasse .pw-bild{display:block;position:relative;top:auto;transform:none;width:calc(100% + 24px);margin:72px -12px 0}
+  .pw.ist-strasse .pw-bild .pw-etage,.pw.ist-strasse .pw-bild .pw-pill,.pw.ist-strasse .pw-bild .pw-zu-laden{display:none}
+  .pw.ist-strasse .pw-berater,.pw.ist-strasse .pw-auftrag{position:static;transform:none;width:100%}
+  .pw.ist-strasse .pw-karte{background:color-mix(in srgb,var(--pw-card) 95%,transparent)!important}
+  .pw.ist-strasse .pw-berater p{flex:1 1 calc(100% - 70px);min-width:0}
+  .pw.ist-strasse .pw-berater .pw-pri{flex:1}
+}
+
+/* Werkstatt, Überarbeitung 25.12.2026 */
+.pw-thema{font-weight:600;color:var(--pw-mute);font-size:.82em}
+.ws-einzel{max-width:760px;margin:0 auto;display:flex;flex-direction:column;align-items:stretch}
+.ws-bild{display:flex;flex-direction:column;align-items:center;gap:8px;margin:4px 0 12px}
+.ws-bild .ws-kuchen{width:120px;height:120px}
+.ws-bild .ws-balken{width:min(100%,460px);height:48px}
+.ws-balken .l{left:10px;right:auto;color:#fff}
+.ws-streifen.statisch .ws-teil{display:grid;place-items:center;min-height:54px!important;font-weight:700}
+.ws-streifen.statisch .ws-teil.an{background:var(--sf,#7C3AED)!important}
+.ws-aufg{font-size:20px;line-height:1.5;background:#fffcf3;color:#1F2933;border-radius:14px;padding:12px 16px;width:100%}
+.ws-ordnen{display:grid;gap:8px;width:100%}
+.ws-ord{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--pw-soft);border-radius:14px;padding:8px 10px;border:2px solid transparent}
+.ws-ord.falsch{border-color:#F87171;background:color-mix(in srgb,#F87171 12%,var(--pw-card))}
+.ws-ord-t{font-weight:700;font-size:18px}.ws-ord-t small{display:block;font-size:12px;font-weight:700;color:var(--pw-mute);text-transform:uppercase;letter-spacing:.04em}
+.ws-ord-k{display:flex;gap:6px}.ws-ord-k button{width:52px;min-height:48px!important;padding:0!important;font:800 22px "Space Grotesk",system-ui,sans-serif!important;background:var(--pw-card)!important;border:2px solid var(--pw-line)!important}
+.ws-ord-k button.an{border-color:currentColor!important;box-shadow:inset 0 0 0 2px currentColor}
+.ws-ord-k .cG{color:#6D28D9!important}.ws-ord-k .cp{color:#C2410C!important}.ws-ord-k .cW{color:#0F766E!important}
+.ws-chip{font:700 24px "Space Grotesk",system-ui,sans-serif;background:#fffcf3;color:#1F2933;border:2px dashed #EAB308;border-radius:14px;padding:10px 18px}
+.ws-frage2{width:100%;max-width:460px}.ws-frage2 p{font-weight:700;font-size:18px;margin:6px 0 8px}
+/* Monster mit Tipp */
+.ws-mon{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:65;display:flex;align-items:flex-end;gap:6px;max-width:min(520px,calc(100vw - 32px));cursor:pointer;opacity:0;transform:translateY(30px) scale(.96);transition:opacity .3s,transform .3s}
+.ws-mon.da{opacity:1;transform:none}
+.ws-mon-blase{position:relative;background:var(--pw-card);color:var(--pw-ink);border-radius:18px;padding:14px 16px;font:600 18px/1.4 Inter,Nunito,system-ui,sans-serif;box-shadow:0 10px 30px rgba(15,23,42,.25);border:3px solid #F59E0B}
+.ws-mon-blase small{display:block;margin-top:6px;font-size:12px;color:var(--pw-mute);font-weight:600}
+.ws-mon-blase:after{content:"";position:absolute;right:-14px;bottom:26px;border:12px solid transparent;border-left-color:#F59E0B;border-right:0}
+.ws-mon-fig .monster{width:110px;height:auto;display:block}
+@media(max-width:560px){.ws-mon-fig .monster{width:76px}.ws-mon-blase{font-size:16px}}
+[data-pe-bewegung="wenig"] .ws-mon{transition:none}

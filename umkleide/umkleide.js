@@ -195,7 +195,7 @@
   }
 
   /* ---------- Sammelalbum ---------- */
-  const SEITEN = [{ k: 'start', n: 'Start und Level', e: '📈' }, { k: 'laden', n: 'Monster-Laden', e: () => muenze('monster', 30) }, { k: 'kisten', n: 'Kisten', e: '🎁' }, { k: 'mudi-arena', n: 'MuDiverse', e: () => muenze('mudi', 30) }, { k: 'plumi-arena', n: 'PluMiverse', e: () => muenze('plumi', 30) }, { k: 'bruch-pizzeria', n: 'Bruch-Pizzeria', e: () => muenze('pizza', 30) }];
+  const SEITEN = [{ k: 'start', n: 'Start und Level', e: '📈' }, { k: 'laden', n: 'Monster-Laden', e: () => muenze('monster', 30) }, { k: 'kisten', n: 'Kisten', e: '🎁' }, { k: 'mudi-arena', n: 'MuDiverse', e: () => muenze('mudi', 30) }, { k: 'plumi-arena', n: 'PluMiverse', e: () => muenze('plumi', 30) }, { k: 'bruch-pizzeria', n: 'Bruch-Pizzeria', e: () => muenze('pizza', 30) }, { k: 'wuerfelnetz', n: 'Würfelnetz-Falter', e: () => muenze('wuerfel', 30) }];
   function albumDaten() {
     const sp = monsterSpiele(), own = new Set(S.own), seiten = {};
     COS.forEach((c, i) => {

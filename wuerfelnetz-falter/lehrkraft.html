@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Würfelnetz-Falter – Auswertung</title>
+<!-- Würfelnetz-Falter – Auswertung für Lehrkräfte (aus _vorlage/lehrkraft.html). Zahlen: auswertung.js -->
+<link rel="stylesheet" href="../plattform/ds.css">
+<link rel="stylesheet" href="../plattform/style.css">
+<style>
+.uz-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.uz-leer{padding:18px;color:var(--db-ink2);text-align:center}
+.uz-feld{margin:0 0 14px}.uz-feld>span{display:block;font-size:13px;font-weight:650;color:var(--db-ink2);margin:0 0 6px}
+.uz-check{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;border:1px solid var(--db-line);background:var(--surface);margin:4px 0 14px;cursor:pointer}
+.uz-check input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--acc)}
+.uz-check b{display:block;font-size:14px}.uz-check span{font-size:13px;color:var(--db-ink2)}
+.uz-aus{opacity:.45;pointer-events:none}
+.uz-msg{margin:10px 0 0;font-size:13px;font-weight:600}.uz-msg.ok{color:var(--ok)}.uz-msg.bad{color:var(--bad)}
+@media (max-width:520px){.zslk-tab,.zslk-tab tbody,.zslk-tab tr,.zslk-tab th,.zslk-tab td{display:block;width:100%;box-sizing:border-box}.zslk-tab .dbrange{flex-wrap:wrap}.zslk-tab .dbchip{white-space:normal}}
+@media print{.ds-side,.ds-top,.dbrange,.noprint{display:none!important}.ds-main{margin:0!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../config.js"></script>
+<script src="../plattform/icons.js"></script>
+<script src="../plattform/fehler.js"></script>
+<script src="../plattform/kern.js"></script>
+<script src="../plattform/katalog.js"></script>
+<script src="../plattform/rahmen.js"></script>
+<script src="../plattform/auswertung-lehrkraft.js"></script>
+<script src="../plattform/stufen-lehrkraft.js"></script>
+<script src="../plattform/vorgaben-lehrkraft.js"></script>
+<script src="auswertung.js"></script>
+<script>
+(function () {
+  'use strict';
+  const C = window.Kern, esc = C.esc;
+  const SPIEL = 'wuerfelnetz';
+  const W_ = window.WNAuswertung, { BEREICHE, FEHLER, leer, auswerten } = W_;
+
+  /* ---------- Rahmen der Auswertung ---------- */
+  const R = ZAuswertungLK.einrichten({ C, spiel: SPIEL, name: 'Würfelnetz-Falter', eintrag: 'Würfelnetz-Falter', tageKey: SPIEL + '_lk_tage',
+    chip: 'Würfelnetz-Falter', auswerten: rs => auswerten(rs), zeichne: () => zeichne() });
+  const { ic, shell, kpi, panel, tag, pct, fmtDT, fmtDauer, S, kinder, datenVon, zeitraum, zeitText, stand, ovSeite, verlaufHTML } = R;
+
+  /* ---------- Übersicht: eine Zeile je Kind ---------- */
+  function seiteUebersicht() {
+    return ovSeite({ posKopf: 'Zuletzt', nKopf: 'Runden', zeile: (k, a) => {
+      if (!a) return { n: 0, pos: '', h: { t: '', k: '' } };
+      if (!a.runden.length) return { n: 0, pos: '', h: { t: S.tage ? 'in den letzten ' + S.tage + ' Tagen nicht gespielt' : 'noch nicht gespielt', k: 'warn' } };
+      const r = a.runden[0], top = Object.entries(a.fehler).sort((x, y) => y[1] - x[1])[0];
+      return { n: a.runden.length, pos: '<span><b>' + esc(W_.ort(r)) + '</b> · ' + fmtDT(r.t) + '</span>', h: top && top[1] >= 3 ? { t: FEHLER[top[0]], k: 'warn' } : { t: '', k: '' } };
+    } });
+  }
+  const fehlerTabelle = f => { const l = Object.entries(f).sort((x, y) => y[1] - x[1]);
+    return l.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Fehlerart</th><th>Aufgaben</th></tr></thead><tbody>' + l.map(([k, n]) => '<tr><td>' + esc(FEHLER[k]) + '</td><td>' + n + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="uz-leer">' + (S.daten ? 'Keine typischen Fehler im Zeitraum.' : '…') + '</p>'; };
+  /* ---------- Klasse: Kennzahlen und Verlauf (HIER ANPASSEN: Fehleranalyse des Spiels) ---------- */
+  function seiteFehler() {
+    const ks = kinder(), D = S.daten, sum = leer();
+    ks.forEach(k => { const a = datenVon(k.code); if (a) { sum.aufgaben += a.aufgaben; sum.ohne += a.ohne; sum.runden = sum.runden.concat(a.runden); Object.entries(a.fehler).forEach(([x, n]) => sum.fehler[x] = (sum.fehler[x] || 0) + n); } });
+    const W = v => D ? v : '<span class="dbna">…</span>';
+    let body = '<div class="dash"><div class="dbhead uz-top"><div><h2>Klasse</h2><p class="dbsub">' + esc(C.K.T.className) + ' · ' + zeitText() + ' · ' + stand() + '</p></div>' + zeitraum() + '</div>'
+      + R.fehlerHinweis()
+      + '<div class="dbgrid k4">' + kpi({ icon: 'iterations', label: 'Runden', value: W(String(sum.runden.length)) })
+      + kpi({ icon: 'checklist', label: 'Aufgaben', value: W(String(sum.aufgaben)) })
+      + kpi({ icon: 'check-circle', label: 'Ohne Fehler', value: W(pct(sum.ohne, sum.aufgaben) + '<small> %</small>'), meter: D && sum.aufgaben ? sum.ohne / sum.aufgaben : null, mtone: 'good' }) + '</div>'
+      + panel(ic('crosshairs') + ' Typische Fehler', '', fehlerTabelle(sum.fehler)) + verlaufHTML() + '</div>';
+    return shell({ active: 'fehler', title: 'Klasse', body });
+  }
+  /* ---------- Kind ---------- */
+  function seiteKind(code) {
+    const k = kinder().find(x => x.code === code); if (!k) { location.hash = '#/'; return ''; }
+    const a = datenVon(code) || leer(), D = S.daten;
+    let body = '<div class="dash"><div class="dbhead uz-top"><div><h2>' + esc(k.name) + '</h2><p class="dbsub">' + esc(C.fmtCode(code)) + ' · ' + zeitText() + ' · ' + stand() + '</p></div>'
+      + '<div class="tbtnrow noprint" style="margin:0"><button class="tbtn ghost" data-go="#/">' + ic('people') + '<span>Übersicht</span></button>' + R.druckKnopf() + zeitraum() + '</div></div>';
+    body += panel(ic('checklist') + ' Stufen', '', '<div class="tablewrap"><table class="ttable"><thead><tr><th>Bereich</th><th>Stufen (✓ geschafft, ○ geübt, – offen)</th><th>Richtig</th></tr></thead><tbody>'
+      + BEREICHE.map(d => { const q = a.bereich[d.id]; return '<tr><td>' + esc(d.name) + '</td><td>' + d.stufen.map((n, i) => { const key = d.id + '-' + (i + 1); return '<span title="' + esc(n) + '" style="display:inline-block;margin-right:12px;white-space:nowrap">' + (i + 1) + ' ' + (a.geschafft[key] ? '✓' : a.stufen[key] ? '○' : '–') + '</span>'; }).join('') + '</td><td>' + (q ? q.ok + ' von ' + q.n : '–') + '</td></tr>'; }).join('')
+      + '</tbody></table></div>' + (a.schichten ? '<p class="dbsub">Schichten in der Kistenfabrik: ' + a.schichten + '</p>' : ''))
+      + panel(ic('crosshairs') + ' Typische Fehler', '', fehlerTabelle(a.fehler))
+      + panel(ic('history') + ' Runden', '', a.runden.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Datum</th><th>Wo</th><th>Richtig</th><th>Dauer</th><th></th></tr></thead><tbody>'
+      + a.runden.map(r => { const z = r.z || {}; return '<tr><td>' + fmtDT(r.t) + '</td><td>' + esc(W_.ort(r) + (z.bereich !== 'fabrik' ? ' · ' + W_.stufeName(z.bereich, z.stufe) : '')) + '</td><td>' + (r.c || 0) + ' von ' + ((r.c || 0) + (r.f || 0)) + '</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') : '') + '</td></tr>'; }).join('')
+      + '</tbody></table></div>' : '<p class="uz-leer">' + (D ? 'Noch keine Runde im gewählten Zeitraum.' : '…') + '</p>');
+    return shell({ active: 'uebersicht', title: esc(k.name), body: body + '</div>' });
+  }
+  /* ---------- Vorgaben: Stufen freigeben, freie Wahl (gleiche Bereiche wie im Spiel) ---------- */
+  const DEF = { bereiche: BEREICHE };
+  const VG = ZVorgabenLK.einrichten({ C, spiel: SPIEL, kinder, shell, panel, tag, ic, esc, zeichne: () => zeichne(),
+    ausVorgabe: v => ZStufenLK.normal(v), zuVorgabe: w => { const v = ZStufenLK.normal(w); delete v.bereiche; return v; },
+    text: v => v ? ZStufenLK.text(DEF, v) : 'Stufen nacheinander',
+    felderHTML: (w, E) => ZStufenLK.formHTML(DEF, w, E.ziel === 'klasse' ? 'klasse' : 'kind'), klick: (e, w) => ZStufenLK.klick(e, w, DEF),
+    standDef: DEF, untertitel: 'Lege fest, welche Stufen die Kinder spielen dürfen.', standardKurz: 'Stufen nacheinander',
+    aktivAus: 'Aus: Standard – Stufe 1 ist offen, die nächste öffnet sich, wenn die vorige sicher ist.' });
+
+  function zeichne() {
+    if (!C.K) return;
+    const [teil, code] = location.hash.replace(/^#\/?/, '').split('/');
+    R.anzeigen(teil === 'vorgaben' ? VG.seite(code) : teil === 'kind' && code ? seiteKind(code) : teil === 'fehler' ? seiteFehler() : seiteUebersicht());
+  }
+  R.start();
+})();
+</script>
+</body>
+</html>

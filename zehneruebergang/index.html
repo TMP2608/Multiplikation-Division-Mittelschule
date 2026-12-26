@@ -18,6 +18,11 @@ h3{font-size:16px;margin:18px 0 6px}
 .note{color:var(--mut);font-size:14px;line-height:1.4;margin-top:6px}
 .note.kid{font-size:17px;color:var(--ink);font-weight:600}
 .zsl{display:grid;gap:12px;margin:18px 0 6px}
+/* Welt-Startseite „Zahlenpark“ (plattform/weltstart.js, 1.12.0): Bild über die ganze Breite */
+#app:has(>.zw){max-width:none;padding:16px 0 0;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}#app>.zw{flex:1}#app:has(>.zw)>.zr-kopf.voll+.zw{margin-top:8px}
+.zw-einf{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:#fff;color:#1d2733;font:800 16px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(31,42,68,.15)}
+@media (max-width:600px){.zw .zw-gr{display:none}}   /* am Handy nur „Bis 20“ usw. auf dem Schild, Kästchen nach dem Antippen */
+.zr-titel-rg{font-size:22px;font-weight:900;margin:16px 0 0}
 .zsb{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 12px 14px}
 .zsb h2{margin:0 0 10px;font-size:18px;color:var(--ink)}
 .zsb.ausblick h2{display:flex;align-items:center;gap:6px;color:var(--mut);margin:0}.zsb.ausblick{border-style:dashed;background:transparent}
@@ -211,8 +216,9 @@ body:has(.play){--pat:none}
 @media print{body{background:#fff;color:#000}.noprint{display:none!important}h1{color:#000;background:none}}
 #app>.zr-kopf.voll{margin-top:-16px}#app>.zr-balken.voll{margin-bottom:14px}#app:has(.play)>.zr-kopf.voll{margin-top:-8px}#app:has(.play)>.zr-balken.voll{margin-bottom:8px}#app>.zr-kopf.voll+:not(.zr-balken){margin-top:14px}
 @media (max-height:560px){#app:has(.play)>.zr-kopf.voll{margin-top:-6px;min-height:48px;padding-top:4px;padding-bottom:4px}#app:has(.play)>.zr-balken.voll{margin-bottom:5px}}
-</style><link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script><script src="../kern/monster-plumi.js"></script>
+</style><link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/weltstart.js"></script><script src="../plattform/spielkern.js"></script><script src="../kern/monster-plumi.js"></script>
 <script src="../kern/monster-pizza.js"></script>
+<script src="../kern/monster-wuerfel.js"></script>
 <script src="../kern/monster-teile.js"></script>
 <script src="../kern/monster.js"></script>
 <script src="../kern/monster-szenen.js"></script>
@@ -245,7 +251,7 @@ const PF_URL='../plattform.html#/kind';
  Zahnrad in der Kopfzeile (wie beim Kontospiel). Ton und Musik ausgeblendet: Das Spiel hat keine Töne.
  Zahlenstrahl/Punkte bleiben nur im Spiel. Kind: Code aus der Plattform-Sitzung (Name, falls die Plattform ihn mitgibt). */
 const PE=window.PlattformEinstellungen||null;
-const SPIEL_ID='rechentrainer',SPIEL_VERSION='1.10.0';
+const SPIEL_ID='rechentrainer',SPIEL_VERSION='1.12.0';
 const URLP=new URLSearchParams(location.search);
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Nachricht der Lehrkraft (Vorgabe mit Kopie auf dem Gerät), Lizenzsperre */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL_ID,name:'Übung Zehnerübergang',version:SPIEL_VERSION,
@@ -752,22 +758,48 @@ function menu(){
  $('#go').onclick=()=>start();$('#in').onclick=()=>startIntro('menu')}
 
 // Auswahl ohne freie Wahl: offene Bereiche mit ihren Stufen (Farben aus plattform/stufen.js), ein großer Knopf für den nächsten Schritt
-function menuStufen(){
+/* Zahlenpark (25.12.2026): je Zahlenraum eine Attraktion mit Holzschild – Spielplatz bis 20, Riesenrad bis 100, Achterbahn bis 1000.
+ Auf dem Schild je Rechenart (Plus blau, Minus rot, Plus und Minus) zwei Kästchen für Geführt und Frei. Antippen öffnet die Bereiche dieses Zahlenraums. */
+const WELT_PARK=[[278,714,236,92],[673,714,240,92],[1129,714,240,92]],WELT_ART=['plus','minus','pm'];
+const PFEIL='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+let weltRg=null;   // geöffneter Zahlenraum (null = Park)
+function menuWelt(){
+ const zs=ZStufen,e=zs.empfehlung()||{bereich:ZB[0].id,stufe:1},eb=zbVon(e.bereich),ob=zs.offeneBereiche(),vg=vgNeu(vorgabe());
+ const erl=vg&&Array.isArray(vg.bereiche)&&vg.bereiche.length?vg.bereiche:null,letzter=ob.length?zbVon(ob[ob.length-1]).name:'';
+ const zuText=letzter?'Schaffe zuerst „'+letzter+'“.':'Noch gesperrt.';
+ const orte=[0,1,2].map(rg=>{const r=WELT_PARK[rg],bs=ZB.filter(b=>b.rg==rg&&(!erl||erl.includes(b.id)));if(!bs.length)return null;
+  const zu=!bs.some(b=>ob.includes(b.id));
+  return{x:r[0],y:r[1],w:r[2],h:r[3],titel:'Bis '+RG[rg],name:'Zahlen bis '+RG[rg],zu,zuText,
+   gruppen:bs.map(b=>({art:WELT_ART[b.op],name:b.name,stufen:b.stufen.map((n,i)=>zs.zustand(b.id,i+1))})),
+   attrs:zu?`data-zw-zu="${esc(zuText)}"`:`data-welt-rg="${rg}"`}});
+ const tipp={text:`Weiter geht's mit <b>${esc(eb.name)} · ${eb.stufen[e.stufe-1]}</b><small>${e.stufe==1?'Ich helfe dir Schritt für Schritt.':'Du rechnest allein. Hilfe gibt es, wenn du sie brauchst.'}</small>`,
+  knopf:{text:"Los geht's",attrs:'data-welt-los'}};
+ app.innerHTML=kopf('',[])+ZWelt.html({bild:'bilder/park.webp',breite:1536,hoehe:1024,himmel:'#7fc4fc',boden:'#dbd4d8',orte,tipp,
+  tippBoden:true,knoepfe:'<button class="zw-einf" data-welt-tut type="button">Einführung</button>'});
+ app.querySelector('[data-welt-los]').onclick=()=>waehle(e.bereich,e.stufe);
+ app.querySelector('[data-welt-tut]').onclick=()=>startIntro('menu');
+ app.querySelectorAll('[data-welt-rg]').forEach(b=>b.onclick=()=>{weltRg=+b.dataset.weltRg;menuStufen(weltRg)})}
+function menuStufen(rgNur){
+ if(window.ZWelt&&rgNur==null){if(weltRg==null)return menuWelt();rgNur=weltRg}   // im Zahlenraum bleiben, wenn sich etwas ändert
  const zs=ZStufen,e=zs.empfehlung()||{bereich:ZB[0].id,stufe:1},eb=zbVon(e.bereich),ob=zs.offeneBereiche();
  const letzter=ZB.findIndex(b=>b.id===ob[ob.length-1]),vg=vgNeu(vorgabe());
  const ausblick=!(vg&&Array.isArray(vg.bereiche)&&vg.bereiche.length)&&letzter>=0?ZB.slice(letzter+1).find(b=>!ob.includes(b.id)):null;
  const karte=b=>`<section class="zsb"><h2>${esc(b.name)}</h2><div class="zsb-st">${b.stufen.map((n,i)=>{const s=i+1,zu=!zs.offen(b.id,s),rec=b.id==e.bereich&&s==e.stufe;
   return `<button class="zst ${zs.klasse(b.id,s)}${rec?' rec':''}" data-zb="${b.id}" data-zs="${s}" aria-disabled="${zu}">${`<small>Stufe ${s}</small><b>${n}</b>`}${zs.markeHTML(b.id,s)}</button>`}).join('')}</div></section>`;
- app.innerHTML=`${kopf('',[])}
- <button class="primary" id="go">Los: ${esc(eb.name)} · ${eb.stufen[e.stufe-1]}</button>
- <p class="note kid">${e.stufe==1?'Ich helfe dir Schritt für Schritt.':'Du rechnest allein. Hilfe gibt es, wenn du sie brauchst.'}</p>
- <div class="zsl">${ob.map(id=>karte(zbVon(id))).join('')}${ausblick?`<section class="zsb ausblick"><h2>🔒 Danach: ${esc(ausblick.name)}</h2></section>`:''}</div>
+ const zurueck=rgNur!=null?`<button type="button" class="zr-rund zk-zurueck" id="zurueck" aria-label="Zurück zum Park" title="Zurück zum Park">${PFEIL}</button>`:'';
+ const imRg=rgNur==null||eb.rg==rgNur;
+ app.innerHTML=`${kopf(zurueck,[])}
+ ${rgNur!=null?`<p class="zr-titel-rg">Zahlen bis ${RG[rgNur]}</p>`:''}
+ ${imRg?`<button class="primary" id="go">Los: ${esc(eb.name)} · ${eb.stufen[e.stufe-1]}</button>`:''}
+ ${imRg?`<p class="note kid">${e.stufe==1?'Ich helfe dir Schritt für Schritt.':'Du rechnest allein. Hilfe gibt es, wenn du sie brauchst.'}</p>`:''}
+ <div class="zsl">${ob.filter(id=>rgNur==null||zbVon(id).rg==rgNur).map(id=>karte(zbVon(id))).join('')}${ausblick&&rgNur==null?`<section class="zsb ausblick"><h2>🔒 Danach: ${esc(ausblick.name)}</h2></section>`:''}</div>
  ${zs.legendeHTML()}
  <button class="sec" id="in">Einführung ansehen</button>`;
- $('#go').onclick=()=>waehle(e.bereich,e.stufe);
+ if($('#go'))$('#go').onclick=()=>waehle(e.bereich,e.stufe);
+ if($('#zurueck'))$('#zurueck').onclick=()=>{weltRg=null;menuWelt()};
  app.querySelectorAll('[data-zb]').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-disabled')!='true')waehle(b.dataset.zb,+b.dataset.zs)});
  $('#in').onclick=()=>startIntro('menu')}
-function waehle(id,s){const b=zbVon(id);if(window.ZStufen&&!ZStufen.offen(id,s))return;S.op=b.op;S.rg=b.rg;S.mode=s-1;save();start()}
+function waehle(id,s){const b=zbVon(id);if(window.ZStufen&&!ZStufen.offen(id,s))return;weltRg=null;S.op=b.op;S.rg=b.rg;S.mode=s-1;save();start()}
 
 /* ---------- Endseite (gemeinsam für die normalen Spiele: plattform/endseite.js) ----------
  Nur die Zahl der richtig gelösten Aufgaben und ein Lob. Richtig = ohne Fehler gelöst. */
@@ -777,6 +809,7 @@ function end(){
  const R2=G.res,n=R2.length,ok=R2.filter(x=>!x.errs).length,errT=R2.filter(x=>x.errs).map(x=>x.t);
  // Stufe auswerten (nicht bei „Fehler-Aufgaben üben“): richtig = ohne Fehler, mit Hilfe = Hilfe-Knopf benutzt
  const zr=G.zs&&window.ZStufen?ZStufen.runde(G.zs.b,G.zs.s,{richtig:ok,gesamt:n,mitHilfe:R2.filter(x=>x.helped).length}):null;
+ if(!G.intro&&K&&K.monsterXP)K.monsterXP(ok);   // XP für das eigene Monster (10 je Aufgabe ohne Fehler), nicht in der Einführung
  G=null;menu();
  const knoepfe=[];
  if(zr&&zr.neuOffen){const nb=zbVon(zr.neuOffen.bereich),ns=zr.neuOffen.stufe;knoepfe.push({text:nb.id==(zr&&zr.neuOffen.bereich)&&ns>1?'Weiter mit „'+nb.stufen[ns-1]+'“':'Weiter: '+nb.name,aktion:()=>waehle(nb.id,ns)})}

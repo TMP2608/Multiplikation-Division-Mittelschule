@@ -97,12 +97,14 @@
   // „So wird gerechnet“ – wie im MuDiverse (einheitlich in allen Auswertungen)
   const SO_GERECHNET = '<details class="dbp fa-how noprint"><summary><b>So wird gerechnet</b></summary><ul>'
     + '<li><b>Grundlage</b> sind die Runden im gewählten Zeitraum (10 Aufgaben je Runde). Bei abgebrochenen Runden zählen die schon gelösten Aufgaben mit, für Bestwerte nur beendete Runden.</li>'
-    + '<li><b>Punkt:</b> Das Kind bekommt einen Punkt, wenn die erste Eingabe stimmt. In Stufe 3 ist das die Rechnung, bevor der Roboter prüft (ab Version 2.0 wählt das Kind dort zuerst plus oder minus, dann die Zahl). Hilfen kosten keinen Punkt. Jede Aufgabe wird wie im Kontospiel bis zur richtigen Lösung gespielt.</li>'
-    + '<li><b>Hilfe</b> = abgefangener Knopf in Stufe 1, Hinweis nach falsch eingestelltem Roboter beim Tippen auf „Los!“ (Stufe 2; Stufe 3 nur nach falscher Rechnung) oder Hinweis nach falscher Eingabe (1. Fehlerart, 2. Rechenweg bzw. Regel, 3. der Roboter zeigt den Weg, danach steht die Zahl am Landepunkt).</li>'
+    + '<li><b>Punkt:</b> Das Kind bekommt einen Punkt, wenn die erste Eingabe stimmt. In Stufe 2 ist das ab Version 3.0 die Vorhersage: Das Kind tippt auf dem Zahlenstrahl an, wo das Monster landen wird (außer bei Tauschaufgaben). In Stufe 3 ist es die Rechnung, bevor das Monster prüft (zuerst plus oder minus, dann die Zahl). Hilfen kosten keinen Punkt. Jede Aufgabe wird wie im Kontospiel bis zur richtigen Lösung gespielt.</li>'
+    + '<li><b>Hilfe</b> = abgefangener Knopf in Stufe 1, Hinweis nach falsch eingestelltem Monster beim Tippen auf „Los!“ (Stufe 2; Stufe 3 nur nach falscher Rechnung) oder Hinweis nach falscher Eingabe (1. Fehlerart, 2. Rechenweg bzw. Regel, 3. das Monster zeigt den Weg, danach steht die Zahl am Landepunkt).</li>'
     + '<li><b>Ohne Fehler</b> heißt: beim ersten Versuch richtig und ohne Hilfe.</li>'
     + '<li><b>Aufgabentypen</b> richten sich nach den Vorzeichen der beiden Faktoren: (+) · (+), (−) · (+), (+) · (−), (−) · (−). Faktoren in Stufe 1 und 2 bis 5, in Stufe 3 und 4 bis 10. Ab Stufe 2 (Version 2.0) enthält jede Runde eine Aufgabe mit 1 als erster und eine mit 1 als zweiter Zahl.</li>'
     + '<li><b>Fehlerarten</b> der falschen Eingabe: nur das Vorzeichen falsch, plus statt mal gerechnet (z. B. (−3) · (−4) = −7, ab Version 2.0), nur die Zahl falsch (Einmaleins) oder beides.</li>'
-    + '<li><b>Regel:</b> Am Ende einer Runde in Stufe 2 tippt das Kind die Vorzeichenregel an. Förderhinweis, wenn es sie in mindestens 2 Runden nicht gleich gefunden hat.</li>'
+    + '<li><b>Tauschaufgaben</b> (ab Version 3.0): In Stufe 2 springt bei zwei Aufgaben je Runde ein zweites Monster die Tauschaufgabe (z. B. 4 · (−3) zu (−3) · 4) auf einer zweiten Bahn. Beide landen am selben Ort.</li>'
+    + '<li><b>Muster-Reihe</b> (ab Version 3.0): Am Ende einer Runde in Stufe 2 springt das Monster (a) · 3, (a) · 2, (a) · 1, (a) · 0 vor; das Kind setzt die Reihe mit (a) · (−1) und (a) · (−2) fort (je 3 Antworten zur Wahl). Förderhinweis, wenn es das in mindestens 2 Runden nicht gleich geschafft hat.</li>'
+    + '<li><b>Regel:</b> Danach tippt das Kind die Vorzeichenregel an. Förderhinweis, wenn es sie in mindestens 2 Runden nicht gleich gefunden hat.</li>'
     + '<li><b>Stufen:</b> Das Spiel empfiehlt die nächste Stufe nach einer Runde mit mindestens ' + BEREIT + ' von 10 Punkten und höchstens ' + MAXHILFE + ' Aufgaben mit Hilfe. Empfohlene Stufe = eine über der höchsten Stufe, in der das geschafft wurde.</li>'
     + '<li><b>Förderhinweis</b> bei einem Aufgabentyp ab 2 Fehlern, die mindestens 30 % der Aufgaben dieses Typs ausmachen; bei Fehlerarten und Einstellfehlern ab 2 Aufgaben. „Förderbedarf“ zeigt je Kind den wichtigsten Hinweis.</li>'
     + '<li>Einzelne Fehler sind normal. Hinweise erscheinen erst, wenn sich ein Fehler wiederholt.</li></ul></details>';
@@ -135,7 +137,7 @@
     const r = balken(a.rf, RECHEN, 'var(--bad)'), k = balken(a.kf, EINSTELLEN, 'var(--warn)');
     if (!r && !k) return '<p class="dbmuted">' + (a.aufgaben ? 'Keine Fehler erkannt.' : 'Noch keine Aufgaben.') + '</p>';
     return (r ? '<p class="dbmuted small" style="margin:0 0 6px">Beim Rechnen (an der falschen Eingabe erkannt)</p>' + r : '')
-      + (k ? '<p class="dbmuted small" style="margin:' + (r ? '14px' : '0') + ' 0 6px">Beim Einstellen des Roboters (Stufe 1 bis 3)</p>' + k : '');
+      + (k ? '<p class="dbmuted small" style="margin:' + (r ? '14px' : '0') + ' 0 6px">Beim Einstellen des Monsters (Stufe 1 bis 3)</p>' + k : '');
   }
   const aufgTxt = t => kl(t.a) + ' · ' + kl(t.b) + ' = ' + kl(t.r);
   const stufeTag = s => s ? tag('off', 'Stufe ' + s) : '–';
@@ -242,7 +244,7 @@
      Gerüst (Klasse/Kind, Speichern und Senden, Entfernen, Spalte „Stand“): plattform/vorgaben-lehrkraft.js.
      Gespeichert in den Klassendaten plattform.vorgaben[<Spiel>] = {klasse, kinder: {<Code>: v}} und je Kind in cmds/<Code>/vorgaben/<Spiel>.
      v = {freieWahl, freiBis: {<Bereich>: <Stufe>}, t}. Keine Vorgabe = Stufen nacheinander (plattform/stufen-lehrkraft.js). */
-  const DEF = { bereiche: [{ id: 'v', name: 'Vorzeichen-Labor', stufen: ['Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Roboter'] }] };
+  const DEF = { bereiche: [{ id: 'v', name: 'Vorzeichen-Labor', stufen: ['Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Monster'] }] };
   const VG = ZVorgabenLK.einrichten({ C, spiel: SPIEL, kinder, shell, panel, tag, ic, esc, zeichne: () => zeichne(),
     ausVorgabe: v => ZStufenLK.normal(v), zuVorgabe: w => { const v = ZStufenLK.normal(w); delete v.bereiche; return v; },
     text: v => v ? ZStufenLK.text(DEF, v) : 'Stufen nacheinander',
