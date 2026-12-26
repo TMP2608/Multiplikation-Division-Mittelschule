@@ -139,6 +139,7 @@ body:not(.l1) .lane{grid-template-columns:minmax(0,1fr)}body:not(.l1) .pile{disp
 .hl{box-shadow:0 0 0 4px var(--gold)!important;animation:glow 1.2s ease-in-out infinite;position:relative;z-index:2}
 @keyframes glow{50%{box-shadow:0 0 0 9px rgba(242,183,5,.45)}}
 /* Overlays */
+.home.welt{display:flex;flex-direction:column;align-items:stretch;align-content:stretch;max-width:none;padding:0;gap:0}.home.welt>:not(#weltBox){display:none}.home.welt #weltBox{flex:1;display:flex;flex-direction:column}.home.welt #weltBox>.zw{flex:1}
 .home{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(14px,2.5vw,32px);padding:clamp(14px,3vh,32px) max(3vw,14px);align-items:center;max-width:1240px;margin:0 auto;width:100%}
 .home-hero{display:flex;flex-direction:column;gap:14px}
 .home-art{width:min(100%,380px);height:auto}
@@ -178,6 +179,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 .ask p{margin:0 0 12px;font-weight:700;font-size:17px}
 .choice small{font-weight:800;color:var(--blue);font-size:13px}.choice span{font-weight:600;color:var(--mute)}
 .choice:hover{border-color:var(--blue)}
+.zw-einf{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:#fff;color:var(--ink);font:800 16px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(31,42,68,.15)}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .res{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
 .res div{flex:1 1 140px;background:var(--bg);border-radius:14px;padding:10px;text-align:center}
@@ -232,6 +234,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 </style>
 <script src="../kern/monster-plumi.js"></script>
 <script src="../kern/monster-pizza.js"></script>
+<script src="../kern/monster-wuerfel.js"></script>
 <script src="../kern/monster-teile.js"></script>
 <script src="../kern/monster.js"></script>
 <script src="../kern/monster-szenen.js"></script>
@@ -316,6 +319,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 </div></div>
 
 <section class="home" id="home" hidden aria-label="Startseite">
+  <div id="weltBox"></div>
   <div class="home-hero">
     <svg class="home-art" viewBox="0 0 324 192" role="img" aria-label="Eine blaue und eine rote Karte ergeben zusammen null">
       <g transform="translate(18 18) rotate(-9 40 55)"><rect width="78" height="106" rx="12" fill="var(--blueD)"/></g>
@@ -948,6 +952,7 @@ function endGame(){
   $('upBtn').hidden=level==4||!!(ZS()&&!ZS().offen('k',level+1));
   $('upBtn').className='big'+(ready?' pri':'');$('againBtn').className='big'+(ready?'':' pri');
   ergebnisMelden();
+  if(K&&K.monsterXP)K.monsterXP(P);   // XP für das eigene Monster (10 je sofort richtiger Aufgabe), Anzeige auf der Endseite
   // Gemeinsame Endseite der Plattform (plattform/endseite.js): nur Zahl der richtigen Aufgaben und Lob.
   // Empfehlung und Bestwert stehen auf der Startseite des Spiels. Ohne Baustein: alte Abrechnung.
   if(window.ZEndseite){
@@ -986,7 +991,26 @@ function renderMenu(){
   const k=aktuellesKind();$('homeHallo').textContent=k.name?`Hallo ${k.name}!`:'Willkommen!';
   // Einführung ist in den Einstellungen; nur ohne Einstellungen-Bausatz hier als Link
   $('homeFoot').hidden=!!window.PlattformEinstellungen;
+  weltRender();
 }
+/* Welt-Startseite (1.17.0, 25.12.2026): Schalterhalle einer Bank, je Stufe ein Schalter mit Schild und Kästchen (plattform/weltstart.js) */
+const WELT_SCHALTER=[null,[78,416,231,73],[384,416,220,73],[935,416,219,73],[1232,416,229,73]];
+function weltRender(){
+  const box=$('weltBox'),an=!!window.ZWelt;$('home').classList.toggle('welt',an);if(!an){box.innerHTML='';return}
+  const zs=ZS(),rec=zs?((zs.empfehlung()||{}).stufe||1):recLevel(),k=aktuellesKind();
+  const stand=l=>{if(!zs)return'offen';const c=zs.klasse('k',l);return/sicher/.test(c)?'sicher':/geschafft/.test(c)?'geschafft':/zu/.test(c)?'zu':'offen'};
+  const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  const orte=[1,2,3,4].map(l=>{const r=WELT_SCHALTER[l],st=stand(l),zu=st=='zu';
+    return{x:r[0],y:r[1],w:r[2],h:r[3],zeile:true,titel:NAMES[l],name:`Stufe ${l}: ${NAMES[l]}`,stufen:[st],farbe:'#1f63c9',zu,zuText:`Erst Stufe ${l-1} sicher können.`,
+      attrs:zu?`data-zw-zu="Erst Stufe ${l-1} sicher können."`:`data-welt-l="${l}"`}});
+  const alle=zs&&[1,2,3,4].every(l=>stand(l)=='sicher'),hallo=k.name?`Hallo <b>${escH(k.name)}</b>! `:'';
+  const tipp={text:alle?`${hallo}<b>Super! Alle Stufen sicher.</b><small>Spiel eine Stufe nochmal, wenn du magst.</small>`:`${hallo}Weiter geht's mit <b>Stufe ${rec}: ${NAMES[rec]}</b><small>Tippe auf einen Schalter oder auf „Los geht's“.</small>`,
+    knopf:{text:"Los geht's",attrs:`data-welt-l="${rec}"`}};
+  box.innerHTML=ZWelt.html({bild:'bilder/bank.webp',breite:1536,hoehe:1024,himmel:'#ecc89f',boden:'#f4dcc0',orte,tipp,
+    knoepfe:'<button class="zw-einf" data-welt-tut type="button">Einführung</button>'});
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-welt-l],[data-welt-tut]');if(!b||!atHome())return;
+  if(b.hasAttribute('data-welt-tut')){startTut();return}chooseLevel(+b.dataset.weltL)});
 /* ---------- Startseite ---------- */
 const atHome=()=>!$('home').hidden;
 function goHome(){if(window.ZEndseite)window.ZEndseite.schliessen();
@@ -1073,7 +1097,7 @@ const ro2=new ResizeObserver(()=>drawLine());ro2.observe($('nlSvg'));
    Wo liegt das Spiel? Im eigenen Ordner kontospiel/ neben plattform.html,
    deshalb liegen Plattform, config.js und Bausatz eine Ebene höher. */
 const BASIS='../';
-const SPIEL={name:'Kontospiel',version:'1.15.0',id:'kontospiel'};
+const SPIEL={name:'Kontospiel',version:'1.17.0',id:'kontospiel'};
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Nachricht der Lehrkraft, Lizenzsperre.
    Der alte gemeinsame Postausgang „kontospiel_postausgang_v1“ wird übernommen und je Kind weitergeführt. */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL.id,name:SPIEL.name,version:SPIEL.version,basis:BASIS,
@@ -1160,7 +1184,8 @@ function ladeSkript(pfade,ok){if(!pfade.length)return;const sc=document.createEl
 ladeSkript(['plattform/einstellungen.js','kern/einstellungen.js'],peInit);
 /* Verbindung zur Datenbank aus derselben config.js wie Plattform und MuDiverse */
 ladeSkript(['plattform/sperre.js'],()=>{});
-ladeSkript(['plattform/endseite.js'],()=>{});   // gemeinsame Endseite der normalen Spiele
+ladeSkript(['plattform/endseite.js'],()=>{});
+ladeSkript(['plattform/weltstart.js'],()=>{if(atHome())renderMenu()});   // Welt-Startseite (Schalterhalle)   // gemeinsame Endseite der normalen Spiele
 ladeSkript(['config.js'],()=>{ladeSkript(['kern/testmodus.js'],()=>{});const fertig=()=>{uebertragen();nameLaden();if(ZS())ZS().laden()};ladeSkript(['plattform/kern.js'],fertig);setTimeout(()=>{if(!window.Kern)fertig()},2500)});
 addEventListener('online',()=>uebertragen());
 setTimeout(()=>uebertragen(),1500);

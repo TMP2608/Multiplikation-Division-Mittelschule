@@ -1,6 +1,6 @@
 /* =========================================================================
    Zahlorama – Spielkern (gemeinsamer Baustein der normalen Spiele)
-   Datei: plattform/spielkern.js · Version 1.1.0 (23.12.2026: Pflicht-Aufträge über plattform/auftrag.js)
+   Datei: plattform/spielkern.js · Version 1.2.0 (25.12.2026: XP für das eigene Monster)
 
    Fasst zusammen, was jedes normale Spiel gleich braucht – der Spielinhalt bleibt im Spiel:
      – angemeldetes Kind (sessionStorage „pf_kind“ oder ?code=…&name=…), Name mit Kopie auf dem Gerät
@@ -26,6 +26,9 @@
      K.kind() → { code, name } · K.code() · K.vorgabe() · K.postausgang() · K.offen()
      K.rundeMerken(runde) → Runde { g, t, v, c, f, z } in den Postausgang und senden (ohne Kind: nichts)
      K.senden(mitFehler) → Promise · K.peOptionen({ … }) → Optionen für PlattformEinstellungen.init · K.bereit → Promise
+     K.monsterXP(sofortRichtig) → Promise: XP für das Monster des Kindes (kern/monster-profil.js, 10 je sofort richtiger Aufgabe,
+       höchstens 10 Aufgaben, Tagesgrenze) und Anzeige auf der Endseite (ZEndseite.xp). Ohne Kind oder ohne Monster-Bausteine: nichts.
+       Nicht für die Einführung aufrufen.
    ========================================================================= */
 (function () {
   'use strict';
@@ -149,7 +152,22 @@
     addEventListener('online', () => senden(false));
     setTimeout(() => senden(false), 1500);
     const bereit = afBereit.then(nachrichtLesen);
-    return { kind, code: () => code, postausgang, offen: () => postausgang().length, rundeMerken, senden, vorgabe, peOptionen, bereit, schluessel };
+    /* ---------- XP für das eigene Monster (Entscheidung 19.12.2026, für alle Spiele gleich) ---------- */
+    let mpStart = null;
+    function mpBereit() {
+      const M = window.MonsterProfil; if (!code || !M || !M.start) return Promise.resolve(null);
+      if (!mpStart) mpStart = (async () => { try { const s = M.stand && M.stand(); if (!s || s.code !== code) await M.start(code, o.id); } catch (e) { /* offline: Stand auf dem Gerät */ } return M; })();
+      return mpStart;
+    }
+    if (code) setTimeout(mpBereit, 900);   // früh laden, damit es am Rundenende schnell geht
+    async function monsterXP(sofort) {
+      sofort = Math.max(0, Math.floor(+sofort || 0)); if (!code) return null;
+      const M = await mpBereit(); if (!M || !M.xpRunde) return null;
+      let x = null; try { x = M.xpRunde(o.id, sofort); } catch (e) { return null; }
+      if (x && window.ZEndseite && ZEndseite.xp) try { ZEndseite.xp(x); } catch (e) { /* */ }
+      return x;
+    }
+    return { kind, code: () => code, postausgang, offen: () => postausgang().length, rundeMerken, senden, vorgabe, peOptionen, bereit, schluessel, monsterXP };
   }
   window.ZSpielkern = { start, version: '1.0.0' };
 })();

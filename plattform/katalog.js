@@ -67,14 +67,14 @@ window.KATALOG = [
   {
     id: 'vorzeichen-labor',
     // Pflicht-Aufträge (plattform/auftrag.js): Bereiche wie in plattform/stufen.js des Spiels; „deine Stufe“ = die Stufe, an der das Kind gerade arbeitet
-    auftragBereiche: [{ id: 'v', name: 'Vorzeichen-Labor', stufen: ['Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Roboter'] }],
+    auftragBereiche: [{ id: 'v', name: 'Vorzeichen-Labor', stufen: ['Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Monster'] }],
     icon: 'vorzeichen-labor/icons/icon-192.png',        // App-Icon (Seitenleiste des Lehrkraft-Bereichs)
     titel: 'Vorzeichen-Labor',
     kurz: 'Vorzeichen-Labor',
     symbol: '<img src="vorzeichen-labor/icons/icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',   // App-Icon
     bereich: 'Zahlen und Rechnen',
     zweck: 'Entdecken',
-    beschreibung: 'Multiplikation negativer Zahlen mit einem Roboter auf dem Zahlenstrahl: Die erste Zahl gibt Blickrichtung und Sprunglänge an, die zweite vorwärts oder rückwärts und wie oft. Die Kinder füllen eine Regel-Tafel und finden die Vorzeichenregel selbst. Vier Stufen von „Mit Sicherheitsnetz“ bis „Ohne Roboter“.',
+    beschreibung: 'Multiplikation negativer Zahlen mit dem eigenen Monster auf dem Zahlenstrahl: Die erste Zahl gibt Blickrichtung und Sprunglänge an, die zweite vorwärts oder rückwärts und wie oft. Die Kinder füllen eine Regel-Tafel und finden die Vorzeichenregel selbst. Vier Stufen von „Mit Sicherheitsnetz“ bis „Ohne Roboter“.',
     start: 'vorzeichen-labor/index.html',              // Ordner vorzeichen-labor/ neben plattform.html
     auswertung: 'vorzeichen-labor/lehrkraft.html',     // Auswertung für Lehrkräfte (Runden aus act/<Code>, g = 'vorzeichen-labor')
     auswertungKind: 'vorzeichen-labor/lehrkraft.html#/kind/',   // + Code: Seite eines Kindes
@@ -144,18 +144,48 @@ window.KATALOG = [
     bereit: true
   },
   {
+    id: 'gleichungs-waage',
+    // Pflicht-Aufträge (plattform/auftrag.js): Bereiche wie in plattform/stufen.js des Spiels; „deine Stufe“ = die Stufe, an der das Kind gerade arbeitet
+    auftragBereiche: [{ id: 'g', name: 'Gleichungs-Waage', stufen: ['Plus-Gleichungen', 'Minus-Gleichungen', 'Mal-Gleichungen', 'Geteilt-Gleichungen', 'Alles gemischt', 'Textaufgaben', 'Zwei Schritte'] }],
+    icon: 'gleichungs-waage/icons/icon-192.png',
+    titel: 'Gleichungs-Waage',
+    kurz: 'Gleichungs-Waage',
+    symbol: '<img src="gleichungs-waage/icons/icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',
+    bereich: 'Zahlen und Rechnen',
+    zweck: 'Verstehen',
+    beschreibung: 'Gleichungen lösen an der Obst-Waage (ab Klasse 7, auch für Förderklassen): auf beiden Seiten dasselbe machen, bis x allein steht – mit Rechenheft und Gegenprobe. Sieben Stufen bis zu Textaufgaben und zwei Schritten.',
+    start: 'gleichungs-waage/index.html',
+    auswertung: 'gleichungs-waage/lehrkraft.html',
+    auswertungKind: 'gleichungs-waage/lehrkraft.html#/kind/',
+    seiten: [['uebersicht', 'Übersicht', 'home', 'gleichungs-waage/lehrkraft.html#/'], ['fehler', 'Fehleranalyse', 'crosshairs', 'gleichungs-waage/lehrkraft.html#/fehler'],
+      ['vorgaben', 'Vorgaben', 'gear', 'gleichungs-waage/lehrkraft.html#/vorgaben']],
+    bereit: true
+  },
+  {
     // Würfelnetz-Falter: noch im Aufbau (nur Bereich 1). Sichtbar NUR für Testkinder (Testmodus in der Verwaltung).
     // Wenn das Spiel fertig ist: die Zeile „get bereit()“ durch „bereit: true“ ersetzen.
     id: 'wuerfelnetz',
-    auftragBereiche: [{ id: 'w1', name: 'Würfel verstehen', stufen: ['Teile sammeln', 'Klebestreifen', 'Fläche für Fläche', 'Wohin kommt sie?'] }],
+    // Pflicht-Aufträge (plattform/auftrag.js): Bereiche wie in plattform/stufen.js des Spiels
+    auftragBereiche: [
+      { id: 'w1', name: 'Würfel verstehen', stufen: ['Teile sammeln', 'Klebestreifen', 'Fläche für Fläche', 'Wohin kommt sie?'] },
+      { id: 'w2', name: 'Würfelnetze', stufen: ['Prüfliste', 'Plätze verteilen', 'Eine Fläche fehlt', 'Versetzen', 'Kundenauftrag'] },
+      { id: 'w3', name: 'Gegenüber und nebeneinander', stufen: ['Gegenüber am Würfel', 'Gegenüber im Netz', 'Kanten, die sich treffen', 'Bedruckte Kiste'] },
+      { id: 'q1', name: 'Quader verstehen', stufen: ['Teile sammeln', 'Gleiche Paare', 'Länge, Breite, Höhe', 'Klebestreifen', 'Fläche für Fläche', 'Wohin kommt sie?'] },
+      { id: 'q2', name: 'Quadernetze', stufen: ['Prüfliste', 'Plätze verteilen', 'Ein Rechteck fehlt', 'Rechteck versetzen', 'Kundenauftrag'] },
+      { id: 'q3', name: 'Wie viel Karton?', stufen: ['Kästchen zählen', 'Fläche für Fläche', 'Paare nutzen', 'Ohne Netz', 'Reicht der Karton?'] }],
     icon: 'wuerfelnetz-falter/icons/icon-192.png',
     titel: 'Würfelnetz-Falter',
     kurz: 'Würfelnetz-Falter',
     symbol: '<img src="wuerfelnetz-falter/icons/icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',
     bereich: 'Raum und Form',
     zweck: 'Verstehen',
-    beschreibung: 'Würfel und Würfelnetze Schritt für Schritt verstehen.',
+    beschreibung: 'Würfel und Quader verstehen (Klasse 5 und 6, auch für Förderklassen). Sechs Bereiche: Würfel verstehen, Würfelnetze, Gegenüber und nebeneinander, Quader verstehen, Quadernetze und Wie viel Karton (Oberfläche). Alle Netze klappen in 3D zu. Jede Aufgabe hat Hilfe in drei Stufen, jede Stufe einen Merksatz im Merkheft. In der Kistenfabrik bauen die Kinder Kisten für Kunden und verdienen Würfel-Coins.',
     start: 'wuerfelnetz-falter/index.html',
+    auswertung: 'wuerfelnetz-falter/lehrkraft.html',
+    auswertungKind: 'wuerfelnetz-falter/lehrkraft.html#/kind/',
+    seiten: [['uebersicht', 'Übersicht', 'home', 'wuerfelnetz-falter/lehrkraft.html#/'], ['fehler', 'Fehleranalyse', 'crosshairs', 'wuerfelnetz-falter/lehrkraft.html#/fehler'],
+      ['vorgaben', 'Vorgaben', 'gear', 'wuerfelnetz-falter/lehrkraft.html#/vorgaben']],
+    // Vorerst nur für Testkinder sichtbar. Für alle freigeben: die nächste Zeile durch „bereit: true“ ersetzen.
     get bereit() { return !!(window.ZTest && ZTest.jetzt()); }
   }
 ];
@@ -197,12 +227,22 @@ window.ZAHLORAMA_INFO = {
     'kontospiel': { teile: [
       { titel: 'Negative Zahlen addieren und subtrahieren', ab: 6, zweck: 'Entdecken und Verstehen', punkte: ['Guthaben- und Schuldenkarten nehmen oder abgeben, den Kontostand am Zahlenstrahl verfolgen', 'Vier Stufen: Mit Sicherheitsnetz → Karten allein legen → Rechnen und prüfen → Kopfrechnen'] }] },
     'vorzeichen-labor': { teile: [
-      { titel: 'Multiplikation mit negativen Zahlen', ab: 6, zweck: 'Entdecken', punkte: ['Ein Roboter springt auf dem Zahlenstrahl. Die Kinder füllen eine Regel-Tafel und finden die Vorzeichenregel selbst.', 'Vier Stufen von „Mit Sicherheitsnetz“ bis „Ohne Roboter“'] }] },
+      { titel: 'Multiplikation mit negativen Zahlen', ab: 6, zweck: 'Entdecken', punkte: ['Das eigene Monster springt auf dem Zahlenstrahl. Die Kinder füllen eine Regel-Tafel und finden die Vorzeichenregel selbst.', 'Vier Stufen von „Mit Sicherheitsnetz“ bis „Ohne Roboter“'] }] },
     'prozent-laden': { kurz: 'Die Prozent-Welt hat drei Orte: Werkstatt, Kaufhaus und den eigenen Laden. Die Kinder ordnen immer zuerst, was gegeben und was gesucht ist. Prozent-Coins aus dem Laden fließen in die Einrichtung, Erfahrung in das Monster.', teile: [
       { titel: 'Werkstatt: Was ist Prozent?', ab: 7, zweck: 'Entdecken und Verstehen', punkte: ['8 Stationen: Hunderterfeld, das Ganze ist 100 %, Teil und Ganzes, wichtige Anteile, G p W ordnen, Dreisatz, Faktor, Formel-Dreieck', 'Ausprobieren, drei Fragen, dann ein Merksatz fürs Werkstattheft. Keine Prozent-Coins, kein Zeitdruck.', 'Die Stationen 6 bis 8 gibst du frei (Vorgaben).'] },
       { titel: 'Kaufhaus: Prozentwert, Grundwert, Prozentsatz', ab: 7, zweck: 'Üben', punkte: ['Drei Abteilungen: W (Rabattschilder), G (Inventur), p (Preistafel)', 'Je vier Stufen nacheinander, von „Mit Sicherheitsnetz“ bis Sachaufgaben. Geschafft: mindestens 7 Punkte, höchstens 3 Aufgaben mit Hilfe.', 'Rechnen mit Dreisatz, Formel-Dreieck, Faktor oder Prozentstreifen, Taschenrechner immer dabei'] },
       { titel: 'Eigener Laden: gemischt anwenden', ab: 7, zweck: 'Festigen', punkte: ['Schichten mit 10 Kunden, die gemischt nach W, G oder p fragen. Die Schwierigkeit passt sich je Typ an.', 'Öffnet ab Stufe 2 einer Abteilung, sofort oder gar nicht (deine Wahl). Aufträge mit Anzahl (z. B. 3 Schichten) zählt das Spiel selbst.'] }
     ] },
+    'gleichungs-waage': { kurz: 'Die Waage bleibt gerade, wenn auf beiden Seiten dasselbe passiert. Die Kinder wählen die Umformung selbst, rechnen im Rechenheft mit und prüfen ihr Ergebnis. Die Stufen öffnen sich nacheinander; in den Vorgaben können Sie sie freigeben.', teile: [
+      { titel: 'Ein Rechenschritt', ab: 7, zweck: 'Verstehen', punkte: ['Plus-, Minus-, Mal- und Geteilt-Gleichungen, dann gemischt'] },
+      { titel: 'Textaufgaben und zwei Schritte', ab: 7, zweck: 'Verstehen und Üben', punkte: ['Gleichung zur Geschichte finden oder bauen', 'Gleichungen wie 3x + 4 = 19'] }] },
+    'wuerfelnetz': { kurz: 'Sechs Bereiche zu Würfel und Quader in kleinen Stufen mit Hilfe in drei Stufen. Netze klappen in 3D zu. Die Bereiche öffnen sich nacheinander; Sie können in den Vorgaben freischalten. In der Kistenfabrik verdienen die Kinder Würfel-Coins.', teile: [
+      { titel: 'Würfel verstehen', ab: 5, zweck: 'Verstehen', punkte: ['Flächen, Netz, Falten'] },
+      { titel: 'Würfelnetze', ab: 5, zweck: 'Verstehen', punkte: ['Netze prüfen, ergänzen, reparieren und bauen'] },
+      { titel: 'Gegenüber und nebeneinander', ab: 5, zweck: 'Verstehen', punkte: ['Gegenflächen, Kanten, bedruckte Kiste'] },
+      { titel: 'Quader verstehen', ab: 5, zweck: 'Verstehen', punkte: ['Ecken, Kanten, Flächen, Länge, Breite, Höhe'] },
+      { titel: 'Quadernetze', ab: 5, zweck: 'Verstehen', punkte: ['Quadernetze prüfen und bauen'] },
+      { titel: 'Wie viel Karton?', ab: 6, zweck: 'Verstehen', punkte: ['Oberfläche von Quadern'] } ] },
     'bruch-pizzeria': { kurz: 'Sechs Bereiche mit vier bis sechs Stufen. Jede Aufgabe läuft in kleinen Schritten mit Hilfe in drei Stufen; die erste Aufgabe erklärt das Monster. Eine Stufe öffnet sich nach 2 Runden mit mindestens 9 Punkten in der Stufe davor. Du wählst die Nenner und die sichtbaren Bereiche (auch als Grundpaket für Förderklassen) und kannst Stufen freischalten. In der eigenen Pizzeria bedienen die Kinder in einer Schicht Gäste mit Aufgaben aus geschafften Stufen, verdienen Pizza-Coins und richten ihre Pizzeria ein (Sie können die Pizzeria schließen und die Zahl der Gäste festlegen).', teile: [
       { titel: 'Brüche verstehen', ab: 6, zweck: 'Verstehen', punkte: ['Zähler und Nenner, gleich große Teile, Brüche darstellen, ablesen und vergleichen'] },
       { titel: 'Erweitern, Kürzen und Vergleichen', ab: 6, zweck: 'Verstehen und Üben', punkte: ['Mit gemeinsamem Nenner vergleichen'] },

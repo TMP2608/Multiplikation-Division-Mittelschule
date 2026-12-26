@@ -21,6 +21,9 @@
   // Bruch-Pizzeria: nur der Pizzeria-Pass (Liste in kern/monster-pizza.js), keine Kisten
   SPIELE['bruch-pizzeria'] = { name: 'Bruch-Pizzeria', kurz: 'Pizzeria', boerse: 'pizza', pm: false, nurPass: true, merk: [],
     kapitel: [{ n: 'Pizzeria-Kapitel', e: '🍕', items: (window.PIZZA_MONSTER && window.PIZZA_MONSTER.pass) || [] }] };
+  // Würfelnetz-Falter: nur der Fabrik-Pass (Liste in kern/monster-wuerfel.js), keine Kisten
+  SPIELE.wuerfelnetz = { name: 'Würfelnetz-Falter', kurz: 'Fabrik', boerse: 'wuerfel', pm: false, nurPass: true, merk: [],
+    kapitel: [{ n: 'Fabrik-Kapitel', e: '📦', items: (window.WUERFEL_MONSTER && window.WUERFEL_MONSTER.pass) || [] }] };
   const MERK_GRUPPEN = [{ k: 'fl', n: 'Flügel', std: 'Normale Flügel', stufe: 2 }, { k: 'ho', n: 'Hörnchen', std: 'Normale Hörnchen', stufe: 1 }, { k: 'au', n: 'Leuchten', std: 'Normales Leuchten', stufe: 4 }];
   const id = c => c.s + ':' + c.k;
   const istPluMi = c => /^pm_/.test(c.k) || /^PM\d/.test(String(c.src));

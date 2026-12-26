@@ -141,7 +141,7 @@
   }
 
   /* ---------- Vorzeichen-Labor (Runden aus act, Einteilung wie in vorzeichen-labor/lehrkraft.html) ---------- */
-  const RL_STUFEN = ['', 'Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Roboter'], RL_ZIEL = 7;
+  const RL_STUFEN = ['', 'Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Monster'], RL_ZIEL = 7;
   const RL_FAELLE = [['pp', 'Plus mal Plus (+) · (+)'], ['np', 'Minus mal Plus (−) · (+)'], ['pn', 'Plus mal Minus (+) · (−)'], ['nn', 'Minus mal Minus (−) · (−)']];
   const RL_FEHLER = { vz: 'Vorzeichen des Ergebnisses', add: 'Plus statt mal gerechnet', eins: 'Einmaleins (Vorzeichen richtig, Zahl falsch)', beides: 'Vorzeichen und Zahl falsch', blick: 'Blickrichtung falsch eingestellt', lauf: 'Laufrichtung falsch eingestellt', zahl: 'Sprunglänge oder Anzahl falsch eingestellt' };
   function vorzeichenLabor(d) {
@@ -298,7 +298,28 @@
       legende: 'Ohne Fehler = beim ersten Versuch richtig und ohne Hilfe. Aufgabentypen fassen die Aufgabenarten der sechs Bereiche zusammen; Runden aus Version 2 sind umgerechnet.' };
   }
 
-  const ANALYSE = { 'mudi-arena': d => monster(d), 'plumi-arena': d => monster(d, PLUMI), kontospiel, rechentrainer: zehner, 'vorzeichen-labor': vorzeichenLabor, 'prozent-laden': d => prozentLaden(d), 'bruch-pizzeria': d => bruchPizzeria(d) };
+  /* ---------- Würfelnetz-Falter (Regeln wie wuerfelnetz-falter/auswertung.js) ---------- */
+  function wuerfelnetz(d) {
+    const rs = d.acts.filter(r => r.g === 'wuerfelnetz').sort((a, b) => b.t - a.t), WA = window.WNAuswertung;
+    if (!rs.length || !WA) return rs.length ? allgemein(d, 'wuerfelnetz') : null;
+    const a = WA.auswerten(rs), alle = [];
+    WA.BEREICHE.forEach(b => b.stufen.forEach((n, i) => alle.push({ k: b.id + '-' + (i + 1), t: b.name + ' ' + (i + 1) + ' „' + n + '“' })));
+    const geschafft = alle.filter(x => a.geschafft[x.k]);
+    const fortschritt = { wert: geschafft.length + ' von ' + alle.length + ' Stufen', anteil: geschafft.length / alle.length, text: 'geschafft ab 4 von 5 Aufgaben, höchstens 1 mit Hilfe',
+      aktuell: WA.ort(rs[0]), abgeschlossen: geschafft.map(x => x.t), offen: alle.filter(x => !a.geschafft[x.k] && a.stufen[x.k]).map(x => x.t + ' – geübt, noch nicht geschafft') };
+    const lernerfolg = { wert: a.aufgaben ? pct(a.ohne / a.aufgaben) + ' ohne Fehler und Hilfe' : '–', anteil: a.aufgaben ? a.ohne / a.aufgaben : null, text: a.aufgaben + ' Aufgaben in ' + rs.length + ' Runden' };
+    const staerken = [], ueben = [], offen = [], inArbeit = [];
+    WA.BEREICHE.forEach(b => { const q = a.bereich[b.id]; if (!q) return;
+      if (q.n < MIN) offen.push({ t: b.name, s: 'erst ' + q.n + ' Aufgaben – zu wenig für eine Aussage' });
+      else if (q.ok / q.n >= 0.9) staerken.push({ t: b.name, s: q.ok + ' von ' + q.n + ' ohne Fehler' });
+      else if (q.ok / q.n < 0.7) ueben.push({ t: b.name, s: 'nur ' + q.ok + ' von ' + q.n + ' ohne Fehler' });
+      else inArbeit.push({ t: b.name, s: q.ok + ' von ' + q.n + ' ohne Fehler' }); });
+    Object.keys(WA.FEHLER).forEach(x => { if ((a.fehler[x] || 0) >= 2) ueben.push({ t: WA.FEHLER[x], s: 'bei ' + a.fehler[x] + ' Aufgaben', typ: true }); });
+    return { fortschritt, lernerfolg, staerken, ueben, offen, inArbeit, verlauf: verlauf(rs), hinweis: '', grundlage: a.aufgaben + ' Aufgaben aus ' + rs.length + ' Runden',
+      legende: 'Ohne Fehler = beim ersten Versuch richtig und höchstens ein kleiner Hinweis.' };
+  }
+
+  const ANALYSE = { wuerfelnetz, 'mudi-arena': d => monster(d), 'plumi-arena': d => monster(d, PLUMI), kontospiel, rechentrainer: zehner, 'vorzeichen-labor': vorzeichenLabor, 'prozent-laden': d => prozentLaden(d), 'bruch-pizzeria': d => bruchPizzeria(d) };
 
   /* ---------- Kurzfassung je Kind und Spiel für die Übersicht der Lernplattform ----------
      d = {sync, acts} (wie im Kind-Fenster), von/bis = Zeitraum (ms).
@@ -360,6 +381,14 @@
     if (!u) { const r = alle.sort((x, y) => y.t - x.t)[0], z = r.z || {}; const p = BA.posVon ? BA.posVon(r) : [+z.bereich, BA.stufeVon(r)]; return { imZeitraum: false, pos: p[0] === 0 ? 'Pizzeria-Dienst (alt)' : 'Bereich ' + (p[0] || '–') + ' · Stufe ' + (p[1] || '–'), sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: 0 }; }
     return { imZeitraum: true, pos: u.pos + (!u.alt ? ' · ' + u.punkte + ' Punkte' : ''), sub: u.n + (u.n === 1 ? ' Runde' : ' Runden'), hinweis: u.hinweis, richtig: u.ohne, aufgaben: u.aufgaben, runden: u.n };
   }
-  const KURZ = { 'mudi-arena': (d, von, bis) => kurzMonster(d, von, bis), 'plumi-arena': (d, von, bis) => kurzMonster(d, von, bis, PLUMI), kontospiel: kurzKonto, rechentrainer: kurzZehner, 'vorzeichen-labor': kurzRL, 'prozent-laden': kurzPL, 'bruch-pizzeria': kurzBP };
+  function kurzWN(d, von, bis) {
+    const WA = window.WNAuswertung, alle = d.acts.filter(r => r.g === 'wuerfelnetz').sort((x, y) => y.t - x.t); if (!alle.length) return null;
+    if (!WA) return kurzAllgemein(d, 'wuerfelnetz', von, bis);
+    const rs = alle.filter(r => imZ(r, von, bis)), a = WA.auswerten(rs);
+    if (!rs.length) return { imZeitraum: false, pos: WA.ort(alle[0]), sub: '', hinweis: { t: '', k: '' }, richtig: 0, aufgaben: 0, runden: 0 };
+    const top = Object.entries(a.fehler).sort((x, y) => y[1] - x[1])[0];
+    return { imZeitraum: true, pos: WA.ort(rs[0]), sub: rs.length + (rs.length === 1 ? ' Runde' : ' Runden'), hinweis: top && top[1] >= 3 ? { t: WA.FEHLER[top[0]], k: 'warn' } : { t: '', k: '' }, richtig: a.ohne, aufgaben: a.aufgaben, runden: rs.length };
+  }
+  const KURZ = { wuerfelnetz: kurzWN, 'mudi-arena': (d, von, bis) => kurzMonster(d, von, bis), 'plumi-arena': (d, von, bis) => kurzMonster(d, von, bis, PLUMI), kontospiel: kurzKonto, rechentrainer: kurzZehner, 'vorzeichen-labor': kurzRL, 'prozent-laden': kurzPL, 'bruch-pizzeria': kurzBP };
   window.Lernstand = { analyse: (id, d) => (ANALYSE[id] || (x => allgemein(x, id)))(d), kurz: (id, d, von, bis) => (KURZ[id] ? KURZ[id](d, von, bis) : kurzAllgemein(d, id, von, bis)), MIN, MIN_WOCHE };
 })();

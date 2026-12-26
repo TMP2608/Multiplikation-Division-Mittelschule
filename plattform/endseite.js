@@ -1,6 +1,6 @@
 /* =========================================================================
    Zahlorama – Endseite der normalen Spiele (nicht MuDiverse)
-   Datei: plattform/endseite.js · Version 1.3.0 (23.12.2026: Vorlesen über plattform/vorlesen.js)
+   Datei: plattform/endseite.js · Version 1.5.0 (26.12.2026: optional „wort“ und „satz“; 1.4.0: XP für das eigene Monster)
 
    Alle normalen Spiele zeigen am Ende einer Runde dieselbe Seite:
    Lob mit Namen · große Zahl „x von y richtig“ · ein Lob-Satz mit 🔊 · höchstens drei Knöpfe.
@@ -17,10 +17,14 @@
        ],
        hinweis: { text: 'Super! Stufe 2 ist jetzt offen.', art: 'neu' }   // optional (plattform/stufen.js): neu | sicher | geschafft
      });
+       wort: 'gelöst',                                            // optional: statt „richtig“ („x von y gelöst“)
+       satz: '6 davon ganz allein.'                               // optional: eigener Satz statt Lob-Satz
      ZEndseite.schliessen();   // schließt die Seite (passiert auch automatisch beim Tippen auf einen Knopf)
      ZEndseite.auftrag(info);  // kommt von plattform/auftrag.js (über den Spielkern), vor oder nach zeigen():
                                // Abschnitt „Deine Aufgabe“ mit Balken; ist sie gerade fertig: „Aufgabe geschafft!“,
                                // Konfetti und Hauptknopf „Zu meinen Aufgaben“. Ohne Auftrag bleibt die Seite wie bisher.
+     ZEndseite.xp(x);          // kommt vom Spielkern (K.monsterXP), vor oder nach zeigen(): x = Ergebnis von MonsterProfil.xpRunde
+                               // → „+30 XP für dein Monster“, beim Levelaufstieg „Dein Monster ist jetzt Level 6!“
 
    Beachtet die Einstellungen des Kindes (plattform/einstellungen.js):
    data-pe-bewegung="wenig" → kein Konfetti, keine Animation · --pe-schrift-faktor → große Schrift ·
@@ -42,7 +46,7 @@
                satz: ['Üben macht stark. Probier es gleich noch einmal!', 'Jede Runde macht dich besser.'] }
   ];
 
-  var host = null, root = null, letzte = {}, jetzt = null, afWartet = null;
+  var host = null, root = null, letzte = {}, jetzt = null, afWartet = null, xpWartet = null;
 
   function wahl(liste, stufe, art) {   // nicht zweimal hintereinander derselbe Satz
     var k = stufe + art, i = Math.floor(Math.random() * liste.length);
@@ -107,6 +111,11 @@
     '.hw-z{margin:0 0 16px}.hw{display:inline-block;padding:8px 16px;border-radius:999px;font-weight:800;font-size:calc(16px*var(--f));line-height:1.3;background:#e0e7ff;color:#1e3a8a}',
     '.hw.neu,.hw.sicher{background:#dcfce7;color:#14532d}.hw.geschafft{background:#ffedd5;color:#7c2d12}',
     ':host(.kontrast) .hw{background:#fff;color:#000;border:3px solid #000}',
+    /* XP für das eigene Monster */
+    '.xp-z:empty{display:none}.xp-z{margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}',
+    '.xp{display:inline-block;padding:8px 16px;border-radius:999px;font-weight:800;font-size:calc(16px*var(--f));line-height:1.3;background:#fef3c7;color:#78350f}.xp.lv{background:#ede9fe;color:#4c1d95}.xp.leise{background:transparent;color:var(--leise);font-weight:650}',
+    '@media (prefers-color-scheme:dark){:host(:not(.hell)) .xp{background:#4a3a12;color:#fde68a}:host(:not(.hell)) .xp.lv{background:#352a5c;color:#ddd6fe}:host(:not(.hell)) .xp.leise{background:transparent}}',
+    ':host(.kontrast) .xp{background:#fff;color:#000;border:3px solid #000}',
     /* Deine Aufgabe (plattform/auftrag.js) */
     '.af{margin:0 0 16px;padding:12px 16px;border-radius:18px;background:#eef2ff;text-align:left;border:2px solid transparent}',
     '.af b{display:block;font-size:calc(14px*var(--f));color:var(--leise);font-weight:750}',
@@ -136,7 +145,8 @@
     var gesamt = Math.max(0, +o.gesamt || 0), richtig = Math.max(0, Math.min(gesamt, +o.richtig || 0));
     var anteil = gesamt ? richtig / gesamt : 0, name = String(o.name || '').trim();
     var s = 0; while (s < LOB.length - 1 && anteil < LOB[s].ab) s++;
-    var titel = mitName(wahl(LOB[s].titel, s, 't'), name), satz = wahl(LOB[s].satz, s, 's');
+    var titel = mitName(wahl(LOB[s].titel, s, 't'), name), satz = o.satz || wahl(LOB[s].satz, s, 's');   // o.satz: eigener Satz eines Spiels (optional)
+    var wort = o.wort ? String(o.wort) : 'richtig';
     var knoepfe = (o.knoepfe || []).filter(function (k) { return k && k.text; }).slice(0, 3);
     var hw = o.hinweis && o.hinweis.text ? o.hinweis : null, hwArt = hw && /^(neu|sicher|geschafft)$/.test(hw.art || '') ? hw.art : 'info';
 
@@ -149,17 +159,18 @@
     if (d.getAttribute('data-theme') === 'light') host.classList.add('hell');
 
     var U = 2 * Math.PI * 80, ziel = U * (1 - anteil);
-    var vorlesen = titel + ' Du hast ' + richtig + ' von ' + gesamt + ' Aufgaben richtig. ' + satz + (hw ? ' ' + hw.text : '');
+    var vorlesen = titel + ' Du hast ' + richtig + ' von ' + gesamt + ' Aufgaben ' + wort + '. ' + satz + (hw ? ' ' + hw.text : '');
     root.innerHTML = '<style>' + CSS + (window.ZVorlesen ? ZVorlesen.css : '') + '</style>' +
       '<div class="grund"><div class="karte" role="dialog" aria-modal="true" aria-labelledby="t">' +
       '<div class="konfetti" aria-hidden="true"></div>' +
       '<h1 id="t">' + esc(titel) + '</h1>' +
-      '<div class="ring" role="img" aria-label="' + richtig + ' von ' + gesamt + ' richtig">' +
+      '<div class="ring" role="img" aria-label="' + richtig + ' von ' + gesamt + ' ' + esc(wort) + '">' +
       '<svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="zverlauf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>' +
       '<circle class="bahn" cx="90" cy="90" r="80"/><circle class="wert" cx="90" cy="90" r="80" stroke-dasharray="' + U.toFixed(1) + '" stroke-dashoffset="' + (ruhig ? ziel : U).toFixed(1) + '"/></svg>' +
-      '<div class="mitte"><span class="zahl">' + richtig + '</span><span class="von">von ' + gesamt + ' richtig</span></div></div>' +
+      '<div class="mitte"><span class="zahl">' + richtig + '</span><span class="von">von ' + gesamt + ' ' + esc(wort) + '</span></div></div>' +
       '<p class="satz"><span>' + esc(satz) + '</span>' + (kannSprechen ? '<button class="laut" type="button" aria-label="Vorlesen">' + (window.ZVorlesen ? ZVorlesen.icon() : '🔊') + '</button>' : '') + '</p>' +
       (hw ? '<p class="hw-z"><span class="hw ' + hwArt + '">' + esc(hw.text) + '</span></p>' : '') +
+      '<div class="xp-z"></div>' +
       '<div class="af-z"></div>' +
       '<div class="knoepfe">' + knoepfe.map(function (k, i) { return '<button class="k' + (i === 0 ? ' haupt' : '') + '" type="button" data-i="' + i + '">' + esc(k.text) + '</button>'; }).join('') + '</div>' +
       '</div></div>';
@@ -179,6 +190,8 @@
     }
     if (afWartet && Date.now() - afWartet.t < 8000) auftrag(afWartet.info);
     afWartet = null;
+    if (xpWartet && Date.now() - xpWartet.t < 8000) xp(xpWartet.x);
+    xpWartet = null;
     return { titel: titel, satz: satz, vorlesen: vorlesen };
   }
   function knoepfeBinden() {
@@ -212,10 +225,22 @@
       konfetti();
     }
   }
+  /* XP für das eigene Monster (über den Spielkern). x = { xp, gekappt, levelVorher, level } */
+  function xp(x) {
+    if (!x) return;
+    if (!host || !root) { xpWartet = { x: x, t: Date.now() }; return; }
+    var z = root.querySelector('.xp-z'); if (!z) return;
+    var h = '', t = '';
+    if (x.xp > 0) { h += '<span class="xp">+' + x.xp + ' XP für dein Monster</span>'; t += ' Dein Monster bekommt ' + x.xp + ' XP.'; }
+    else if (x.gekappt) { h += '<span class="xp leise">Dein Monster hat heute schon genug XP gesammelt.</span>'; t += ' Dein Monster hat heute schon genug XP gesammelt.'; }
+    if (x.level > x.levelVorher) { h += '<span class="xp lv">Dein Monster ist jetzt Level ' + x.level + '!</span>'; t += ' Dein Monster ist jetzt Level ' + x.level + '!'; }
+    z.innerHTML = h;
+    if (jetzt) jetzt.vorlesen += t;
+  }
   function schliessen() {
     if (kannSprechen) try { speechSynthesis.cancel(); } catch (e) { /* */ }
     if (host && host.parentNode) host.parentNode.removeChild(host);
     host = root = null; jetzt = null;
   }
-  window.ZEndseite = { zeigen: zeigen, schliessen: schliessen, auftrag: auftrag, offen: function () { return !!host; }, version: '1.3.0' };
+  window.ZEndseite = { zeigen: zeigen, schliessen: schliessen, auftrag: auftrag, xp: xp, offen: function () { return !!host; }, version: '1.5.0' };
 })();

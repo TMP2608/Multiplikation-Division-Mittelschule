@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="de" class="zr-spiel" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Obststand – Gleichungs-Waage</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script><script src="../plattform/weltstart.js"></script>
+<style>
+:root{--ink:#24393f;--leise:#5d7275;--karte:#fffdf8;--holz:#e2c095;--gruen:#48806a;--plus:#2876c8;--minus:#c23a2e;--f:var(--pe-schrift-faktor,1)}
+*{box-sizing:border-box}
+html.zr-spiel{background:#fdf3e2}
+html.zr-spiel body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+ background:repeating-linear-gradient(90deg,#fdf0da 0 76px,#e3e3c6 76px 152px) top/100% 22px no-repeat,#fdf3e2}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button:focus-visible,[tabindex]:focus-visible{outline:4px solid #f59e0b;outline-offset:2px}
+button:active:not(:disabled){transform:translateY(2px)}
+.wrap{max-width:1240px;margin:0 auto;padding:8px 14px 10px}
+/* Welt-Startseite „Wochenmarkt“ (plattform/weltstart.js, 0.10.0): Bild über die ganze Breite */
+.wrap:has(>.zw){max-width:none;padding:8px 0 0;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}.wrap>.zw{flex:1}.wrap:has(>.zw)>.zr-kopf{margin-left:14px;margin-right:14px}
+.zw-einf{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid #e3ded3;background:#fff;color:#27343f;font:800 16px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(31,42,68,.15)}
+.zw .zw-ort .zw-t{hyphens:manual}.zw .zw-ort .zw-u{white-space:nowrap}@media (max-width:600px){.zw .zw-ort .zw-u{display:none}.zw .zw-ort{padding:0 1px;letter-spacing:-.02em}.zw .zw-ort .zw-t{overflow-wrap:normal;word-break:keep-all}}
+.zr-kopf{margin-top:6px}
+.zr-kopf .zr-chip,.zr-kopf .zr-knopf,.zr-kopf .zr-rund,.zr-kopf button{min-height:44px!important;min-width:44px!important}
+.spielfeld{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);grid-template-areas:"aufgabe" "bild" "auftrag" "monster" "aktion" "seite"}
+.spielfeld.eingabe{grid-template-areas:"aufgabe" "auftrag" "monster" "seite" "bild" "aktion"}
+.aufgabe{grid-area:aufgabe}.bild{grid-area:bild}.auftrag{grid-area:auftrag}.aktion{grid-area:aktion}.seite{grid-area:seite}.monster{grid-area:monster}
+.karte{background:var(--karte);border-radius:20px;box-shadow:0 2px 10px rgba(80,60,20,.08)}
+.aufgabe{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 14px;text-align:center;min-height:56px}
+.aufgabe .gl{font-size:calc(34px*var(--f));font-weight:800}
+.aufgabe .story{font-size:calc(18px*var(--f));line-height:1.35;font-weight:600}
+.aufgabe .story b{display:block;color:#2f5a49}
+.aufgabe mark{background:#fbe7bd;border-radius:6px;padding:0 4px}
+.bild{position:relative;display:flex;align-items:center;justify-content:center;min-height:170px;padding:4px}
+.bild svg{display:block;width:100%;height:auto;max-height:100%}
+.bild .bildtitel{position:absolute;top:8px;left:14px;font-weight:700;color:var(--leise)}
+.auftrag{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;min-height:50px}
+.auftrag .t1{font-size:calc(21px*var(--f));font-weight:800;line-height:1.25}
+.auftrag .t2{font-size:calc(17px*var(--f));font-weight:600;color:var(--leise)}
+.aktion{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;min-height:92px}
+.op{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:2px;min-width:72px;font-weight:700;font-size:15px}
+.op i{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;font-style:normal;font-size:38px;line-height:1;font-weight:800;background:#eef1ea;box-shadow:0 4px 0 #c3cbbd}
+.op.plus i{background:var(--plus);color:#fff;box-shadow:0 4px 0 #1b5694}.op.minus i{background:#d8463c;color:#fff;box-shadow:0 4px 0 #9d3028}
+.btn{min-height:56px;min-width:56px;padding:6px 18px;border-radius:16px;border:2px solid var(--ink);background:#eef1ea;font-weight:800;font-size:calc(19px*var(--f))}
+.btn.haupt{background:var(--gruen);border-color:#2f5a49;color:#fff}
+.btn.klein{min-height:48px;font-size:calc(16px*var(--f));border-color:#b9c6bd}
+.btn:disabled{opacity:.45;cursor:default}
+.korb{display:flex;flex-direction:column;align-items:center;min-width:128px;padding:4px 8px;border:2px solid transparent;border-radius:16px;background:none;font-weight:800}
+.korb svg{width:92px;height:56px}
+.korb.aktiv{border-color:#f0b429;background:#fff8e6}
+.ziel{box-shadow:0 0 0 5px #f0b429!important;border-radius:18px}
+.op.ziel{box-shadow:0 0 0 4px #f0b429!important}
+.bausteine{display:grid;grid-template-columns:repeat(5,minmax(52px,78px));gap:10px;justify-content:center;width:100%}
+.bausteine .btn{font-size:26px;padding:0}
+.seite{display:flex;flex-direction:column;gap:8px;padding:10px;min-width:0}
+.heft{flex:1;position:relative;overflow:auto;min-height:120px;padding:8px 6px 8px 14px;border-left:8px solid #d6a465;
+ background:repeating-linear-gradient(#fffdf8 0 39px,#d6ded9 39px 40px)}
+.heftkopf{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.heftkopf span{font-weight:700;color:var(--leise)}
+.zeilen{display:grid;grid-template-columns:max-content max-content max-content max-content;justify-content:center;align-items:center;column-gap:8px;row-gap:0;font-size:calc(23px*var(--f));font-weight:700;line-height:40px;white-space:nowrap}
+.zeilen.lang{font-size:calc(18px*var(--f));column-gap:5px}
+.zeilen .l{text-align:right}.zeilen .st{border-left:2px solid var(--ink);padding-left:8px;line-height:26px;min-height:26px}
+.zeilen .leer{border:0}
+.zeilen .voll{grid-column:1/-1;text-align:left;color:var(--leise);font-size:.8em}
+.zeilen .plus{color:var(--plus)}.zeilen .minus{color:var(--minus)}
+.feld{display:inline-block;min-width:74px;line-height:36px;text-align:center;border:3px solid var(--ink);border-radius:9px;background:#fff;padding:0 8px}
+.tasten{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.tasten button{min-height:52px;border:0;border-radius:13px;background:#e9eee7;font-size:27px;font-weight:800}
+.tasten .ok{grid-column:1/-1;background:var(--gruen);color:#fff}
+.karten{display:flex;flex-direction:column;gap:10px}
+.karten .btn{font-size:calc(24px*var(--f));border-color:#c3cbbd}
+.karten small{display:block;font-size:14px;color:var(--leise);font-weight:600}
+.monster{display:flex;align-items:center;gap:10px;min-height:72px}
+.monster .mon{width:72px;height:72px;flex:none;border-radius:18px;overflow:hidden}
+.blase{display:flex;align-items:center;gap:8px;flex:1;padding:8px 12px;font-size:calc(17px*var(--f));font-weight:650;line-height:1.35}
+.blase>span{flex:1}
+.blase.fehler{border:3px solid var(--minus)}.blase.hilfe{border:3px solid #d9a441}.blase.gut{border:3px solid var(--gruen)}
+.blase[hidden]{display:none}
+/* Start */
+.start h1{text-align:center;font-size:calc(34px*var(--f));margin:14px 0 8px}
+.wahl{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
+.wahl .btn[aria-pressed="true"]{background:var(--gruen);color:#fff}
+.stufen{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px}
+.stufe{position:relative;text-align:center;padding:14px 10px;border:3px solid var(--gruen);border-radius:20px;background:var(--karte);min-height:128px}
+.stufe b{display:block;color:var(--gruen);font-size:15px}.stufe strong{display:block;font-size:calc(19px*var(--f));margin:4px 0}.stufe span{display:block;font-size:calc(22px*var(--f));font-weight:800}
+.stufe em{position:absolute;top:-10px;right:10px;background:#f0b429;border-radius:12px;padding:2px 10px;font-style:normal;font-weight:800;font-size:14px}
+@media (min-width:700px) and (orientation:landscape){
+ .spielfeld,.spielfeld.eingabe{grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;grid-template-areas:"aufgabe seite" "bild seite" "auftrag seite" "aktion seite" "monster seite"}
+ .spielfeld.ohnebild{grid-template-columns:minmax(0,1fr) minmax(300px,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);grid-template-areas:"aufgabe seite" "auftrag seite" "aktion seite" "monster seite" ". seite"}
+ .spielfeld.ohnebild .bild{display:none}
+}
+@media (min-width:700px) and (orientation:landscape) and (min-height:600px){
+ .spielfeld,.spielfeld.ohnebild{height:calc(100dvh - 104px)}
+ .bild{min-height:0;overflow:hidden}.bild svg{height:100%}
+}
+@media (orientation:portrait){.spielfeld.ohnebild .bild{display:none}}
+@media (max-width:699px){.wrap{padding:4px 8px 16px}.aufgabe .gl{font-size:calc(30px*var(--f))}.op{min-width:64px}.op i{width:56px;height:56px}.aktion{gap:8px}.korb{min-width:112px}}
+@media (orientation:portrait) and (max-width:699px){.monster.still{display:none}}
+@media (max-width:420px){.zr-kopf .zr-chip{padding:0 6px!important;font-size:13px!important}.zr-kopf,.zr-kopf>*{gap:4px!important}}
+/* Handy quer: alles auf eine Bildschirmhöhe, Zahlenfeld zweizeilig */
+@media (orientation:landscape) and (max-height:599px){
+ .wrap{padding:0 8px 4px}.zr-kopf{margin-top:2px}
+ .spielfeld,.spielfeld.eingabe,.spielfeld.ohnebild{gap:5px;height:calc(100dvh - 82px);min-height:280px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"aufgabe seite" "bild seite" "auftrag seite" "aktion monster"}
+ .spielfeld.ohnebild{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"aufgabe seite" "auftrag seite" ". seite" "aktion monster"}
+ .aufgabe{min-height:36px;padding:2px 10px}.aufgabe .gl{font-size:calc(23px*var(--f))}.aufgabe .story{font-size:calc(14px*var(--f));line-height:1.25}
+ .bild{min-height:0;overflow:hidden}.bild svg{height:100%}.bild .bildtitel{font-size:13px;top:2px}
+ .auftrag{min-height:44px}.auftrag .t1{font-size:calc(16px*var(--f))}.auftrag .t2{font-size:calc(13px*var(--f))}
+ .aktion{min-height:64px;gap:8px;flex-wrap:nowrap}.op{min-width:56px;font-size:12px;gap:0}.op i{width:44px;height:44px;font-size:28px}
+ .korb{min-width:96px;padding:0 4px;font-size:13px}.korb svg{height:28px;width:60px}
+ .btn{min-height:46px;padding:4px 10px;font-size:calc(15px*var(--f))}.btn.klein{min-height:44px}
+ .bausteine{grid-template-columns:repeat(6,minmax(44px,1fr));gap:5px}.bausteine .btn{font-size:20px;min-height:44px;min-width:44px}
+ .seite{padding:5px;gap:4px;min-height:0;overflow:auto}.heft{min-height:70px;padding-top:0;padding-bottom:0}.heftkopf span{font-size:13px}
+ .zeilen{font-size:calc(19px*var(--f))}
+ .tasten{grid-template-columns:repeat(6,1fr);gap:4px}.tasten button{min-height:44px;font-size:21px}.tasten span{display:none}.tasten .ok{grid-column:auto}
+ .karten{display:grid;grid-template-columns:1fr 1fr;gap:5px}.karten .btn{font-size:calc(18px*var(--f));min-height:46px}.karten small{display:none}
+ .monster{min-height:0;gap:5px}.monster .mon{display:none}.blase{font-size:calc(13px*var(--f));padding:3px 8px;max-height:100px;overflow:auto}
+ .stufe{min-height:96px;padding:10px 8px}
+}
+[data-pe-kontrast="hoch"] .karte,[data-pe-kontrast="hoch"] .btn,[data-pe-kontrast="hoch"] .stufe{border:3px solid #000;background:#fff;color:#000}
+[data-pe-kontrast="hoch"] .btn.haupt{background:#0039a6;color:#fff}
+.bew{transition:transform .45s ease}
+.flug{position:fixed;width:30px;height:32px;pointer-events:none;z-index:50}
+@media (prefers-reduced-motion:reduce){.bew{transition:none}}
+[data-pe-bewegung="wenig"] .bew{transition:none}
+.nurleser{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="nurleser" id="ansage" aria-live="polite"></div>
+<script src="../config.js"></script>
+<script src="../kern/testmodus.js"></script>
+<script src="../plattform/kern.js"></script>
+<script src="../plattform/sperre.js"></script>
+<script src="../plattform/einstellungen.js"></script>
+<script src="../plattform/endseite.js"></script>
+<script src="../kern/monster-teile.js"></script>
+<script src="../kern/monster.js"></script>
+<script src="../kern/muenzen.js"></script>
+<script src="../kern/monster-profil.js"></script>
+<script src="mathe.js"></script>
+<script src="spiel.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('../sw.js').catch(() => {});</script>
+</body>
+</html>

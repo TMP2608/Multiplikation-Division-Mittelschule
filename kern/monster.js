@@ -244,6 +244,15 @@ const HORNS = {
   kristall:() => '<path d="M68 62 L58 30 L64 34 L60 14 L76 36 L72 32 L88 54 Z" fill="#cdefff" stroke="#3a9fd6" stroke-width="2.5" stroke-linejoin="round"/><path d="M132 62 L142 30 L136 34 L140 14 L124 36 L128 32 L112 54 Z" fill="#cdefff" stroke="#3a9fd6" stroke-width="2.5" stroke-linejoin="round"/><path d="M64 40 L72 52 M136 40 L128 52" stroke="#fff" stroke-width="2" opacity=".8"/>'
 };
 const AURA = {std:['#fff6a8', '#fff6a8'], glut:['#ffb347', '#ff5a1a']};
+// Seitenansicht (o.seite = -1 schaut nach links, 1 nach rechts; Vorzeichen-Labor, 25.12.2026):
+// Körper bleibt, Gesicht (Augen, Mund, Bäckchen, Gesichts-Gegenstände) rückt schmaler zur Blickseite,
+// Kopf-Gegenstände und Hörner rücken ein Stück mit. Ohne o.seite bleibt die Zeichnung genau wie vorher.
+function seiteAuf(o, teil){
+  const d = o.seite; if (d !== -1 && d !== 1) return '';
+  if (teil === 'gesicht') return '<g transform="' + (d < 0 ? 'translate(72 0) scale(-.76 1)' : 'translate(128 0) scale(.76 1)') + ' translate(-100 0)">';
+  return '<g transform="translate(' + (d * 12) + ' 0)">';
+}
+const seiteZu = o => (o.seite === -1 || o.seite === 1) ? '</g>' : '';
 function monsterSVG(o){
   o = o || {}; const look = o.look || {}; const id = 'm' + (++svgUid); const st = o.stage != null ? o.stage : stageFor(o.level || 1);
   const F = FORM_BODY[o.form] || FORM_BODY.rund, BD = F.d, X = (o.expr && EXPR[o.expr]) || null, MK = o.merk || {}, AU = AURA[MK.au] || AURA.std;
@@ -261,26 +270,29 @@ function monsterSVG(o){
   if (st >= 2) s += (WINGS[MK.fl] || WINGS.std)(ctx);
   s += '<ellipse cx="72" cy="192" rx="21" ry="11" fill="' + dk + '"/><ellipse cx="128" cy="192" rx="21" ry="11" fill="' + dk + '"/>';
   s += '<ellipse cx="34" cy="140" rx="12" ry="18" fill="' + fill + '" stroke="' + dk + '" stroke-width="3" transform="rotate(25 34 140)"/><ellipse cx="166" cy="140" rx="12" ry="18" fill="' + fill + '" stroke="' + dk + '" stroke-width="3" transform="rotate(-25 166 140)"/>';
-  if (st >= 1 && !hd.behind) s += MK.ho && HORNS[MK.ho] ? HORNS[MK.ho](ctx) : F.horns ? F.horns(ctx) : HORNS.std(ctx);
+  if (st >= 1 && !hd.behind) s += seiteAuf(o, 'kopf') + (MK.ho && HORNS[MK.ho] ? HORNS[MK.ho](ctx) : F.horns ? F.horns(ctx) : HORNS.std(ctx)) + seiteZu(o);
   s += '<path d="' + BD + '" fill="' + fill + '" stroke="' + dk + '" stroke-width="3"/>';
   [72, 128].forEach(fx => { s += '<ellipse cx="' + fx + '" cy="197" rx="15" ry="8.5" fill="' + fill + '" stroke="' + dk + '" stroke-width="3"/>' + [-8, 0, 8].map(t => '<circle cx="' + (fx + t) + '" cy="' + (203 + (t ? 0 : 1.5)) + '" r="3.6" fill="' + fill + '" stroke="' + dk + '" stroke-width="2"/>').join(''); });
   s += '<g clip-path="url(#' + id + 'c)">' + (PATTERNS[pat.k] || PATTERNS.none)(ctx) + (F.inner ? F.inner(ctx) : '');
   if (c.galaxy || c.sparkle) s += '<circle cx="62" cy="80" r="2" fill="#fff"/><circle cx="140" cy="76" r="1.6" fill="#fff"/><circle cx="150" cy="150" r="2" fill="#fff"/><circle cx="52" cy="160" r="1.5" fill="#fff"/><circle cx="104" cy="176" r="1.8" fill="#fff"/><circle cx="120" cy="60" r="1.4" fill="#fff"/>';
   s += '</g>' + (F.front ? F.front(ctx) : '') + '<ellipse cx="100" cy="152" rx="42" ry="30" fill="#fff" opacity=".2"/>';
-  s += '<ellipse cx="57" cy="134" rx="9" ry="6" fill="#ff7aa8" opacity=".5"/><ellipse cx="143" cy="134" rx="9" ry="6" fill="#ff7aa8" opacity=".5"/>';
+  s += seiteAuf(o, 'gesicht') + '<ellipse cx="57" cy="134" rx="9" ry="6" fill="#ff7aa8" opacity=".5"/><ellipse cx="143" cy="134" rx="9" ry="6" fill="#ff7aa8" opacity=".5"/>';
   if (fc.under && FACES[fc.k]) s += FACES[fc.k](ctx);
   const eyes = X && X.eyes ? X.eyes(ctx) : (EYES[ey.k] || EYES.normal)(ctx);
   s += o.blink ? '<g class="meyes">' + eyes + '</g>' : eyes;
   if (st >= 3 && !X) s += '<path d="' + starPath(70, 100, 4.2, 1.4) + starPath(118, 100, 4.2, 1.4) + '" fill="#fff"/>';   // Glitzer in den Augen ab Glanz
   s += X && X.mouth ? X.mouth(ctx) : (MOUTHS[mo.k] || MOUTHS.zaehne)(ctx);
   if (!fc.under && FACES[fc.k]) s += FACES[fc.k](ctx);
+  s += seiteZu(o);
   if (BODIES[bd.k]) s += BODIES[bd.k](ctx);
   if (st === 3) s += '<path d="' + starPath(30, 70, 5, 1.8) + starPath(172, 64, 4, 1.5) + starPath(178, 150, 3.5, 1.3) + '" fill="' + AU[0] + '" opacity=".9"/>';
   if (st >= 5) s += '<circle cx="100" cy="118" r="94" fill="none" stroke="' + AU[0] + '" stroke-width="2.5" stroke-dasharray="1 9" stroke-linecap="round" opacity=".8"/><circle cx="100" cy="118" r="84" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="1 13" stroke-linecap="round" opacity=".6"/>';   // Mythos: Sternenkranz
   if (st >= 5) s += '<g class="mpart">' + [[16,90,4],[30,40,3.2],[60,14,2.6],[140,12,3.4],[172,36,3],[188,84,4],[192,140,2.8],[10,150,3.2],[100,4,2.6],[48,190,2.4],[156,192,2.6]].map(([x, y, r], k) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (k % 2 ? AU[0] : '#fff') + '" opacity=".9" style="animation-delay:-' + (k * .7).toFixed(1) + 's"/>').join('') + '</g>';   // Mythos: schwebende Lichtteilchen
   if (st >= 4) s += '<text x="22" y="54" font-size="22" fill="#fff6a8">✦</text><text x="160" y="42" font-size="17" fill="#fff6a8">✦</text><text x="172" y="98" font-size="13" fill="#fff6a8">✦</text>';
+  s += seiteAuf(o, 'kopf');
   if (hd.e) s += '<text x="100" y="' + (st >= 1 ? 56 : 60) + '" font-size="52" text-anchor="middle">' + hd.e + '</text>';
   else if (!hd.behind && HEADS[hd.k]) s += HEADS[hd.k](ctx);
+  s += seiteZu(o);
   if (hn.art && HAND_ART[hn.art]) s += HAND_ART[hn.art](ctx);
   else if (hn.e) s += '<text x="172" y="162" font-size="40" text-anchor="middle">' + hn.e + '</text>';
   if (pt.art) s += '<g class="petx" transform="translate(-56 132) scale(.94)">' + PET_ART[pt.art]() + '</g>';
@@ -374,5 +386,6 @@ const petArtSVG = k => '<svg class="petart" viewBox="-4 -6 108 90" aria-hidden="
 const handArtSVG = k => '<svg class="petart" viewBox="146 108 56 72" aria-hidden="true">' + HAND_ART[k]() + '</svg>';
 if (typeof window !== 'undefined' && window.PLUMI_MONSTER) window.PLUMI_MONSTER.art({HEADS, EYES, FACES, BODIES, BODY_BEHIND, PATTERNS, PET_ART, HAND_ART})
 if (typeof window !== 'undefined' && window.PIZZA_MONSTER) window.PIZZA_MONSTER.art({HEADS, EYES, FACES, BODIES, BODY_BEHIND, PATTERNS, PET_ART, HAND_ART});
+if (typeof window !== 'undefined' && window.WUERFEL_MONSTER) window.WUERFEL_MONSTER.art({HEADS, EYES, FACES, BODIES, BODY_BEHIND, PATTERNS, PET_ART, HAND_ART});
 return {monsterSVG, petArtSVG, handArtSVG, swatchBg, lookItem, colorFill, monsterStage, kulisseCSS, FORM_BODY, FORM_ORDER, EXPR};
 })();

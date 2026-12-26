@@ -135,7 +135,7 @@
     const xp = xpGesamt(), li = levelInfo(xp), a = D.aussehen || {}, formen = ['rund'].concat(Object.keys(D.formen || {}), TEST() && typeof FORM_BODY !== 'undefined' ? Object.keys(FORM_BODY) : []).filter((f, i, l) => l.indexOf(f) === i);
     const stufe = typeof stageFor === 'function' ? stageFor(li.level) : 0;
     const anims = typeof ANIMS !== 'undefined' ? ANIMS.filter(x => li.level >= x.lv).map(x => x.k) : [''];
-    const geld = {}; Object.keys(D.geld || {}).forEach(b => { geld[b] = geldVon(b); }); if (geld.monster == null) geld.monster = 0; if (TEST()) ['monster', 'mudi', 'plumi', 'pizza', 'prozent'].forEach(b => { geld[b] = geldVon(b); });
+    const geld = {}; Object.keys(D.geld || {}).forEach(b => { geld[b] = geldVon(b); }); if (geld.monster == null) geld.monster = 0; if (TEST()) ['monster', 'mudi', 'plumi', 'pizza', 'prozent', 'wuerfel'].forEach(b => { geld[b] = geldVon(b); });
     return { code: CODE, xp, level: li.level, ms: li.ms, inLevel: li.inLevel, need: li.need, max: li.max, stufe, groesse: groesseVon(li.level),
       xpHeute: xpHeute(), xpRestHeute: Math.max(0, REGEL.XP_TAG_MAX - xpHeute()),
       look: look(), form: formen.includes(a.form) ? a.form : 'rund', formen, merk: a.merk || {}, merkmale: Object.keys(D.merkmale || {}).concat(TEST() ? TEST_MERK : []).filter((x, i, l) => l.indexOf(x) === i),

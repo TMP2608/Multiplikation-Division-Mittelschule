@@ -192,6 +192,7 @@ I('title','mmdiamant','Einmaleins-Diamant',2,'R:mm4'); I('title','mmmeister','Ei
 // PluMiverse-Gegenstände: nur wenn monster-plumi.js geladen ist (hinten angehängt)
 if (typeof window !== 'undefined' && window.PLUMI_MONSTER) window.PLUMI_MONSTER.items(I);
 if (typeof window !== 'undefined' && window.PIZZA_MONSTER) window.PIZZA_MONSTER.items(I);   // Pizzeria-Pass (kern/monster-pizza.js)
+if (typeof window !== 'undefined' && window.WUERFEL_MONSTER) window.WUERFEL_MONSTER.items(I);   // Fabrik-Pass (kern/monster-wuerfel.js)
 }
 // Level-Gegenstände (Zahl = ab Level): ab 1.32 auf die Kurve bis Level 50 verteilt (bisheriges Level × 5/3)
 COS.forEach(c => { if (typeof c.src === 'number') c.src = Math.min(50, Math.max(2, Math.round(c.src * 5 / 3))); });

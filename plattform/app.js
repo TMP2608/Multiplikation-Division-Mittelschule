@@ -1126,7 +1126,7 @@
   const KS_STUFEN = ['', 'Mit Sicherheitsnetz', 'Karten allein legen', 'Rechnen und prüfen', 'Kopfrechnen'];
   const KS_ZIEL = 7;   // wie im Kontospiel: ab 7 Punkten und höchstens 3 Runden mit Hilfe ist eine Stufe geschafft
   const UZ_ART = { plus: 'Plus', minus: 'Minus', gemischt: 'Plus und Minus' };
-  const RL_STUFEN = ['', 'Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Roboter'];   // Vorzeichen-Labor: geschafft ab 7 Punkten und höchstens 3 Aufgaben mit Hilfe
+  const RL_STUFEN = ['', 'Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Monster'];   // Vorzeichen-Labor: geschafft ab 7 Punkten und höchstens 3 Aufgaben mit Hilfe
   // Monster-Spiele (MuDi und PluMi): Insel, Welt und Sterne aus dem Kurzprofil (sync/<Code>/games/<id>)
   function monsterStand(d, id, st) {
       const g = d.sync[id] || null, pos = (g && g.pos) || (st && st.pos) || null, ausListe = !(g && g.pos) && !!(st && st.pos);

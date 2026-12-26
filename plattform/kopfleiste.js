@@ -26,6 +26,10 @@
       - coins: { k: 'mudi', wert, attrs } (attrs → Knopf, z. B. zum Laden); ohne wert: Kontostand aus dem Monster-Profil
       - fortschritt: 0 … 1 (null = keine Linie); dunkel: true erzwingt die dunkle Kapsel
       - klebt: true = bleibt beim Scrollen oben; monster: eigenes HTML oder false (sonst ZUmkleiden.monsterHTML())
+   Knopf „Zahlorama“ (ab 25.12.2026, Variante B): Der Baustein setzt links einen Knopf mit Haus ein, der zur Startseite
+   der Lernplattform führt. Er erscheint nur, wenn in der Leiste kein „Beenden“, kein „Zurück“ und kein eigener Link zur
+   Plattform zu sehen ist – also auf der Startseite des Spiels, nie in einer Runde. Abschalten: data-heim="aus" am
+   <header> bzw. ZKopf.html({ heim: false }).
    Hell oder dunkel: von selbst nach Systemeinstellung bzw. data-theme am <html>; Klasse „dunkel“ erzwingt dunkel,
    Klasse „hell“ erzwingt hell. Starker Kontrast und große Schrift (Einstellungen-Baustein) werden beachtet.
    ========================================================================= */
@@ -44,6 +48,7 @@
     ziel: SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>', ' stroke-width="2"'),
     liste: SVG('<path d="M5 6h14M5 12h14M5 18h9"/>', ' stroke-width="2"'),
     laden: SVG('<path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6"/>', ' stroke-width="2"'),
+    heim: SVG('<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/>', ' stroke-width="2.2"'),
     hilfe: SVG('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8M12 17.2v.1"/>', ' stroke-width="2"')
   };
 
@@ -82,6 +87,8 @@
       + '.zr-kopf .zr-rund{flex:none;display:grid;place-items:center;width:44px;height:44px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:0;background:var(--zk-chip);color:var(--zk-chip-text);cursor:pointer;box-shadow:none}'
       + '.zr-kopf .zr-rund svg{width:22px;height:22px}'
       + '.zr-kopf .zr-knopf:focus-visible,.zr-kopf .zr-rund:focus-visible,.zr-kopf .zr-chip:focus-visible,.zr-kopf .zk-coins:focus-visible{outline:3px solid var(--zk-fokus);outline-offset:2px}'
+      + '.zr-kopf a[href*="plattform.html"]:not(.zk-heim){display:none!important}'   // eigener Plattform-Link eines Spiels: der Knopf „Zahlorama“ ersetzt ihn
+      + '.zr-kopf .zr-knopf.zk-heim{text-decoration:none;color:var(--zk-akzent);box-shadow:0 0 0 2px var(--zk-akzent) inset}.zr-kopf .zr-knopf.zk-heim svg{width:18px;height:18px}'
       + '.zr-kopf [hidden]{display:none!important}'
       // Fortschritt als Linie am unteren Rand
       + '.zr-kopf .zr-balken{position:absolute;left:16px;right:16px;bottom:4px;height:4px;width:auto;margin:0;border-radius:2px;background:var(--zk-grund);overflow:hidden}'
@@ -134,14 +141,34 @@
     else if (o.zurueck) links = '<button type="button" class="zr-rund zk-zurueck"' + attr(o.zurueck) + ' aria-label="' + esc(o.zurueckText || 'Zurück') + '" title="' + esc(o.zurueckText || 'Zurück') + '">' + ICON.zurueck + '</button>';
     const infos = (o.infos || []).map(t => '<span class="zr-chip">' + esc(t) + '</span>').join('') + (o.knoepfe || []).map(knopfHTML).join('');
     const mitInfos = infos || o.coins;
+    if (o.heim === false) o.cls = (o.cls ? o.cls + ' ' : '') + 'zk-ohne-heim';
     return '<header class="zr-kopf' + (mitInfos ? ' mit-infos' : '') + (o.dunkel ? ' dunkel' : o.hell ? ' hell' : '') + (o.klebt ? ' klebt' : '') + (o.voll ? ' voll' : '') + (o.cls ? ' ' + o.cls : '') + '"' + (o.coins && o.coins.wert != null ? ' data-coins-fest' : '') + '>'
-      + mon + links
+      + mon + (o.heim === false ? '' : heimHTML()) + links
       + '<div class="zk-titelblock"><h1 class="zr-kopf-titel">' + esc(o.titel || '') + '</h1>' + (o.unter ? '<span class="zk-unter">' + esc(o.unter) + '</span>' : '') + '</div>'
       + '<div class="zr-kopf-infos">' + infos + coinsHTML(o.coins) + '</div>'
       + (o.zahnrad ? '<button type="button" class="zr-rund gear"' + attr(o.zahnrad) + ' aria-label="Einstellungen" title="Einstellungen">' + ICON.zahnrad + '</button>' : '')
       + (o.fortschritt != null ? '<div class="zr-balken" aria-hidden="true"><i style="width:' + Math.round(Math.max(0, Math.min(1, +o.fortschritt || 0)) * 100) + '%"></i></div>' : '')
       + '</header>';
   }
+
+  /* ---------- Knopf „Zahlorama“ zur Startseite der Lernplattform ---------- */
+  const HEIM_URL = '../plattform.html#/kind';
+  function heimHTML() {
+    if (/plattform\.html$/.test(location.pathname)) return '';
+    return '<a class="zr-knopf zk-heim" href="' + HEIM_URL + '" hidden aria-label="Zur Lernplattform" title="Zur Lernplattform">' + ICON.heim + '<span class="zr-weg">Zahlorama</span></a>';
+  }
+  const sichtbar = el => !!(el && !el.hidden && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+  // Sichtbar nur, wenn die Leiste weder „Beenden“ noch „Zurück“ noch einen eigenen Weg zur Plattform zeigt (Runde läuft → aus)
+  function heimPruefen() {
+    document.querySelectorAll('header.zr-kopf').forEach(k => {
+      const h = k.querySelector(':scope > .zk-heim'); if (!h) return;
+      const anderes = [].some.call(k.querySelectorAll('.zr-knopf.abort, #abortBtn, #ex, .zr-knopf:not(.zk-heim), .zk-zurueck'), sichtbar);
+      const aus = anderes || !sichtbar(k);
+      if (h.hidden !== aus) h.hidden = aus;
+    });
+  }
+  let heimPlan = 0;
+  function heimBald() { if (heimPlan) return; heimPlan = requestAnimationFrame(() => { heimPlan = 0; heimPruefen(); }); }
 
   /* ---------- feste Leisten im HTML einordnen ---------- */
   function einordnen(k) {
@@ -154,13 +181,19 @@
       if (ziel) ziel.insertAdjacentHTML('beforeend', h); else { const g = k.querySelector('.zr-rund.gear,#gear,#setBtn'); if (g) g.insertAdjacentHTML('beforebegin', h); else k.insertAdjacentHTML('beforeend', h); } }
     // Spielname in den Titelblock (gleiche Struktur wie bei ZKopf.html)
     const t = k.querySelector(':scope > .zr-kopf-titel'); if (t) { const tb = document.createElement('div'); tb.className = 'zk-titelblock'; t.replaceWith(tb); tb.appendChild(t); }
+    // Knopf „Zahlorama“ hinter dem Monster (bzw. ganz links)
+    if (k.getAttribute('data-heim') !== 'aus' && !k.classList.contains('zk-ohne-heim') && !k.querySelector(':scope > .zk-heim')) {
+      const hh = heimHTML(); if (hh) { const m = k.querySelector(':scope > .zr-mon'); if (m) m.insertAdjacentHTML('afterend', hh); else k.insertAdjacentHTML('afterbegin', hh); }
+    }
+    heimBald();
   }
-  function alle() { document.querySelectorAll('header.zr-kopf').forEach(einordnen); }
+  function alle() { document.querySelectorAll('header.zr-kopf').forEach(einordnen); heimBald(); }
   stil();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { alle(); beobachten(); }); else { alle(); beobachten(); }
   function beobachten() {
-    new MutationObserver(ms => { if (ms.some(m => m.addedNodes.length)) alle(); }).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(ms => { if (ms.some(m => m.addedNodes.length)) alle(); else heimBald(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+    window.addEventListener('resize', heimBald);
     try { if (window.MonsterProfil && MonsterProfil.beiAenderung) MonsterProfil.beiAenderung(coinsAuffrischen); } catch (e) { /* */ }
   }
-  window.ZKopf = { html, icon: k => ICON[k] || '', knopf: knopfHTML, coinsHTML, coinsAuffrischen, einordnen };
+  window.ZKopf = { html, icon: k => ICON[k] || '', knopf: knopfHTML, coinsHTML, coinsAuffrischen, einordnen, heimPruefen };
 })();
