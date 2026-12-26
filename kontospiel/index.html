@@ -994,6 +994,8 @@ function renderMenu(){
   weltRender();
 }
 /* Welt-Startseite (1.17.0, 25.12.2026): Schalterhalle einer Bank, je Stufe ein Schalter mit Schild und Kästchen (plattform/weltstart.js) */
+/* Graue Ausschnitte der Schalter (bilder/grau/) – gesperrte Stufen grau (1.18.0) */
+const WELT_SCHALTER_GRAU=[null,['bilder/grau/bank-s1.webp',43,399,293,493],['bilder/grau/bank-s2.webp',355,399,283,493],['bilder/grau/bank-s3.webp',899,399,287,493],['bilder/grau/bank-s4.webp',1199,399,295,493]];
 const WELT_SCHALTER=[null,[78,416,231,73],[384,416,220,73],[935,416,219,73],[1232,416,229,73]];
 function weltRender(){
   const box=$('weltBox'),an=!!window.ZWelt;$('home').classList.toggle('welt',an);if(!an){box.innerHTML='';return}
@@ -1001,7 +1003,7 @@ function weltRender(){
   const stand=l=>{if(!zs)return'offen';const c=zs.klasse('k',l);return/sicher/.test(c)?'sicher':/geschafft/.test(c)?'geschafft':/zu/.test(c)?'zu':'offen'};
   const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
   const orte=[1,2,3,4].map(l=>{const r=WELT_SCHALTER[l],st=stand(l),zu=st=='zu';
-    return{x:r[0],y:r[1],w:r[2],h:r[3],zeile:true,titel:NAMES[l],name:`Stufe ${l}: ${NAMES[l]}`,stufen:[st],farbe:'#1f63c9',zu,zuText:`Erst Stufe ${l-1} sicher können.`,
+    return{x:r[0],y:r[1],w:r[2],h:r[3],grau:WELT_SCHALTER_GRAU[l],zeile:true,titel:NAMES[l],name:`Stufe ${l}: ${NAMES[l]}`,stufen:[st],farbe:'#1f63c9',zu,zuText:`Erst Stufe ${l-1} sicher können.`,
       attrs:zu?`data-zw-zu="Erst Stufe ${l-1} sicher können."`:`data-welt-l="${l}"`}});
   const alle=zs&&[1,2,3,4].every(l=>stand(l)=='sicher'),hallo=k.name?`Hallo <b>${escH(k.name)}</b>! `:'';
   const tipp={text:alle?`${hallo}<b>Super! Alle Stufen sicher.</b><small>Spiel eine Stufe nochmal, wenn du magst.</small>`:`${hallo}Weiter geht's mit <b>Stufe ${rec}: ${NAMES[rec]}</b><small>Tippe auf einen Schalter oder auf „Los geht's“.</small>`,
@@ -1097,7 +1099,7 @@ const ro2=new ResizeObserver(()=>drawLine());ro2.observe($('nlSvg'));
    Wo liegt das Spiel? Im eigenen Ordner kontospiel/ neben plattform.html,
    deshalb liegen Plattform, config.js und Bausatz eine Ebene höher. */
 const BASIS='../';
-const SPIEL={name:'Kontospiel',version:'1.17.0',id:'kontospiel'};
+const SPIEL={name:'Kontospiel',version:'1.18.0',id:'kontospiel'};
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Nachricht der Lehrkraft, Lizenzsperre.
    Der alte gemeinsame Postausgang „kontospiel_postausgang_v1“ wird übernommen und je Kind weitergeführt. */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL.id,name:SPIEL.name,version:SPIEL.version,basis:BASIS,

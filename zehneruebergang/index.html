@@ -251,7 +251,7 @@ const PF_URL='../plattform.html#/kind';
  Zahnrad in der Kopfzeile (wie beim Kontospiel). Ton und Musik ausgeblendet: Das Spiel hat keine Töne.
  Zahlenstrahl/Punkte bleiben nur im Spiel. Kind: Code aus der Plattform-Sitzung (Name, falls die Plattform ihn mitgibt). */
 const PE=window.PlattformEinstellungen||null;
-const SPIEL_ID='rechentrainer',SPIEL_VERSION='1.12.0';
+const SPIEL_ID='rechentrainer',SPIEL_VERSION='1.13.0';
 const URLP=new URLSearchParams(location.search);
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Nachricht der Lehrkraft (Vorgabe mit Kopie auf dem Gerät), Lizenzsperre */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL_ID,name:'Übung Zehnerübergang',version:SPIEL_VERSION,
@@ -760,6 +760,8 @@ function menu(){
 // Auswahl ohne freie Wahl: offene Bereiche mit ihren Stufen (Farben aus plattform/stufen.js), ein großer Knopf für den nächsten Schritt
 /* Zahlenpark (25.12.2026): je Zahlenraum eine Attraktion mit Holzschild – Spielplatz bis 20, Riesenrad bis 100, Achterbahn bis 1000.
  Auf dem Schild je Rechenart (Plus blau, Minus rot, Plus und Minus) zwei Kästchen für Geführt und Frei. Antippen öffnet die Bereiche dieses Zahlenraums. */
+/* Graue Ausschnitte der Fahrgeschäfte (bilder/grau/) – gesperrte Zahlenräume grau (1.13.0) */
+const WELT_PARK_GRAU=[['bilder/grau/park-r0.webp',198,439,370,265],['bilder/grau/park-r1.webp',514,255,413,437],['bilder/grau/park-r2.webp',844,234,692,449]];
 const WELT_PARK=[[278,714,236,92],[673,714,240,92],[1129,714,240,92]],WELT_ART=['plus','minus','pm'];
 const PFEIL='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 let weltRg=null;   // geöffneter Zahlenraum (null = Park)
@@ -769,7 +771,7 @@ function menuWelt(){
  const zuText=letzter?'Schaffe zuerst „'+letzter+'“.':'Noch gesperrt.';
  const orte=[0,1,2].map(rg=>{const r=WELT_PARK[rg],bs=ZB.filter(b=>b.rg==rg&&(!erl||erl.includes(b.id)));if(!bs.length)return null;
   const zu=!bs.some(b=>ob.includes(b.id));
-  return{x:r[0],y:r[1],w:r[2],h:r[3],titel:'Bis '+RG[rg],name:'Zahlen bis '+RG[rg],zu,zuText,
+  return{x:r[0],y:r[1],w:r[2],h:r[3],grau:WELT_PARK_GRAU[rg],titel:'Bis '+RG[rg],name:'Zahlen bis '+RG[rg],zu,zuText,
    gruppen:bs.map(b=>({art:WELT_ART[b.op],name:b.name,stufen:b.stufen.map((n,i)=>zs.zustand(b.id,i+1))})),
    attrs:zu?`data-zw-zu="${esc(zuText)}"`:`data-welt-rg="${rg}"`}});
  const tipp={text:`Weiter geht's mit <b>${esc(eb.name)} · ${eb.stufen[e.stufe-1]}</b><small>${e.stufe==1?'Ich helfe dir Schritt für Schritt.':'Du rechnest allein. Hilfe gibt es, wenn du sie brauchst.'}</small>`,

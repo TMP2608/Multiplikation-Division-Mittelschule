@@ -1,6 +1,6 @@
 /* Würfelnetz-Falter – Rahmen: Startseite, Stufen, Runde, Hilfe, Merkheft, Kistenfabrik */
 'use strict';
-const SPIEL_ID = 'wuerfelnetz', SPIEL_NAME = 'Würfelnetz-Falter', SPIEL_VERSION = '1.6.0';
+const SPIEL_ID = 'wuerfelnetz', SPIEL_NAME = 'Würfelnetz-Falter', SPIEL_VERSION = '1.7.0';
 const N = 5, UEBUNGEN = 2;
 const st = (name, mk, merk) => ({ name, mk, merk });
 const WELTEN = [
@@ -112,6 +112,8 @@ function karte(i) {
 /* Welt-Startseite „Fabrikgelände“ (plattform/weltstart.js, 1.3.0, 26.12.2026): links drei Würfel-Hallen, in der Mitte die Kistenfabrik,
    rechts drei Quader-Hallen. Auf jedem Schild der Bereich und je Stufe ein Kästchen. Ohne Baustein bleibt die alte Startseite. */
 const WELT_FELD = { w1: [43, 519, 130, 62], w2: [229, 519, 129, 62], w3: [415, 519, 127, 62], fabrik: [623, 467, 291, 66], q1: [998, 519, 128, 62], q2: [1181, 519, 129, 62], q3: [1365, 519, 131, 62] };
+/* Graue Ausschnitte der Hallen und der Fabrik (bilder/grau/) – gesperrt = grau (1.7.0) */
+const WELT_GRAU = {'w1': ['bilder/grau/fabrik-w1.webp', 19, 459, 179, 359], 'w2': ['bilder/grau/fabrik-w2.webp', 207, 459, 177, 359], 'w3': ['bilder/grau/fabrik-w3.webp', 393, 459, 171, 359], 'q1': ['bilder/grau/fabrik-q1.webp', 975, 459, 175, 359], 'q2': ['bilder/grau/fabrik-q2.webp', 1157, 459, 175, 359], 'q3': ['bilder/grau/fabrik-q3.webp', 1339, 459, 183, 359], 'fabrik': ['bilder/grau/fabrik-fabrik.webp', 565, 261, 409, 565]};
 const WELT_TITEL = { w1: 'Würfel verstehen', w2: 'Würfelnetze', w3: 'Gegenüber', q1: 'Quader verstehen', q2: 'Quadernetze', q3: 'Wie viel Karton?' };
 function weltStart() {
   const zs = ZS(), e = weiterBei(), auf = fabrikOffen();
@@ -121,12 +123,12 @@ function weltStart() {
   const orte = sichtbar.map((w, i) => {
     const f = WELT_FELD[w.id], offen = !zs || zs.bereichOffen(w.id), vor = sichtbar[i - 1];
     const zuText = vor ? 'Schaffe zuerst „' + vor.name + '“.' : 'Noch gesperrt.';
-    return { x: f[0], y: f[1], w: f[2], h: f[3], titel: WELT_TITEL[w.id] || w.name, name: w.name, zu: !offen, zuText,
+    return { x: f[0], y: f[1], w: f[2], h: f[3], grau: WELT_GRAU[w.id], titel: WELT_TITEL[w.id] || w.name, name: w.name, zu: !offen, zuText,
       stufen: w.stufen.map((s, n) => zs ? zs.zustand(w.id, n + 1) : 'offen'),
       attrs: offen ? 'data-bereich="' + w.id + '"' : 'data-zw-zu="' + esc(zuText) + '"' };
   });
   const ff = WELT_FELD.fabrik, fzu = 'Schaffe zuerst „Würfel verstehen“, Stufe 4.';
-  orte.push({ x: ff[0], y: ff[1], w: ff[2], h: ff[3], titel: 'Kistenfabrik', name: 'Deine Kistenfabrik', zu: !auf, zuText: fzu,
+  orte.push({ x: ff[0], y: ff[1], w: ff[2], h: ff[3], grau: WELT_GRAU.fabrik, titel: 'Kistenfabrik', name: 'Deine Kistenfabrik', zu: !auf, zuText: fzu,
     unter: auf ? 'Aufträge bauen, Würfel-Coins verdienen' : '', attrs: auf ? 'data-fabrik' : 'data-zw-zu="' + esc(fzu) + '"' });
   const ew = e && welt(e.bereich), st = ew && ew.stufen[e.stufe - 1];
   const tipp = { monster: monsterMitHelm(),

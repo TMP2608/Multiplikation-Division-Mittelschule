@@ -359,7 +359,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 <script>
 'use strict';
 {
-const SPIEL_ID='vorzeichen-labor',SPIEL_NAME='Vorzeichen-Labor',SPIEL_VERSION='3.1.0';
+const SPIEL_ID='vorzeichen-labor',SPIEL_NAME='Vorzeichen-Labor',SPIEL_VERSION='3.2.0';
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Nachricht der Lehrkraft, Lizenzsperre */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL_ID,name:SPIEL_NAME,version:SPIEL_VERSION,postausgangKey:c=>'rl_out_v1:'+c,nameKey:c=>'rl_name:'+c,
   beiName:()=>{if(atHome())renderMenu()},beiNachricht:cmd=>{if(ZS())ZS().vorgabe(cmd&&cmd.vorgaben&&cmd.vorgaben[SPIEL_ID]||null)}}):{kind:()=>({code:'',name:''}),code:()=>'',postausgang:()=>[],offen:()=>0,rundeMerken:()=>false,senden:()=>Promise.resolve(),vorgabe:()=>null,peOptionen:x=>x||{},bereit:Promise.resolve()};
@@ -1021,13 +1021,15 @@ function renderMenu(){
   weltRender();
 }
 /* Welt-Startseite (3.1.0, 25.12.2026): Laborgebäude mit vier Räumen, je Stufe ein Schild mit Kästchen (plattform/weltstart.js) */
+/* Graue Ausschnitte der Räume (bilder/grau/) – gesperrte Stufen grau (3.2.0) */
+const WELT_RAUM_GRAU=[null,['bilder/grau/labor-s1.webp',47,375,283,483],['bilder/grau/labor-s2.webp',343,375,275,483],['bilder/grau/labor-s3.webp',631,375,275,483],['bilder/grau/labor-s4.webp',923,375,275,483]];
 const WELT_RAUM=[null,[63,396,243,63],[362,396,235,63],[654,396,231,63],[944,396,234,63]];
 function weltRender(){
   const box=$('weltBox'),an=!!window.ZWelt;$('home').classList.toggle('welt',an);if(!an){box.innerHTML='';return}
   const zs=ZS(),rec=zs?((zs.empfehlung()||{}).stufe||1):recLevel(),k=kindJetzt();
   const stand=l=>{if(!zs)return'offen';const c=zs.klasse('v',l);return/sicher/.test(c)?'sicher':/geschafft/.test(c)?'geschafft':/zu/.test(c)?'zu':'offen'};
   const orte=[1,2,3,4].map(l=>{const r=WELT_RAUM[l],st=stand(l),zu=st=='zu';
-    return{x:r[0],y:r[1],w:r[2],h:r[3],zeile:true,titel:NAMES[l],name:`Stufe ${l}: ${NAMES[l]}`,stufen:[st],farbe:'#5b3fb8',zu,zuText:`Erst Stufe ${l-1} sicher können.`,
+    return{x:r[0],y:r[1],w:r[2],h:r[3],grau:WELT_RAUM_GRAU[l],zeile:true,titel:NAMES[l],name:`Stufe ${l}: ${NAMES[l]}`,stufen:[st],farbe:'#5b3fb8',zu,zuText:`Erst Stufe ${l-1} sicher können.`,
       attrs:zu?`data-zw-zu="Erst Stufe ${l-1} sicher können."`:`data-welt-l="${l}"`}});
   const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
   const alle=zs&&[1,2,3,4].every(l=>stand(l)=='sicher'),hallo=k.name?`Hallo <b>${escH(k.name)}</b>! `:'';

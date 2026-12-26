@@ -18,6 +18,7 @@
               stufen: ['sicher','geschafft','offen','zu'],       // je Stufe ein Kästchen (leer = keine Kästchen)
               unter: 'Text unter dem Titel',                     // optional; mit stufen stehen die Kästchen daneben
               zu: false, zuText: 'Schaffe zuerst Bereich 1.',    // gesperrter Ort (bleibt antippbar, das Spiel sagt warum)
+              grau: ['bilder/grau/x.webp', x, y, w, h],          // optional: grauer Ausschnitt nur des Objekts (Haus, Stand …), liegt bei gesperrten Orten über dem Bild
               zeile: false,                                      // true: Name und Kästchen nebeneinander (flache Felder)
               gruppen: [{ zeichen: '+', art: 'plus', name: 'Plus', stufen: ['sicher','offen'] }],   // statt stufen: mehrere Bereiche auf einem Schild,
                                                                  // je Gruppe Rechenzeichen + Kästchen (art: plus = blau, minus = rot, pm = beide)
@@ -44,6 +45,7 @@
     st.textContent = ''
       + '.zw{position:relative;width:100%;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(var(--zw-himmel,#64b7fc) 0 50%,var(--zw-boden,#d5b5a2) 50% 100%);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}'
       + '.zw-buehne{position:relative;flex:none;width:100%;aspect-ratio:var(--zw-ar);margin:0 auto}'
+      + '.zw-grauobj{position:absolute;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}'   // gesperrte Orte: nur das Objekt grau (26.12.2026)
       + '.zw-bild{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}'
       // Schilder auf den Feldern der Häuser
       + '.zw-ort{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35em;margin:0;padding:.3em .4em;box-sizing:border-box;'
@@ -101,6 +103,7 @@
       + (t.knopf ? '<button type="button" class="zw-los" ' + (t.knopf.attrs || '') + '>' + esc(t.knopf.text || 'Los geht\'s') + ' ▶</button>' : '') + '</div>' : '';
     return '<section class="zw' + (o.tippBoden ? ' zw-tipp-boden' : '') + '" style="--zw-ar:' + W + '/' + Hh + ';--zw-himmel:' + esc(o.himmel || '#64b7fc') + ';--zw-boden:' + esc(o.boden || '#d5b5a2') + (o.schrift ? ';--zw-s:' + (+o.schrift || 1) : '') + '">'
       + '<div class="zw-buehne"><img class="zw-bild" src="' + esc(o.bild) + '" alt="" draggable="false">'
+      + orte.filter(x => x.zu && x.grau).map(x => '<img class="zw-grauobj" src="' + esc(x.grau[0]) + '" alt="" draggable="false" style="left:' + pr(x.grau[1], W) + ';top:' + pr(x.grau[2], Hh) + ';width:' + pr(x.grau[3], W) + ';height:' + pr(x.grau[4], Hh) + '">').join('')
       + orte.map(schild).join('') + (o.knoepfe ? '<div class="zw-knoepfe">' + o.knoepfe + '</div>' : '') + '</div>'
       + tipp + '</section>';
   }

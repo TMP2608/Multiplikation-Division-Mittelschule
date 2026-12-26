@@ -678,7 +678,7 @@ button.pz-chip{cursor:pointer;border-color:#b9a8ee}
 <script>
 'use strict';
 {
-const SPIEL_ID='bruch-pizzeria',SPIEL_NAME='Bruch-Pizzeria',SPIEL_VERSION='3.9.0';
+const SPIEL_ID='bruch-pizzeria',SPIEL_NAME='Bruch-Pizzeria',SPIEL_VERSION='3.10.0';
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Vorgabe (Kopie auf dem Gerät), Lizenzsperre */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL_ID,name:SPIEL_NAME,version:SPIEL_VERSION,postausgangKey:c=>'bp_out_v1:'+c,nameKey:c=>'bp_name:'+c,vorgabeKey:c=>'bp_vg_v1:'+c,
   beiName:()=>{if(atHome())renderMenu()},
@@ -2111,16 +2111,18 @@ const stufeTitel=(b,s)=>`${STUFE[b][s].name} <em>(${STUFE[b][s].kl})</em>`;
 const stufenPunkte=b=>{const l=bis(STN(b)).map(i=>i+1),ok=l.filter(s=>zsSicher(s,b)).length,zz=s=>ZS()?ZS().zustand(zb(b),s):'';
   return`<span class="dots" aria-label="${ok} von ${l.length} Stufen sicher">${l.map(s=>`<i class="${zsSicher(s,b)?'r':zz(s)=='geschafft'||bestOf(s,b)?'g':''}"></i>`).join('')}<span>${ok}/${l.length}</span></span>`};
 /* ---------- Welt-Startseite (3.9.0, 25.12.2026): Gasse mit sieben Orten, Schilder mit Kästchen je Stufe (plattform/weltstart.js) ---------- */
+/* Graue Ausschnitte der Häuser (bilder/grau/) – gesperrte Bereiche erscheinen grau (3.10.0) */
+const WELT_GRAU={1:['bilder/grau/gasse-b1.webp',0,241,204,561],2:['bilder/grau/gasse-b2.webp',201,261,181,541],3:['bilder/grau/gasse-b3.webp',379,269,187,533],4:['bilder/grau/gasse-b4.webp',563,242,185,560],5:['bilder/grau/gasse-b5.webp',1065,257,181,545],6:['bilder/grau/gasse-b6.webp',1243,219,293,583]},WELT_GRAU_PIZZERIA=['bilder/grau/gasse-pz.webp',745,203,323,599];
 const WELT_ORT={1:[14,326,180,112],2:[216,356,156,86],3:[393,360,160,82],4:[578,360,158,88],5:[1078,368,156,86],6:[1262,376,256,76]},WELT_PIZZERIA=[770,356,276,84];
 const WELT_TITEL={1:'Brüche verstehen',2:'Erweitern, Kürzen, Vergleichen',3:'Addieren, Subtrahieren',4:'Unechte Brüche',5:'Zahlenstrahl',6:'Malnehmen'};
 function stufenStand(b){return bis(STN(b)).map(i=>i+1).map(s=>zsSicher(s,b)?'sicher':((ZS()&&ZS().zustand(zb(b),s)=='geschafft')||bestOf(s,b))?'geschafft':stufeOffen(s,b)?'offen':'zu')}
 function weltHTML(k,w,knoepfe){
   const sicht=bereicheSichtbar(),orte=[];
   sicht.forEach(b=>{const r=WELT_ORT[b],offen=bereichOffen(b);
-    orte.push({x:r[0],y:r[1],w:r[2],h:r[3],titel:WELT_TITEL[b],name:`Bereich ${b}: ${BER[b].n} (${BER[b].k})`,farbe:(FARB[b]||FARB[1])[0],
+    orte.push({x:r[0],y:r[1],w:r[2],h:r[3],grau:WELT_GRAU[b],titel:WELT_TITEL[b],name:`Bereich ${b}: ${BER[b].n} (${BER[b].k})`,farbe:(FARB[b]||FARB[1])[0],
       stufen:offen?stufenStand(b):[],zu:!offen,zuText:offen?'':`Schaffe zuerst Bereich ${bereichVor(b)}.`,attrs:offen?`data-h="ber" data-v="${b}"`:`data-h="zu" data-v="${b}-0"`})});
   if(window.BPZ){const zu=BPZ.kachelHTML().includes('baldk'),r=WELT_PIZZERIA;
-    orte.splice(Math.min(4,orte.length),0,{x:r[0],y:r[1],w:r[2],h:r[3],titel:'Deine Pizzeria',name:'Deine eigene Pizzeria',farbe:'#c8102e',unter:zu?'Gerade geschlossen':'Einrichten und Gäste bedienen',zu,zuText:'Deine Lehrkraft hat die Pizzeria gerade geschlossen.',attrs:zu?'disabled':'data-h="pizzeria"'})}
+    orte.splice(Math.min(4,orte.length),0,{x:r[0],y:r[1],w:r[2],h:r[3],grau:WELT_GRAU_PIZZERIA,titel:'Deine Pizzeria',name:'Deine eigene Pizzeria',farbe:'#c8102e',unter:zu?'Gerade geschlossen':'Einrichten und Gäste bedienen',zu,zuText:'Deine Lehrkraft hat die Pizzeria gerade geschlossen.',attrs:zu?'disabled':'data-h="pizzeria"'})}
   const hallo=k.name?`Hallo <b>${esc(k.name)}</b>! `:'';
   const tipp=w?{text:`${hallo}Weiter geht's mit <b>${STUFE[w[0]][w[1]].name}</b><small>Bereich ${w[0]} · Stufe ${w[1]} (${STUFE[w[0]][w[1]].kl})</small>`,knopf:{text:"Los geht's",attrs:`data-h="weiter" data-v="${w[0]}-${w[1]}"`}}
     :{text:`${hallo}<b>Super! Alle Stufen geschafft.</b><small>Spiele eine Stufe nochmal oder geh in deine Pizzeria.</small>`};

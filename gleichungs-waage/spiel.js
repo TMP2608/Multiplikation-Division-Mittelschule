@@ -1,7 +1,7 @@
 /* Gleichungs-Waage – Oberfläche und Abläufe. Rechnen: mathe.js. Rahmen: Bausteine aus ../plattform und ../kern. */
 (function () {
 'use strict';
-const M = window.GWMathe, Q = M.Q, MINUS = '−', VERSION = '0.11.0', SPIEL_ID = 'gleichungs-waage', SPIEL_NAME = 'Gleichungs-Waage';
+const M = window.GWMathe, Q = M.Q, MINUS = '−', VERSION = '0.12.0', SPIEL_ID = 'gleichungs-waage', SPIEL_NAME = 'Gleichungs-Waage';
 const app = document.getElementById('app'), PE = window.PlattformEinstellungen || null;
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -536,11 +536,13 @@ function kopf(mitte) {
 /* Welt-Startseite „Wochenmarkt“ (plattform/weltstart.js, 0.10.0, 26.12.2026): je Stufe ein Marktstand, Plus blau, Minus rot.
    Der große Stand in der Mitte bleibt frei (Reserve für den eigenen Obststand). Auf jedem Schild ein Kästchen für den Stand der Stufe (0.11.0). */
 const WELT_STAND = [null, [41, 577, 128, 48], [222, 577, 121, 48], [390, 577, 121, 48], [901, 577, 118, 48], [1065, 577, 119, 48], [1230, 576, 118, 49], [1393, 576, 116, 49]];
+/* Graue Ausschnitte der Marktstände (bilder/grau/) – gesperrte Stufen grau (0.12.0) */
+const WELT_STAND_GRAU = [null, ['bilder/grau/markt-s1.webp', 11, 494, 187, 368], ['bilder/grau/markt-s2.webp', 195, 494, 173, 368], ['bilder/grau/markt-s3.webp', 365, 494, 172, 368], ['bilder/grau/markt-s4.webp', 877, 494, 168, 368], ['bilder/grau/markt-s5.webp', 1042, 494, 167, 368], ['bilder/grau/markt-s6.webp', 1206, 494, 168, 368], ['bilder/grau/markt-s7.webp', 1371, 494, 163, 368]];
 const WELT_TITEL = [null, 'Plus', 'Minus', 'Mal', 'Geteilt', 'Gemischt', 'Textaufgaben', 'Zwei Schritte'];
 const WELT_UNTER = [null, 'x + 4 = 9', 'x − 4 = 5', '3x = 15', 'x : 3 = 4', '+  −  ·  :', 'aus Geschichten', '3x + 4 = 19'];
 function weltHTML() {
   const orte = WELT_STAND.slice(1).map((f, i) => { const n = i + 1, offen = stufeOffen(n), zuText = 'Schaffe zuerst „' + STUFEN[n - 1 || 1][0] + '“.';
-    return { x: f[0], y: f[1], w: f[2], h: f[3], titel: WELT_TITEL[n], name: 'Stufe ' + n + ': ' + STUFEN[n][0], unter: WELT_UNTER[n], zu: !offen, zuText,
+    return { x: f[0], y: f[1], w: f[2], h: f[3], grau: WELT_STAND_GRAU[n], titel: WELT_TITEL[n], name: 'Stufe ' + n + ': ' + STUFEN[n][0], unter: WELT_UNTER[n], zu: !offen, zuText,
       stufen: [stufeStand(n)], attrs: offen ? 'data-a="stufe:' + n + '"' : 'data-zw-zu="' + esc(zuText) + '"' }; });
   const e = ZS() ? ZS().empfehlung() : null, gemerkt = +lies(jeKind('gw_letzte'), 0) || 0, neu = !gemerkt;
   const letzte = e ? e.stufe : Math.min(7, Math.max(1, gemerkt || 1));

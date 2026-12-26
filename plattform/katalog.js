@@ -162,8 +162,7 @@ window.KATALOG = [
     bereit: true
   },
   {
-    // Würfelnetz-Falter: noch im Aufbau (nur Bereich 1). Sichtbar NUR für Testkinder (Testmodus in der Verwaltung).
-    // Wenn das Spiel fertig ist: die Zeile „get bereit()“ durch „bereit: true“ ersetzen.
+    // Würfelnetz-Falter: seit 26.12.2026 für alle Kinder freigegeben (vorher nur für Testkinder).
     id: 'wuerfelnetz',
     // Pflicht-Aufträge (plattform/auftrag.js): Bereiche wie in plattform/stufen.js des Spiels
     auftragBereiche: [
@@ -185,8 +184,7 @@ window.KATALOG = [
     auswertungKind: 'wuerfelnetz-falter/lehrkraft.html#/kind/',
     seiten: [['uebersicht', 'Übersicht', 'home', 'wuerfelnetz-falter/lehrkraft.html#/'], ['fehler', 'Fehleranalyse', 'crosshairs', 'wuerfelnetz-falter/lehrkraft.html#/fehler'],
       ['vorgaben', 'Vorgaben', 'gear', 'wuerfelnetz-falter/lehrkraft.html#/vorgaben']],
-    // Vorerst nur für Testkinder sichtbar. Für alle freigeben: die nächste Zeile durch „bereit: true“ ersetzen.
-    get bereit() { return !!(window.ZTest && ZTest.jetzt()); }
+    bereit: true
   }
 ];
 
