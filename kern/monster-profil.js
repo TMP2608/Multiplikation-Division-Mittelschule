@@ -62,9 +62,16 @@
   /* ---------- Zustand ---------- */
   let CODE = '', SPIEL = '', D = leer(), OUT = [], sendet = null, hoerer = [], geladen = false;
   function leer() { return { aussehen: null, own: {}, formen: {}, merkmale: {}, xp: {}, geld: {}, pass: {}, neu: {} }; }
+  // Vorschau bis start() fertig ist (26.12.2026): Ist ein Kind angemeldet (sessionStorage „pf_kind“), zeigt das Profil sofort
+  // den letzten Stand dieses Kindes aus dem Gerät – sonst sähe man in Kopfleiste und Begrüßung kurz das Startmonster mit Level 1.
+  // stand().code bleibt leer, bis start() gelaufen ist (die Spiele prüfen daran, ob sie start() noch aufrufen müssen).
+  let VOR = '';
+  try { const k = JSON.parse(sessionStorage.getItem('pf_kind') || 'null'), c = k && String(k.code || '');
+    if (/^[A-HJ-NP-Z2-9]{8}$/.test(c || '')) { const v = JSON.parse(localStorage.getItem('zr_mp_v1:' + c) || 'null'); if (v && v.d) { D = Object.assign(leer(), v.d); VOR = c; } } } catch (e) { /* kein Speicher */ }
   const KEY = () => 'zr_mp_v1:' + (CODE || 'gast');
   function lokalLaden() { try { const v = JSON.parse(localStorage.getItem(KEY()) || 'null'); if (v && v.d) { D = Object.assign(leer(), v.d); OUT = Array.isArray(v.out) ? v.out : []; } else { D = leer(); OUT = []; } } catch (e) { D = leer(); OUT = []; } }
-  function lokalSpeichern() { try { localStorage.setItem(KEY(), JSON.stringify({ d: D, out: OUT })); } catch (e) { /* Speicher voll: Cloud bleibt maßgeblich */ } }
+  function lokalSpeichern() { if (!CODE && VOR) return;   // Vorschau des Kindes nie unter „gast“ ablegen
+    try { localStorage.setItem(KEY(), JSON.stringify({ d: D, out: OUT })); } catch (e) { /* Speicher voll: Cloud bleibt maßgeblich */ } }
   /* Änderung an einem Pfad (relativ zu monster/<Code>) im Spiegel eintragen; null löscht */
   function setze(pfad, wert) {
     const t = pfad.split('/'); let o = D;
@@ -102,7 +109,7 @@
   async function start(code, spiel) {
     // Testkind? Zuerst fragen: wurde es in der Verwaltung zurückgesetzt, ist das Gerät danach leer (kern/testmodus.js)
     if (window.ZTest && gueltig(code)) { try { await window.ZTest.pruefen(code); } catch (e) { /* offline */ } }
-    CODE = gueltig(code) ? code : ''; SPIEL = spiel || ''; lokalLaden(); geladen = true;
+    CODE = gueltig(code) ? code : ''; SPIEL = spiel || ''; VOR = ''; lokalLaden(); geladen = true;
     if (!CODE) { melden(); return stand(); }
     try {
       const c = await cloud('GET', 'monster/' + CODE);

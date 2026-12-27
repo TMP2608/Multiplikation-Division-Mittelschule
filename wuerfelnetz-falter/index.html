@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Würfelnetz-Falter</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <!-- Würfelnetz-Falter – aus _vorlage/ gebaut (Konzept: claude/Konzept_Wuerfelnetz-Falter.md im Projekt).
      netze.js = Geometrie und Zeichnen, aufgaben.js = alle Stufen, spiel.js = Ablauf, Merkheft, Kistenfabrik. -->
 <style>
@@ -168,8 +169,10 @@ main:has(>.fabseite){max-width:none;padding:6px 10px 10px;display:flex;flex-dire
 .bk,.stufe{position:relative}.dran{border:3px solid #1f5fc4}
 @media (max-width:760px){.frage.oben{font-size:18px;padding:5px 52px 5px 10px}.frage.oben .auftrag{font-size:15px}.frage.oben .laut{right:6px}}
 @media (orientation:landscape) and (max-height:500px){.frage.oben{font-size:17px}.frage.oben .auftrag{display:inline;font-size:15px;margin-left:8px}}
+html.ze-an #app .unten .sag{visibility:hidden}
+html.ze-an #nochmalKopf{display:none}
 </style>
-<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script><script src="../plattform/weltstart.js"></script>
+<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/einfuehrung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script><script src="../plattform/weltstart.js"></script>
 <script src="../kern/monster-plumi.js"></script>
 <script src="../kern/monster-pizza.js"></script>
 <script src="../kern/monster-wuerfel.js"></script>
@@ -177,14 +180,14 @@ main:has(>.fabseite){max-width:none;padding:6px 10px 10px;display:flex;flex-dire
 <script src="../kern/monster.js"></script>
 <script src="../kern/monster-szenen.js"></script>
 <script src="../kern/muenzen.js"></script>
-<script src="../kern/monster-profil.js"></script>
+<script src="../kern/monster-profil.js"></script><script src="../plattform/ladebild.js"></script>
 <script src="../kern/umkleiden-knopf.js"></script>
 </head>
 <body>
 <header class="zr-kopf mit-infos">
   <button class="zr-knopf abort" id="abortBtn" aria-label="Runde beenden" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span class="zr-weg">Beenden</span></button>
   <h1 class="zr-kopf-titel">Würfelnetz-Falter</h1>
-  <div class="zr-kopf-infos"><span class="zr-chip" id="info" hidden></span></div>
+  <div class="zr-kopf-infos"><span class="zr-chip" id="info" hidden></span><button type="button" class="zr-chip" id="nochmalKopf" aria-label="Zeig's mir nochmal" title="Zeig's mir nochmal" hidden>↺ <span class="zr-weg">Zeig's mir nochmal</span></button></div>
   <button class="zr-rund gear" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </header>
 <div class="zr-balken" aria-hidden="true"><i id="balken"></i></div>

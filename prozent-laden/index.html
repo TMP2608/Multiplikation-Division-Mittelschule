@@ -6,7 +6,7 @@
 <title>Prozent-Laden</title>
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
-<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script>
+<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/einfuehrung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="welt.css">
@@ -39,9 +39,10 @@ header.zr-kopf{flex:none}
 .cG{color:var(--cG)}.cp{color:var(--cp)}.cW{color:var(--cW)}
 
 /* ---------- Spielfläche: Aufgabe oben, links Arbeitsfläche, rechts Bedienfeld ---------- */
-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,340px);grid-template-rows:auto minmax(0,1fr);gap:12px;padding:12px max(2vw,12px)}
-#aufgabe{grid-column:1/-1}
-.flaeche{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,390px);grid-template-rows:auto minmax(0,1fr);gap:12px;padding:12px max(2vw,12px)}
+#aufgabe{grid-column:1;grid-row:1}
+#bed{grid-column:2;grid-row:1/span 2}
+.flaeche{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:hidden}
 .panel{background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:14px;min-height:0}
 
 /* Aufgabe: groß und ruhig */
@@ -83,30 +84,50 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax
 .karte.fliegt{position:fixed;z-index:60;pointer-events:none;margin:0;transform:scale(1.08) rotate(-2deg);box-shadow:0 12px 24px rgba(0,0,0,.25)}
 
 /* Werkzeug */
-.wzbox{background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;flex:1 0 auto}
-.wzbox>:nth-child(2){margin:auto 0}
+.wzbox{background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;flex:1 1 auto;min-height:0;overflow:hidden}
+.wzbox>.wz-inh{margin:auto 0;max-width:100%}
 .wz-name{font:800 14px Nunito,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;align-self:flex-start}
 .fld{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:3.4em;min-height:clamp(42px,5.6vh,52px);padding:4px 10px;border-radius:12px;border:3px solid var(--line);background:var(--bg);font:800 clamp(24px,3.6vh,32px)/1.1 "Baloo 2",sans-serif;color:var(--ink);vertical-align:middle}
 .fld small{font-size:.62em;color:var(--mute)}
 .fld .q{color:var(--mute)}
 .fld.fest{background:transparent;border-color:transparent;min-width:0;padding:4px 4px}
+.fld.gG{background:color-mix(in srgb,var(--cG) 13%,var(--paper));border-color:color-mix(in srgb,var(--cG) 45%,var(--paper))}
+.fld.gp{background:color-mix(in srgb,var(--cp) 12%,var(--paper));border-color:color-mix(in srgb,var(--cp) 45%,var(--paper))}
+.fld.gW{background:color-mix(in srgb,var(--cW) 13%,var(--paper));border-color:color-mix(in srgb,var(--cW) 45%,var(--paper))}
 .fld.akt{border-color:var(--ink);background:var(--goldS);box-shadow:0 0 0 4px var(--gold)}
 .fld.ok{border-color:var(--ok)}
 .fld.falsch{border-color:var(--red);border-style:dashed;background:var(--redS)}
 .fld.falsch i{font-style:normal;color:var(--red);font-size:.7em;margin-right:2px}
 .fld.opf{min-width:2.2em}
-.ds{display:grid;grid-template-columns:minmax(70px,1fr) auto auto auto minmax(70px,1fr);align-items:center;justify-items:center;column-gap:10px;row-gap:2px}
+.ds{display:grid;grid-template-columns:minmax(70px,max-content) auto auto auto minmax(70px,max-content);justify-content:center;align-items:center;justify-items:center;column-gap:10px;row-gap:2px}
 .ds-k{font:800 15px Nunito,sans-serif;color:var(--mute)}
 .ds-e{font:800 30px "Baloo 2",sans-serif;color:var(--ink)}
 .ds-v{font:800 22px/1 "Baloo 2",sans-serif;color:var(--mute)}
 .ds-p{font:800 21px "Baloo 2",sans-serif;color:var(--blue);min-height:30px;display:flex;align-items:center;gap:4px;position:relative}.ds-p.l{justify-self:end}.ds-p.r{justify-self:start}
-.ds-p .bog{width:24px;height:70px;margin:-22px 0;flex:none;color:var(--blue)}
+.ds-p .bog{width:30px;height:76px;margin:-24px 0;flex:none;color:var(--blue)}
 .ds-p span{background:var(--blueS);border-radius:10px;padding:0 10px;white-space:nowrap}
 svg.entspr{width:1.05em;height:1.05em;display:block;flex:none}
 .fw{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center}
-svg.dreieck{width:clamp(130px,21vh,190px);height:auto;flex:none}.dreieck text{font-family:"Baloo 2",sans-serif;font-weight:800}.dreieck .tap{cursor:pointer}
+svg.dreieck{width:clamp(210px,36vh,320px);height:auto;flex:none}.dreieck text{font-family:"Baloo 2",sans-serif;font-weight:800}.dreieck .tap{cursor:pointer}
 .fo{display:flex;flex-direction:column;gap:6px;font:800 clamp(22px,3.2vh,28px)/1.2 "Baloo 2",sans-serif}
-.fo-k{font-size:.85em;background:var(--bg);border-radius:10px;padding:2px 12px;align-self:flex-start}
+.fo-k{background:var(--bg);border-radius:10px;padding:2px 12px;align-self:flex-start}
+.drei-tipp{font:800 22px/1.3 Nunito,sans-serif;background:var(--goldS);border:3px solid var(--gold);border-radius:16px;padding:16px;text-align:center}
+.drei-tipp small{display:block;font-size:16px;font-weight:700;color:var(--mute);margin-top:6px}
+.st-r{color:var(--mute);font-size:.85em;white-space:nowrap}
+.ds-aus{opacity:.28;pointer-events:none}
+.neben{border:2px dashed var(--blue);border-radius:12px;padding:5px 9px;background:var(--paper);font:800 20px "Baloo 2",sans-serif;display:flex;flex-direction:column;gap:2px;white-space:nowrap}
+.neben b{font:800 13px Nunito,sans-serif;color:var(--blue)}
+.ds-p .neben span{background:none;border-radius:0;padding:0;color:var(--ink)}.neben span{display:flex;align-items:center;gap:6px}
+.kf{gap:10px;min-width:min(520px,100%)}
+.kf-s{border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+.kf-s.fertig{border-color:color-mix(in srgb,var(--ok) 45%,var(--paper));background:color-mix(in srgb,var(--ok) 7%,var(--paper))}
+.kf-s.jetzt{border-color:var(--gold);box-shadow:0 0 0 3px var(--goldS)}
+.kf-s.spaeter{border-style:dashed;opacity:.6}
+.kf-sk{display:flex;align-items:center;gap:6px;font:800 13px Nunito,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.kf-sk i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:12px}
+.kf-s.fertig .kf-sk i{background:var(--ok)}.kf-s.spaeter .kf-sk i{background:var(--line)}
+.kf-z{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.kf-sp,.kf-t{font:700 14px Nunito,sans-serif;color:var(--mute);margin-top:4px}
 .kf{display:flex;flex-direction:column;gap:14px;font:800 clamp(24px,3.4vh,30px)/1.2 "Baloo 2",sans-serif}
 .kf-l{font:800 16px Nunito,sans-serif;color:var(--mute)}
 .kf .q{color:var(--mute);font-size:.7em}
@@ -120,6 +141,8 @@ svg.streifen{width:min(100%,560px);height:auto;display:block}
 
 /* Bedienfeld */
 .bed{display:flex;flex-direction:column;gap:10px;overflow:auto}
+.bed .zs{width:1.15em;height:1.15em}
+.hilfe-ic{display:inline-block;width:22px;height:22px;vertical-align:-4px;margin-right:4px}.hilfe-ic svg{width:100%;height:100%;display:block}
 .tun{font-weight:800;font-size:18px;line-height:1.3;background:var(--bg);border-radius:14px;padding:10px 12px}
 .tun.gut{background:var(--okS);color:var(--ok)}
 .tools{display:grid;grid-template-columns:repeat(var(--tc,1),minmax(0,1fr));gap:8px}
@@ -127,13 +150,15 @@ svg.streifen{width:min(100%,560px);height:auto;display:block}
 .wz[aria-pressed="true"]{border-color:var(--blue);background:var(--blueS);color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
 .wegw .lbl{font-size:13px;font-weight:800;color:var(--mute);display:block;margin-bottom:4px}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;max-width:300px;margin:0 auto}
-.pad button,.calc-k button{min-height:clamp(42px,5.4vh,52px);padding:0;font-size:23px}
+.pad button{min-height:clamp(42px,5.4vh,52px);padding:0;font-size:23px}
+.calc-k button{min-height:0;padding:0;font-size:27px}
 .pad .ok{grid-column:1/-1}
-.calc{width:100%;max-width:300px;margin:0 auto}
-.calc-anz{font:800 26px/1.2 "Baloo 2",sans-serif;text-align:right;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:4px 10px;margin-bottom:6px;min-height:42px;overflow-wrap:anywhere}
-.calc-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.calc-k .opk{color:var(--blue);font-size:27px}.calc-k .ist{grid-column:span 2}
-.calc-k .uebern{grid-column:1/-1;font-size:16px;background:var(--goldS);border-color:var(--gold)}
+.calc{width:100%;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.calc-anz{font:800 30px/1.2 "Baloo 2",sans-serif;flex:none;text-align:right;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:4px 10px;margin-bottom:6px;min-height:42px;overflow-wrap:anywhere}
+.calc-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(5,minmax(30px,1fr)) minmax(42px,auto);gap:7px;flex:1 1 auto;min-height:0}
+.calc-k .opk{color:var(--blue);font-size:31px}.calc-k .ist{grid-column:span 2}
+.calc-k .uebern{grid-column:1/-1;font-size:18px;background:var(--gold);border-color:#b98a00;color:#1b1b1b}
+.calc-k .uebern:disabled{opacity:1;background:var(--bg);border:2px dashed var(--line);color:var(--mute)}
 .opw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .opw button{min-height:84px;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .opw button b{font:800 44px/1 "Baloo 2",sans-serif;color:var(--blue)}
@@ -220,8 +245,9 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 @media (orientation:portrait) and (min-width:600px){
  body{height:auto;min-height:100dvh;overflow:auto}
  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;flex:1 0 auto}
- #aufgabe{grid-column:auto}
- .flaeche{overflow:visible}
+ #aufgabe,#bed,.flaeche{grid-column:auto;grid-row:auto}
+ .flaeche{overflow:visible}.wzbox{overflow:visible}
+ .calc{min-height:0}.calc-k{grid-template-rows:none;grid-auto-rows:minmax(48px,auto)}
  svg.streifen{width:min(100%,480px)}
  .bed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"tun tun" "um wg" "ein msg" "ein kn";grid-template-rows:auto auto 1fr auto;column-gap:14px;row-gap:8px;overflow:visible}
  .bed>.tun,.bed>.coach{grid-area:tun}.bed>.wegw{grid-area:wg}.bed>.umsch{grid-area:um}.bed>.ein{grid-area:ein}.bed>.ag-msg{grid-area:msg}.bed>.knoepfe{grid-area:kn;align-self:end}
@@ -232,8 +258,9 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 @media (max-width:599px),(max-height:520px){
  body{overflow:auto;height:auto;min-height:100dvh}
  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;padding:8px;gap:8px}
- #aufgabe{grid-column:auto}
- .flaeche{overflow:visible}
+ #aufgabe,#bed,.flaeche{grid-column:auto;grid-row:auto}
+ .flaeche{overflow:visible}.wzbox{overflow:visible}
+ .calc{min-height:0}.calc-k{grid-template-rows:none;grid-auto-rows:minmax(48px,auto)}
  .aufg{gap:12px;padding:10px 58px 10px 12px}.aufg .ware{font-size:40px}
  .ang-sp{padding:0 8px}.ang-z{gap:6px;font-size:24px;min-height:48px}.slot{min-width:64px;min-height:44px}.slot.l{min-width:40px}
  .karte{font-size:26px;padding:10px 14px;min-height:54px}
@@ -248,6 +275,8 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 :root[data-pe-kontrast="hoch"]{--mute:light-dark(#1d1d1d,#e6e6e6);--line:light-dark(#2a2a2a,#c8c8c8);--paper:light-dark(#fff,#000);--bg:light-dark(#f2f2f2,#111);--blueS:light-dark(#d4e2fa,#13284a);--redS:light-dark(#f8d6d6,#4a1717)}
 [data-pe-kontrast="hoch"] button{border-width:3px}
 [data-pe-kontrast="hoch"] .msg{border-width:3px}
+html.ze-an #bed .coach{display:none}
+body.at-home #nochmalKopf,html.ze-an #nochmalKopf,body.in-welt #nochmalKopf{display:none}
 </style>
 </head>
 <body>
@@ -259,6 +288,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
     <span class="zr-chip" id="hudRound"><span class="lang">Aufgabe </span><span id="hudNr">1/10</span></span>
     <span class="zr-chip" id="hudPkt">0 Punkte</span>
     <button class="zr-chip" id="logBtn" aria-label="Meine Lösungen">Lösungen</button>
+    <button class="zr-chip" id="nochmalKopf" aria-label="Zeig's mir nochmal" title="Zeig's mir nochmal">↺ <span class="zr-weg">Zeig's mir nochmal</span></button>
   </div>
   <button id="gear" class="zr-rund" hidden aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
 </header>
@@ -336,7 +366,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 <script src="../kern/monster.js"></script>
 <script src="../kern/monster-szenen.js"></script>
 <script src="../kern/muenzen.js"></script>
-<script src="../kern/monster-profil.js"></script>
+<script src="../kern/monster-profil.js"></script><script src="../plattform/ladebild.js"></script>
 <script src="../kern/umkleiden-knopf.js"></script>
 <script src="../kern/einrichten.js"></script>
 <script src="laden.js"></script>
@@ -349,7 +379,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 <script>
 'use strict';
 {
-const SPIEL_ID='prozent-laden',SPIEL_NAME='Prozent-Laden',SPIEL_VERSION='5.8.0';
+const SPIEL_ID='prozent-laden',SPIEL_NAME='Prozent-Laden',SPIEL_VERSION='5.12.0';
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Vorgabe (Kopie auf dem Gerät), Lizenzsperre.
    Spieleigen bleiben: Schreibweise der Klasse (W/P) und der Auftrag der Lehrkraft (beiNachricht). */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL_ID,name:SPIEL_NAME,version:SPIEL_VERSION,postausgangKey:c=>'pl_out_v1:'+c,nameKey:c=>'pl_name:'+c,vorgabeKey:c=>'pl_vg_v1:'+c,
@@ -433,12 +463,15 @@ const WAREN=[['🧥','die Jacke',40,200],['🎒','der Rucksack',20,100],['🎧',
   ['🎸','die Gitarre',100,400],['⚽','der Fußball',20,60],['🕶️','die Sonnenbrille',20,120],['👟','der Turnschuh',40,160]];
 const NAMEN_K=['Mia','Ali','Lena','Tim','Emre','Sara','Jonas','Aylin'];
 const gross=s=>s[0].toUpperCase()+s.slice(1);
+/* der Rucksack → einem Rucksack / den Rucksack; die Jacke → einer Jacke / die Jacke; das Handy → einem Handy / das Handy */
+const einem=d=>{const[a,w]=d.split(' ');return(a=='die'?'einer ':'einem ')+w};
+const den=d=>{const[a,w]=d.split(' ');return(a=='der'?'den ':a+' ')+w};
 /* Situationen: Laden mit Rabatt und Alltag aus der Berufsorientierung. u = Einheit, r = Bereich des Grundwerts, ganz = nur ganze Prozentwerte */
 const KONTEXTE=[
  {id:'laden',u:'€',gew:3,neu(){const w=pick(WAREN);return{ic:w[0],ding:w[1],r:[w[2],w[3]]}},
   titel:k=>gross(k.ding.split(' ')[1]),
   fakt:{G:['Preis vorher'],p:['Rabatt'],W:['Du sparst']},
-  frage:{W:()=>'Wie viel Euro sparst du?',G:k=>`Wie viel hat ${k.ding} vorher gekostet?`,p:()=>'Wie viel Prozent Rabatt sind das?'},
+  frage:{W:k=>`Wie viel Euro sparst du beim Kauf von ${einem(k.ding)}?`,G:k=>`Wie viel hat ${k.ding} vorher gekostet?`,p:k=>`Wie viel Prozent Rabatt gibt es auf ${den(k.ding)}?`},
   text:{W:(k,a)=>`${gross(k.ding)} kostet ${a.G}. Heute gibt es ${a.p} Rabatt.`,G:(k,a)=>`Heute gibt es ${a.p} Rabatt. ${gross(k.ding)} ist dadurch ${a.W} billiger.`,
     p:(k,a)=>`${gross(k.ding)} kostet ${a.G}. Heute ist ${k.ding.split(' ')[0]=='der'?'er':k.ding.split(' ')[0]=='die'?'sie':'es'} ${a.W} billiger.`},
   vor:()=>pick([`Du machst ein Praktikum in einem Sportgeschäft.`,`Du hilfst im Laden an der Kasse.`,`Im Schaufenster hängt ein neues Preisschild.`]),
@@ -520,7 +553,8 @@ function fakten(t){
   const bek=t.b=='W'?['G','p']:t.b=='G'?['p','W']:['G','W'];
   return{bek:bek.map(x=>[t.kx.fakt[x][0],a[x]]),frage:t.kx.frage[t.b](t.k),text:t.kx.text[t.b](t.k,a)};
 }
-function aufgabenText(t){const f=fakten(t);return level==4&&!S.intro?(t.extraVorne?`${t.vor} ${t.extra} ${f.text}`:`${t.vor} ${f.text} ${t.extra}`):f.text}
+/* Stufe 4 (27.12.2026): zuerst das, worum es geht, dann eine Zusatzangabe, die man nicht braucht */
+function aufgabenText(t){const f=fakten(t);return level==4&&!S.intro?`${f.text} ${t.extra}`:f.text}
 
 /* ---------- Werkzeuge: Felder je Weg ----------
    Feld: id, soll (Zahl; null = frei wählbar), vor (vorgegeben, fest), typ (num, op, drei), rolle (geg = gegebener Wert, schritt, erg).
@@ -535,7 +569,7 @@ function modell(weg,t,L=level){
     f('b1',k[1],{rolle:'geg',vor:geg?k[1]:undefined,u:'w'});
     f('a2',null,{vor:L==1?1:undefined,u:'%'});
     f('b2',null,{u:'w'});
-    if(t.b=='p'){f('b3',t.W,{rolle:'geg',vor:geg?t.W:undefined,u:'w'});f('a3',t.p,{rolle:'erg',u:'%'})}
+    if(t.b=='p'){f('b3',t.W,{rolle:'geg',vor:geg?t.W:undefined,u:'w'});f('n',null);f('a3',t.p,{rolle:'erg',u:'%'})}   // n: Nebenrechnung am Pfeil (Variante A, 27.12.2026)
     else{f('a3',k[2],{rolle:'geg',vor:geg?k[2]:undefined,u:'%'});f('b3',t[t.b],{rolle:'erg',u:'w'})}
   }else if(weg=='f'){
     f('drei',t.b,{typ:'drei',vor:L==1?t.b:undefined});
@@ -552,14 +586,14 @@ function modell(weg,t,L=level){
     else if(t.b=='G'){g('sp','p','%');g('sw','W','w');if(k>1)f('e',rund(t.W/k),{u:'w'});f('r',t.G,{rolle:'erg',u:'w'})}
     else{g('s100','G','w');g('sw','W','w');f('e',rund(t.G/n),{u:'w'});f('k',k);f('r',t.p,{rolle:'erg',u:'%'})}
   }else{
-    const ops={W:MAL,G:DURCH,p:DURCH}[t.b];
+    /* Faktor (27.12.2026): Formel oben, zwei Schritte nacheinander. Das Rechenzeichen steht in der Formel, es wird nicht mehr gewählt. */
     if(t.b=='p'){
-      f('ww',t.W,{rolle:'geg',vor:geg?t.W:undefined,u:'w'});f('op',ops,{typ:'op',vor:L==1?ops:undefined});
-      f('gg',t.G,{rolle:'geg',vor:geg?t.G:undefined,u:'w'});f('k',t.p/100);f('r',t.p,{rolle:'erg',u:'%'});
+      f('ww',t.W,{rolle:'geg',vor:geg?t.W:undefined,u:'w'});f('gg',t.G,{rolle:'geg',vor:geg?t.G:undefined,u:'w'});
+      f('k',t.p/100);f('r',t.p,{rolle:'erg',u:'%'});
     }else{
       f('pp',t.p,{rolle:'geg',vor:geg?t.p:undefined,u:'%'});f('k',t.p/100);
       f(t.b=='W'?'gg':'ww',t.b=='W'?t.G:t.W,{rolle:'geg',vor:geg?(t.b=='W'?t.G:t.W):undefined,u:'w'});
-      f('op',ops,{typ:'op',vor:L==1?ops:undefined});f('r',t[t.b],{rolle:'erg',u:'w'});
+      f('r',t[t.b],{rolle:'erg',u:'w'});
     }
   }
   return F;
@@ -619,8 +653,8 @@ function feldFehler0(id,ws,t){
     const a1=nv('a1',ws),b1=nv('b1',ws),a2=nv('a2',ws),b2=nv('b2',ws),p1=pfeil1(ws),p2=pfeil2(ws);
     if(id=='a2'){
       if(!(x>0))return{c:'zwischen',why:'Wähle einen Zwischenschritt größer als 0, zum Beispiel 1 %.'};
-      if(nah(x,a1))return{c:'zwischen',why:`${pz(a1)} steht schon in der ersten Zeile. Wähle einen anderen Zwischenschritt, zum Beispiel 1 %.`};
-      return null;
+      if(nah(x,100))return{c:'zwischen',why:'100 % steht schon im Dreisatz. Wähle einen kleineren Zwischenschritt, zum Beispiel 1 %.'};
+      return zwischenFehler(x,t);
     }
     if(id=='b2'){
       if(isNaN(a2))return{c:'leer',why:'Trage zuerst links die Prozent für den Zwischenschritt ein.'};
@@ -633,10 +667,15 @@ function feldFehler0(id,ws,t){
       if(nah(x,f.soll))return null;
       return{c:nah(x,b2*a2/a3,.006)?'richtung':'schritt',why:p2?`Links rechnest du ${p2}. Rechne rechts das Gleiche: ${zf(b2)} ${p2} = ?`:'Prüfe die mittlere Zeile.'};
     }
+    if(id=='n'){
+      const b3=nv('b3',ws);if(isNaN(b2)||isNaN(b3))return{c:'leer',why:'Rechne zuerst die mittlere Zeile aus.'};
+      if(Math.abs(x-b3/b2)<.01)return null;
+      return{c:nah(x,b2/b3,.01)?'richtung':'schritt',why:`Wie oft passt ${wert(t,b2)} in ${wert(t,b3)}? Rechne ${zf(b3)} ${DURCH} ${zf(b2)}.`};
+    }
     if(id=='a3'){
       if(nah(x,f.soll))return null;
-      const b3=nv('b3',ws);
-      return{c:nah(x,100-t.p)?'rest':'schritt',why:`Wie oft passen ${wert(t,b2)} in ${wert(t,b3)}? Rechne ${zf(b3)} ${DURCH} ${zf(b2)}. Mit dieser Zahl rechnest du links auch: ${pz(a2)} ${MAL} ?`};
+      const n=nv('n',ws);
+      return{c:nah(x,100-t.p)?'rest':'schritt',why:isNaN(n)?`Rechne zuerst die Nebenrechnung am Pfeil aus.`:`Rechts rechnest du ${MAL} ${zf(n)}. Rechne links das Gleiche: ${pz(a2)} ${MAL} ${zf(n)}.`};
     }
   }
   if(weg=='f'){
@@ -669,6 +708,15 @@ function feldFehler0(id,ws,t){
   }
   return null;
 }
+/* Sinnvoll ist ein Zwischenschritt, wenn man von 100 % und vom Prozentsatz aus mit einer ganzen Zahl dorthin kommt (1 % geht immer). */
+const ganz=x=>nah(x,Math.round(x),1e-9);
+function zwischenSinnvoll(x,t){return x>0&&x<100&&ganz(100/x)&&ganz(t.p/x)}
+function zwischenFehler(x,t){
+  if(zwischenSinnvoll(x,t))return null;
+  const ziel=t.b=='p'?'zum gesuchten Prozentsatz':'zu '+pz(t.p);
+  const why=!ganz(100/x)?`Von 100 % kommst du nicht mit einer ganzen Zahl zu ${pz(x)}.`:`Von ${pz(x)} kommst du nicht mit einer ganzen Zahl ${ziel}.`;
+  return{c:'zwischen',why:why+' Nimm einen anderen Zwischenschritt. 1 % geht immer.'};
+}
 function gegSoll(weg,id,t){
   const m={d:{a1:t.b=='G'?'p':null,b1:t.b=='G'?'W':'G',a3:t.b=='W'?'p':null,b3:'W'},f:{f1:t.b=='W'?'G':'W',f2:t.b=='W'?'p':t.b=='G'?'p':'G'},k:{pp:'p',gg:'G',ww:'W'},s:{s100:'G',sp:'p',sw:'W'}};
   return m[weg][id];
@@ -676,8 +724,8 @@ function gegSoll(weg,id,t){
 function gegText(weg,id,t){
   const k=gegSoll(weg,id,t);
   if(weg=='d'){
-    if(id=='a1'||id=='b1')return t.b=='G'?`In die erste Zeile gehört, was du kennst: der ${bn('p')} und der ${bn('W')}.`:`In die erste Zeile gehört das Ganze: <b>100 %</b> und der ${bn('G')}.`;
-    if(id=='a3')return t.b=='W'?`In die letzte Zeile gehört der ${bn('p')}, zu dem du den Wert suchst.`:`Gesucht ist das Ganze: In die letzte Zeile gehören <b>100 %</b>.`;
+    if(id=='a1'||id=='b1')return t.b=='G'?`In die untere Zeile gehört, was du kennst: der ${bn('p')} und der ${bn('W')}.`:`In die erste Zeile gehört das Ganze: <b>100 %</b> und der ${bn('G')}.`;
+    if(id=='a3')return t.b=='W'?`In die letzte Zeile gehört der ${bn('p')}, zu dem du den Wert suchst.`:`Gesucht ist das Ganze: In die obere Zeile gehören <b>100 %</b>.`;
     if(id=='b3')return`In die letzte Zeile gehört der ${bn('W')}, zu dem du die Prozent suchst.`;
   }
   if(weg=='s'){
@@ -697,11 +745,11 @@ function opText(t){
 let S=null,level=1,bereich=MIX;
 const aufgabe=()=>S&&S.tasks[S.i];
 /* Aufgabe der Einführung: immer dieselbe, gesucht ist der Prozentwert */
-const INTRO_T=()=>({b:'W',kx:KONTEXTE[0],k:{ic:'🧥',ding:'die Jacke',r:[40,200]},G:80,p:25,W:20});
-function neueRunde(intro){
+const INTRO_T=art=>({b:art||'W',kx:KONTEXTE[0],k:{ic:'🧥',ding:'die Jacke',r:[40,200]},G:80,p:25,W:20});
+function neueRunde(intro,art){
   if(S&&!S.gemeldet&&S.liste.length&&!S.intro)ergebnisMelden(true);
-  S={tasks:intro?[INTRO_T()]:aufgabenZiehen(),nen:zahlenJetzt(),i:0,punkte:0,liste:[],log:[],t0:Date.now(),gemeldet:false,bereich:MIX,intro:!!intro};
-  T=intro?{i:0}:null;
+  S={tasks:intro?[INTRO_T(art)]:aufgabenZiehen(),nen:zahlenJetzt(),i:0,punkte:0,liste:[],log:[],t0:Date.now(),gemeldet:false,bereich:MIX,intro:!!intro};
+  T=intro?Object.assign({i:0},T&&T.art?{art:T.art,zurueck:T.zurueck}:{}):null;
   neueAufgabe();
 }
 const anzahl=()=>S.tasks.length;
@@ -709,7 +757,7 @@ function neueAufgabe(){
   const t=aufgabe();if(t.L&&!S.intro)level=t.L;
   const ws={},L=S.intro?1:level;
   wegeFrei().forEach(w=>{ws[w]={weg:w,F:modell(w,t,L),v:{},ok:{},falsch:null}});
-  Object.assign(S,{ws,weg:S.intro?wegeFrei()[0]:letzterWeg(),v:0,h:0,hs:{},codes:[],wechsel:0,msg:null,punkt:false,wackel:null,busy:false,rechner:false,
+  Object.assign(S,{_vz:0,ws,weg:S.intro?wegeFrei()[0]:letzterWeg(),v:0,h:0,hs:{},codes:[],wechsel:0,msg:null,punkt:false,wackel:null,busy:false,rechner:false,
     ang:angabeNeu(t,S.intro?3:level),sel:null,hl:null,loesung:false,pwCoins:0});
   rechnerLeeren();
   S.phase=angabeFertig()?'rechnen':'angabe';
@@ -723,7 +771,9 @@ function naechstesFeld(nach){
   return(e.find(frei)||e.find(f=>!ws.ok[f.id])||{}).id||null;
 }
 /* Wege: freigeschaltet durch die Lehrkraft. Die Kinder sehen nur die freien Wege. */
-function wegeFrei(){if(window.ZTest&&ZTest.jetzt())return Object.keys(WEGE);const v=vorgabe(),w=v&&Array.isArray(v.wege)?v.wege.filter(x=>WEGE[x]):[];return w.length?w:WEGE_STD}
+function wegeLehrkraft(){if(window.ZTest&&ZTest.jetzt())return Object.keys(WEGE);const v=vorgabe(),w=v&&Array.isArray(v.wege)?v.wege.filter(x=>WEGE[x]):[];return w.length?w:WEGE_STD}
+/* In der Prozent-Welt nur Wege, die in der Werkstatt erarbeitet sind (27.12.2026). Der Dreisatz geht immer. */
+function wegeFrei(){const w=wegeLehrkraft();if(!(window.PLW&&PLW.wegErarbeitet))return w;const f=w.filter(x=>PLW.wegErarbeitet(x));return f.length?f:[w[0]]}
 function letzterWeg(){let w=null;try{w=localStorage.getItem(WEG_KEY())}catch(e){}return wegeFrei().includes(w)?w:wegeFrei()[0]}
 function wegWechseln(w){
   if(!S.ws[w]||w==S.weg||S.intro)return;
@@ -791,7 +841,8 @@ function zielVon(c,t){
   return i>=0?i:rows.findIndex(passt);
 }
 function naechsteKarte(t){
-  const reihen=['vG','vp','vW','lG','lp','lW'];   // in der Einführung: erst die Werte der Reihe nach
+  let reihen=['vG','vp','vW','lG','lp','lW'];   // in der Einführung: erst die Werte der Reihe nach
+  if(T&&T.art&&t.b!='W')reihen=reihen.filter(x=>x!='v'+t.b).concat('v'+t.b);   // Übung G/p: erst das Gegebene, dann das ?
   const pool=S.ang.pool.slice().sort((a,b)=>reihen.indexOf(a.id)-reihen.indexOf(b.id));
   const p=S.ang.L==4?pool.filter(c=>c.typ=='l').concat(pool.filter(c=>c.typ=='v')):pool;
   return p[0]||null;
@@ -872,11 +923,12 @@ function tunText(){
   if(S.phase=='angabe')return S.ang.L==4?'Ordne zu: Zieh die Buchstaben und die Werte an ihren Platz.':'Ordne zu: Was ist gegeben, was ist gesucht? Zieh die Karten an ihren Platz.';
   const w=S.weg,a=S.akt&&feld(S.akt);
   if(w=='f'&&!dreiGewaehlt())return'Tippe im Dreieck an, was gesucht ist.';
+  if(!a&&editierbar().every(f=>wertVon(f.id)))return'Alles eingetragen. Tippe auf „Prüfen“.';
   if(a&&a.rolle=='geg')return'Trage ein, was gegeben ist. Schau in die Angabe.';
-  if(w=='d')return a&&a.id=='a2'?'Wähle einen Zwischenschritt. 1 % geht immer.':'Rechne auf beiden Seiten das Gleiche.';
+  if(w=='d')return a&&a.id=='a2'?'Wähle einen Zwischenschritt. 1 % geht immer.':a&&a.id=='n'?'Rechne die Nebenrechnung am Pfeil aus.':'Rechne auf beiden Seiten das Gleiche.';
   if(w=='f')return'Setze ein und rechne Schritt für Schritt.';
-  if(w=='s')return'Teile das Ganze in gleiche Teile.';
-  return a&&a.typ=='op'?'Mal oder geteilt?':'Rechne mit dem Faktor.';
+  if(w=='s'){const st=teilung(aufgabe()),n=100/st;return a&&a.id=='e'?`Wie viel ist 1 Teil? Das Ganze hat ${n} gleiche Teile.`:a&&a.id=='k'?'Wie oft passt 1 Teil hinein?':a&&a.id=='r'?'Rechne die Zeile mit dem gelben Feld aus.':'Teile das Ganze in gleiche Teile.'}
+  return a&&a.id=='k'?'Rechne zuerst den Faktor aus.':a&&a.rolle=='geg'?'Trage ein, was gegeben ist.':'Rechne mit dem Faktor.';
 }
 /* ein Eingabefeld im Werkzeug */
 function fld(id,ws,t,fest){
@@ -885,9 +937,12 @@ function fld(id,ws,t,fest){
   const u=f.u=='w'?(t.kx.u=='€'?'€':''):f.u||'';
   const ein=u?`<small>${u}</small>`:'';
   if(f.vor!==undefined||fest)return`<span class="fld fest">${f.typ=='num'?(u=='€'?geld(num(s)):zf(num(s))):s}${ein}</span>`;
-  const akt=S.akt==id&&S.phase=='rechnen',falsch=ws.falsch==id,ok=ws.ok[id];
-  return`<button class="fld${akt?' akt':''}${falsch?' falsch':''}${ok?' ok':''}${f.typ=='op'?' opf':''}" data-a="fld" data-v="${id}" aria-label="${f.typ=='op'?'Rechenzeichen':'Feld'}${s?': '+s:''}">${falsch?'<i aria-hidden="true">✗</i>':''}${s?s:'<span class="q">?</span>'}${ein}</button>`;
+  const akt=S.akt==id&&S.phase=='rechnen',falsch=ws.falsch==id,ok=ws.ok[id],gx=f.rolle=='geg'&&f.typ=='num'?gegSoll(ws.weg,id,t):null;
+  return`<button class="fld${gx?' g'+gx:''}${akt?' akt':''}${falsch?' falsch':''}${ok?' ok':''}${f.typ=='op'?' opf':''}" data-a="fld" data-v="${id}" aria-label="${f.typ=='op'?'Rechenzeichen':'Feld'}${s?': '+s:''}">${falsch?'<i aria-hidden="true">✗</i>':''}${s?s:'<span class="q">?</span>'}${ein}</button>`;
 }
+/* Schritte nacheinander (27.12.2026): Eine Zeile erscheint erst, wenn alle Felder der Zeilen davor ausgefüllt sind. */
+const vollF=(ws,id)=>{const f=ws.F.find(z=>z.id==id);return!f||f.vor!==undefined||wertVon(id,ws)!==''};
+function schrittJetzt(ws,reihen){const i=reihen.findIndex(r=>!r.every(id=>vollF(ws,id)));return i<0?reihen.length:i}
 function streifenWz(ws,t,F){
   const st=teilung(t),n=100/st,k=t.p/st,g=id=>nv(id,ws),hat=id=>ws.F.some(f=>f.id==id)&&wertVon(id,ws)!=='';
   const x0=24,B=512,xm=x0+B*t.p/100,y=56,h=40;
@@ -902,29 +957,38 @@ function streifenWz(ws,t,F){
     <line x1="${xm}" y1="${y-24}" x2="${xm}" y2="${y+h+22}" stroke="var(--cp)" stroke-width="3" stroke-dasharray="6 4"/>
     ${pill(xm,22,oben,'var(--cp)')}
     <text x="${x0}" y="${y+h+20}" font-size="15" fill="var(--mute)">0</text><text x="${x0+B}" y="${y+h+20}" text-anchor="end" font-size="17" fill="var(--cG)">${rechts}</text>
-    ${pill(xm,y+h+44,unten,'var(--cW)')}</svg>`;
+    ${pill(xm,y+h+44,unten,'var(--cW)')}${n<=10&&hat('e')?Array.from({length:n},(_,i)=>`<text x="${x0+B*(i+.5)/n}" y="${y+h/2+6}" text-anchor="middle" font-size="${n<=5?17:13}" fill="var(--ink)">${t.kx.u=='€'?geld(g('e')):zf(g('e'))}</text>`).join(''):''}</svg>`;
   const E=`<span class="st-e">${ENTSPR}</span>`,T_=x=>x==1?'1 Teil':x+' Teile';
+  /* Jede Zeile zeigt, was gerechnet wird (27.12.2026): z. B. „1 Teil: 300 € ÷ 4 =“ */
+  const w_=id=>hat(id)?wert(t,g(id)):'…',rz=x=>`<span class="st-r">${x} =</span>`;
   let z;
-  if(t.b=='W')z=[`100 % ${E} ${F('s100')}`,`Markierung bei ${F('sp')}`].concat(k>1?[`1 Teil ${E} ${F('e')}`]:[],[`${T_(k)} ${E} ${F('r')}`]);
-  else if(t.b=='G')z=[`Markierung bei ${F('sp')}`,`${T_(k)} ${E} ${F('sw')}`].concat(k>1?[`1 Teil ${E} ${F('e')}`]:[],[`${T_(n)} (100 %) ${E} ${F('r')}`]);
-  else z=[`100 % ${E} ${F('s100')}`,`1 Teil (${st} %) ${E} ${F('e')}`,`${F('sw')} sind ${F('k')} Teile`,`${zN(g('k'))||'?'} ${MAL} ${st} % = ${F('r')}`];
-  return`<div class="st-wz">${svg}<div class="st-info">${n} gleiche Teile · 1 Teil = ${st} %</div><div class="st-zl">${z.map(x=>`<div class="st-z">${x}</div>`).join('')}</div></div>`;
+  if(t.b=='W')z=[`100 % ${E} ${F('s100')}`,`Markierung bei ${F('sp')}`].concat(k>1?[`1 Teil: ${rz(w_('s100')+' '+DURCH+' '+n)} ${F('e')}`,`${T_(k)}: ${rz(w_('e')+' '+MAL+' '+k)} ${F('r')}`]:[`1 Teil: ${rz(w_('s100')+' '+DURCH+' '+n)} ${F('r')}`]);
+  else if(t.b=='G')z=[`Markierung bei ${F('sp')}`,`${T_(k)} ${E} ${F('sw')}`].concat(k>1?[`1 Teil: ${rz(w_('sw')+' '+DURCH+' '+k)} ${F('e')}`,`${T_(n)} (100 %): ${rz(w_('e')+' '+MAL+' '+n)} ${F('r')}`]:[`${T_(n)} (100 %): ${rz(w_('sw')+' '+MAL+' '+n)} ${F('r')}`]);
+  else z=[`100 % ${E} ${F('s100')}`,`1 Teil (${st} %): ${rz(w_('s100')+' '+DURCH+' '+n)} ${F('e')}`,`${F('sw')} ${E} ${rz(w_('sw')+' '+DURCH+' '+w_('e'))} ${F('k')} Teile`,`${rz((zN(g('k'))||'…')+' '+MAL+' '+st+' %')} ${F('r')}`];
+  const ids=z.map(x=>[...x.matchAll(/data-v="([a-z0-9]+)"/g)].map(m=>m[1]));
+  const jetzt=schrittJetzt(ws,ids);
+  return`<div class="st-wz">${svg}<div class="st-info">${n} gleiche Teile · 1 Teil = ${st} %</div><div class="st-zl">${z.filter((x,i)=>i<=jetzt).map(x=>`<div class="st-z">${x}</div>`).join('')}</div></div>`;
 }
 function werkzeug(ws,t){
   const F=id=>fld(id,ws,t,false);
   if(ws.weg=='d'){
     let p1=pfeil1(ws),p2=pfeil2(ws);
     if(t.b=='p'&&!ws.ok.a3&&!wertVon('a3',ws)&&!isNaN(nv('b2',ws)))p2=p2||(MAL+' ?');
-    /* Bögen auf beiden Seiten, der Faktor steht außen daneben (abgenommen 21.12.2026). */
-    const bog=r=>`<svg class="bog" viewBox="0 0 30 80" aria-hidden="true"><path d="${r?'M3 6C27 14 27 66 5 74':'M27 6C3 14 3 66 25 74'}" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="${r?'M12 70L4 74L10 80':'M18 70L26 74L20 80'}" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-    const pl=x=>`<div class="ds-p l">${x?`<span>${x}</span>`:''}${bog(false)}</div>`,pr=x=>`<div class="ds-p r">${bog(true)}${x?`<span>${x}</span>`:''}</div>`;
-    return`<div class="ds" role="group" aria-label="Dreisatz">
-      <div class="ds-k">Prozent</div><div></div><div></div><div class="ds-k">${einheitW(t)}</div><div></div>
-      <div></div><div class="ds-z">${F('a1')}</div><div class="ds-e">${ENTSPR}</div><div class="ds-z">${F('b1')}</div><div></div>
-      ${pl(p1)}<div></div><div></div><div></div>${pr(p1)}
-      <div></div><div class="ds-z">${F('a2')}</div><div class="ds-e">${ENTSPR}</div><div class="ds-z">${F('b2')}</div><div></div>
-      ${pl(p2)}<div></div><div></div><div></div>${pr(p2)}
-      <div></div><div class="ds-z">${F('a3')}</div><div class="ds-e">${ENTSPR}</div><div class="ds-z">${F('b3')}</div><div></div></div>`;
+    /* Pfeile (27.12.2026): runder Bogen mit gefüllter Spitze. Beim Grundwert steht 100 % immer oben:
+       Die Zeilen werden umgekehrt gezeigt (unten das Bekannte), die Pfeile zeigen nach oben. Gerechnet wird wie bisher. */
+    const hoch=t.b=='G';
+    const bog=r=>{let g='<path d="M26 6C4 16 4 68 19.5 77.8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M28.5 82.2L17 82.7L22 72.9Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>';
+      if(hoch)g=`<g transform="translate(0 86) scale(1 -1)">${g}</g>`;if(r)g=`<g transform="translate(34 0) scale(-1 1)">${g}</g>`;
+      return`<svg class="bog" viewBox="0 0 34 86" aria-hidden="true">${g}</svg>`};
+    const pl=x=>`<div class="ds-p l">${x?`<span>${x}</span>`:''}${bog(false)}</div>`;
+    const neben=()=>{const b2=wertVon('b2',ws),b3=wertVon('b3',ws),e=t.kx.u=='€'?' €':'';return`<div class="neben"><b>Wie oft passt ${b2||'?'}${e} in ${b3||'?'}${e}?</b><span>${b3||'?'} ${DURCH} ${b2||'?'} = ${F('n')}</span></div>`};
+    const pr=(x,nb)=>`<div class="ds-p r">${bog(true)}${nb&&jetzt>=2&&wertVon('a3',ws)===''&&!ws.ok.n?neben():x?`<span>${x}</span>`:''}</div>`;
+    const reihen=[['a1','b1'],['a2','b2'],t.b=='p'?['b3','n','a3']:['a3','b3']],jetzt=schrittJetzt(ws,reihen),aus=n=>n-1>jetzt?' ds-aus':'';
+    const zeile=n=>`<div></div><div class="ds-z${aus(n)}">${F('a'+n)}</div><div class="ds-e${aus(n)}">${ENTSPR}</div><div class="ds-z${aus(n)}">${F('b'+n)}</div><div></div>`;
+    if(t.b=='p'){const n=nv('n',ws);if(!ws.ok.a3&&!wertVon('a3',ws))p2=jetzt>=2?MAL+' '+(isNaN(n)?'?':zf(n)):''}
+    const kopf=`<div class="ds-k">Prozent</div><div></div><div></div><div class="ds-k">${einheitW(t)}</div><div></div>`;
+    return`<div class="ds" role="group" aria-label="Dreisatz">${kopf}`+(hoch?zeile(3)+pl(p2)+'<div></div><div></div><div></div>'+pr(p2)+zeile(2)+pl(p1)+'<div></div><div></div><div></div>'+pr(p1)+zeile(1)
+      :zeile(1)+pl(p1)+'<div></div><div></div><div></div>'+pr(p1)+zeile(2)+pl(p2)+'<div></div><div></div><div></div>'+pr(p2,t.b=='p')+zeile(3))+'</div>';
   }
   if(ws.weg=='s')return streifenWz(ws,t,F);
   if(ws.weg=='f'){
@@ -943,25 +1007,56 @@ function werkzeug(ws,t){
       const kopf={W:`W = G ${MAL} p ${DURCH} 100`,G:`G = W ${MAL} 100 ${DURCH} p`,p:`p = W ${MAL} 100 ${DURCH} G`}[sb];
       const l1=sb=='W'?`${F('f1')} ${MAL} ${F('f2')} ${DURCH} 100`:`${F('f1')} ${MAL} 100 ${DURCH} ${F('f2')}`;
       const l2=sb=='W'?`${F('z')} ${DURCH} 100`:`${F('z')} ${DURCH} ${zN(nv('f2',ws))||'…'}`;
+      const jetzt=schrittJetzt(ws,[['f1','f2'],['z'],['r']]);
       fo=d==sb?`<div class="fo"><div class="fo-k">${kopf.replace(/([WGp])/g,m=>`<b class="c${m}">${m}</b>`)}</div>
-        <div class="fo-z"><b class="c${sb}">${sb}</b> = ${l1}</div><div class="fo-z">&nbsp;&nbsp;= ${l2}</div><div class="fo-z">&nbsp;&nbsp;= ${F('r')}</div></div>`:'';
+        <div class="fo-z"><b class="c${sb}">${sb}</b> = ${l1}</div>${jetzt>=1?`<div class="fo-z">&nbsp;&nbsp;= ${l2}</div>`:''}${jetzt>=2?`<div class="fo-z">&nbsp;&nbsp;= ${F('r')}</div>`:''}</div>`:'';
     }
     return`<div class="fw">${dr}${fo}</div>`;
   }
-  if(t.b=='p')return`<div class="kf"><div class="kf-z">${F('ww')} ${F('op')} ${F('gg')} = ${F('k')}</div><div class="kf-z"><span class="kf-l">In Prozent:</span> ${zN(nv('k',ws))||'<span class="q">Faktor</span>'} = ${F('r')}</div></div>`;
-  return`<div class="kf"><div class="kf-z"><span class="kf-l">Faktor:</span> ${F('pp')} = ${F('k')}</div>
-    <div class="kf-z">${F(t.b=='W'?'gg':'ww')} ${F('op')} ${zN(nv('k',ws))||'<span class="q">Faktor</span>'} = ${F('r')}</div></div>`;
+  /* Faktor (27.12.2026): Formel oben, zwei Schritte nacheinander */
+  const b=t.b,kz=zN(nv('k',ws))||'…',c=x=>`<b class="c${x}">${x}</b>`;
+  const kopf={W:`${c('W')} = ${c('G')} ${MAL} Faktor`,G:`${c('G')} = ${c('W')} ${DURCH} Faktor`,p:`Faktor = ${c('W')} ${DURCH} ${c('G')}`}[b];
+  const s1=b=='p'?`${F('ww')} ${DURCH} ${F('gg')} = ${F('k')}`:`${F('pp')} ${DURCH} 100 = ${F('k')}`;
+  const s2=b=='W'?`${c('W')} = ${F('gg')} ${MAL} ${kz} = ${F('r')}`:b=='G'?`${c('G')} = ${F('ww')} ${DURCH} ${kz} = ${F('r')}`:`${kz} ${MAL} 100 = ${F('r')}`;
+  const n2={W:'Prozentwert ausrechnen',G:'Grundwert ausrechnen',p:'In Prozent umrechnen'}[b];
+  const r1=b=='p'?['ww','gg','k']:['pp','k'],jetzt=schrittJetzt(ws,[r1,b=='p'?['r']:[b=='W'?'gg':'ww','r']]);
+  const st=(nr,name,inh,tipp)=>{const z=nr-1<jetzt?'fertig':nr-1==jetzt?'jetzt':'spaeter';
+    return`<div class="kf-s ${z}"><div class="kf-sk"><i>${z=='fertig'?'✓':nr}</i>${name}</div>${z=='spaeter'?'<div class="kf-sp">kommt, wenn Schritt '+(nr-1)+' fertig ist</div>':`<div class="kf-z">${inh}</div>${tipp&&z=='jetzt'?`<div class="kf-t">${tipp}</div>`:''}`}</div>`};
+  return`<div class="kf"><div class="fo-k">${kopf}</div>${st(1,'Faktor ausrechnen',s1,b=='p'?'':'Beim Teilen durch 100 rückt das Komma zwei Stellen nach links.')}${st(2,n2,s2,b=='p'?'Beim Malnehmen mit 100 rückt das Komma zwei Stellen nach rechts.':'')}</div>`;
 }
 function render(){
   const t=aufgabe();if(!t)return;
-  hud();
+  hud();fehlerZaehlen();
   $('aufgabe').innerHTML=window.PLW&&PLW.aufgabeHtml?PLW.aufgabeHtml(t,aufgabeHtml(t)):aufgabeHtml(t);
-  $('flaeche').innerHTML=bz(angabeHtml(t)+(S.phase=='angabe'?poolHtml():`<div class="wzbox" id="wzbox"><div class="wz-name">${WEGE[S.weg]}</div>${werkzeug(W_(),t)}</div>`));
+  $('flaeche').innerHTML=bz(angabeHtml(t)+(S.phase=='angabe'?poolHtml():`<div class="wzbox" id="wzbox"><div class="wz-name">${WEGE[S.weg]}</div><div class="wz-inh" id="wzInh">${werkzeug(W_(),t)}</div></div>`));
   $('bed').className='panel bed'+(S.phase!='rechnen'?' einfach':'');
   $('bed').innerHTML=bz((T?coachHtml():S.phase=='feedback'?'':`<div class="tun">${tunText()}</div>`)+(S.phase=='feedback'?pFeedback():S.phase=='angabe'?pAngabe():pRechnen()));
   S.neu=null;
   if(S.wackel){const w=S.wackel,b=w.startsWith('k:')?document.querySelector(`[data-karte="${w.slice(2)}"]`):document.querySelector(`[data-a="fld"][data-v="${w}"]`);if(b)b.classList.add('wackel');S.wackel=null}
   if(T)coachMarkieren();
+  coachGuide();
+  einpassen();
+}
+/* Kein Scrollen (27.12.2026): Passt das Werkzeug nicht in den Kasten, wird es kleiner gezeigt. */
+function einpassen(){
+  const box=$('wzbox'),inh=$('wzInh');if(!box||!inh)return;
+  inh.style.zoom='';
+  if(getComputedStyle(box).overflowY=='visible')return;
+  const bb=box.getBoundingClientRect(),nb=box.firstElementChild.getBoundingClientRect(),ib=inh.getBoundingClientRect();
+  const platz=bb.bottom-16-(nb.bottom+8),bp=bb.width-28;
+  const f=Math.min(1,platz/ib.height,bp/Math.max(ib.width,inh.scrollWidth));if(f<1)inh.style.zoom=Math.max(.55,f).toFixed(3);
+}
+addEventListener('resize',()=>{if(S&&S.phase)einpassen()});
+/* Einführung mit dem eigenen Monster (5.9.0): gemeinsamer Baustein plattform/einfuehrung.js, wie im Kontospiel */
+function coachGuide(){
+  if(!window.ZEinfuehrung)return;if(!T||!S){ZEinfuehrung.aus();return}
+  const st=coachSchritt(),f=st.feld&&feld(st.feld),zahl=st.hl=='ein'&&f&&f.typ!='op';
+  const ziel=()=>st.karte?$('flaeche'):st.hl=='drei'?document.querySelector('svg.dreieck'):zahl?$('bed'):document.querySelector('.hl:not(#ze-guide *)');
+  ZEinfuehrung.zeigen({id:T.i+'|'+S.phase+'|'+(st.karte||'')+'|'+(st.feld||'')+'|'+(st.hl||'')+(T.rechnen?'r':''),text:st.w||'',tun:st.knopf&&!st.ende?'':(st.t||''),ziel,
+    weiter:st.knopf||'',ende:!!st.ende,beiWeiter:()=>coachKnopf('weiter'),beiSkip:()=>coachKnopf('ende'),
+    auch:st.karte?[]:st.feld&&zahl?[()=>document.querySelector(`[data-a="fld"][data-v="${st.feld}"]`)]:[],
+    meiden:[['#aufgKarte',30],['#angabe',35],['#wzbox',zahl?50:25],['#bed .tr, #bed .pad',45]],sprechen:t=>sprechText(t)});
+  const m=S.msg;ZEinfuehrung.fehler(m&&m.k=='bad'?[m.why,m.tun].filter(Boolean).join(' '):'');
 }
 /* Hilfe, Wege, Eingabe, Meldung, Prüfen */
 function wegeKnoepfe(){
@@ -969,26 +1064,29 @@ function wegeKnoepfe(){
   return`<div class="wegw"><span class="lbl">Rechenweg</span><div class="tools" style="--tc:${Math.min(w.length,4)}">${w.map(x=>`<button class="wz" data-a="weg" data-v="${x}" aria-pressed="${S.weg==x}">${WEGE[x]}</button>`).join('')}</div></div>`;
 }
 function pAngabe(){
-  return`<div class="ag-msg">${msgHtml()}</div>${S.intro?'':'<div class="knoepfe eins"><button class="wz" data-a="hilfe">💡 Hilfe</button></div>'}`;
+  return`<div class="ag-msg">${msgHtml()}</div>${S.intro?'':`<div class="knoepfe eins"><button class="wz" data-a="hilfe">${HILFE_IC()}Hilfe</button></div>`}`;
 }
 const TASTEN_PAD=['7','8','9','4','5','6','1','2','3','0',','];
+const HILFE_IC=()=>`<span class="hilfe-ic" aria-hidden="true" data-symbole="aus">${window.ZSymbole?ZSymbole.html('lightbulb','#F2B705'):''}</span>`;
 function pRechnen(){
   const akt=S.akt&&feld(S.akt),allesVoll=editierbar().every(f=>wertVon(f.id));
   const zahl=akt&&akt.typ=='num',opAkt=akt&&akt.typ=='op';
   let ein,umsch='';
-  if(opAkt){
+  if(S.weg=='f'&&!dreiGewaehlt()){
+    ein=`<div class="drei-tipp ein">Was ist gesucht?<small>Tippe im Dreieck links auf den Buchstaben. Dann geht es weiter zum Rechnen.</small></div>`;
+  }else if(opAkt){
     const s=wertVon(S.akt);
     ein=`<div class="opw ein" role="group" aria-label="Rechenzeichen"><button class="${s==MAL?'sel':''}" data-a="op" data-v="${MAL}"><b>${MAL}</b>mal</button><button class="${s==DURCH?'sel':''}" data-a="op" data-v="${DURCH}"><b>${DURCH}</b>geteilt</button></div>`;
   }else{
     /* Nur noch der Taschenrechner (25.12.2026): tippen, rechnen, dann „Ergebnis ins gelbe Feld“. Wer es im Kopf weiß, tippt die Zahl einfach ein. */
-    const K=[['7'],['8'],['9'],[DURCH,'opk'],['4'],['5'],['6'],[MAL,'opk'],['1'],['2'],['3'],['−','opk'],['0'],[','],['C'],['+','opk']];
+    const K=[['7'],['8'],['9'],[DURCH,'opk'],['4'],['5'],['6'],[MAL,'opk'],['1'],['2'],['3'],['−','opk'],['C'],['0'],[','],['+','opk']];
     ein=`<div class="calc ein"><div class="calc-anz" aria-live="polite">${rechnerText()}</div><div class="calc-k">${K.map(([k,c])=>`<button data-a="ck" data-v="${k}"${c?` class="${c}"`:''}>${k}</button>`).join('')}
       <button data-a="ck" data-v="del" aria-label="Löschen">${LOESCHEN}</button><button class="ist" data-a="ck" data-v="=">=</button><span></span>
       <button class="uebern pri" data-a="uebern" ${zahl&&R.s!='Fehler'&&(R.ok||R.op)?'':'disabled'}>Ergebnis ins gelbe Feld ↵</button></div></div>`;
   }
   const pruef=level>1&&!S.intro;
   return`${wegeKnoepfe()}${umsch}${ein}<div class="ag-msg">${msgHtml()}</div>
-  <div class="knoepfe${pruef?'':' eins'}">${S.intro?'':'<button class="wz" data-a="hilfe">💡 Hilfe</button>'}${pruef?`<button class="pri los" data-a="pruefen" ${allesVoll&&dreiGewaehlt()?'':'disabled'}>Prüfen</button>`:''}</div>`;
+  <div class="knoepfe${pruef?'':' eins'}">${S.intro?'':`<button class="wz" data-a="hilfe">${HILFE_IC()}Hilfe</button>`}${pruef?`<button class="pri los" data-a="pruefen" ${allesVoll&&dreiGewaehlt()?'':'disabled'}>Prüfen</button>`:''}</div>`;
 }
 function satzLoesung(t){
   return{W:`${pz(t.p)} von ${wert(t,t.G)} sind <b>${wert(t,t.W)}</b>.`,G:`${wert(t,t.W)} sind ${pz(t.p)} von <b>${wert(t,t.G)}</b>.`,p:`${wert(t,t.W)} von ${wert(t,t.G)} sind <b>${pz(t.p)}</b>.`}[t.b];
@@ -1035,7 +1133,7 @@ function gleichFuellen(){
   const ws=W_(),t=aufgabe(),a2=nv('a2',ws),a3=nv('a3',ws),b2=nv('b2',ws),b3=nv('b3',ws);
   const setze=(id,v)=>{const f=ws.F.find(x=>x.id==id);if(f&&offen(f)&&!ws.ok[id]&&wertVon(id,ws)!==v){ws.v[id]=v;ws.gleich=id}};
   if(t.b!='p'&&!isNaN(a2)&&!isNaN(a3)&&nah(a2,a3,1e-9)&&wertVon('b2',ws))setze('b3',wertVon('b2',ws));
-  if(t.b=='p'&&!isNaN(b2)&&!isNaN(b3)&&nah(b2,b3,.006)&&wertVon('a2',ws))setze('a3',wertVon('a2',ws));
+  if(t.b=='p'&&!isNaN(b2)&&!isNaN(b3)&&nah(b2,b3,.006)&&wertVon('a2',ws)){setze('n','1');setze('a3',wertVon('a2',ws))}
 }
 /* Stufe 1 (und Einführung): jedes Feld wird sofort geprüft. Ab Stufe 2: weiter zum nächsten Feld, geprüft wird mit „Prüfen“. */
 /* Rechner → gelbes Feld: offene Rechnung erst ausrechnen, Zahl eintragen, Feld abschließen, Rechner leeren */
@@ -1045,7 +1143,8 @@ function uebernehmen(){
   if(R.s=='Fehler')return render();
   const x=num(R.s);if(isNaN(x))return render();
   ws.v[S.akt]=zf(x);if(ws.falsch==S.akt)ws.falsch=null;
-  rechnerLeeren();feldFertig();
+  Object.assign(R,{a:null,op:null,s:zf(x),neu:true,ok:true});   // Zwischenergebnis bleibt stehen: damit gleich weiterrechnen (27.12.2026)
+  feldFertig();
 }
 function feldFertig(){
   const id=S.akt,ws=W_();if(!wertVon(id))return;
@@ -1058,8 +1157,10 @@ function feldFertig(){
     if(editierbar().every(f=>ws.ok[f.id]))return geloest();
     S.akt=naechstesFeld();return render();
   }
+  if(S.weg=='d'&&id=='a2'){const e=feldFehler(id);if(e)return fehlerZeigen(id,e)}
   gleichFuellen();
-  S.msg=null;S.akt=naechstesFeld(id)||id;render();
+  const leer=editierbar().some(f=>f.typ!='drei'&&!wertVon(f.id));
+  S.msg=null;S.akt=leer?naechstesFeld(id):null;render();
 }
 /* Im Laden: Nach 3 Fehlern steht die Lösung da (das Kind liest sie, keine Prozent-Coins für diesen Kunden). */
 function loesungNach3(){
@@ -1092,7 +1193,7 @@ function allesPruefen(){
 }
 function dreiTippen(k){
   const ws=W_(),f=ws.F[0];if(S.weg!='f'||f.vor!==undefined||S.phase!='rechnen')return;
-  if(k!=f.soll){S.codes.push('formelwahl');if(!S.intro)S.v++;if(loesungNach3())return;S.msg={why:feldFehler('drei',{F:ws.F,v:{drei:k},weg:'f'}).why,k:'bad',tun:'Tippe noch einmal an, was gesucht ist.'};ws.v.drei='';return render()}
+  if(k!=f.soll){S.codes.push('formelwahl');if(!S.intro)S.v++;if(loesungNach3())return;S.msg={why:feldFehler('drei',{F:ws.F,v:{drei:k},weg:'f'}).why,k:'bad',tun:'Tippe noch einmal an, was gesucht ist.'};ws.v.drei='';render();const d=document.querySelector('svg.dreieck');if(d){d.classList.remove('wackel');void d.getBoundingClientRect();d.classList.add('wackel')}return}
   ws.v.drei=k;ws.ok.drei=true;S.msg=null;S.akt=naechstesFeld();render();
 }
 /* Hilfe in drei Schritten: Tipp, Rechnung, Zahl. Die Zahl tippt das Kind selbst ein. */
@@ -1116,6 +1217,7 @@ function sollVon(id,ws,t){
   const a1=nv('a1',ws),b1=nv('b1',ws),a2=nv('a2',ws);
   if(id=='a2')return 1;
   if(id=='b2')return isNaN(a2)?NaN:rund(b1*a2/a1);
+  if(id=='n'){const b2=nv('b2',ws),b3=nv('b3',ws);return isNaN(b2)||isNaN(b3)||!b2?NaN:rund(b3/b2)}
   return NaN;
 }
 function hilfeText(id,ws,t,st){
@@ -1125,7 +1227,8 @@ function hilfeText(id,ws,t,st){
     if(id=='a2')return st==1?'Wähle eine Zahl, mit der du gut weiterrechnen kannst: 1 % geht immer.':'Nimm 1 %. Von dort kommst du immer weiter.';
     if(id=='b2'){const p=pfeil1(ws);return st==1?'Was du links rechnest, rechnest du rechts genauso.':`Rechne ${zf(nv('b1',ws))} ${p}.`+nebenrechnung(p)}
     if(id=='b3'){const p=pfeil2(ws);return st==1?'Was du links rechnest, rechnest du rechts genauso.':`Rechne ${zf(nv('b2',ws))} ${p}.`+nebenrechnung(p)}
-    if(id=='a3')return st==1?`Wie oft passen ${wert(t,nv('b2',ws))} in ${wert(t,t.W)}? So oft passen auch ${pz(nv('a2',ws))} in den gesuchten Prozentsatz.`:`Rechne ${zf(t.W)} ${DURCH} ${zf(nv('b2',ws))}. Dann nimm ${pz(nv('a2',ws))} mal diese Zahl.`;
+    if(id=='n')return st==1?`Wie oft passt ${wert(t,nv('b2',ws))} in ${wert(t,nv('b3',ws))}?`:`Rechne ${zf(nv('b3',ws))} ${DURCH} ${zf(nv('b2',ws))}.`;
+    if(id=='a3')return st==1?'Was du rechts rechnest, rechnest du links genauso.':`Rechne ${zf(nv('a2',ws))} ${MAL} ${zN(nv('n',ws))||'?'}.`;
   }
   if(ws.weg=='s'){
     const sT=teilung(t),n=100/sT,k=t.p/sT,e=nv('e',ws);
@@ -1182,6 +1285,7 @@ function rueckmeldung(){
   const d=S.codes.filter(c=>c!='leer');if(d.length)x.d=d.slice(0,6);
   if(S.wechsel)x.ww=S.wechsel;
   if(S.loesung)x.l=1;
+  if(!S.intro&&!T&&window.ZEinfuehrung)ZEinfuehrung.antwort(true);
   if(!S.intro){S.liste.push(x);S.log.push({html:`${t.k.ic} ${satzLoesung(t)}`,punkt:S.punkt,v:Math.max(1,S.v),h:S.h});if(window.PLW&&PLW.aufgabeFertig)PLW.aufgabeFertig(x,S)}
   render();
 }
@@ -1250,14 +1354,27 @@ const INTRO_FEST=[
 const INTRO_KARTE={vG:['80 € ist der Preis vorher: das Ganze. Das ist der Grundwert <b class="cG">G</b>.','Zieh die Karte 80 € zu G.'],
   vp:['25 % ist der Rabatt: der Prozentsatz <b class="cp">p</b>.','Zieh die Karte 25 % zu p.'],
   vW:['Gesucht ist, wie viel du sparst. Das ist ein Teil vom Preis: der Prozentwert <b class="cW">W</b>.','Zieh das ? zu W.']};
+/* Übung beim ersten Mal in Abteilung G und p (27.12.2026): dieselbe Jacke, gesucht ist G bzw. p */
+const UE_FEST={
+  G:[{w:'Neu: Hier suchst du den Grundwert <b class="cG">G</b>. Das ist das Ganze, also 100 %.',t:'Tippe auf „Los geht’s“.',knopf:'Los geht’s'},INTRO_FEST[1],
+     {hl:'angabe',w:'Ordne zuerst: Was ist <b>gegeben</b>, was ist <b>gesucht</b>?',t:'Tippe auf „Weiter“.',knopf:'Weiter'}],
+  p:[{w:'Neu: Hier suchst du den Prozentsatz <b class="cp">p</b>. Er sagt, wie viel Prozent das sind.',t:'Tippe auf „Los geht’s“.',knopf:'Los geht’s'},INTRO_FEST[1],
+     {hl:'angabe',w:'Ordne zuerst: Was ist <b>gegeben</b>, was ist <b>gesucht</b>?',t:'Tippe auf „Weiter“.',knopf:'Weiter'}]};
+const UE_KARTE={
+  G:{vW:['20 € sparst du. Das ist ein Teil vom Preis: der Prozentwert <b class="cW">W</b>.','Zieh die Karte 20 € zu W.'],vp:INTRO_KARTE.vp,
+     vG:['Gesucht ist der Preis vorher: das Ganze. Das ist der Grundwert <b class="cG">G</b>.','Zieh das ? zu G.']},
+  p:{vG:INTRO_KARTE.vG,vW:['20 € sparst du. Das ist ein Teil vom Preis: der Prozentwert <b class="cW">W</b>.','Zieh die Karte 20 € zu W.'],
+     vp:['Gesucht ist, wie viel Prozent du sparst. Das ist der Prozentsatz <b class="cp">p</b>.','Zieh das ? zu p.']}};
+const UE_RECHNEN={G:'Rechne mit dem Dreisatz: erst auf 1 %, dann auf 100 %.',p:'Rechne mit dem Dreisatz: Der Grundwert sind 100 %. Wie viel Prozent ist der Prozentwert?'};
+const UE_ENDE={G:'Geschafft! Beim Grundwert rechnest du immer auf 100 %.',p:'Geschafft! Der Prozentsatz ist die Zahl mit dem %-Zeichen.'};
 function coachSchritt(){
-  const t=aufgabe();
-  if(T.i<INTRO_FEST.length)return INTRO_FEST[T.i];
-  if(S.phase=='angabe'){const c=naechsteKarte(t);return{w:INTRO_KARTE[c.id][0],t:INTRO_KARTE[c.id][1],karte:c.id,zeile:zielVon(c,t),allow:['karte']}}
-  if(S.phase=='rechnen'&&!T.rechnen)return{hl:'wzbox',w:`Jetzt rechnest du mit dem <b>${WEGE[S.weg]}</b>. Die Angabe bleibt oben stehen. So siehst du immer, was du weißt.`,t:'Tippe auf „Weiter“.',knopf:'Weiter',rechnen:1};
+  const t=aufgabe(),art=T.art&&UE_FEST[T.art]?T.art:null,FEST=art?UE_FEST[art]:INTRO_FEST,KARTE=art?UE_KARTE[art]:INTRO_KARTE;
+  if(T.i<FEST.length)return FEST[T.i];
+  if(S.phase=='angabe'){const c=naechsteKarte(t);return{w:KARTE[c.id][0],t:KARTE[c.id][1],karte:c.id,zeile:zielVon(c,t),allow:['karte']}}
+  if(S.phase=='rechnen'&&!T.rechnen)return{hl:'wzbox',w:art&&S.weg=='d'?UE_RECHNEN[art]:`Jetzt rechnest du mit dem <b>${WEGE[S.weg]}</b>. Die Angabe bleibt oben stehen. So siehst du immer, was du weißt.`,t:'Tippe auf „Weiter“.',knopf:'Weiter',rechnen:1};
   if(S.phase=='rechnen'){
     const ws=W_();
-    if(S.weg=='f'&&!dreiGewaehlt())return{hl:'drei',w:'Gesucht ist W. Deck W im Dreieck ab.',t:'Tippe im Dreieck auf W.',allow:['drei']};
+    if(S.weg=='f'&&!dreiGewaehlt())return{hl:'drei',w:`Gesucht ist ${t.b}. Deck ${t.b} im Dreieck ab.`,t:`Tippe im Dreieck auf ${t.b}.`,allow:['drei']};
     const id=S.akt,f=feld(id);if(!f)return{w:'',t:''};
     if(f.typ=='op')return{hl:'ein',feld:id,w:opText(t),t:`Tippe auf „${f.soll==MAL?MAL+' mal':DURCH+' geteilt'}“.`,allow:['op']};
     /* Gegebene Werte stehen in der Angabe; gerechnet wird selbst mit dem Taschenrechner (kein Vorsagen der Lösung) */
@@ -1265,6 +1382,7 @@ function coachSchritt(){
     return{hl:'ein',feld:id,w:geg?hilfeText(id,ws,t,1):hilfeText(id,ws,t,2),
       t:geg?'Tippe die Zahl aus der Angabe in den Taschenrechner. Dann tippe auf „Ergebnis ins gelbe Feld“.':'Rechne es im Taschenrechner aus. Dann tippe auf „Ergebnis ins gelbe Feld“.',allow:['key','modus','ck','uebern','fld']};
   }
+  if(T.zurueck)return{w:`${art?UE_ENDE[art]:'Geschafft! '+satzLoesung(t)} Jetzt spielst du allein.`,t:'Tippe auf „Zum Spiel“.',knopf:'Zum Spiel',ende:1};
   return{w:`Geschafft! ${satzLoesung(t)} Jetzt spielst du allein.`,t:'Tippe auf „Zum Spiel“ und wähle eine Stufe.',knopf:'Zum Spiel',ende:1};
 }
 function coachHtml(){
@@ -1277,7 +1395,7 @@ function coachMarkieren(){
   if(st.hl=='aufg')$('aufgKarte')?.classList.add('hl');
   if(st.hl=='angabe')$('angabe')?.classList.add('hl');
   if(st.hl=='wzbox')$('wzbox')?.classList.add('hl');
-  if(st.hl=='drei')document.querySelector('svg.dreieck g[data-v="W"] circle')?.setAttribute('stroke','var(--gold)');
+  if(st.hl=='drei')document.querySelector(`svg.dreieck g[data-v="${aufgabe().b}"] circle`)?.setAttribute('stroke','var(--gold)');
   if(st.karte){document.querySelector(`[data-karte="${st.karte}"]`)?.classList.add('hl');document.querySelector(`.ang-z[data-zeile="${st.zeile}"]`)?.classList.add('hl')}
   if(st.hl=='ein')document.querySelector('#bed .ein')?.classList.add('hl');
 }
@@ -1288,6 +1406,7 @@ function coachErlaubt(a,karte){
 }
 function coachKnopf(v){
   const st=coachSchritt();
+  if((v=='ende'||st.ende)&&T.zurueck){const a=T.art;if(window.ZEinfuehrung)ZEinfuehrung.merken(SPIEL_ID,UE_FEST[a]?'abt-'+a:'spiel');T=null;if(window.ZEinfuehrung)ZEinfuehrung.aus();return startLevel(level,true)}
   if(v=='ende'){introGesehen();T=null;S=null;return goHome()}
   if(st.ende){introGesehen();T=null;S=null;return goHome()}
   if(st.rechnen){T.rechnen=true;return render()}
@@ -1295,10 +1414,39 @@ function coachKnopf(v){
 }
 /* Einführung nur beim ersten Mal anbieten (pro Kind, ohne Anmeldung pro Gerät) */
 const introKey=()=>'pl_einfuehrung_v4:'+(kindJetzt().code||'geraet');
-function introSchonGesehen(){try{return !!localStorage.getItem(introKey())}catch(e){return true}}
-function introGesehen(){try{localStorage.setItem(introKey(),'1')}catch(e){}}
+function introSchonGesehen(){let alt=false;try{alt=!!localStorage.getItem(introKey())}catch(e){alt=true}const Z=window.ZEinfuehrung;if(Z&&alt)Z.merken(SPIEL_ID,'spiel');return alt||!!(Z&&Z.gesehen(SPIEL_ID,'spiel'))}
+function introGesehen(){try{localStorage.setItem(introKey(),'1')}catch(e){}if(window.ZEinfuehrung)ZEinfuehrung.merken(SPIEL_ID,'spiel')}
+/* Nur beim ersten Mal (27.12.2026): Übung in Abteilung G und p, Satz bei neuen Stufen und im Laden; Knopf „Zeig's mir nochmal“; Hilfe nach 3 Fehlern */
+const PL_SATZ={2:'Jetzt ordnest du zwei Werte selbst zu. Zieh sie an die richtige Stelle.',3:'Jetzt ordnest du alle Werte selbst zu und trägst alles selbst ein.',4:'Jetzt kommen längere Texte. Achtung: Eine Angabe brauchst du nicht.',
+  laden:'Hier kommen Kunden mit gemischten Aufgaben. Ordne zuerst, was gesucht ist.'};
+const plModus=()=>window.PLW&&PLW.modus||null;
+function plGespielt(b,l){try{const Z=window.ZStufen;if(Z&&Z.info&&b)return(l?[l]:[1,2,3,4]).some(x=>((Z.info(b,x)||{}).runden||0)>0);return l?!!bestOf(l):false}catch(e){return false}}
+function uebungStarten(art){
+  if(window.ZEndseite)window.ZEndseite.schliessen();
+  T={art,zurueck:true};neueRunde(true,art);
+}
+function plErstesMal(l){
+  const Z=window.ZEinfuehrung,m=plModus();if(!Z||!S||S.intro)return;
+  if(m&&m.laden){if(Z.erstesMal(SPIEL_ID,'laden',false)){Z.merken(SPIEL_ID,'laden');Z.satz(PL_SATZ.laden)}return}
+  const b=m&&m.ort=='abteilung'?m.bereich:null;
+  if((b=='G'||b=='p')&&Z.erstesMal(SPIEL_ID,'abt-'+b,plGespielt(b)))return uebungStarten(b);
+  const key='satz-'+(b||'mix')+'-'+l;
+  if(PL_SATZ[l]&&l>1&&Z.erstesMal(SPIEL_ID,key,plGespielt(b,l))){Z.merken(SPIEL_ID,key);Z.satz(PL_SATZ[l])}
+}
+function nochmal(){
+  const Z=window.ZEinfuehrung,m=plModus();if(!S||S.intro||T)return;
+  if(m&&m.laden){if(Z)Z.satz(PL_SATZ.laden);return}
+  const b=m&&m.ort=='abteilung'?m.bereich:'W';
+  if(b!='G'&&b!='p'&&level>1&&PL_SATZ[level]&&Z)return Z.satz(PL_SATZ[level]);
+  uebungStarten(b=='G'||b=='p'?b:'W');
+}
+function fehlerZaehlen(){
+  if(!S||S.intro||T||!window.ZEinfuehrung)return;
+  while((S._vz||0)<S.v){S._vz=(S._vz||0)+1;ZEinfuehrung.antwort(false,nochmal)}
+}
 function introStarten(){
   $('startOv').hidden=true;
+  if(window.PLW){PLW.modus=null;document.body.classList.remove('in-welt');const w=$('welt');if(w)w.hidden=true}   // Prozent-Welt: Spielfläche zeigen (5.9.0)
   if(window.ZEndseite)window.ZEndseite.schliessen();
   $('home').hidden=true;document.body.classList.remove('at-home');
   neueRunde(true);
@@ -1418,17 +1566,19 @@ function renderMenu(){
 }
 const atHome=()=>!$('home').hidden||document.body.classList.contains('in-welt');
 function goHome(){
+  if(window.ZEinfuehrung)ZEinfuehrung.aus();
   if(window.ZEndseite)window.ZEndseite.schliessen();
   ['endOv','abortOv','logOv','startOv'].forEach(id=>$(id).hidden=true);T=null;
   if(S)S.busy=false;
   if(window.PLW&&PLW.home){$('home').hidden=true;document.body.classList.remove('at-home');return PLW.home()}
   renderMenu();$('home').hidden=false;document.body.classList.add('at-home');
 }
-function startLevel(l){
+function startLevel(l,ohneHinweis){
   level=l;T=null;
   if(window.ZEndseite)window.ZEndseite.schliessen();
   $('home').hidden=true;document.body.classList.remove('at-home');$('endOv').hidden=true;
   neueRunde(false);
+  if(!ohneHinweis&&window.ZEinfuehrung)ZEinfuehrung.laden(SPIEL_ID).then(()=>{if(S&&!S.intro&&S.i===0&&level===l)plErstesMal(l)});
 }
 function chooseLevel(l){
   if(!stufenFrei().includes(l))return;
@@ -1469,6 +1619,7 @@ $('introAgain').onclick=introStarten;
 $('abortBtn').onclick=()=>abbrechenFragen();
 $('abortNo').onclick=()=>{$('abortOv').hidden=true;nachAbbruch=null};
 $('abortYes').onclick=abbrechenJa;
+$('nochmalKopf').onclick=()=>nochmal();
 $('logBtn').onclick=()=>{$('logList').innerHTML=logHTML(S?S.log:[]);$('logEmpty').hidden=!!(S&&S.log.length);$('logOv').hidden=false;$('logClose').focus()};
 $('logClose').onclick=()=>$('logOv').hidden=true;
 document.addEventListener('keydown',e=>{
@@ -1510,9 +1661,11 @@ function werkstattMelden(z){
   K.rundeMerken(runde);
 }
 
-if(!window.PLW){homeArt();goHome();if(!introSchonGesehen()){if(window.ZMeldung)ZMeldung.einfuehrung({titel:'Der Prozent-Laden',satz:'Hier rechnest du mit Prozent. Wir lösen zuerst eine Aufgabe zusammen.'}).then(w=>$(w==='los'?'introStart':'introSkip').click());else $('startOv').hidden=false}}   // Einführung: plattform/meldung.js (Variante B)
-window.PL={auftragJetzt,werkstattMelden,vorlesen,TTS:()=>TTS,kindJetzt,vorgabe,stufenFrei,bz,goHome,abbrechenFragen,introSchonGesehen,get S(){return S},get T(){return T},get level(){return level},set level(l){level=l},startLevel,introStarten,zahlenJetzt,wegeFrei,bereicheFrei,feldFehler,taste,allesPruefen,feldWaehlen,dreiTippen,hilfeKnopf,wegWechseln,sollVon,aufgabe,aufgabenZiehen,ablegen,zielVon,naechsteKarte,opSetzen,modell,stufenFrei,recLevel,coachKnopf,coachSchritt,rechnerTaste,rechnerText,sprechText};   // für Tests
+if(!window.PLW){homeArt();goHome();(window.ZEinfuehrung?ZEinfuehrung.laden(SPIEL_ID):Promise.resolve()).then(()=>{if(!introSchonGesehen()){if(window.ZMeldung)ZMeldung.einfuehrung({titel:'Der Prozent-Laden',satz:'Hier rechnest du mit Prozent. Wir lösen zuerst eine Aufgabe zusammen.'}).then(w=>$(w==='los'?'introStart':'introSkip').click());else $('startOv').hidden=false}})}   // Einführung: plattform/meldung.js (Variante B)
+window.PL={auftragJetzt,werkstattMelden,vorlesen,TTS:()=>TTS,kindJetzt,vorgabe,stufenFrei,bz,goHome,abbrechenFragen,introSchonGesehen,get S(){return S},get T(){return T},get level(){return level},set level(l){level=l},startLevel,introStarten,zahlenJetzt,wegeFrei,bereicheFrei,feldFehler,taste,allesPruefen,feldWaehlen,dreiTippen,hilfeKnopf,wegWechseln,sollVon,aufgabe,aufgabenZiehen,ablegen,zielVon,naechsteKarte,opSetzen,modell,stufenFrei,recLevel,coachKnopf,coachSchritt,rechnerTaste,rechnerText,sprechText,wegeLehrkraft,render,naechstesFeld,uebernehmen,get R(){return R}};   // für Tests
 if(window.PLW&&PLW.start)PLW.start();
+/* Prozent-Welt: beim ersten Start dieselbe Startfrage wie im Kontospiel (5.9.0) */
+if(window.PLW)(window.ZEinfuehrung?ZEinfuehrung.laden(SPIEL_ID):Promise.resolve()).then(()=>{if(!introSchonGesehen()&&window.ZMeldung)ZMeldung.einfuehrung({titel:'Der Prozent-Laden',satz:'Hier rechnest du mit Prozent. Wir lösen zuerst eine Aufgabe zusammen.'}).then(w=>{if(w==='los')introStarten();else introGesehen()})});
 }
 </script>
 </body>

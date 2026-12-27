@@ -1,6 +1,6 @@
 /* =========================================================================
    Zahlorama – Rückfragen und Einführung (gemeinsamer Baustein, ZMeldung)
-   Datei: plattform/meldung.js · Version 1.0.0 (24.12.2026)
+   Datei: plattform/meldung.js · Version 1.1.0 (27.12.2026: Monster in der Startfrage im Breitformat der Kulisse, ganze Kulisse sichtbar · 1.0.1 26.12.2026: Farben der Sprechblase und des Knopfs „Kann ich schon“ fest, damit sie in jedem Spiel lesbar sind)
 
    Entscheidungen 24.12.2026:
    - Rückfragen = Variante A „Fenster in der Mitte“: Titel, ein Satz, großer Knopf „Weiterspielen“,
@@ -30,13 +30,13 @@
     + '.zm-k,#abortOv .row button{width:100%!important;min-height:56px!important;border-radius:16px!important;font-size:calc(18px*var(--pe-schrift-faktor,1))!important;font-weight:750!important;cursor:pointer;padding:0 16px!important;margin:0!important}'
     + '.zm-k.haupt,#abortNo{order:1;border:0!important;color:#fff!important;background:linear-gradient(90deg,#2563eb,#7c3aed)!important;box-shadow:0 4px 0 rgba(37,50,140,.35)!important}'
     + '.zm-k.rot,#abortYes{order:2;background:#fff!important;color:#b91c1c!important;border:2px solid #f87171!important;box-shadow:none!important}'
-    + '.zm-k.leise{order:2;background:#fff;color:#1f2937;border:2px solid #cbd5e1}'
+    + '.zm-k.leise{order:2;background:#fff!important;color:#1f2937!important;border:2px solid #cbd5e1!important;box-shadow:none!important}'
     + '.zm-k:focus-visible,#abortOv .row button:focus-visible{outline:3px solid #1f63c9;outline-offset:2px}'
-    + '.zm-mon{display:flex;gap:12px;align-items:center;text-align:left;margin:0 0 18px}'
-    + '.zm-bild{width:96px;height:96px;flex:none;border-radius:50%;overflow:hidden;background:#eef2ff;display:flex;align-items:center;justify-content:center}'
+    + '.zm-mon{display:flex;flex-direction:column;gap:14px;align-items:stretch;text-align:left;margin:0 0 18px}'
+    + '.zm-bild{width:min(100%,360px);aspect-ratio:1800/760;margin:0 auto;flex:none;border-radius:18px;overflow:hidden;background:#eef2ff;display:flex;align-items:center;justify-content:center}'
     + '.zm-bild svg,.zm-bild .mstage{width:100%;height:100%}'
-    + '.zm-blase{position:relative;flex:1;background:#f1f5f9;border-radius:18px;padding:12px 52px 12px 14px;font-size:calc(18px*var(--pe-schrift-faktor,1));font-weight:650;line-height:1.35;color:#1f2937}'
-    + '.zm-blase::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-9px;border:9px solid transparent;border-right-color:#f1f5f9;border-left:0}'
+    + '.zm-blase{position:relative;flex:1;background:#f1f5f9;border-radius:18px;padding:12px 52px 12px 14px;font-size:calc(18px*var(--pe-schrift-faktor,1));font-weight:650;line-height:1.35;color:#1f2937!important;background:#f1f5f9!important}'
+    + '.zm-blase::before{content:"";position:absolute;left:50%;top:-9px;margin-left:-9px;border:9px solid transparent;border-bottom-color:#f1f5f9;border-top:0}'
     + '.zm-blase>.zv-knopf{position:absolute;right:6px;top:50%;margin-top:-22px}'
     + '[data-pe-kontrast="hoch"] .zm-box,[data-pe-kontrast="hoch"] #abortOv>[role=alertdialog]{border:3px solid #000!important}'
     + '@media (max-width:420px){.zm-mon{flex-direction:column;text-align:center}.zm-blase::before{display:none}}'
@@ -87,10 +87,14 @@
   }
 
   /* Bild des eigenen Monsters (wie in der Kopfleiste); ohne Monster-Bausteine kein Bild */
+  let monsterHorcht = false;
   function monsterBild() {
     try {
       if (typeof monsterStage !== 'function') return '';
-      const M = window.MonsterProfil, d = M && M.zeichenDaten ? M.zeichenDaten({}) : {};
+      const M = window.MonsterProfil;
+      // Lädt das Profil erst, während die Meldung offen ist, wird das Monster darin ausgetauscht (26.12.2026)
+      if (!monsterHorcht && M && M.beiAenderung) { monsterHorcht = true; M.beiAenderung(() => document.querySelectorAll('.zm-bild').forEach(b => { const h = monsterBild(); if (h) b.innerHTML = h; })); }
+      const d = M && M.zeichenDaten ? M.zeichenDaten({}) : {};
       return monsterStage(Object.assign({}, d, { blink: true, size: 96, deko: 0, expr: 'freude' }));
     } catch (e) { return ''; }
   }
@@ -110,5 +114,5 @@
     });
   }
 
-  window.ZMeldung = { version: '1.0.0', frage, einfuehrung, schliessen, offen: () => !!offenEl, css: CSS };
+  window.ZMeldung = { version: '1.1.0', frage, einfuehrung, schliessen, offen: () => !!offenEl, css: CSS };
 })();

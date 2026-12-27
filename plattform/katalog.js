@@ -67,7 +67,7 @@ window.KATALOG = [
   {
     id: 'vorzeichen-labor',
     // Pflicht-Aufträge (plattform/auftrag.js): Bereiche wie in plattform/stufen.js des Spiels; „deine Stufe“ = die Stufe, an der das Kind gerade arbeitet
-    auftragBereiche: [{ id: 'v', name: 'Vorzeichen-Labor', stufen: ['Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Monster'] }],
+    auftragBereiche: [{ id: 'v', name: 'Vorzeichen-Labor', stufen: ['Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Monster', 'Drei Zahlen'] }],
     icon: 'vorzeichen-labor/icons/icon-192.png',        // App-Icon (Seitenleiste des Lehrkraft-Bereichs)
     titel: 'Vorzeichen-Labor',
     kurz: 'Vorzeichen-Labor',
@@ -225,7 +225,7 @@ window.ZAHLORAMA_INFO = {
     'kontospiel': { teile: [
       { titel: 'Negative Zahlen addieren und subtrahieren', ab: 6, zweck: 'Entdecken und Verstehen', punkte: ['Guthaben- und Schuldenkarten nehmen oder abgeben, den Kontostand am Zahlenstrahl verfolgen', 'Vier Stufen: Mit Sicherheitsnetz → Karten allein legen → Rechnen und prüfen → Kopfrechnen'] }] },
     'vorzeichen-labor': { teile: [
-      { titel: 'Multiplikation mit negativen Zahlen', ab: 6, zweck: 'Entdecken', punkte: ['Das eigene Monster springt auf dem Zahlenstrahl. Die Kinder füllen eine Regel-Tafel und finden die Vorzeichenregel selbst.', 'Vier Stufen von „Mit Sicherheitsnetz“ bis „Ohne Roboter“'] }] },
+      { titel: 'Multiplikation mit negativen Zahlen', ab: 6, zweck: 'Entdecken', punkte: ['Das eigene Monster springt auf dem Zahlenstrahl. Die Kinder füllen eine Regel-Tafel und finden die Vorzeichenregel selbst.', 'Fünf Stufen von „Mit Sicherheitsnetz“ über „Ohne Monster“ bis „Drei Zahlen“ (Minus zählen)'] }] },
     'prozent-laden': { kurz: 'Die Prozent-Welt hat drei Orte: Werkstatt, Kaufhaus und den eigenen Laden. Die Kinder ordnen immer zuerst, was gegeben und was gesucht ist. Prozent-Coins aus dem Laden fließen in die Einrichtung, Erfahrung in das Monster.', teile: [
       { titel: 'Werkstatt: Was ist Prozent?', ab: 7, zweck: 'Entdecken und Verstehen', punkte: ['8 Stationen: Hunderterfeld, das Ganze ist 100 %, Teil und Ganzes, wichtige Anteile, G p W ordnen, Dreisatz, Faktor, Formel-Dreieck', 'Ausprobieren, drei Fragen, dann ein Merksatz fürs Werkstattheft. Keine Prozent-Coins, kein Zeitdruck.', 'Die Stationen 6 bis 8 gibst du frei (Vorgaben).'] },
       { titel: 'Kaufhaus: Prozentwert, Grundwert, Prozentsatz', ab: 7, zweck: 'Üben', punkte: ['Drei Abteilungen: W (Rabattschilder), G (Inventur), p (Preistafel)', 'Je vier Stufen nacheinander, von „Mit Sicherheitsnetz“ bis Sachaufgaben. Geschafft: mindestens 7 Punkte, höchstens 3 Aufgaben mit Hilfe.', 'Rechnen mit Dreisatz, Formel-Dreieck, Faktor oder Prozentstreifen, Taschenrechner immer dabei'] },

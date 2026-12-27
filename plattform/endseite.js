@@ -1,6 +1,6 @@
 /* =========================================================================
    Zahlorama – Endseite der normalen Spiele (nicht MuDiverse)
-   Datei: plattform/endseite.js · Version 1.5.0 (26.12.2026: optional „wort“ und „satz“; 1.4.0: XP für das eigene Monster)
+   Datei: plattform/endseite.js · Version 1.6.0 (27.12.2026: eigenes Monster vor seiner Kulisse oben auf der Karte · 1.5.0 26.12.2026: optional „wort“ und „satz“; 1.4.0: XP für das eigene Monster)
 
    Alle normalen Spiele zeigen am Ende einer Runde dieselbe Seite:
    Lob mit Namen · große Zahl „x von y richtig“ · ein Lob-Satz mit 🔊 · höchstens drei Knöpfe.
@@ -107,6 +107,10 @@
     ':host(.kontrast) button.k.haupt{background:#0039a6}',
     'button:active{transform:translateY(2px)}',
     'button:focus-visible{outline:4px solid #f59e0b;outline-offset:3px}',
+    /* Eigenes Monster vor seiner Kulisse, im Breitformat (1.6.0) */
+    '.mb{width:100%;aspect-ratio:1800/760;border-radius:20px;overflow:hidden;margin:calc(-8px*var(--f)) 0 14px;box-shadow:0 4px 14px rgba(30,40,80,.16)}',
+    '.mb .mstage{width:100%;height:100%}',
+    ':host(.kontrast) .mb{box-shadow:none;border:3px solid #000}',
     /* Hinweis zur Stufe (plattform/stufen.js) */
     '.hw-z{margin:0 0 16px}.hw{display:inline-block;padding:8px 16px;border-radius:999px;font-weight:800;font-size:calc(16px*var(--f));line-height:1.3;background:#e0e7ff;color:#1e3a8a}',
     '.hw.neu,.hw.sicher{background:#dcfce7;color:#14532d}.hw.geschafft{background:#ffedd5;color:#7c2d12}',
@@ -135,7 +139,9 @@
     '@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(420px) rotate(540deg)}}',
     /* Kleine Handys: kleinerer Ring, weniger Abstand */
     '@media (max-height:640px) and (orientation:portrait){.karte{padding:20px 16px 16px}.ring{width:calc(150px*var(--f));margin:12px auto 6px}.zahl{font-size:min(calc(58px*var(--f)),38cqw)}h1{font-size:calc(26px*var(--f))}.satz{margin:4px 0 14px;font-size:calc(17px*var(--f))}button.k{min-height:calc(50px*var(--f))}}',
-    /* Querformat mit wenig Höhe: Zahl neben dem Text */
+    '@media (max-height:640px) and (orientation:portrait){.mb{width:78%;margin:0 auto 10px}}',
+    /* Querformat mit wenig Höhe: Zahl neben dem Text (dort ohne Monster-Bild, kein Platz) */
+    '@media (orientation:landscape) and (max-height:520px){.mb{display:none}}',
     '@media (orientation:landscape) and (max-height:520px){.karte{max-width:720px;display:grid;grid-template-columns:auto 1fr;column-gap:24px;align-items:center;text-align:left;padding:18px}',
     '.ring{grid-row:1/4;width:calc(150px*var(--f));margin:0}h1{font-size:calc(26px*var(--f))}.satz{justify-content:flex-start;margin:6px 0 14px}.knoepfe{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}'
   ].join('');
@@ -160,9 +166,11 @@
 
     var U = 2 * Math.PI * 80, ziel = U * (1 - anteil);
     var vorlesen = titel + ' Du hast ' + richtig + ' von ' + gesamt + ' Aufgaben ' + wort + '. ' + satz + (hw ? ' ' + hw.text : '');
-    root.innerHTML = '<style>' + CSS + (window.ZVorlesen ? ZVorlesen.css : '') + '</style>' +
+    var mcss = document.getElementById('mstage-css');   // Monster-Zeichnung (kern/monster.js) auch im Shadow DOM
+    root.innerHTML = '<style>' + CSS + (window.ZVorlesen ? ZVorlesen.css : '') + (mcss ? mcss.textContent : '') + '</style>' +
       '<div class="grund"><div class="karte" role="dialog" aria-modal="true" aria-labelledby="t">' +
       '<div class="konfetti" aria-hidden="true"></div>' +
+      monsterBuehne(anteil) +
       '<h1 id="t">' + esc(titel) + '</h1>' +
       '<div class="ring" role="img" aria-label="' + richtig + ' von ' + gesamt + ' ' + esc(wort) + '">' +
       '<svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="zverlauf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>' +
@@ -193,6 +201,15 @@
     if (xpWartet && Date.now() - xpWartet.t < 8000) xp(xpWartet.x);
     xpWartet = null;
     return { titel: titel, satz: satz, vorlesen: vorlesen };
+  }
+  /* Eigenes Monster jubelt vor seiner Kulisse (27.12.2026, Wunsch Tobias: Kulisse öfter zeigen). Nur wenn das Spiel
+     kern/monster.js und kern/monster-profil.js geladen hat; sonst bleibt die Seite wie bisher. */
+  function monsterBuehne(anteil) {
+    try {
+      var M = window.MonsterProfil; if (!M || typeof monsterStage !== 'function') return '';
+      var expr = anteil >= 0.8 ? 'jubel' : anteil >= 0.5 ? 'freude' : 'aufmuntern';
+      return '<div class="mb" aria-hidden="true">' + monsterStage(Object.assign({}, M.zeichenDaten({}), { blink: true, deko: 0, expr: expr })) + '</div>';
+    } catch (e) { return ''; }
   }
   function knoepfeBinden() {
     Array.prototype.forEach.call(root.querySelectorAll('button.k'), function (b) {
@@ -242,5 +259,5 @@
     if (host && host.parentNode) host.parentNode.removeChild(host);
     host = root = null; jetzt = null;
   }
-  window.ZEndseite = { zeigen: zeigen, schliessen: schliessen, auftrag: auftrag, xp: xp, offen: function () { return !!host; }, version: '1.5.0' };
+  window.ZEndseite = { zeigen: zeigen, schliessen: schliessen, auftrag: auftrag, xp: xp, offen: function () { return !!host; }, version: '1.6.0' };
 })();

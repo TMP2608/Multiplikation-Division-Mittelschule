@@ -3,11 +3,11 @@
 // und nimmt nur ohne Internet die zuletzt gespeicherte Fassung.
 // Anfragen an Firebase (andere Adresse) werden NIE zwischengespeichert.
 // Ordner: jedes Spiel in einem eigenen Ordner neben plattform.html, App-Icons im Unterordner icons/.
-const CACHE = 'mudi-1.95.3';
+const CACHE = 'mudi-1.101.0';
 const CORE = ['./', './index.html', './config.js',
   // Lernplattform
   './plattform.html', './plattform/kern.js', './plattform/katalog.js', './plattform/rahmen.js', './plattform/app.js', './plattform/ds.css', './plattform/style.css',
-  './plattform/icons.js', './plattform/symbole.js', './plattform/einstellungen.js', './plattform/qrcode.js', './plattform/lernstand.js', './plattform/fehler.js', './plattform/manifest.webmanifest', './plattform/icons/favicon.svg', './plattform/icons/icon.svg', './plattform/icons/icon-192.png', './plattform/icons/icon-512.png', './plattform/icons/apple-touch-icon-180.png', './plattform/sperre.js', './plattform/endseite.js', './plattform/spiele.css', './plattform/kopfleiste.js', './plattform/stufen.js', './plattform/stufen-lehrkraft.js', './plattform/spielkern.js', './plattform/vorgaben-lehrkraft.js', './plattform/auswertung-lehrkraft.js', './plattform/auftrag.js', './plattform/vorlesen.js', './plattform/meldung.js', './plattform/weltstart.js', './kontospiel/auswertung.js', './zehneruebergang/auswertung.js', './vorzeichen-labor/auswertung.js', './prozent-laden/auswertung.js', './bruch-pizzeria/auswertung.js',
+  './plattform/icons.js', './plattform/symbole.js', './plattform/einstellungen.js', './plattform/qrcode.js', './plattform/lernstand.js', './plattform/fehler.js', './plattform/manifest.webmanifest', './plattform/icons/favicon.svg', './plattform/icons/icon.svg', './plattform/icons/icon-192.png', './plattform/icons/icon-512.png', './plattform/icons/apple-touch-icon-180.png', './plattform/sperre.js', './plattform/endseite.js', './plattform/spiele.css', './plattform/kopfleiste.js', './plattform/stufen.js', './plattform/stufen-lehrkraft.js', './plattform/spielkern.js', './plattform/vorgaben-lehrkraft.js', './plattform/auswertung-lehrkraft.js', './plattform/auftrag.js', './plattform/vorlesen.js', './plattform/meldung.js', './plattform/einfuehrung.js', './plattform/ladebild.js', './plattform/weltstart.js', './kontospiel/auswertung.js', './zehneruebergang/auswertung.js', './vorzeichen-labor/auswertung.js', './prozent-laden/auswertung.js', './bruch-pizzeria/auswertung.js',
   // Verwaltung (Plattform-Betrieb)
   './verwaltung/', './verwaltung/index.html', './verwaltung/app.js', './verwaltung/verwaltung.css',
   // Monster-Bausteine (gemeinsam für alle Monster-Spiele)

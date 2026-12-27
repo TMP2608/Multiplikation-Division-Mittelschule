@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Obststand – Gleichungs-Waage</title>
 <link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
-<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script><script src="../plattform/weltstart.js"></script>
+<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/einfuehrung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script><script src="../plattform/weltstart.js"></script>
 <style>
 :root{--ink:#24393f;--leise:#5d7275;--karte:#fffdf8;--holz:#e2c095;--gruen:#48806a;--plus:#2876c8;--minus:#c23a2e;--f:var(--pe-schrift-faktor,1)}
 *{box-sizing:border-box}
@@ -124,6 +124,7 @@ button:active:not(:disabled){transform:translateY(2px)}
 @media (prefers-reduced-motion:reduce){.bew{transition:none}}
 [data-pe-bewegung="wenig"] .bew{transition:none}
 .nurleser{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+html.ze-an #app .auftrag,html.ze-an #app .monster .blase{visibility:hidden}
 </style>
 </head>
 <body>
@@ -135,10 +136,10 @@ button:active:not(:disabled){transform:translateY(2px)}
 <script src="../plattform/sperre.js"></script>
 <script src="../plattform/einstellungen.js"></script>
 <script src="../plattform/endseite.js"></script>
-<script src="../kern/monster-teile.js"></script>
-<script src="../kern/monster.js"></script>
+<script src="../kern/monster-plumi.js"></script><script src="../kern/monster-pizza.js"></script><script src="../kern/monster-wuerfel.js"></script><script src="../kern/monster-teile.js"></script>
+<script src="../kern/monster.js"></script><script src="../kern/monster-szenen.js"></script>
 <script src="../kern/muenzen.js"></script>
-<script src="../kern/monster-profil.js"></script>
+<script src="../kern/monster-profil.js"></script><script src="../plattform/ladebild.js"></script><script src="../kern/umkleiden-knopf.js"></script>
 <script src="mathe.js"></script>
 <script src="spiel.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('../sw.js').catch(() => {});</script>

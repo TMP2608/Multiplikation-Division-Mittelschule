@@ -230,13 +230,16 @@
     }
     return null;
   }
-  function kindMonsterHTML(code, sync) {
-    if (typeof monsterStage !== 'function') return '';
-    const m = kindMonsterDaten(code, sync); if (!m) return '';
-    return '<div class="kind-monster"><div class="km-buehne">' + monsterStage({ look: m.look, level: m.level, stage: m.stage, form: m.form, merk: m.merk, blink: true, cls: m.anim ? 'manim-' + m.anim : '', size: 84, deko: 6 }) + '</div>'
-      + '<div class="km-text"><div class="gross">Dein Monster wartet auf dich!</div><div class="leise">Level ' + m.level + ' · ' + esc(STAGE_NAMES[m.stage != null ? m.stage : stageFor(m.level)]) + '</div>'
+  /* Kinder-Startseite als Bühne (27.12.2026, Wunsch Tobias „breites Kopfbild“): oben über die ganze Breite die Kulisse
+     mit dem Monster groß darauf, Begrüßung und „Monster-Heim“ daneben. Ohne Monster-Daten nur die Begrüßung. */
+  function kindMonsterHTML(code, sync, name) {
+    const hallo = '<h1>' + (name ? 'Hallo ' + esc(name) + '!' : 'Hallo!') + '</h1>';
+    if (typeof monsterStage !== 'function') return hallo;
+    const m = kindMonsterDaten(code, sync); if (!m) return hallo;
+    return '<section class="kind-buehne"><div class="kb-bild" aria-hidden="true">' + monsterStage({ look: m.look, level: m.level, stage: m.stage, form: m.form, merk: m.merk, blink: true, cls: m.anim ? 'manim-' + m.anim : '', size: 84, deko: 6 }) + '</div>'
+      + '<div class="kb-text">' + hallo + '<div class="kb-sub">Dein Monster wartet auf dich!</div><div class="leise">Level ' + m.level + ' · ' + esc(STAGE_NAMES[m.stage != null ? m.stage : stageFor(m.level)]) + '</div>'
       + (m.rang ? '<div class="km-rang">' + ['🥉 Bronze', '🥈 Silber', '🥇 Gold', '💎 Diamant', '👑 Meister'][m.rang - 1] + ' im MuDiverse</div>' : '')
-      + '<div class="km-knoepfe"><a class="knopf primaer" href="umkleide/index.html">🏠 Monster-Heim</a></div></div></div>';
+      + '<div class="km-knoepfe"><a class="knopf primaer" href="umkleide/index.html">🏠 Monster-Heim</a></div></div></section>';
   }
   async function kindStart() {
     const s = kindSitzung(); if (!s) { location.hash = '#/'; return; }
@@ -280,8 +283,7 @@
       <header class="kopf"><span class="titel">Lernplattform</span>
         <div class="rechts"><span class="info"><span class="breit">Dein Code: </span><span class="code">${esc(C.fmtCode(s.code))}</span></span><button class="klein" id="weg">Abmelden</button></div></header>
       <main>
-        <h1>${name ? 'Hallo ' + esc(name) + '!' : 'Hallo!'}</h1>
-        ${kindMonsterHTML(s.code, sync)}
+        ${kindMonsterHTML(s.code, sync, name)}
         ${notiz ? '<div class="hinweis">' + esc(notiz) + '</div>' : ''}
         ${auftrag ? `<div class="heute-karte"><div class="text"><div style="color:#185fa5;font-size:.95rem;font-weight:600">Heute</div>
             <div class="gross">${esc(auftrag.text || spiel(auftrag.spiel).titel)}</div></div>
@@ -1091,7 +1093,7 @@
   /* ----- Kinder ----- */
   function tabKinder() {
     const ks = kinder(), D = L.daten, mitCode = ks.filter(k => k.code);
-    const mgmt = '<div class="cl-mgmt"><button class="tbtn primary" id="neuKinder">' + ic('person-add') + '<span>Kinder hinzufügen</span></button>' + (C.K.sid && C.tPerm('kids_manage') ? '<button class="tbtn" id="holen">' + ic('arrow-switch') + '<span>Aus der Schule holen</span></button>' : '') + (mitCode.length ? '<button class="tbtn" id="drucken">' + ic('file') + '<span>Anmelde-Codes drucken</span></button>' : '') + '</div>';
+    const mgmt = '<div class="cl-mgmt"><button class="tbtn primary" id="neuKinder">' + ic('person-add') + '<span>Kinder hinzufügen</span></button>' + (C.K.sid && C.tPerm('kids_manage') ? '<button class="tbtn" id="holen">' + ic('arrow-switch') + '<span>Aus der Schule holen</span></button>' : '') + (mitCode.length ? '<button class="tbtn" id="drucken">' + ic('file') + '<span>Anmelde-Codes drucken</span></button>' : '') + (mitCode.length ? '<button class="tbtn" id="schaufenster">' + ic('device-desktop') + '<span>Monster-Schaufenster</span></button>' : '') + '</div>';
     if (!ks.length) return '<div class="dash"><div class="dbhead"><div><h2>' + esc(C.K.T.className) + '</h2><p class="dbsub">Kinder</p></div></div>'
       + panel('Noch keine Kinder', 'Lege Kinder an – jedes bekommt einen 8-stelligen Code für die Anmeldung.', mgmt) + '</div>';
     const S = L.sync && L.sync.klasse === C.K.id ? L.sync : null;
@@ -1126,7 +1128,7 @@
   const KS_STUFEN = ['', 'Mit Sicherheitsnetz', 'Karten allein legen', 'Rechnen und prüfen', 'Kopfrechnen'];
   const KS_ZIEL = 7;   // wie im Kontospiel: ab 7 Punkten und höchstens 3 Runden mit Hilfe ist eine Stufe geschafft
   const UZ_ART = { plus: 'Plus', minus: 'Minus', gemischt: 'Plus und Minus' };
-  const RL_STUFEN = ['', 'Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Monster'];   // Vorzeichen-Labor: geschafft ab 7 Punkten und höchstens 3 Aufgaben mit Hilfe
+  const RL_STUFEN = ['', 'Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Monster', 'Drei Zahlen'];   // Vorzeichen-Labor: geschafft ab 7 Punkten und höchstens 3 Aufgaben mit Hilfe
   // Monster-Spiele (MuDi und PluMi): Insel, Welt und Sterne aus dem Kurzprofil (sync/<Code>/games/<id>)
   function monsterStand(d, id, st) {
       const g = d.sync[id] || null, pos = (g && g.pos) || (st && st.pos) || null, ausListe = !(g && g.pos) && !!(st && st.pos);
@@ -1160,10 +1162,10 @@
       const z0 = ps[0].z || {}, stufe = +z0.stufe || 0, inStufe = ps.filter(r => +(r.z || {}).stufe === stufe && !(r.z || {}).abgebrochen);
       const bereitZ = z => z.bereit != null ? !!z.bereit : (+z.punkte || 0) >= 7 && (+z.hilfe || 0) <= 3;
       const best = inStufe.reduce((a, r) => Math.max(a, +(r.z || {}).punkte || 0), 0), geschafft = inStufe.some(r => bereitZ(r.z || {})), von = (inStufe[0] && (inStufe[0].z || {}).anzahl) || z0.anzahl || 0;
-      const punkte = '<span class="ku-dots" aria-label="Stufe ' + stufe + ' von 4">' + [1, 2, 3, 4].map(n => '<i class="' + (n < stufe ? 'ok' : n === stufe ? 'on' : '') + '"></i>').join('') + '</span>';
-      return { zuletzt: ps[0].t, html: '<div class="ku-ort"><span>Stufe ' + stufe + ' von 4 ' + punkte + '</span><b>' + esc(RL_STUFEN[stufe] || '–') + '</b></div>'
+      const punkte = '<span class="ku-dots" aria-label="Stufe ' + stufe + ' von 4">' + [1, 2, 3, 4, 5].map(n => '<i class="' + (n < stufe ? 'ok' : n === stufe ? 'on' : '') + '"></i>').join('') + '</span>';
+      return { zuletzt: ps[0].t, html: '<div class="ku-ort"><span>Stufe ' + stufe + ' von 5 ' + punkte + '</span><b>' + esc(RL_STUFEN[stufe] || '–') + '</b></div>'
         + (inStufe.length ? zeile('Bestwert', best + (von ? ' von ' + von : '') + ' Punkte') + balken(best, von || 10) : zeile('Bestwert', 'noch keine fertige Runde'))
-        + (geschafft && stufe < 4 ? '<p class="ku-hint ok">' + ic('check') + ' Stufe geschafft – bereit für Stufe ' + (stufe + 1) + '</p>' : '')
+        + (geschafft && stufe < 5 ? '<p class="ku-hint ok">' + ic('check') + ' Stufe geschafft – bereit für Stufe ' + (stufe + 1) + '</p>' : '')
         + zeile('Runden', ps.length) };
     },
     'prozent-laden': d => {
@@ -1449,10 +1451,40 @@
     return '<details class="pf-sync"' + (probleme ? ' open' : '') + '><summary>' + ic('sync') + '<b>Abgleich mit den Spielen</b>' + etikett + '<span class="dbmuted">' + zeit + '</span></summary><div class="pf-sync-in">' + inhalt + '</div></details>';
   }
   function kindNach(key) { return kinder().find(k => k.key === key); }
+  /* Monster-Schaufenster (27.12.2026, Wunsch Tobias): Die Lehrkraft zeigt am Beamer die Monster der Klasse, jedes vor
+     seiner Kulisse, darunter Vorname und Level. Daten: Kurzprofil sync/<Code>/it (schreibt kern/monster-profil.js),
+     liest die Lehrkraft ohnehin. Keine neuen Datenrechte. Kinder ohne Monster-Daten erscheinen nicht. */
+  async function schaufenster() {
+    const ks = kinder().filter(k => k.code);
+    const ov = document.createElement('div'); ov.className = 'sf'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Monster-Schaufenster');
+    ov.innerHTML = '<div class="sf-kopf"><h2>Unsere Monster</h2><span class="sf-klasse">Klasse ' + esc(C.K.T.className) + '</span>'
+      + '<button class="sf-k" data-sf="voll" type="button">' + ic('device-desktop') + '<span>Vollbild</span></button><button class="sf-k" data-sf="zu" type="button" aria-label="Schließen">' + ic('x') + '</button></div>'
+      + '<div class="sf-raster"><p class="sf-leer">⏳ Die Monster werden geholt …</p></div>';
+    document.body.appendChild(ov);
+    const zu = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); ov.remove(); document.removeEventListener('keydown', taste); };
+    const taste = e => { if (e.key === 'Escape' && !document.fullscreenElement) zu(); };
+    document.addEventListener('keydown', taste);
+    ov.addEventListener('click', e => { const b = e.target.closest('[data-sf]'); if (!b) return;
+      if (b.dataset.sf === 'zu') zu(); else if (ov.requestFullscreen) { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else ov.requestFullscreen().catch(() => {}); } });
+    const its = {}; let i = 0;
+    const arbeiter = async () => { while (i < ks.length) { const k = ks[i++]; try { its[k.code] = await C.cTry('sync/' + k.code + '/it'); } catch (e) { its[k.code] = null; } } };
+    await Promise.all([arbeiter(), arbeiter(), arbeiter(), arbeiter()]);
+    if (!ov.isConnected) return;
+    const vorname = n => String(n || '').trim().split(/\s+/)[0] || 'Kind';
+    const karten = ks.map(k => { const m = kindMonsterAlt('', { it: its[k.code] }); if (!m) return null; return { k, m }; }).filter(Boolean)
+      .sort((a, b) => vorname(a.k.name).localeCompare(vorname(b.k.name), 'de'));
+    const r = ov.querySelector('.sf-raster');
+    if (!karten.length) { r.innerHTML = '<p class="sf-leer">Noch hat kein Kind ein Monster. Sobald die Kinder spielen, erscheinen ihre Monster hier.</p>'; return; }
+    r.innerHTML = karten.map(({ k, m }) => '<figure class="sf-karte"><div class="sf-bild">' + monsterStage({ look: m.look, level: m.level, stage: m.stage, form: m.form, merk: m.merk, blink: true, cls: m.anim ? 'manim-' + m.anim : '', deko: 0 }) + '</div>'
+      + '<figcaption><b>' + esc(vorname(k.name)) + '</b><span>Level ' + m.level + '</span></figcaption></figure>').join('');
+    const ohne = ks.length - karten.length;
+    if (ohne) r.insertAdjacentHTML('beforeend', '<p class="sf-fuss">' + (ohne === 1 ? '1 Kind hat' : ohne + ' Kinder haben') + ' noch kein Monster.</p>');
+  }
   function bindKinder() {
     $('#neuKinder').addEventListener('click', kinderNeuModal);
     const ab = $('#abgleich'); if (ab) ab.addEventListener('click', () => abgleichen(false, { bruecke: true }));
     const dr = $('#drucken'); if (dr) dr.addEventListener('click', () => codesDrucken());
+    const sf = $('#schaufenster'); if (sf) sf.addEventListener('click', () => schaufenster());
     $$('[data-kind]').forEach(b => b.addEventListener('click', () => kindUebersicht(kindNach(b.dataset.kind))));
     $$('[data-umben]').forEach(b => b.addEventListener('click', () => umbenennen(kindNach(b.dataset.umben))));
     $$('[data-weg]').forEach(b => b.addEventListener('click', () => entfernen(kindNach(b.dataset.weg))));

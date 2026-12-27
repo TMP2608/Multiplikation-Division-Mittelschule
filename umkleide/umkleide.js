@@ -171,7 +171,7 @@
               : '<span class="preis">' + muenze('monster', 38) + fmt(P) + '</span><button class="knopf" data-kauf="' + f + '"' + (S.geld.monster < P ? ' disabled' : '') + '>Kaufen</button>') + '</div>'; }).join('') + '</div>';
       const PK = MS ? MS.PREIS : 500, own = new Set(S.own), szenen = COS.map((c, i) => i).filter(i => COS[i].s === 'bg' && COS[i].szene && !COS[i].off);
       inhalt += '<h3 class="lh">🖼️ Kulissen</h3><div class="raster">' + szenen.map(i => { const c = COS[i], id = MP.idVon(i), hat = own.has(id);
-        return '<div class="ware"><span class="szb" style="' + kulisseCSS(c) + '"></span><b>' + esc(c.n) + '</b>'
+        return '<div class="ware">' + (hat ? '<span class="szb" style="' + kulisseCSS(c) + '"></span>' : '<button class="szb szb-k" type="button" data-sehk="' + esc(id) + '" aria-label="' + esc(c.n) + ' ansehen" style="' + kulisseCSS(c) + '"><span>👀 Ansehen</span></button>') + '<b>' + esc(c.n) + '</b>'
           + (hat ? (S.look.bg === i ? '<span class="hat">✓ ist dein Zimmer</span>' : '<span class="hat">✓ gehört dir</span><button class="knopf zweit" data-item="' + esc(id) + '">Anziehen</button>')
             : '<span class="preis">' + muenze('monster', 38) + fmt(PK) + '</span><button class="knopf" data-kaufk="' + esc(id) + '"' + (S.geld.monster < PK ? ' disabled' : '') + '>Kaufen</button>') + '</div>'; }).join('') + '</div>';
     } else {
@@ -222,7 +222,7 @@
   /* ---------- Rückfrage ---------- */
   function frageHTML() {
     const f = ui.frage;
-    return '<div class="dunkel" style="z-index:15"><div class="frage" role="alertdialog"><h3>' + f.titel + '</h3><p>' + f.text + '</p><div class="reihe"><button class="knopf zweit" data-a="nein">' + (f.nein || 'Lieber nicht') + '</button><button class="knopf" data-a="ja">' + (f.ja || 'Ja') + '</button></div></div></div>';
+    return '<div class="dunkel" style="z-index:15"><div class="frage' + (f.bild ? ' breit' : '') + '" role="alertdialog"><h3>' + f.titel + '</h3>' + (f.bild ? '<div class="vorschau" aria-hidden="true">' + f.bild + '</div>' : '') + '<p>' + f.text + '</p><div class="reihe"><button class="knopf zweit" data-a="nein">' + (f.nein || 'Lieber nicht') + '</button>' + (f.tun ? '<button class="knopf" data-a="ja">' + (f.ja || 'Ja') + '</button>' : '') + '</div></div></div>';
   }
   let toastT = 0;
   function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('an'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('an'), 2600); }
@@ -249,6 +249,15 @@
       if (S.geld.monster < P) { toast('Dafür fehlen dir noch ' + fmt(P - S.geld.monster) + ' Monster-Coins.'); return; }
       ui.frage = { titel: esc(FORM_BODY[f].n) + ' kaufen?', text: 'Das kostet ' + fmt(P) + ' Monster-Coins. Danach hast du noch ' + fmt(S.geld.monster - P) + '.', ja: 'Ja, kaufen!',
         tun: () => { if (MP.kaufeForm(f)) { MP.anziehen({ form: f }); toast('Neue Form: ' + FORM_BODY[f].n + '!'); } } };
+      return zeichne();
+    }
+    if (d.sehk) {   // Kulisse vor dem Kauf ansehen: das eigene Monster steht schon darin (27.12.2026)
+      const id = d.sehk, i = MP.indexVon(id), c = COS[i], P = MS ? MS.PREIS : 500, genug = S.geld.monster >= P;
+      let bild = ''; try { bild = monsterStage(MP.zeichenDaten({ look: Object.assign({}, S.look, { bg: i }), blink: true, deko: 0, expr: 'freude' })); } catch (e) { /* ohne Bild */ }
+      ui.frage = { titel: esc(c.n), bild, nein: 'Schließen',
+        text: genug ? 'So sieht dein Monster darin aus! Die Kulisse kostet ' + fmt(P) + ' Monster-Coins. Danach hast du noch ' + fmt(S.geld.monster - P) + '.'
+          : 'So sieht dein Monster darin aus! Die Kulisse kostet ' + fmt(P) + ' Monster-Coins. Dir fehlen noch ' + fmt(P - S.geld.monster) + '. Spiel weiter und spar dafür!',
+        ja: 'Kaufen!', tun: genug ? () => { if (MP.kaufeKulisse(id)) { MP.anziehen({ eq: { bg: id } }); toast('Neue Kulisse: ' + c.n + '!'); } } : null };
       return zeichne();
     }
     if (d.kaufk) {

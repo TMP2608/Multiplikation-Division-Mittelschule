@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Lernspiel zu Brüchen in einer Pizzeria: Brüche verstehen, erweitern, kürzen und vergleichen, addieren und subtrahieren, unechte Brüche und gemischte Zahlen, Zahlenstrahl als Lieferroute und Malnehmen mit der Partypizza.">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
-<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script>
+<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/einfuehrung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
@@ -567,6 +567,8 @@ button.pz-chip{cursor:pointer;border-color:#b9a8ee}
 .pzk-c{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#2b2a35!important;margin-top:4px}
 @media (max-width:700px){.pz-wort{display:none}.pz-gross{font-size:22px;min-height:66px;padding:6px 16px}.pz-k2{min-height:66px;font-size:19px;padding:0 12px}.pz-blase{left:auto;right:8px;top:8px;max-width:60%;font-size:16px}.pz-blase::before{display:none}.pz-bar{width:54px}.pz-chip{font-size:17px;min-height:42px;padding:2px 10px}}
 @media (orientation:portrait){.pz-raum svg.ze-raum{max-height:none}}
+html.ze-an #mon .mblase{visibility:hidden}
+body.at-home #nochmalKopf,body.at-page #nochmalKopf,html.ze-an #nochmalKopf{display:none}
 </style>
 </head>
 <body>
@@ -578,6 +580,7 @@ button.pz-chip{cursor:pointer;border-color:#b9a8ee}
     <span class="zr-chip" id="hudRound"><span class="lang">Aufgabe </span><span id="hudNr">1/10</span></span>
     <span class="zr-chip" id="hudPkt">0 Punkte</span>
     <button class="zr-chip" id="logBtn" aria-label="Meine Lösungen">Lösungen</button>
+    <button class="zr-chip" id="nochmalKopf" aria-label="Zeig's mir nochmal" title="Zeig's mir nochmal">↺ <span class="zr-weg">Zeig's mir nochmal</span></button>
   </div>
   <button id="gear" class="zr-rund" hidden aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
 </header>
@@ -669,7 +672,7 @@ button.pz-chip{cursor:pointer;border-color:#b9a8ee}
 <script src="../kern/monster.js"></script>
 <script src="../kern/monster-szenen.js"></script>
 <script src="../kern/muenzen.js"></script>
-<script src="../kern/monster-profil.js"></script>
+<script src="../kern/monster-profil.js"></script><script src="../plattform/ladebild.js"></script>
 <script src="../kern/umkleiden-knopf.js"></script>
 <script src="../kern/einrichten.js"></script>
 <script src="pizzeria-raum.js"></script>
@@ -678,7 +681,7 @@ button.pz-chip{cursor:pointer;border-color:#b9a8ee}
 <script>
 'use strict';
 {
-const SPIEL_ID='bruch-pizzeria',SPIEL_NAME='Bruch-Pizzeria',SPIEL_VERSION='3.10.0';
+const SPIEL_ID='bruch-pizzeria',SPIEL_NAME='Bruch-Pizzeria',SPIEL_VERSION='3.12.0';
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Vorgabe (Kopie auf dem Gerät), Lizenzsperre */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL_ID,name:SPIEL_NAME,version:SPIEL_VERSION,postausgangKey:c=>'bp_out_v1:'+c,nameKey:c=>'bp_name:'+c,vorgabeKey:c=>'bp_vg_v1:'+c,
   beiName:()=>{if(atHome())renderMenu()},
@@ -994,7 +997,27 @@ function render(){
     if(w.art=='key')el=w.v=='ok'?$('aktion'):document.querySelector(`#bed [data-k="${w.v}"]`);else if(w.art=='wahl')el=document.querySelector(`#bed [data-w="${CSS.escape(String(w.v))}"]`);
     else if(w.art=='ans')el=$('eq');else if(w.art=='fertig')el=$('aktion');
     if(el){el.classList.remove('wackel');void el.offsetWidth;el.classList.add('wackel')}}
+  uebungGuide(t,D,a);
 }
+/* Einführung mit dem eigenen Monster (3.11.0): In der 1. Übungsaufgabe führt das Monster wie im Kontospiel
+   (gemeinsamer Baustein plattform/einfuehrung.js). Die 2. Übungsaufgabe macht das Kind allein. */
+function uebungGuide(t,D,a){
+  if(!window.ZEinfuehrung)return;
+  if(!S||!t||t.introNr!=1||!$('seite').hidden){if(!bpSatz)ZEinfuehrung.aus();return}
+  const st=a.done?null:a.steps[a.si];
+  let text,tun,ziel;
+  if(a.done){text=['Gut gemacht! So geht das.',D.ende?wt(D.ende,t,a):''].filter(Boolean).join(' ');tun='Tippe auf „'+$('aktion').textContent.trim()+'“.';ziel=()=>$('aktion')}
+  else{const m=st&&st.mon?wert(st.mon,a):'';
+    text=[a.si==0&&D.start?wt(D.start,t,a):'',m||(a.si==0?'Diese Aufgabe machen wir zusammen.':'Gut! Jetzt kommt der nächste Schritt.')].filter(Boolean).join(' ');
+    tun=st?wert(st.text,a):'';
+    ziel=()=>{const z=document.querySelector('#bed .ziel');if(z)return z;if(!st)return null;
+      if(st.typ=='zahl')return String(a.v[a.fokus]||'')&&!$('aktion').disabled?$('aktion'):$('eq');if(st.typ=='tippen')return $('tisch');return document.querySelector('#bed .knoepfe')}}
+  ZEinfuehrung.zeigen({id:S.i+'|'+(a.done?'fertig':a.si),text,tun,ziel,auch:!a.done&&st&&st.typ=='zahl'?['#eq']:[],beiSkip:uebungUeberspringen,
+    meiden:[['#eq',50],['#bed .pad',45],['#bed .knoepfe',45],['#tisch',6],['#aktion',35],['#say',10]],sprechen:(x,el)=>sprechText(el)});
+  if(!a.done&&a.msg&&!a.msg.gut)ZEinfuehrung.fehler(a.msg.t);
+  else ZEinfuehrung.fehler(a.done?'':a.hilfeTexte.join(' '),'hinweis');
+}
+function uebungUeberspringen(){if(!S)return;introFertig(S.rb,S.rl);const vor=S.tasks.slice(0,S.i).filter(x=>!x.intro);S.tasks=vor.concat(S.tasks.slice(S.i).filter(x=>!x.intro));S.i=vor.length;neueAufgabe()}
 function hud(){
   if(!S)return;const t=aufgabe(),nr=S.tasks.slice(0,S.i+1).filter(x=>!x.intro).length;
   if(S.schicht){const n=S.tasks.length;$('hudMode').textContent=`Schicht · ${t&&t.b==5?'Lieferung':'Gast'} ${S.i+1} von ${n}`;$('hudRound').querySelector('.lang').hidden=false;
@@ -1063,7 +1086,7 @@ function aktion(){const a=A();if(!a)return;if(a.done){weiter();return}const st=s
 
 /* ---------- Eingabe ---------- */
 function falsch(art,msg,rot,eingabe){
-  const a=A();a.versuche++;a.fehl++;a.punkt=false;a.arts.push(art||'beides');if(eingabe!=null&&a.eingaben.length<8)a.eingaben.push(String(eingabe));
+  const a=A();{const t=aufgabe();if(t&&!t.intro&&!S.schicht&&window.ZEinfuehrung)ZEinfuehrung.antwort(false,nochmal)}a.versuche++;a.fehl++;a.punkt=false;a.arts.push(art||'beides');if(eingabe!=null&&a.eingaben.length<8)a.eingaben.push(String(eingabe));
   a.rot=rot||[];a.msg={t:msg};
   if(a.versuche>=3&&a.hs<3){while(a.hs<3)hilfeStufe(true)}
   render();
@@ -1139,6 +1162,7 @@ function hilfeStufe(auto){
 }
 function aufgabeFertig(){
   const t=aufgabe(),D=def(t),a=A();a.done=true;a.zeigen=true;
+  if(!t.intro&&window.ZEinfuehrung)ZEinfuehrung.antwort(true);
   if(!t.intro){
     if(a.punkt)S.punkte++;
     const e=Object.assign({ber:t.b,st:t.s},D.daten(t,a),{ok:1,v:1+a.fehl,h:a.bezahlt,p:a.punkt?1:0});
@@ -1887,25 +1911,57 @@ function routeBild(t,a,teil){const film=!!a.neuTeil;a.neuTeil=0;const tap=tippen
    ===================================================================== */
 let menuB=0;const ui={introNext:false};
 const INTRO_KEY=()=>'bp_intro_v3:'+(kindJetzt().code||'gast');
-function introGesehen(b,l){try{return(JSON.parse(localStorage.getItem(INTRO_KEY())||'[]')).includes(b+'-'+l)}catch(e){return true}}
-function introFertig(b,l){try{const x=JSON.parse(localStorage.getItem(INTRO_KEY())||'[]');if(!x.includes(b+'-'+l)){x.push(b+'-'+l);localStorage.setItem(INTRO_KEY(),JSON.stringify(x))}}catch(e){}}
+/* Nur beim ersten Mal (27.12.2026): Merker in der Cloud (plattform/einfuehrung.js), alter Gerätemerker zählt mit.
+   Hat das Kind die Stufe schon gespielt, gibt es keine Übung mehr. Drei Stufen bekommen statt der Übung einen Satz. */
+let bpSatz=false;
+function bpSatzZeigen(text){if(!window.ZEinfuehrung)return;bpSatz=true;ZEinfuehrung.satz(text,()=>{bpSatz=false})}
+const BP_SATZ={'2-2':'Wie in Stufe 1, nur ohne Pizza: unten den Faktor finden, oben genauso malnehmen.',
+  '3-2':'Wie beim Addieren: Der Nenner bleibt. Jetzt rechnest du Zähler minus Zähler.',
+  '3-4':'Wie beim Addieren: erst gleiche Nenner, dann Zähler minus Zähler.'};
+function introAltGesehen(b,l){try{return(JSON.parse(localStorage.getItem(INTRO_KEY())||'[]')).includes(b+'-'+l)}catch(e){return true}}
+function bpGespielt(b,l){try{const z=ZS();if(z&&z.info)return((z.info(zb(b),l)||{}).runden||0)>0;return!!bestOf(l,b)}catch(e){return false}}
+function introGesehen(b,l){
+  const Z=window.ZEinfuehrung,k='uebung-'+b+'-'+l;
+  if(introAltGesehen(b,l)){if(Z)Z.merken(SPIEL_ID,k);return true}
+  if(!Z)return false;
+  return!Z.erstesMal(SPIEL_ID,k,bpGespielt(b,l));
+}
+function introFertig(b,l){try{const x=JSON.parse(localStorage.getItem(INTRO_KEY())||'[]');if(!x.includes(b+'-'+l)){x.push(b+'-'+l);localStorage.setItem(INTRO_KEY(),JSON.stringify(x))}}catch(e){}
+  if(window.ZEinfuehrung)ZEinfuehrung.merken(SPIEL_ID,'uebung-'+b+'-'+l)}
+/* Übungsaufgaben einer Stufe: zwei kleine, verschiedene Aufgaben ohne Punkte (die erste geführt) */
+function uebungsAufgaben(rb,rl,haupt){
+  const nen=S.nen,D=STUFE[rb][rl];
+  const gr=t=>(t.n||t.N||t.K||(t.x?t.x[1]+t.y[1]:0)||(t.b1?t.b1*t.d:0)||8)+(t.z||t.Z||t.p||t.k||0)*.01;
+  let iv=[];
+  if(D.uebung)iv=D.uebung(nen).map(t=>Object.assign({kunde:kunde()},t));
+  else{const pool=D.gen(nen,24).sort((x,y)=>gr(x)-gr(y)),hk=haupt.map(aufgabeKey);
+    pool.forEach(t=>{if(iv.length<2&&!hk.includes(aufgabeKey(t))&&!iv.some(x=>aufgabeKey(x)==aufgabeKey(t)))iv.push(t)});
+    pool.forEach(t=>{if(iv.length<2&&!iv.some(x=>aufgabeKey(x)==aufgabeKey(t)))iv.push(t)})}
+  return iv.slice(0,2).map((t,i)=>Object.assign(t,{b:rb,s:rl,intro:1,introNr:i+1}));
+}
+/* „Zeig's mir nochmal“ (Knopf und Hilfe nach 3 Fehlern): Satz-Stufen zeigen den Satz, sonst kommt die Übung vor die nächste Aufgabe */
+function nochmal(){
+  if(!S||S.schicht||!$('seite').hidden)return;const t=aufgabe();if(!t||t.intro)return;
+  const sk=S.rb+'-'+S.rl;
+  if(BP_SATZ[sk]&&window.ZEinfuehrung)return bpSatzZeigen(BP_SATZ[sk]);
+  const iv=uebungsAufgaben(S.rb,S.rl,S.tasks);if(!iv.length)return;
+  S.tasks.splice(S.i,0,...iv);neueAufgabe();
+}
 const aufgabeKey=t=>JSON.stringify(Object.assign({},t,{kunde:0,wk:0,opt:0,weg:0,intro:0,introNr:0,b:0,s:0}));
-function neueRunde(rb,rl){
+function neueRunde(rb,rl,gefragt){
+  if(!gefragt&&window.ZEinfuehrung&&!neueRunde.geladen){neueRunde.geladen=1;ZEinfuehrung.laden(SPIEL_ID).then(()=>neueRunde(rb,rl));return}
+  const satz=BP_SATZ[rb+'-'+rl];
+  if(satz&&!ui.introNext&&!introGesehen(rb,rl)){introFertig(rb,rl);gefragt=true;setTimeout(()=>bpSatzZeigen(satz),0)}
+  /* Beim ersten Mal in einer Stufe: Startfrage wie im Kontospiel (plattform/meldung.js), „Kann ich schon“ lässt die Übung weg */
+  if(!gefragt&&!ui.introNext&&!introGesehen(rb,rl)&&window.ZMeldung&&ZMeldung.einfuehrung){
+    ZMeldung.einfuehrung({titel:'Bruch-Pizzeria',satz:'Wir machen zuerst eine Übungsaufgabe zusammen. Ich zeig dir, wie es geht.'}).then(w=>{if(w!=='los')introFertig(rb,rl);neueRunde(rb,rl,true)});return}
   if(S&&!S.gemeldet&&S.liste.length)ergebnisMelden(true);
   const nen=nennerJetzt(),D=STUFE[rb][rl];
   S={rb,rl,tasks:[],nen,i:0,punkte:0,liste:[],log:[],t0:Date.now(),gemeldet:false};
   let tasks=D.gen(nen,N);if(!tasks.length)tasks=D.gen(NEN_STD,N);
   tasks=tasks.map(t=>Object.assign(t,{b:rb,s:rl}));
   /* Übung beim ersten Mal (oder auf Wunsch): zwei kleine, verschiedene Aufgaben vorweg, ohne Punkte */
-  if(ui.introNext||!introGesehen(rb,rl)){
-    const gr=t=>(t.n||t.N||t.K||(t.x?t.x[1]+t.y[1]:0)||(t.b1?t.b1*t.d:0)||8)+(t.z||t.Z||t.p||t.k||0)*.01;
-    let iv=[];
-    if(D.uebung)iv=D.uebung(nen).map(t=>Object.assign({kunde:kunde()},t));
-    else{const pool=D.gen(nen,24).sort((x,y)=>gr(x)-gr(y)),haupt=tasks.map(aufgabeKey);
-      pool.forEach(t=>{if(iv.length<2&&!haupt.includes(aufgabeKey(t))&&!iv.some(x=>aufgabeKey(x)==aufgabeKey(t)))iv.push(t)});
-      pool.forEach(t=>{if(iv.length<2&&!iv.some(x=>aufgabeKey(x)==aufgabeKey(t)))iv.push(t)})}
-    iv=iv.slice(0,2).map((t,i)=>Object.assign(t,{b:rb,s:rl,intro:1,introNr:i+1}));
-    tasks.unshift(...iv)}
+  if(ui.introNext||(!satz&&!introGesehen(rb,rl)))tasks.unshift(...uebungsAufgaben(rb,rl,tasks));
   ui.introNext=false;S.tasks=tasks;
   neueAufgabe();
 }
@@ -2165,7 +2221,7 @@ function renderMenu(){
   }
 }
 const atHome=()=>!$('home').hidden;
-function goHome(){
+function goHome(){bpSatz=false;if(window.ZEinfuehrung)ZEinfuehrung.aus();
   if(window.ZEndseite)window.ZEndseite.schliessen();if(window.BPZ)BPZ.schliessen();
   ['endOv','abortOv','logOv'].forEach(id=>$(id).hidden=true);
   renderMenu();$('seite').hidden=true;$('home').hidden=false;document.body.classList.remove('at-page','uebung');document.body.classList.add('at-home');farbeBereich(menuB||1);
@@ -2233,6 +2289,7 @@ const logHTML=l=>l.map(x=>`<li>${x.html} <span class="${x.punkt?'s':'o'}">${x.pu
 $('abortBtn').onclick=()=>abbrechenFragen();
 $('abortNo').onclick=()=>{$('abortOv').hidden=true;nachAbbruch=null};
 $('abortYes').onclick=abbrechenJa;
+$('nochmalKopf').onclick=()=>nochmal();
 $('logBtn').onclick=()=>{$('logList').innerHTML=logHTML(S?S.log:[]);$('logEmpty').hidden=!!(S&&S.log.length);$('logOv').hidden=false;$('logClose').focus()};
 $('logClose').onclick=()=>$('logOv').hidden=true;
 document.addEventListener('keydown',e=>{

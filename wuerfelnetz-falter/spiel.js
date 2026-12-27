@@ -1,6 +1,6 @@
 /* Würfelnetz-Falter – Rahmen: Startseite, Stufen, Runde, Hilfe, Merkheft, Kistenfabrik */
 'use strict';
-const SPIEL_ID = 'wuerfelnetz', SPIEL_NAME = 'Würfelnetz-Falter', SPIEL_VERSION = '1.7.0';
+const SPIEL_ID = 'wuerfelnetz', SPIEL_NAME = 'Würfelnetz-Falter', SPIEL_VERSION = '1.9.0';
 const N = 5, UEBUNGEN = 2;
 const st = (name, mk, merk) => ({ name, mk, merk });
 const WELTEN = [
@@ -85,7 +85,7 @@ function monsterMitHelm() {
 try { if (window.MonsterProfil && kindJetzt().code) { MonsterProfil.beiAenderung(() => neuZeichnen()); } } catch (e) { /* */ }
 
 /* ---------- Kopf und Zustand der Seite ---------- */
-function kopf(seitenName, imSpiel) { R = null; seite = seitenName; $('#abortBtn').hidden = !imSpiel; $('#info').hidden = true; $('#balken').style.width = '0'; }
+function kopf(seitenName, imSpiel) { R = null; if (window.ZEinfuehrung) ZEinfuehrung.aus(); seite = seitenName; $('#abortBtn').hidden = !imSpiel; $('#nochmalKopf').hidden = true; $('#info').hidden = true; $('#balken').style.width = '0'; }
 const geschafft = (b, s) => !!ZS() && ['geschafft', 'sicher'].includes(ZS().zustand(b, s));
 const weiterBei = () => { try { return ZS() ? ZS().empfehlung() : null; } catch (e) { return null; } };
 const HIER = '<em class="hier">Hier weiter</em>';
@@ -169,15 +169,44 @@ function rundeStarten(b, s, mitUebung) {
   const u = mitUebung ? UEBUNGEN : 0;
   neueFolge();
   R = { b, s, u, n: N, i: 0, zahl: Math.floor(Math.random() * 3), richtig: 0, falsch: 0, hilfe: 0, liste: [], t0: Date.now() };
-  $('#abortBtn').hidden = false; neueAufgabe();
+  $('#abortBtn').hidden = false; $('#nochmalKopf').hidden = false; neueAufgabe();
 }
 const uebKey = (b, s) => SPIEL_ID + '_ueb' + b + '-' + s + ':' + (kindJetzt().code || 'gast');
-const start = (b, s) => rundeStarten(b, s, !merke(uebKey(b, s)));
-const uebt = () => !!R && R.i < R.u;
-const zeigeLoesung = () => R.h >= 2 || (uebt() && (R.i === 0 || R.fehler > 0));
+/* Nur beim ersten Mal (27.12.2026): Merker in der Cloud (plattform/einfuehrung.js), alter Gerätemerker zählt mit.
+   Schon gespielte Stufen bekommen keine Übung mehr. Fünf Quader-Stufen wiederholen eine Würfel-Stufe: dort kommt ein Satz statt der Übung. */
+const WN_SATZ = { 'q1-4': 'Wie beim Würfel: Auch ein Quader lässt sich aufklappen.',
+  'q1-5': 'Wie beim Würfel: Der Boden bleibt liegen, die Wände klappen hoch, der Deckel kommt zum Schluss.',
+  'q1-6': 'Wie beim Würfel. Neu: Gegenüber vom Boden liegt der Deckel. Er ist gleich groß.',
+  'q2-2': 'Wie beim Würfelnetz: Jeden Platz gibt es genau einmal.',
+  'q2-4': 'Wie beim Würfelnetz. Achte darauf, dass die Kanten gleich lang sind.' };
+let wnSatz = false;
+function wnSatzZeigen(text) { const Z = window.ZEinfuehrung; if (!Z) return; wnSatz = true; Z.satz(text, () => { wnSatz = false; }); }
+const ueMerken = (b, s) => { merke(uebKey(b, s), '1'); if (window.ZEinfuehrung) ZEinfuehrung.merken(SPIEL_ID, 'uebung-' + b + '-' + s); };
+function wnGespielt(b, s) { try { return !!(ZS() && ZS().info && ((ZS().info(b, s) || {}).runden || 0) > 0); } catch (e) { return false; } }
+function ersteMal(b, s) {
+  const Z = window.ZEinfuehrung, k = 'uebung-' + b + '-' + s;
+  if (merke(uebKey(b, s))) { if (Z) Z.merken(SPIEL_ID, k); return false; }
+  return Z ? Z.erstesMal(SPIEL_ID, k, wnGespielt(b, s)) : true;
+}
+function start(b, s) {
+  const los = () => {
+    const satz = WN_SATZ[b + '-' + s], neu = ersteMal(b, s);
+    if (satz) { rundeStarten(b, s, false); if (neu) { ueMerken(b, s); wnSatzZeigen(satz); } return; }
+    rundeStarten(b, s, neu);
+  };
+  if (window.ZEinfuehrung) ZEinfuehrung.laden(SPIEL_ID).then(los); else los();
+}
+/* „Zeig's mir nochmal“ (Knopf und Hilfe nach 3 Fehlern): Satz-Stufen zeigen den Satz, sonst wird die aktuelle Aufgabe zur geführten Übung */
+function nochmal() {
+  if (!R || R.fabrik || R.busy || uebt()) return;
+  const satz = WN_SATZ[R.b + '-' + R.s]; if (satz) return wnSatzZeigen(satz);
+  R.nochmal = true; neueAufgabe();
+}
+const uebt = () => !!R && (R.i < R.u || !!R.nochmal);
+const zeigeLoesung = () => R.h >= 2 || (uebt() && (R.i === 0 || R.nochmal || R.fehler > 0));
 function neueAufgabe() {
-  Object.assign(R, { fehler: 0, h: 0, hmax: 0, wrong: null, note: '', lob: '', busy: false, tags: [], zeigen: R.i < R.u && R.i === 0 });
-  R.A = R.fabrik ? R.auftraege[R.i].mk() : welt(R.b).stufen[R.s - 1].mk(R.i < R.u ? 0 : R.i - R.u, uebt());
+  Object.assign(R, { fehler: 0, h: 0, hmax: 0, wrong: null, note: '', lob: '', busy: false, tags: [], zeigen: (R.i < R.u && R.i === 0) || !!R.nochmal });
+  R.A = R.fabrik ? R.auftraege[R.i].mk() : welt(R.b).stufen[R.s - 1].mk(R.i < R.u || R.nochmal ? 0 : R.i - R.u, uebt());
   zeichne(); window.scrollTo(0, 0);
 }
 function zeichne() {
@@ -185,7 +214,7 @@ function zeichne() {
   const A = R.A; R.zeigen = zeigeLoesung();
   const v = A.view(), fertig_ = A.phase === 'fertig';
   $('#info').hidden = false;
-  $('#info').textContent = R.fabrik ? 'Auftrag ' + (R.i + 1) + ' von ' + R.n : uebt() ? 'Übung ' + (R.i + 1) + ' von ' + R.u : 'Stufe ' + R.s + ' · ' + (R.i - R.u + 1) + '/' + N;
+  $('#info').textContent = R.fabrik ? 'Auftrag ' + (R.i + 1) + ' von ' + R.n : R.nochmal ? 'Übung' : uebt() ? 'Übung ' + (R.i + 1) + ' von ' + R.u : 'Stufe ' + R.s + ' · ' + (R.i - R.u + 1) + '/' + N;
   $('#balken').style.width = Math.round(Math.max(0, R.i - R.u) / R.n * 100) + '%';
   const sag = fertig_ ? R.lob : R.note || (R.h === 1 ? v.tipp : R.h === 2 ? v.tipp + ' Schau auf das Gelbe.' : '');
   const auftrag = fertig_ ? '' : v.sag;
@@ -197,6 +226,19 @@ function zeichne() {
     + (fertig_ ? '<button class="kn blau" data-weiter>' + (letzte ? 'Ergebnis ansehen' : R.fabrik ? 'Nächster Auftrag' : 'Nächste Aufgabe') + '</button>' : '<button class="kn" data-hilfe>Hilfe</button>') + '</div>';
   A.plopp = false;
   if (R.zeigen && !fertig_ && v.ziel) app.querySelectorAll('[data-w="' + v.ziel + '"]').forEach(e => e.classList.add('zeig'));
+  uebungGuide(v, auftrag, sag, fertig_, letzte);
+}
+/* Einführung mit dem eigenen Monster (1.8.0): In der 1. Übungsaufgabe einer Stufe führt das Monster wie im Kontospiel
+   (gemeinsamer Baustein plattform/einfuehrung.js). Die 2. Übungsaufgabe macht das Kind allein. */
+function uebungGuide(v, auftrag, sag, fertig_, letzte) {
+  const Z = window.ZEinfuehrung; if (!Z) return;
+  if (!R || R.fabrik || !uebt() || (R.i !== 0 && !R.nochmal)) { if (!wnSatz) Z.aus(); return; }
+  const knopf = letzte ? 'Ergebnis ansehen' : 'Nächste Aufgabe';
+  Z.zeigen({ id: 'wn' + R.b + R.s + (fertig_ ? 'f' : (auftrag || '')), text: fertig_ ? (R.lob || 'Gut gemacht!') : v.q, tun: fertig_ ? 'Tippe auf „' + knopf + '“.' : auftrag,
+    ziel: () => fertig_ ? app.querySelector('[data-weiter]') : app.querySelector('.zeig') || app.querySelector('.fenster'),
+    beiSkip: () => { if (R.nochmal) { R.nochmal = false; return neueAufgabe(); } ueMerken(R.b, R.s); R.i = R.u; neueAufgabe(); },
+    meiden: [['#app .frage', 30], ['#app .bank', 25], ['#app .knopfreihe', 40], ['#app [data-hilfe]', 20]], sprechen: t => t });
+  Z.fehler(!fertig_ && sag ? sag : '', R.note ? '' : 'hinweis');
 }
 /* ---------- Schritte ---------- */
 const ruhig = () => document.documentElement.getAttribute('data-pe-bewegung') === 'wenig' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -206,8 +248,8 @@ function animiere(dauer, schritt, ende) {
   requestAnimationFrame(lauf);
 }
 function weiter() { R.note = ''; R.h = 0; R.wrong = null; }
-function fertig(lob) { R.A.phase = 'fertig'; R.lob = lob; R.note = ''; R.h = 0; R.wrong = null; zeichne(); }
-function falsch(w, satz, tag, ohneZaehlen) { if (!ohneZaehlen) R.fehler++; if (tag && !R.tags.includes(tag)) R.tags.push(tag); R.wrong = w; R.note = satz; zeichne(); }
+function fertig(lob) { if (!uebt() && !R.fabrik && window.ZEinfuehrung) ZEinfuehrung.antwort(true); R.A.phase = 'fertig'; R.lob = lob; R.note = ''; R.h = 0; R.wrong = null; zeichne(); }
+function falsch(w, satz, tag, ohneZaehlen) { if (!ohneZaehlen) R.fehler++; if (!ohneZaehlen && !uebt() && !R.fabrik && window.ZEinfuehrung) setTimeout(() => ZEinfuehrung.antwort(false, nochmal), 0); if (tag && !R.tags.includes(tag)) R.tags.push(tag); R.wrong = w; R.note = satz; zeichne(); }
 function tippe(w) {
   if (!R || R.busy || R.A.phase === 'fertig') return;
   R.A.tap(w, app.querySelector('[data-w="' + w + '"]'));
@@ -222,13 +264,14 @@ function hilfe() {
   zeichne();
 }
 function naechste() {
+  if (R.nochmal) { R.nochmal = false; return neueAufgabe(); }
   if (!uebt()) {
     const ok = R.fehler === 0 && R.hmax < 2; if (ok) R.richtig++; else R.falsch++; if (R.hmax >= 2) R.hilfe++;
     R.liste.push({ i: R.i - R.u + 1, ok: ok ? 1 : 0, v: R.fehler + 1, h: R.hmax, d: R.tags.slice() });
   }
   const coins = R.fabrik ? (R.fehler === 0 && R.hmax < 2 ? LOHN.gut : LOHN.sonst) : 0; if (R.fabrik) R.lohn += coins;
   R.i++;
-  if (R.u && R.i === R.u) merke(uebKey(R.b, R.s), '1');
+  if (R.u && R.i === R.u) ueMerken(R.b, R.s);
   if (R.i >= R.u + R.n) return R.fabrik ? schichtEnde(false) : rundeEnde(false);
   neueAufgabe();
 }
@@ -422,8 +465,12 @@ $('#abortBtn').addEventListener('click', () => {
 startseite();
 profil().then(ok => { if (ok) { passPruefen(); neuZeichnen(); } });
 (function einfuehrung() {
-  const key = SPIEL_ID + '_einf:' + (kindJetzt().code || 'gast');
-  if (merke(key) || !window.ZMeldung) return;
-  ZMeldung.einfuehrung({ titel: SPIEL_NAME, satz: 'Wir bauen Kisten. Ich zeig dir, wie es geht.' }).then(w => { merke(key, '1'); if (w === 'los') start('w1', 1); });
+  const key = SPIEL_ID + '_einf:' + (kindJetzt().code || 'gast'), Z = window.ZEinfuehrung;
+  (Z ? Z.laden(SPIEL_ID) : Promise.resolve()).then(() => {
+    if (merke(key)) { if (Z) Z.merken(SPIEL_ID, 'spiel'); return; }
+    if ((Z && Z.gesehen(SPIEL_ID, 'spiel')) || !window.ZMeldung || seite !== 'start') return;
+    ZMeldung.einfuehrung({ titel: SPIEL_NAME, satz: 'Wir bauen Kisten. Ich zeig dir, wie es geht.' }).then(w => { merke(key, '1'); if (Z) Z.merken(SPIEL_ID, 'spiel'); if (w === 'los') start('w1', 1); });
+  });
 })();
+$('#nochmalKopf').addEventListener('click', () => nochmal());
 window.addEventListener('pagehide', () => melden(true));

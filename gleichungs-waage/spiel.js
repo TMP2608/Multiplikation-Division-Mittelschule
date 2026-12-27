@@ -1,7 +1,7 @@
 /* Gleichungs-Waage – Oberfläche und Abläufe. Rechnen: mathe.js. Rahmen: Bausteine aus ../plattform und ../kern. */
 (function () {
 'use strict';
-const M = window.GWMathe, Q = M.Q, MINUS = '−', VERSION = '0.12.1', SPIEL_ID = 'gleichungs-waage', SPIEL_NAME = 'Gleichungs-Waage';
+const M = window.GWMathe, Q = M.Q, MINUS = '−', VERSION = '0.15.0', SPIEL_ID = 'gleichungs-waage', SPIEL_NAME = 'Gleichungs-Waage';
 const app = document.getElementById('app'), PE = window.PlattformEinstellungen || null;
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -84,12 +84,49 @@ const stufeStand = s => ZS() ? ZS().zustand('g', s) : 'offen';
 function starteRunde(st) {
   if (!stufeOffen(st)) return false;
   merke(jeKind('gw_letzte'), st);
-  G = { liste: [], t0: Date.now(), gemeldet: false, seite: 'spiel', stufe: st, n: einst.laenge, i: 0, typen: typenPlan(st, einst.laenge), benutzt: new Set(), geloest: 0, allein: 0, mitHilfe: 0, gutReihe: 0, schwerReihe: 0 };
+  const Z = window.ZEinfuehrung, ue = !!(Z && UE_TXT[st] && Z.erstesMal(SP, 'uebung-' + st, gwGespielt(st)));
+  G = { liste: [], t0: Date.now(), gemeldet: false, seite: 'spiel', stufe: st, n: einst.laenge, i: 0, typen: typenPlan(st, einst.laenge), benutzt: new Set(), geloest: 0, allein: 0, mitHilfe: 0, gutReihe: 0, schwerReihe: 0, ue: ue ? st : null };
+  if (ue && UE_FIX[st]) G.typen[0] = UE_FIX[st].typ;
   neueAufgabe();
+  if (Z && !ue && GW_SATZ[st] && Z.erstesMal(SP, 'satz-' + st, gwGespielt(st))) { gwSatz = true; setTimeout(() => Z.satz(GW_SATZ[st], () => { gwSatz = false; Z.merken(SP, 'satz-' + st); }), 0); }
   return true;
 }
+/* ---------- Nur beim ersten Mal (0.15.0, Regel Tobias 27.12.2026, claude/Einfuehrungen_Regel.md) ----------
+   Die erste Aufgabe einer neuen Stufe läuft geführt (Minus, Mal, Geteilt, Textaufgaben, Zwei Schritte). Alles gemischt: ein Satz. */
+const SP = 'gleichungs-waage';
+const UE_FIX = { 2: { typ: 2, a: 4, b: 5, x: 9 }, 3: { typ: 3, a: 3, b: 15, x: 5 }, 4: { typ: 4, a: 3, b: 4, x: 12 }, 7: { typ: 7, a: 3, c: 4, b: 19, x: 5 } };
+const UE_TXT = {
+  2: { op: ['Bei x wurden 4 weggenommen. Das machst du rückgängig mit Plus.', 'Tippe auf +.', '+'], zahl: ['Wie viel? Genau die 4, die weggenommen wurden.', 'Tippe 4. Dann OK.'], ende: 'Geschafft! Minus machst du mit Plus rückgängig.' },
+  3: { op: ['3x heißt: 3 gleiche Kisten. Mal machst du rückgängig mit Geteilt.', 'Tippe auf :.', ':'], zahl: ['Durch welche Zahl? Durch die 3.', 'Tippe 3. Dann OK.'], ende: 'Geschafft! Mal machst du mit Geteilt rückgängig.' },
+  4: { op: ['x : 3 heißt: Eine Kiste wurde in 3 Teile geteilt. Du hast nur 1 Teil. Geteilt machst du rückgängig mit Mal.', 'Tippe auf ·.', '·'], zahl: ['Mit welcher Zahl? Mit der 3.', 'Tippe 3. Dann OK.'], ende: 'Geschafft! Geteilt machst du mit Mal rückgängig.' },
+  6: { wahl: ['Neu: Zuerst machst du aus dem Text eine Gleichung. x ist die Zahl, die du suchst.', 'Lies den Text. Welche Gleichung passt?'], op: ['Gut! Jetzt löst du die Gleichung wie immer.', 'Wie bekommst du x allein?'], ende: 'Geschafft! Erst die Gleichung, dann lösen.' },
+  7: { op: ['Hier musst du zweimal umformen. Zuerst nimmst du die 4 weg.', 'Tippe auf ' + MINUS + '.', MINUS], op2: ['Jetzt steht da 3x = 15. Das kennst du schon: geteilt durch 3.', 'Tippe auf :.', ':'], zahl: ['Wie viel?', 'Tippe die Zahl. Dann OK.'], ende: 'Geschafft! Erst das Plus oder Minus weg, dann das Mal oder Geteilt.' } };
+let gwSatz = false;
+const GW_SATZ = { 5: 'Jetzt kommen alle Rechenarten gemischt. Schau zuerst: Was wird mit x gerechnet?' };
+const gwGespielt = st => { try { return !!(ZS() && ZS().info && ZS().info('g', st).runden > 0); } catch (e) { return false; } };
+function ueEnde() { const st = G && G.ue; if (G) G.ue = null; if (window.ZEinfuehrung) { ZEinfuehrung.aus(); if (st) ZEinfuehrung.merken(SP, 'uebung-' + st); } }
+function ueGuide() {
+  const Z = window.ZEinfuehrung, S = G.S, st = G.ue, T2 = UE_TXT[st], a = auftrag();
+  const b = { beiSkip: ueEnde, meiden: [['#app .aufgabe', 45], ['#app .aktion', 50], ['#app .tasten', 50], ['#app .heft', 6], ['#app .bild', 25]], sprechen: t => sprechText(t) };
+  let id = 'gwue' + st + '|' + S.phase + '|' + (S.tun || '') + '|' + S.zeilen.length, text, tun = a.filter(Boolean).join(' '), ziel = () => app.querySelector('.aktion'), x = {};
+  if (S.phase === 'wahl' || S.phase === 'bau') { text = (T2.wahl || ['Welche Gleichung passt?'])[0]; tun = (T2.wahl || [, a[0]])[1]; }
+  else if (S.phase === 'op') { const o = (S.zeilen.length > 1 && T2.op2) ? T2.op2 : T2.op; text = o[0]; tun = o[1]; if (o[2]) ziel = () => app.querySelector('.aktion [data-a="op:' + o[2] + '"]') || app.querySelector('.aktion'); }
+  else if (S.phase === 'zahl') { text = (T2.zahl || ['Wie viel?'])[0]; tun = (T2.zahl || [, 'Tippe die Zahl. Dann OK.'])[1]; ziel = () => app.querySelector('.seite'); }
+  else if (S.phase === 'tun') text = 'Mach auf beiden Seiten dasselbe. So bleibt die Waage gerade.';
+  else if (S.phase === 'rechne') { text = st === 7 ? 'Rechne die rechte Seite aus.' : 'Jetzt steht x allein.'; ziel = () => app.querySelector('.seite'); }
+  else if (S.phase === 'probe') { text = 'Gegenprobe: Du prüfst dein Ergebnis.'; ziel = () => app.querySelector('.seite'); }
+  else if (S.phase === 'vergleich') text = 'Vergleiche die beiden Ergebnisse.';
+  else if (S.phase === 'fertig') { text = T2.ende; tun = ''; x = { weiter: 'Zum Spiel', ende: true, beiWeiter: ueEnde }; }
+  else text = a[0] || '';
+  Z.zeigen(Object.assign({ id, text: esc(text), tun: esc(tun), ziel }, b, x));
+  Z.fehler(S.msg && S.msg.art === 'fehler' ? S.msg.text : '');
+}
 function neueAufgabe() {
-  const typ = G.typen[G.i], L = stufenNiveau(G.stufe), t = zahlen(typ, L >= 3, G.benutzt);
+  const typ = G.typen[G.i], L = stufenNiveau(G.stufe);
+  let t = zahlen(typ, L >= 3, G.benutzt);
+  if (G.ue && UE_FIX[G.ue] && (G.i === 0 || G.ueJetzt)) t = Object.assign({}, UE_FIX[G.ue]);
+  else if (G.ue && G.i > 0 && !G.ueJetzt) ueEnde();
+  G.ueJetzt = false;
   G.L = L; G.hilfe = 0; G.hilfeGenutzt = false; G.fehler = 0; G.fehlerWo = []; G.verlauf = [];
   G.t = t; G.S = { e: gleichungVon(t), zeilen: [], phase: 'op', eingabe: '', msg: null, op: null, k: 0, tun: null, weg: { l: 0, r: 0 }, teile: 1, gruppe: null, vermutung: null, probeWert: null, tokens: [], bildAn: false };
   G.S.zeilen.push(zeile(G.S.e));
@@ -108,6 +145,15 @@ function sag(text, art) { G.S.msg = { text, art }; }
 function fehler(text) {
   const p = G.S.phase, wo = p === 'wahl' || p === 'bau' ? 'gleichung' : p === 'rechne' ? 'rechnen' : p === 'probe' || p === 'vergleich' ? 'probe' : 'umformen';
   G.fehler++; if (G.fehlerWo && !G.fehlerWo.includes(wo)) G.fehlerWo.push(wo); sag(text, 'fehler');
+  if (!G.einfuehrung && !G.ue && window.ZEinfuehrung) ZEinfuehrung.antwort(false, nochmal);
+}
+/* „Zeig's mir nochmal“: Übung der Stufe mit der Beispielaufgabe, Stufe 5 der Satz, Stufe 1 die Einführung */
+function nochmal() {
+  if (!G || G.seite !== 'spiel' || G.einfuehrung) return;
+  const st = G.stufe, Z = window.ZEinfuehrung;
+  if (UE_TXT[st]) { G.ue = st; if (UE_FIX[st]) { G.ueJetzt = true; G.typen[G.i] = UE_FIX[st].typ; neueAufgabe(); } return zeichne(); }
+  if (GW_SATZ[st] && Z) { gwSatz = true; return Z.satz(GW_SATZ[st], () => { gwSatz = false; }); }
+  einfuehrungStart(); zeichne();
 }
 function merkeZustand() { G.verlauf.push(kopie(G.S)); if (G.verlauf.length > 80) G.verlauf.shift(); }
 function zurueck() {
@@ -193,7 +239,7 @@ function vergleich(gleichGesagt) {
   merkeZustand(); S.phase = 'rechne'; S.vermutung = null; S.probeWert = null; fehler('Die Ergebnisse sind nicht gleich. Prüfe deinen Wert für x.');
 }
 function fertig() {
-  const S = G.S; S.phase = 'fertig'; G.hilfe = 0;
+  const S = G.S; S.phase = 'fertig'; G.hilfe = 0; if (!G.einfuehrung && window.ZEinfuehrung) ZEinfuehrung.antwort(true);
   S.zeilen.forEach(z => { delete z.neu; });
   const allein = !G.hilfeGenutzt && !G.fehler;
   G.geloest++; if (allein) G.allein++; if (G.hilfeGenutzt) G.mitHilfe++;
@@ -252,7 +298,7 @@ function bauOk() {
 }
 
 /* ================= Einführung ================= */
-function einfuehrungStart() { merke('gw_intro', true); G = { seite: 'intro', k: 0, l: 5, r: 5 }; }
+function einfuehrungStart() { merke('gw_intro', true); if (window.ZEinfuehrung) ZEinfuehrung.merken(SP, 'spiel'); G = { seite: 'intro', k: 0, l: 5, r: 5 }; }
 function introAufgabe() {
   G = { seite: 'spiel', einfuehrung: true, stufe: 1, n: 1, i: 0, L: 0, hilfe: 0, hilfeGenutzt: false, fehler: 0, verlauf: [], gutReihe: 0, schwerReihe: 0, geloest: 0, allein: 0, mitHilfe: 0, story: null, t: { typ: 1, a: 2, b: 5, x: 3 } };
   G.S = { e: gleichungVon(G.t), zeilen: [], phase: 'op', eingabe: '', msg: null, weg: { l: 0, r: 0 }, teile: 1, tokens: [], bildAn: false };
@@ -455,7 +501,9 @@ function sprechText(s) {
   return s.replace(/x : (\d+)/g, 'x geteilt durch $1').replace(/ : /g, ' geteilt durch ').replace(/ · /g, ' mal ').replace(/(\d)x/g, '$1 x')
     .replace(/ \+ /g, ' plus ').replace(/ − (\d)/g, ' minus $1').replace(/ = /g, ' gleich ').replace(/\|/g, '');
 }
-function monsterBild() { try { return monsterStage({ blink: true, size: 72, deko: 0, expr: 'freude' }); } catch (e) { return ''; } }
+/* eigenes Monster des Kindes (0.14.0): Aussehen aus dem Monster-Profil, ohne Anmeldung das Startmonster */
+function monsterBild() { try { const M = window.MonsterProfil, d = M && M.zeichenDaten ? M.zeichenDaten({}) : {}; return monsterStage(Object.assign({}, d, { blink: true, size: 72, deko: 0, expr: 'freude' })); } catch (e) { return ''; } }
+if (window.MonsterProfil && MonsterProfil.beiAenderung) MonsterProfil.beiAenderung(() => document.querySelectorAll('#app .mon').forEach(m => { m.innerHTML = monsterBild(); }));
 function knopf(a, inhalt, klasse, extra) { const z = zielKnopf(); return `<button type="button" class="${klasse || 'btn'}${z === a ? ' ziel' : ''}" data-a="${a}" ${extra || ''}>${inhalt}</button>`; }
 
 /* Hilfe 2: die Stelle bei x hervorheben */
@@ -546,17 +594,17 @@ function weltHTML() {
       stufen: [stufeStand(n)], attrs: offen ? 'data-a="stufe:' + n + '"' : 'data-zw-zu="' + esc(zuText) + '"' }; });
   const e = ZS() ? ZS().empfehlung() : null, gemerkt = +lies(jeKind('gw_letzte'), 0) || 0, neu = !gemerkt;
   const letzte = e ? e.stufe : Math.min(7, Math.max(1, gemerkt || 1));
-  let mon = ''; try { mon = monsterStage({ blink: true, size: 58, deko: 0, expr: 'freude' }); } catch (e) { /* ohne Monster */ }
-  const tipp = { monster: mon,
+  // eigenes Monster mit Kulisse (0.14.1): ohne monster setzt der Baustein das eigene Monster ein und frischt es nach dem Laden auf
+  const tipp = { monster: null,
     text: neu ? '<b>Willkommen auf dem Markt!</b><small>Fang beim blauen Stand an oder tippe auf „Los geht\'s“.</small>' : 'Weiter geht\'s mit <b>' + esc(STUFEN[letzte][0]) + '</b><small>Oder tippe auf einen anderen Stand.</small>',
     knopf: { text: 'Los geht\'s', attrs: 'data-a="stufe:' + letzte + '"' } };
   const andere = einst.laenge === 5 ? 10 : 5;
-  return kopf({ titel: 'Obststand', hell: true, zahnrad: 'data-a="zahnrad"', monster: false }) + ZWelt.html({ bild: 'bilder/markt.webp', breite: 1536, hoehe: 1024, himmel: '#9dcffc', boden: '#d3cac8', orte, tipp, schrift: 0.8, tippBoden: true,
+  return kopf({ titel: 'Obststand', hell: true, zahnrad: 'data-a="zahnrad"' }) + ZWelt.html({ bild: 'bilder/markt.webp', breite: 1536, hoehe: 1024, himmel: '#9dcffc', boden: '#d3cac8', orte, tipp, schrift: 0.8, tippBoden: true,
     knoepfe: `<button class="zw-einf" type="button" data-a="laenge:${andere}" aria-label="Runde mit ${andere} Aufgaben wählen">Runde: ${einst.laenge} Aufgaben</button><button class="zw-einf" type="button" data-a="intro">Einführung</button>` });
 }
 function startHTML() {
   if (window.ZWelt) return weltHTML();
-  return kopf({ titel: 'Obststand', hell: true, zahnrad: 'data-a="zahnrad"', monster: false }) + `<div class="start"><h1>Gleichungs-Waage</h1>
+  return kopf({ titel: 'Obststand', hell: true, zahnrad: 'data-a="zahnrad"' }) + `<div class="start"><h1>Gleichungs-Waage</h1>
   <div class="wahl" role="group" aria-label="Länge der Runde">${[5, 10].map(n => `<button class="btn" data-a="laenge:${n}" aria-pressed="${einst.laenge === n}">${n === 5 ? 'Kurze' : 'Normale'} Runde: ${n} Aufgaben</button>`).join('')}<button class="btn" data-a="intro">Einführung ansehen</button></div>
   <div class="stufen">${STUFEN.slice(1).map(([t, f], i) => `<button class="stufe ${ZS() ? ZS().klasse('g', i + 1) : ''}" data-a="stufe:${i + 1}"><b>Stufe ${i + 1}</b><strong>${t}</strong><span>${f}</span>${ZS() ? ZS().markeHTML('g', i + 1) : ''}</button>`).join('')}</div></div>`;
 }
@@ -577,7 +625,7 @@ function introHTML() {
   }
   const text = INTRO[G.k]()[0];
   G.text = text;
-  return kopf({ titel: 'Einführung', zurueck: 'data-a="start"', hell: true, infos: [`Teil ${G.k + 1} von 3`], fortschritt: G.k / 3, monster: false }) +
+  return kopf({ titel: 'Einführung', zurueck: 'data-a="start"', hell: true, infos: [`Teil ${G.k + 1} von 3`], fortschritt: G.k / 3 }) +
     `<div class="karte" style="max-width:760px;margin:10px auto;padding:10px"><div class="bild">${bild}</div></div>
      <div class="auftrag"><span class="t1">${text}</span>${laut('auftrag')}</div><div class="aktion">${akt}</div>
      <div class="monster" style="justify-content:center"><div class="mon" aria-hidden="true">${monsterBild()}</div><button class="btn klein" data-a="start">Einführung überspringen</button></div>`;
@@ -592,8 +640,8 @@ function spielHTML() {
   } else aufgabe = `<div class="gl">${esc(start().text)} = ${M.fmt(start().r)}</div>`;
   const bild = bildHTML();
   G.text = a.join(' '); G.blase = b ? b.text : '';
-  return kopf({ titel: 'Obststand', zurueck: 'data-a="start"', hell: true, monster: false, infos: [G.einfuehrung ? 'Einführung 3 von 3' : `Aufgabe ${G.i + 1}/${G.n}`, PHASE[S.phase]], zahnrad: 'data-a="zahnrad"',
-    knoepfe: [{ icon: 'hilfe', text: 'Hilfe', attrs: 'data-a="hilfe"', aria: 'Hilfe' }], fortschritt: (G.i + (S.phase === 'fertig' ? 1 : 0)) / G.n }) +
+  return kopf({ titel: 'Obststand', zurueck: 'data-a="start"', hell: true, infos: [G.einfuehrung ? 'Einführung 3 von 3' : `Aufgabe ${G.i + 1}/${G.n}`, PHASE[S.phase]], zahnrad: 'data-a="zahnrad"',
+    knoepfe: [{ icon: 'hilfe', text: 'Hilfe', attrs: 'data-a="hilfe"', aria: 'Hilfe' }].concat(G.einfuehrung ? [] : [{ html: '<button type="button" class="zr-chip" data-a="nochmal" aria-label="Zeig\'s mir nochmal" title="Zeig\'s mir nochmal">↺ <span class="zk-wort">Zeig\'s mir nochmal</span></button>' }]), fortschritt: (G.i + (S.phase === 'fertig' ? 1 : 0)) / G.n }) +
     `<main class="spielfeld${EINGABE.includes(S.phase) ? ' eingabe' : ''}${bild ? '' : ' ohnebild'}">
       <div class="aufgabe karte">${aufgabe}</div>
       <div class="bild karte">${bild}</div>
@@ -618,7 +666,28 @@ function zeichne() {
   const h = app.querySelector('.heft'); if (h) h.scrollTop = h.scrollHeight;
   const ansage = G.seite === 'spiel' ? (G.blase || G.text) : G.text || '';
   if (ansage !== letzteAnsage) { letzteAnsage = ansage; document.getElementById('ansage').textContent = sprechText(ansage || ''); }
+  einfuehrungGuide();
   if (G.seite === 'spiel' && G.zeigeEntnahme) { G.zeigeEntnahme = false; const b = app.querySelector('.bild svg'); fliegen(punkt(b, .25, .6), punkt(b, .08, .98), G.t.a); }
+}
+/* Einführung mit dem eigenen Monster (0.13.0): gemeinsamer Baustein plattform/einfuehrung.js, wie im Kontospiel.
+   Die Blase zeigt den Hinweis und den Auftrag, die wichtige Stelle bleibt hell, der Rest ist abgedunkelt. */
+function einfuehrungGuide() {
+  const Z = window.ZEinfuehrung; if (!Z) return;
+  const ueberspringen = () => { G = { seite: 'start' }; zeichne(); };
+  if (G.seite === 'intro') {
+    Z.zeigen({ id: 'intro' + G.k + (G.getan ? 'g' : '') + (G.l === G.r ? '=' : '') + (G.viele ? 'v' : ''), text: esc(G.text || ''), ziel: () => app.querySelector('.aktion .btn.haupt') || app.querySelector('.aktion'),
+      beiSkip: ueberspringen, meiden: [['#app .bild', 30]], sprechen: t => sprechText(t) });
+    Z.fehler(''); return;
+  }
+  if (G.seite === 'spiel' && G.ue && !G.einfuehrung && G.S) return ueGuide();
+  if (G.seite !== 'spiel' || !G.einfuehrung || !G.S) { if (!gwSatz) Z.aus(); return; }
+  const S = G.S, a = auftrag(), b = blaseDaten(), hinweis = b && b.art !== 'fehler' && b.art !== 'hilfe' && b.art !== 'gut' ? b.text : '';
+  const gut = S.msg && S.msg.art === 'gut' ? S.msg.text : '';
+  Z.zeigen({ id: 'gw|' + S.phase + '|' + (S.tun || '') + '|' + S.zeilen.length + '|' + (hinweis ? 1 : 0), text: esc([gut, hinweis].filter(Boolean).join(' ') || a[0] || ''),
+    tun: gut || hinweis ? esc(a.filter(Boolean).join(' ')) : esc(a[1] || ''),
+    ziel: () => EINGABE.includes(S.phase) ? app.querySelector('.seite') : app.querySelector('.aktion'), ende: S.phase === 'fertig', beiSkip: ueberspringen,
+    meiden: [['#app .aufgabe', 45], ['#app .aktion', 50], ['#app .tasten', 50], ['#app .heft', 6], ['#app .bild', 25]], sprechen: t => sprechText(t) });
+  Z.fehler(S.msg && S.msg.art === 'fehler' ? S.msg.text : G.hilfe ? b && b.text : '', S.msg && S.msg.art === 'fehler' ? '' : 'hinweis');
 }
 /* kleine Apfel-Flüge; nur Zierde, der Zustand ist vorher schon geändert. von/nach: Punkte auf dem Bildschirm */
 const punkt = (el, fx, fy) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width * fx - 15, y: r.top + r.height * fy - 16 }; };
@@ -644,6 +713,7 @@ function tu(a) {
     G = { seite: 'start' }; return true;
   }
   if (was === 'stufe') return starteRunde(+wert);
+  if (was === 'nochmal') return nochmal();
   if (was === 'laenge') { einst.laenge = +wert; merke('gw_einst', einst); return true; }
   if (was === 'intro') { einfuehrungStart(); return true; }
   if (was === 'il') { G.l--; G.getan = true; return true; }
@@ -732,8 +802,9 @@ if (ZS()) {
 
 window.GW = { pause: 900, sperre: 250, handle, stand: () => G, einst, niveau, zeichne, version: VERSION };
 zeichne();
-if (!lies('gw_intro', false) && window.ZMeldung) {
-  merke('gw_intro', true);
+(window.ZEinfuehrung ? ZEinfuehrung.laden(SP) : Promise.resolve()).then(() => {
+if (!lies('gw_intro', false) && !(window.ZEinfuehrung && ZEinfuehrung.gesehen(SP, 'spiel')) && window.ZMeldung && G.seite === 'start') {
+  merke('gw_intro', true); if (window.ZEinfuehrung) ZEinfuehrung.merken(SP, 'spiel');
   ZMeldung.einfuehrung({ titel: 'Obststand', satz: 'Ich zeige dir kurz, wie die Waage geht.' }).then(w => { if (w === 'los') { einfuehrungStart(); zeichne(); } });
-}
+}});
 })();

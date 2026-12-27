@@ -70,7 +70,8 @@
       // Monster mit Tipp
       + '.zw-tipp{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;gap:12px;width:min(760px,calc(100% - 24px));margin:-96px auto 14px;padding:10px 12px 10px 10px;box-sizing:border-box;'
       + 'border-radius:22px;background:#fff;color:#1f2a44;box-shadow:0 8px 24px rgba(31,42,68,.18)}'
-      + '.zw-tipp .zw-mon{flex:none;width:58px;height:58px;border-radius:50%;overflow:hidden;background:#eef3ff;display:grid;place-items:center}.zw-tipp .zw-mon svg{width:100%;height:100%}'
+      + '.zw-tipp .zw-mon{flex:none;width:138px;height:58px;border-radius:14px;overflow:hidden;background:#eef3ff;display:grid;place-items:center}.zw-tipp .zw-mon svg,.zw-tipp .zw-mon .mstage{width:100%;height:100%}'   // Breitformat der Kulisse (27.12.2026)
+      + '@media (max-width:420px){.zw-tipp .zw-mon{width:110px;height:46px}}'
       + '.zw-tipp .zw-text{flex:1;min-width:0;font-size:16px;line-height:1.3}.zw-tipp .zw-text b{font-weight:900}.zw-tipp .zw-text small{display:block;color:#5b6478;font-size:13px;font-weight:700;margin-top:2px}'
       + '.zw-tipp .zw-los{flex:none;min-height:46px;padding:0 18px;border:0;border-radius:23px;background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font:800 16px/1 system-ui,sans-serif;cursor:pointer}'
       + '.zw-tipp .zw-los:focus-visible{outline:3px solid #1f63c9;outline-offset:3px}'
@@ -96,9 +97,9 @@
     const aria = x => esc((x.name || x.titel) + '. ' + (x.zu ? (x.zuText || 'Noch gesperrt.') : (x.unter ? x.unter + (x.stufen && x.stufen.length ? '. ' + standText(x.stufen) : '') : (x.gruppen ? x.gruppen.map(g => (g.name || '') + ': ' + standText(g.stufen)).join('. ') : standText(x.stufen)))));
     const schild = x => '<button type="button" class="zw-ort' + (x.zu ? ' zu' : '') + (x.zeile ? ' zeile' : '') + '" ' + (x.attrs || '') + ' style="left:' + pr(x.x, W) + ';top:' + pr(x.y, Hh) + ';width:' + pr(x.w, W) + ';height:' + pr(x.h, Hh) + '" aria-label="' + aria(x) + '">'
       + '<span class="zw-t">' + (x.zu ? SCHLOSS : '') + esc(x.titel) + '</span>' + (x.unter ? '<span class="zw-u">' + esc(x.unter) + kaestchen(x.stufen) + '</span>' : x.gruppen && x.gruppen.length ? gruppenHTML(x.gruppen) : kaestchen(x.stufen)) + '</button>';
-    const t = o.tipp; if (t && t.monster == null) t.monster = monster();
+    const t = o.tipp, eigen = !!(t && t.monster == null); if (eigen) t.monster = monster();
     const legende = orte.some(x => (x.stufen && x.stufen.length) || (x.gruppen && x.gruppen.length)) ? '<span class="zw-legende" aria-hidden="true"><span><i></i>offen</span><span><i class="geschafft"></i>geschafft</span><span><i class="sicher"></i>sicher</span><span><i class="zu"></i>gesperrt</span></span>' : '';
-    const tipp = t ? '<div class="zw-tipp">' + (t.monster ? '<span class="zw-mon" aria-hidden="true">' + t.monster + '</span>' : '')
+    const tipp = t ? '<div class="zw-tipp">' + (t.monster ? '<span class="zw-mon" aria-hidden="true"' + (eigen ? ' data-zw-eigen' : '') + '>' + t.monster + '</span>' : '')
       + '<span class="zw-text">' + (t.text || '') + legende + '</span>'
       + (t.knopf ? '<button type="button" class="zw-los" ' + (t.knopf.attrs || '') + '>' + esc(t.knopf.text || 'Los geht\'s') + ' ▶</button>' : '') + '</div>' : '';
     return '<section class="zw' + (o.tippBoden ? ' zw-tipp-boden' : '') + '" style="--zw-ar:' + W + '/' + Hh + ';--zw-himmel:' + esc(o.himmel || '#64b7fc') + ';--zw-boden:' + esc(o.boden || '#d5b5a2') + (o.schrift ? ';--zw-s:' + (+o.schrift || 1) : '') + '">'
@@ -108,8 +109,11 @@
       + tipp + '</section>';
   }
   // Das eigene Monster des Kindes (wie im Monster-Knopf der Kopfleiste); leer, wenn keins da ist
+  let monsterHorcht = false;
   function monster() {
     try { const M = window.MonsterProfil; if (!M || typeof monsterStage !== 'function') return '';
+      // Lädt das Profil erst nach dem Zeichnen, wird das eigene Monster im Monster-Kasten ausgetauscht (26.12.2026)
+      if (!monsterHorcht && M.beiAenderung) { monsterHorcht = true; M.beiAenderung(() => document.querySelectorAll('.zw-mon[data-zw-eigen]').forEach(m => { const h = monster(); if (h) m.innerHTML = h; })); }
       return monsterStage(Object.assign({}, M.zeichenDaten({}), { blink: true, size: 58, deko: 0 })); } catch (e) { return ''; }
   }
   // Querformat: Bild so beschneiden, dass der Monster-Kasten mit „Los geht's“ ohne Scrollen sichtbar ist

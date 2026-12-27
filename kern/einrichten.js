@@ -5,6 +5,7 @@
 // Gegenstände belegen w × d Fliesen (w entlang v, d entlang u). Drehen tauscht w und d (Bilder werden dafür gespiegelt).
 // Benutzung:
 //   const raum = ZEinrichten.neu(element, {bild, bw, bh, B, L, R, nu, nv, hoehe, gesperrt, katalog, stand, beiAenderung, beiAuswahl})
+//   hinten: (P, C) => Markup hinter dem Raumbild (Umgebung), unten/oben: (P) => Markup über dem Bild
 //   katalog[id] = {n: Name, fp: [w, d], boden: true (liegt auf dem Boden, z. B. Teppich), fest: true (fest eingebaut, nicht antippbar), svg: z => Markup  |  bild: {src, x0, x1, yb, breite}}
 //   aus = [[u, v], …]: Felder, die es im Raum (noch) nicht gibt (werden nicht gezeichnet, nichts kann dort stehen)
 //   stand = [{k: eindeutige Kennung, id, u, v, r}]
@@ -45,8 +46,9 @@
       stand.forEach(x => { if (x.k === ohne || !C.katalog[x.id] || !!C.katalog[x.id].boden !== boden) return; zellenVon(x).forEach(c => belegt.add(c[0] + ':' + c[1])); });
       return zellenVon(it).every(c => c[0] >= 0 && c[1] >= 0 && c[0] < C.nu && c[1] < C.nv && !aus.has(c[0] + ':' + c[1]) && (boden || !gesperrt.has(c[0] + ':' + c[1])) && !belegt.has(c[0] + ':' + c[1]));
     }
-    function freierPlatz(it) {
+    function freierPlatz(it, mitte) {
       const l = []; for (let s = 0; s < C.nu + C.nv; s++) for (let u = 0; u < C.nu; u++) { const v = s - u; if (v >= 0 && v < C.nv) l.push([u, v]); }
+      if (mitte) { const mu = C.nu / 2 - 1, mv = Math.min(C.nv, 8) / 2 - 1; l.sort((p, q) => Math.hypot(p[0] - mu, p[1] - mv) - Math.hypot(q[0] - mu, q[1] - mv)); }
       for (const r of [it.r || 0, it.r ? 0 : 1]) for (const c of l) { const t = Object.assign({}, it, { u: c[0], v: c[1], r }); if (passt(t, it.k)) return t; }
       return null;
     }
@@ -112,18 +114,33 @@
       const ok = passt(geist, geist.k), mark = zellenVon(geist).map(c => '<polygon points="' + pts([P(c[0], c[1]), P(c[0], c[1] + 1), P(c[0] + 1, c[1] + 1), P(c[0] + 1, c[1])]) + '" class="ze-ziel ' + (ok ? 'ok' : 'nein') + '"/>').join('');
       return mark;
     }
+    /* Zeichnen in Ebenen (27.12.2026): Raumbild und Wände bleiben stehen, beim Schieben ändern sich nur Raster, Markierung und Gegenstände.
+       Vorher wurde bei jeder Fingerbewegung alles neu gebaut: Das Bild flackerte und die Wände verschwanden kurz. */
+    let ebenen = null, unterAlt = null, obenAlt = null, rasterAn = null;
     function render() {
       const liste = stand.filter(x => !(geist && x.k === geist.k)).concat(geist ? [geist] : []).sort((x, y) => tiefe(x) - tiefe(y));
       const figs = !edit && C.figuren ? (C.figuren(api.stand()) || []).map(f => ({ fig: f, t: f.u + f.v })) : [];
       const alles = liste.map(it => ({ it, t: tiefe(it) })).concat(figs).sort((x, y) => x.t - y.t);
       const items = alles.map(o => o.fig ? figurSVG(o.fig) : itemSVG(o.it, (geist && o.it.k === geist.k ? ' geist' + (passt(geist, geist.k) ? '' : ' nein') : '') + (wahl === o.it.k && !geist ? ' gewaehlt' : ''))).join('');
-      el.innerHTML = '<svg class="ze-raum' + (edit ? ' bearbeiten' : '') + '" viewBox="0 0 ' + C.bw + ' ' + C.bh + '" xmlns="' + NS + '" role="img" aria-label="' + (C.titel || 'Raum') + '">'
-        + '<image href="' + C.bild + '" x="0" y="0" width="' + C.bw + '" height="' + C.bh + '"/>'
-        + (C.unten ? C.unten(P) : '')
-        + (edit ? '<g class="ze-raster">' + rasterSVG() + geistSVG() + '</g>' : '')
-        + items + (C.oben ? C.oben(P) : '') + '</svg>';
+      if (!ebenen || !el.contains(ebenen.svg)) {
+        el.innerHTML = '<svg class="ze-raum" viewBox="0 0 ' + C.bw + ' ' + C.bh + '" xmlns="' + NS + '" role="img" aria-label="' + (C.titel || 'Raum') + '">'
+          + (C.hinten ? C.hinten(P, C) : '')   // Umgebung hinter dem Raumbild (z. B. Straße, Himmel)
+          + (C.bild ? '<image href="' + C.bild + '" x="0" y="0" width="' + C.bw + '" height="' + C.bh + '"/>' : '')
+          + '<g class="ze-unten"></g><g class="ze-raster"></g><g class="ze-marke"></g><g class="ze-items"></g><g class="ze-oben"></g></svg>';
+        const svg = el.querySelector('svg');
+        ebenen = { svg, unten: svg.querySelector('.ze-unten'), raster: svg.querySelector('.ze-raster'), marke: svg.querySelector('.ze-marke'), items: svg.querySelector('.ze-items'), oben: svg.querySelector('.ze-oben') };
+        unterAlt = obenAlt = rasterAn = null;
+      }
+      ebenen.svg.classList.toggle('bearbeiten', edit);
+      const u = C.unten ? C.unten(P) : '', o = C.oben ? C.oben(P) : '';
+      if (u !== unterAlt) { ebenen.unten.innerHTML = u; unterAlt = u; }
+      if (o !== obenAlt) { ebenen.oben.innerHTML = o; obenAlt = o; }
+      if (rasterAn !== edit) { ebenen.raster.innerHTML = edit ? rasterSVG() : ''; rasterAn = edit; }
+      ebenen.marke.innerHTML = edit ? geistSVG() : '';
+      ebenen.items.innerHTML = items;
     }
-    function melden() { if (C.beiAuswahl) C.beiAuswahl(info()); }
+    let gemeldet = '';
+    function melden(immer) { if (!C.beiAuswahl) return; const i = info(), s = JSON.stringify(i); if (!immer && s === gemeldet) return; gemeldet = s; C.beiAuswahl(i); }
     function info() {
       if (geist) return { modus: geist.neu ? 'neu' : 'verschieben', id: geist.id, k: geist.k, passt: passt(geist, geist.k) };
       if (wahl) { const it = stand.find(x => x.k === wahl); return it ? { modus: 'gewaehlt', id: it.id, k: it.k } : { modus: 'nichts' }; }
@@ -141,7 +158,7 @@
       const p = punkt(e); if (!p || !geist) return;
       const c = zelle(p[0], p[1]), g = groesse(geist);
       const u = Math.max(0, Math.min(C.nu - g.du, Math.floor(c[0] - g.du / 2 + 0.5))), v = Math.max(0, Math.min(C.nv - g.dv, Math.floor(c[1] - g.dv / 2 + 0.5)));
-      if (u !== geist.u || v !== geist.v) { geist.u = u; geist.v = v; render(); melden(); }
+      if (u !== geist.u || v !== geist.v) { geist.u = u; geist.v = v; render(); melden(); }   // melden() ruft das Spiel nur, wenn sich „passt“ ändert
     }
     el.addEventListener('pointerdown', e => {
       if (!edit) return;
@@ -159,11 +176,11 @@
       P, zelle, render, info,
       stand: () => stand.map(x => Object.assign({}, x)),
       setze(l) { stand = (l || []).map(x => Object.assign({}, x)); geist = null; wahl = null; render(); },
-      bearbeiten(an) { edit = !!an; if (!edit) { geist = null; wahl = null; } render(); melden(); },
+      bearbeiten(an) { edit = !!an; if (!edit) { geist = null; wahl = null; } render(); melden(true); },
       /* Neuen Gegenstand setzen: erscheint auf dem ersten freien Platz, das Kind schiebt ihn hin */
       neu(kid) {
         const t = { k: 'n' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), id: kid, u: 0, v: 0, r: 0, neu: true };
-        geist = freierPlatz(t) || t; geist.neu = true; wahl = null; edit = true; render(); melden(); return passt(geist, geist.k);
+        geist = freierPlatz(t, true) || t; geist.neu = true; wahl = null; edit = true; render(); melden(); return passt(geist, geist.k);
       },
       verschieben() { const it = stand.find(x => x.k === wahl); if (!it) return; geist = Object.assign({}, it); render(); melden(); },
       drehen() {

@@ -17,12 +17,14 @@
   const KISTE_NAME = { common: 'Gewöhnliche Kiste', rare: 'Seltene Kiste', epic: 'Epische Kiste', legendary: 'Legendäre Kiste' };
   function html(n, farbe, label) {
     const p = PFADE[n]; if (!p) return '';
-    return '<i class="zs zs-' + n + '"' + (label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"') + '><svg viewBox="0 0 256 256" fill="' + (farbe || 'currentColor') + '">' + p + '</svg></i>';
+    /* Größe auch am SVG selbst (27.12.2026): Fehlt das CSS noch (alter Zwischenspeicher, sehr früher Aufruf), wird das Symbol sonst riesig.
+       Das CSS (.zs svg) geht vor, Spiele können die Größe also weiter selbst festlegen. */
+    return '<i class="zs zs-' + n + '"' + (label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"') + '><svg viewBox="0 0 256 256" width="1.1em" height="1.1em" fill="' + (farbe || 'currentColor') + '">' + p + '</svg></i>';
   }
   const kiste = t => html('treasure-chest', KISTE[t] || KISTE.common, KISTE_NAME[t] || 'Kiste');
   function vorbereiten() {
-    if (!document.getElementById('zs-css')) {
-      const st = document.createElement('style'); st.id = 'zs-css';
+    if (!document.getElementById('zsym-css')) {   // eigener Name: 'zs-css' benutzt schon plattform/stufen.js
+      const st = document.createElement('style'); st.id = 'zsym-css';
       st.textContent = '.zs{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.17em;flex:none;line-height:1;font-style:normal;filter:drop-shadow(0 1px 0 rgba(0,0,0,.22))}.zs svg{display:block;width:100%;height:100%}@media print{.zs{filter:none}}';
       (document.head || document.documentElement).appendChild(st);
     }

@@ -9,11 +9,13 @@
    Liste je Aufgabe: a, b (Faktoren), r (Ergebnis), ok (am Ende gelöst; ab Version 1.2 immer true, weil bis zur Lösung gespielt wird), v (Versuche), h (Hilfen),
    e (falsche Eingaben), d (Fehlerarten: vz, add (ab 2.0: plus statt mal gerechnet), eins, beides), k (falsch eingestellt: blick, lauf, zahl).
    Ab 2.0 kommen auch Aufgaben mit 1 oder −1 als Faktor vor (ab Stufe 2).
+   Ab 3.4: eintr = Regel selbst in die Tafel eingetragen (true = gleich richtig), z.probe = Tausch-Probe am Ende von Stufe 2 {a, b, v, h},
+   muster jetzt mit Vorhersage auf dem Zahlenstrahl. Stufe 5 „Drei Zahlen“: c (dritter Faktor), weg (schritt | zaehlen), z1 (Zwischenergebnis gleich richtig).
    ========================================================================= */
 (function () {
   'use strict';
   const SPIEL = 'vorzeichen-labor';
-  const STUFEN = ['', 'Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Monster'];
+  const STUFEN = ['', 'Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Monster', 'Drei Zahlen'];
   const BEREIT = 7, MAXHILFE = 3;   // nächste Stufe ab 7 von 10 Punkten und höchstens 3 Aufgaben mit Hilfe
   const punkteVon = z => +z.punkte || 0;
   const istBereit = z => !z.abgebrochen && (z.bereit != null ? !!z.bereit : punkteVon(z) >= BEREIT && (+z.hilfe || 0) <= MAXHILFE);
@@ -40,6 +42,8 @@
     lauf: ['Laufrichtung (zweite Zahl)', 'Stellt die Laufrichtung falsch ein. Merksatz: + heißt vorwärts, − heißt rückwärts.'],
     zahl: ['Sprunglänge und Anzahl', 'Stellt Sprunglänge oder Anzahl falsch ein. Die erste Zahl sagt, wie weit ein Sprung ist, die zweite, wie oft das Monster springt.'],
     muster: ['Muster-Reihe', 'Hat die Reihe (a) · 1, (a) · 0, (a) · (−1) … nicht gleich fortgesetzt. Am Zahlenstrahl zeigen: Das Ergebnis wird jedes Mal um gleich viel größer, auch nach der 0.'],
+    eintr: ['Regel eintragen', 'Hat eine neue Regel nicht gleich richtig in die Regel-Tafel eingetragen. Am Monster fragen: „Steht es links oder rechts von 0?“ Links ist minus, rechts ist plus.'],
+    drei: ['Drei Zahlen', 'Fehler bei Aufgaben mit drei Zahlen (Stufe 5). Schritt für Schritt rechnen lassen: erst die ersten zwei Zahlen, dann mal die dritte. Danach die Minus zählen: gerade Anzahl ergibt plus, ungerade ergibt minus.'],
     regel: ['Vorzeichenregel', 'Hat am Ende von Stufe 2 die Regel nicht gleich gefunden. Mit der Regel-Tafel besprechen: gleiche Vorzeichen ergeben plus, verschiedene ergeben minus.']
   };
 
@@ -53,9 +57,11 @@
       if (z.muster) { a.musterN++; if (!z.muster.f1 || !z.muster.f2) a.musterF++; }
       if (st) { a.stufen[st] = (a.stufen[st] || 0) + 1; if (!z.abgebrochen) a.best[st] = Math.max(a.best[st] || 0, punkteVon(z)); if (istBereit(z)) a.bereit[st] = true; }
       (z.liste || []).forEach(t => {
-        const fa = fall(t), erst = !!t.ok && (t.v || 1) === 1, falsch = !erst;
+        const fa = fall(t), erst = !!t.ok && (t.v || 1) === 1, falsch = !erst, drei = t.c != null;
         a.aufgaben++; if (erst) a.punkte++; if (erst && !t.h) a.ohne++; if (t.h || (t.v || 1) > 1) { a.hilfe++; a.hilfen += +t.h || 0; }
-        a.fall[fa] = (a.fall[fa] || 0) + 1; if (falsch) a.fallF[fa] = (a.fallF[fa] || 0) + 1;
+        if (t.eintr === false) a.eintrF = (a.eintrF || 0) + 1;
+        if (drei) { a.dreiN = (a.dreiN || 0) + 1; if (falsch) a.dreiF = (a.dreiF || 0) + 1; }
+        else { a.fall[fa] = (a.fall[fa] || 0) + 1; if (falsch) a.fallF[fa] = (a.fallF[fa] || 0) + 1; }
         (t.d || []).forEach(d => { a.rf[d] = (a.rf[d] || 0) + 1; });
         Array.from(new Set(t.d || [])).forEach(d => { a.rfA[d] = (a.rfA[d] || 0) + 1; });
         Object.entries(t.k || {}).forEach(([k, n]) => { a.kf[k] = (a.kf[k] || 0) + (+n || 0); a.kfA[k] = (a.kfA[k] || 0) + 1; });
@@ -66,7 +72,7 @@
   }
   const hoechste = a => { const s = Object.keys(a.stufen).map(Number); return s.length ? Math.max(...s) : 0; };
   // Empfehlung wie im Spiel: eine Stufe über der höchsten, in der eine Runde „bereit“ war
-  const empfohlen = a => { let hi = 0; Object.keys(a.bereit).forEach(s => { hi = Math.max(hi, +s); }); return Math.min(hi + 1, 4); };
+  const empfohlen = a => { let hi = 0; Object.keys(a.bereit).forEach(s => { hi = Math.max(hi, +s); }); return Math.min(hi + 1, 5); };
 
   // Förderhinweise: Aufgabentyp mit mind. 2 Fehlern und 30 % Fehlerquote; Fehlerarten und Einstellfehler ab 2 Aufgaben
   function hinweise(a) {
@@ -75,6 +81,8 @@
     FAELLE.forEach(([k]) => { const n = a.fallF[k] || 0, m = a.fall[k] || 0; if (n >= 2 && n / m >= 0.3) h.push({ k, n, von: m, w: n / m + 0.1 }); });
     ['vz', 'add', 'eins', 'beides'].forEach(k => { const n = a.rfA[k] || 0; if (n >= 2) h.push({ k, n, w: n / a.aufgaben + 0.05, mal: true }); });
     ['blick', 'lauf', 'zahl'].forEach(k => { const n = a.kfA[k] || 0; if (n >= 2) h.push({ k, n, w: n / a.aufgaben, mal: true }); });
+    if ((a.eintrF || 0) >= 2) h.push({ k: 'eintr', n: a.eintrF, w: 0.15, mal: true });
+    if ((a.dreiF || 0) >= 2 && a.dreiF / a.dreiN >= 0.3) h.push({ k: 'drei', n: a.dreiF, von: a.dreiN, w: a.dreiF / a.dreiN + 0.1 });
     if (a.regelF >= 2) h.push({ k: 'regel', n: a.regelF, w: 0.2, mal: true, runden: true });
     if (a.musterF >= 2) h.push({ k: 'muster', n: a.musterF, w: 0.2, mal: true, runden: true });
     h.sort((x, y) => y.w - x.w);

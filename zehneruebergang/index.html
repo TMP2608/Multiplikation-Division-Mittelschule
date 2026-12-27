@@ -194,6 +194,22 @@ body:has(.play){height:100dvh;overflow:hidden;overscroll-behavior:none}
  .play .steps{font-size:clamp(16px,min(3.4vw,6vh),26px);margin-top:2px}.play .st{margin:1px 0}
  .play .card{padding-top:8px;padding-bottom:4px}.play .nlw{margin-top:0}
 }
+/* Layout B (26.12.2026): breites Querformat – links Rechnung mit Zahlenstrahl/Punkten, rechts senkrecht mittig die Eingabe */
+@media (orientation:landscape) and (min-width:900px) and (min-height:561px){
+ #app:has(.play){max-width:1240px}
+ #app .play{flex-direction:row;align-items:stretch;gap:clamp(16px,2vw,28px);--nlh:clamp(100px,19vh,180px);--dmax:clamp(20px,4.4vh,40px);--lh:clamp(22px,3.6vh,38px)}
+ .pl{flex:1.6;min-width:0}
+ .pr{flex:1;max-width:420px;min-width:0;display:flex;flex-direction:column;justify-content:center;min-height:0}
+ .play .msg{margin:0 0 10px;min-height:clamp(52px,8vh,72px);font-size:clamp(16px,2.3vh,20px)}
+ .play .eq{font-size:clamp(34px,6.4vh,60px)}
+ .play .steps{font-size:clamp(24px,4.4vh,40px)}
+ .play .fld.sm{font-size:clamp(24px,4.2vh,34px)}
+ .play .tools{margin:0 0 8px}
+ .play .k{height:clamp(56px,12vh,120px);font-size:clamp(24px,4vh,36px)}
+ #app .nls{max-width:100%}
+ #app .yn{flex:none;height:clamp(200px,40vh,340px)}
+ #app .yn .ynb{height:100%}
+}
 /* Zahnrad: Symbol nicht zusammendrücken (Kopfzeilen-Knöpfe haben seitlichen Innenabstand) */
 .play .head .gear,.mtop .gear{padding:0}.gear svg{flex:none}
 /* Ja/Nein-Frage (Geführt, Gemischt) */
@@ -216,14 +232,15 @@ body:has(.play){--pat:none}
 @media print{body{background:#fff;color:#000}.noprint{display:none!important}h1{color:#000;background:none}}
 #app>.zr-kopf.voll{margin-top:-16px}#app>.zr-balken.voll{margin-bottom:14px}#app:has(.play)>.zr-kopf.voll{margin-top:-8px}#app:has(.play)>.zr-balken.voll{margin-bottom:8px}#app>.zr-kopf.voll+:not(.zr-balken){margin-top:14px}
 @media (max-height:560px){#app:has(.play)>.zr-kopf.voll{margin-top:-6px;min-height:48px;padding-top:4px;padding-bottom:4px}#app:has(.play)>.zr-balken.voll{margin-bottom:5px}}
-</style><link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/weltstart.js"></script><script src="../plattform/spielkern.js"></script><script src="../kern/monster-plumi.js"></script>
+html.ze-an #msg{visibility:hidden}
+</style><link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/einfuehrung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/weltstart.js"></script><script src="../plattform/spielkern.js"></script><script src="../kern/monster-plumi.js"></script>
 <script src="../kern/monster-pizza.js"></script>
 <script src="../kern/monster-wuerfel.js"></script>
 <script src="../kern/monster-teile.js"></script>
 <script src="../kern/monster.js"></script>
 <script src="../kern/monster-szenen.js"></script>
 <script src="../kern/muenzen.js"></script>
-<script src="../kern/monster-profil.js"></script>
+<script src="../kern/monster-profil.js"></script><script src="../plattform/ladebild.js"></script>
 <script src="../kern/umkleiden-knopf.js"></script>   <!-- Monster links oben (22.12.2026) -->
 </head><body>
 <div id="app"></div>
@@ -251,7 +268,7 @@ const PF_URL='../plattform.html#/kind';
  Zahnrad in der Kopfzeile (wie beim Kontospiel). Ton und Musik ausgeblendet: Das Spiel hat keine Töne.
  Zahlenstrahl/Punkte bleiben nur im Spiel. Kind: Code aus der Plattform-Sitzung (Name, falls die Plattform ihn mitgibt). */
 const PE=window.PlattformEinstellungen||null;
-const SPIEL_ID='rechentrainer',SPIEL_VERSION='1.13.0';
+const SPIEL_ID='rechentrainer',SPIEL_VERSION='1.16.0';
 const URLP=new URLSearchParams(location.search);
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Nachricht der Lehrkraft (Vorgabe mit Kopie auf dem Gerät), Lizenzsperre */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL_ID,name:'Übung Zehnerübergang',version:SPIEL_VERSION,
@@ -514,6 +531,7 @@ const STEPF={t1:'f1',t2:'f2',s1:'s1',s2:'s2',direkt:'ans'};
 /* ---------- Einführung (beim ersten Mal, überspringbar, Vorlesen per 🔊) ----------
  Das Kind rechnet selbst die Übungsaufgabe 8 + 5. Der aktuelle Schritt ergibt sich aus dem Spielstand. */
 const HI={id:'hi',text:'Hallo! Wir rechnen zusammen eine Aufgabe. Ich kann dir alles vorlesen.',done:g=>g.intro.go,target:'#sp'};
+const HI_M={id:'hi',text:'Minus mit Zehnerübergang. Wir rechnen 13 − 5 zusammen.',done:g=>g.intro.go,target:'#sp'};
 const INTRO={
  g:[HI,
   {id:'zehn',text:'Tippe auf die 10. Das ist der nächste Zehner.',done:g=>g.solved.zehn||g.done,target:'.tz[data-z="10"]'},
@@ -522,6 +540,13 @@ const INTRO={
   {id:'s1',text:'Super! Rechne nun 8 + 2.',done:g=>g.solved.s1||g.done,target:'.st:nth-child(1) .fld'},
   {id:'s2',text:'Rechne jetzt noch 10 + 3.',done:g=>g.done,target:'.st:nth-child(2) .fld'},
   {id:'end',text:'Geschafft! Du kannst das Ergebnis auch gleich oben eintippen. Mit 💡 bekommst du Hilfe.',done:()=>false,target:'#ix'}],
+ gm:[HI_M,
+  {id:'zehn',text:'Geh rückwärts. Tippe auf die 10. Das ist der Zehner vor der 13.',done:g=>g.solved.zehn||g.done,target:'.tz[data-z="10"]'},
+  {id:'t1',text:'Jetzt teilst du die 5. Wie viel nimmst du weg, um von der 13 auf die 10 zu kommen? Tippe die Zahl. Dann OK.',done:g=>g.solved.t1||g.done,target:'#tw1 .fld'},
+  {id:'t2',text:'Gut! Wie viel bleibt von der 5 übrig? Das kommt in das orange Feld.',done:g=>g.solved.t2||g.done,target:'#tw2 .fld'},
+  {id:'s1',text:'Super! Rechne nun 13 − 3.',done:g=>g.solved.s1||g.done,target:'.st:nth-child(1) .fld'},
+  {id:'s2',text:'Rechne jetzt noch 10 − 2.',done:g=>g.done,target:'.st:nth-child(2) .fld'},
+  {id:'end',text:'Geschafft! 13 − 5 = 8. Erst bis zur 10, dann den Rest weg.',done:()=>false,target:'#ix'}],
  f:[HI,
   {id:'open',text:'Tippe auf die 5. Dann kannst du sie teilen.',done:g=>g.open||g.done,target:'#bb'},
   {id:'split',text:'Schreibe 2 in das linke Feld und 3 in das rechte Feld. Dann OK.',done:g=>g.solved.t1||g.done,target:g=>g.act=='f2'?'#tw2 .fld':'#tw1 .fld'},
@@ -529,15 +554,39 @@ const INTRO={
   {id:'s2',text:'Rechne jetzt noch 10 + 3.',done:g=>g.done,target:'.st:nth-child(2) .fld'},
   {id:'end',text:'Geschafft! Du kannst das Ergebnis auch gleich eintippen. Mit 💡 bekommst du Hilfe.',done:()=>false,target:'#ix'}]};
 let introSeen={};try{introSeen=JSON.parse(localStorage.getItem('rt4_intro')||'{}')}catch(e){}
-function startIntro(ret){G={tasks:[mk(8,5,'+')],i:0,res:[],diag:{},guided:S.mode==0,retry:false,vis:S.mode==0?'nl':lastVis[S.mode],intro:{ret,go:false,last:null}};load()}
+/* Einführungen nur beim ersten Mal (1.16.0, Regel Tobias 27.12.2026, claude/Einfuehrungen_Regel.md):
+   g = Plus geführt (8 + 5), gm = Minus geführt (13 − 5), f = Frei. Gemerkt je Kind über plattform/einfuehrung.js. */
+const introArt=()=>S.mode==1?'f':S.op==1?'gm':'g';
+function startIntro(ret,art){art=art||introArt();G={tasks:[art=='gm'?mk(13,5,'-'):mk(8,5,'+')],i:0,res:[],diag:{},guided:art!='f',retry:false,vis:art!='f'?'nl':lastVis[S.mode],intro:{ret,go:false,last:null,art}};load()}
+/* „Zeig's mir nochmal“: Übung zeigen, danach geht die Runde an derselben Stelle weiter */
+function nochmal(){if(!G||G.intro)return;const alt=G;startIntro('zurueck');G.intro.alt=alt}
+function zeHilfe(){if(G&&!G.intro&&window.ZEinfuehrung)ZEinfuehrung.antwort(false,nochmal)}
 function finishIntro(){
- const ret=G.intro.ret;introSeen[S.mode]=1;try{localStorage.setItem('rt4_intro',JSON.stringify(introSeen))}catch(e){}
+ if(window.ZEinfuehrung)ZEinfuehrung.aus();
+ const ret=G.intro.ret,art=G.intro.art,alt=G.intro.alt;if(art!='gm'){introSeen[S.mode]=1;try{localStorage.setItem('rt4_intro',JSON.stringify(introSeen))}catch(e){}}if(window.ZEinfuehrung)ZEinfuehrung.merken(SPIEL_ID,art);
  if(canSpeak)speechSynthesis.cancel();
- if(ret=='menu')menu();else start()}
-const introStep=()=>INTRO[G.guided?'g':'f'].find(x=>!x.done(G));
+ if(ret=='zurueck'&&alt){G=alt;if(window.ZEinfuehrung)ZEinfuehrung.serieZuruecksetzen();return draw()}
+ if(ret=='menu')menu();else start(null,3)}
+const introStep=()=>INTRO[G.intro.art||(G.guided?'g':'f')].find(x=>!x.done(G));
 // Die gewählte Ansicht bleibt auch für weitere Runden erhalten (je Version)
 const lastVis={0:'',1:''};
-function start(tasks){vgAnwenden();if(!tasks&&!introSeen[S.mode]){if(window.ZMeldung){ZMeldung.einfuehrung({titel:'Übung Zehnerübergang',satz:'Wir rechnen zusammen eine Aufgabe. Ich zeig dir, wie es geht.'}).then(w=>{if(w==='los')return startIntro('play');introSeen[S.mode]=1;try{localStorage.setItem('rt4_intro',JSON.stringify(introSeen))}catch(e){}start()});return}return startIntro('play')}/* Einführung: plattform/meldung.js (Variante B) */G={tasks:tasks||newTasks(),i:0,res:[],diag:{},guided:S.mode==0,retry:!!tasks,vis:lastVis[S.mode],t0:Date.now(),zs:tasks?null:{b:zbId(S.op,S.rg),s:S.mode+1}};load()}
+function start(tasks,schritt){vgAnwenden();
+ const ZE=window.ZEinfuehrung,zs={b:zbId(S.op,S.rg),s:S.mode+1};
+ if(!tasks&&ZE&&!schritt){ZE.laden(SPIEL_ID).then(()=>start(tasks,1));return}
+ if(!tasks&&ZE&&schritt==1){
+  const art=introArt(),gespielt=!!(window.ZStufen&&ZStufen.info&&ZStufen.info(zs.b,zs.s).runden>0)||(art!='gm'&&!!introSeen[S.mode]);
+  if(ZE.erstesMal(SPIEL_ID,art,gespielt)){
+   const satz=art=='gm'?'Minus mit Zehnerübergang. Wir rechnen zusammen eine Aufgabe.':'Wir rechnen zusammen eine Aufgabe. Ich zeig dir, wie es geht.';
+   if(window.ZMeldung){ZMeldung.einfuehrung({titel:'Übung Zehnerübergang',satz}).then(w=>{if(w==='los')return startIntro('play',art);ZE.merken(SPIEL_ID,art);start(null,2)});return}
+   return startIntro('play',art)}
+  schritt=2}
+ if(!tasks&&ZE&&schritt==2){   /* Sätze beim ersten Mal: gemischt, bis 100, bis 1000 */
+  const S2=[S.op==2&&['satz-pm','Jetzt kommen Plus und Minus gemischt. Schau zuerst auf das Zeichen!'],S.rg==1&&['satz-100','Jetzt rechnest du bis 100. Das geht genauso: erst zum Zehner, dann den Rest.'],S.rg==2&&['satz-1000','Jetzt rechnest du bis 1000. Das geht genauso: erst zum Zehner, dann den Rest.']].filter(Boolean);
+  const gespielt=!!(window.ZStufen&&ZStufen.info&&ZStufen.info(zs.b,zs.s).runden>0),offen=S2.find(x=>ZE.erstesMal(SPIEL_ID,x[0],gespielt));
+  if(offen){ZE.satz(offen[1],()=>{ZE.merken(SPIEL_ID,offen[0]);start(null,2)});return}}
+ if(!tasks&&!ZE&&!introSeen[S.mode]){if(window.ZMeldung){ZMeldung.einfuehrung({titel:'Übung Zehnerübergang',satz:'Wir rechnen zusammen eine Aufgabe. Ich zeig dir, wie es geht.'}).then(w=>{if(w==='los')return startIntro('play');introSeen[S.mode]=1;try{localStorage.setItem('rt4_intro',JSON.stringify(introSeen))}catch(e){}start()});return}return startIntro('play')}/* Einführung: plattform/meldung.js (Variante B) */
+ if(ZE)ZE.serieZuruecksetzen();
+ G={tasks:tasks||newTasks(),i:0,res:[],diag:{},guided:S.mode==0,retry:!!tasks,vis:lastVis[S.mode],t0:Date.now(),zs:tasks?null:zs};load()}
 function load(){
  const t=G.tasks[G.i];
  Object.assign(G,{ghost:null,demo:false,t,v:{ans:'',f1:'',f2:'',s1:'',s2:''},si:0,solved:{},open:false,done:false,errs:0,zehnAuto:false,frage:G.guided&&S.cross==1&&!G.intro,sf:{},se:[],wrong:[],helped:false,usedSplit:false,hi:0,stage:'',exq:false,act:''});
@@ -553,7 +602,7 @@ function frageGrund(t){const {k,z,b,c}=t,p=k=='+';
 function antwort(ja){
  if(!G||!G.frage||G.done)return;
  const t=G.t,richtig=ja===t.cross,wort=t.k=='+'?'über':'unter';
- if(!richtig){G.errs++;sfPlus('entscheiden',ja?'ja':'nein');
+ if(!richtig){G.errs++;zeHilfe();sfPlus('entscheiden',ja?'ja':'nein');
   return say(`Schau noch mal: ${frageGrund(t)} Du kommst ${t.cross?'':'nicht '}${wort} die ${t.z}.`,'err')}
  G.frage=false;G.hi=0;
  // Ohne Übergang ist der Zehner geklärt: gleich direkt rechnen
@@ -580,7 +629,7 @@ function say(txt,cls){
  G.msg=[txt,cls];G.okUntil=cls=='ok'&&!G.done?Date.now()+1300:0;draw();
  if(G.okUntil){const m=G.msg;setTimeout(()=>{if(G&&G.msg===m&&!G.done){const e=$('#msg');if(e)e.className='msg info'}},1300)}}
 function finish(direct){
- const t=G.t;G.done=true;G.v.ans=String(t.r);if(G.solved.s1)G.v.s2=String(t.r);G.flash=G.solved.s2?['s2','ans']:['ans'];
+ const t=G.t;G.done=true;if(window.ZEinfuehrung&&!G.intro)ZEinfuehrung.antwort(true);G.v.ans=String(t.r);if(G.solved.s1)G.v.s2=String(t.r);G.flash=G.solved.s2?['s2','ans']:['ans'];
  const how=direct?(G.usedSplit?'direkt (nach Teilen)':'direkt'):'mit Teilen';
  G.res.push({t,errs:G.errs,sf:Object.assign({},G.sf),se:G.se.slice(),wrong:G.wrong.slice(),helped:G.helped,how});
  if(direct&&G.guided&&t.cross&&!G.solved.s2)return demo(t);
@@ -603,7 +652,7 @@ function check(){
  // Direkt gerechnet (Ergebnisfeld oben)
  if(f=='ans'&&!(G.guided&&step().s=='direkt')){
   if(val==t.r)return finish(true);
-  G.errs++;sfPlus('ergebnis',val);G.wrong.push(val);v.ans='';const d=diag(val,t);if(d.key)G.diag[d.key]=(G.diag[d.key]||0)+1;
+  G.errs++;zeHilfe();sfPlus('ergebnis',val);G.wrong.push(val);v.ans='';const d=diag(val,t);if(d.key)G.diag[d.key]=(G.diag[d.key]||0)+1;
   return say(d.msg,'err')}
  if(G.guided){
   const st=step();
@@ -611,20 +660,20 @@ function check(){
    G.solved[st.s]=true;G.flash=[STEPF[st.s]];if(st.s=='t2')G.usedSplit=true;G.si++;G.hi=0;
    if(G.si>=t.steps.length)return finish(st.s=='direkt');
    G.act=defAct();return say('Richtig! '+instr(step(),t),'ok')}
-  G.errs++;sfPlus({t1:'blau',t2:'orange',s1:'schritt1',s2:'schritt2',direkt:'direkt'}[st.s]||st.s,val);if(st.s=='direkt')G.wrong.push(val);v[f]='';
+  G.errs++;zeHilfe();sfPlus({t1:'blau',t2:'orange',s1:'schritt1',s2:'schritt2',direkt:'direkt'}[st.s]||st.s,val);if(st.s=='direkt')G.wrong.push(val);v[f]='';
   if(st.s=='t1'&&val>0&&val<=t.b)G.ghost=val;
   return say(gErr(st,t,val),'err')}
  // Freie Version: Schritt 1 und Schritt 2
  if(f=='s1'){if(val==t.z){G.solved.s1=true;G.flash=['s1'];G.act=defAct();return say(`Richtig! Rechne nun ${t.z} ${t.k} ${t.rest}.`,'ok')}
-  G.errs++;sfPlus('schritt1',val);v.s1='';return say(`Das stimmt nicht. Rechne noch einmal ${t.a} ${t.k} ${t.c}.`,'err')}
+  G.errs++;zeHilfe();sfPlus('schritt1',val);v.s1='';return say(`Das stimmt nicht. Rechne noch einmal ${t.a} ${t.k} ${t.c}.`,'err')}
  if(f=='s2'){if(val==t.r){G.solved.s2=true;return finish(false)}
-  G.errs++;sfPlus('schritt2',val);v.s2='';return say(`Das stimmt noch nicht. Rechne ${t.z} ${t.k} ${t.rest}.`,'err')}}
+  G.errs++;zeHilfe();sfPlus('schritt2',val);v.s2='';return say(`Das stimmt noch nicht. Rechne ${t.z} ${t.k} ${t.rest}.`,'err')}}
 function checkSplit(){
  const t=G.t,v=G.v,{a,b,k,z,c}=t;
  if(v.f1===''||v.f2===''){G.act=v.f1===''?'f1':'f2';return say('Fülle beide Felder aus.','info')}
  const x=+v.f1,y=+v.f2,s=x+y;
- if(s!=b){G.errs++;sfPlus('teilen',x+'+'+y);return say(`Das passt nicht: ${x} + ${y} = ${s}. Zusammen müssen es ${b} sein.`,'err')}
- if(x!=c&&y!=c){G.errs++;sfPlus('teilen',x+'+'+y);return say(`Zusammen sind es ${b}. Aber eine Zahl soll den Zehner voll machen: ${a} ${k} ? = ${z}.`,'err')}
+ if(s!=b){G.errs++;zeHilfe();sfPlus('teilen',x+'+'+y);return say(`Das passt nicht: ${x} + ${y} = ${s}. Zusammen müssen es ${b} sein.`,'err')}
+ if(x!=c&&y!=c){G.errs++;zeHilfe();sfPlus('teilen',x+'+'+y);return say(`Zusammen sind es ${b}. Aber eine Zahl soll den Zehner voll machen: ${a} ${k} ? = ${z}.`,'err')}
  if(x!=c){v.f1=String(c);v.f2=String(b-c)}
  G.solved.t1=G.solved.t2=true;G.usedSplit=true;G.flash=['f1','f2'];G.act=defAct();
  say(`Richtig geteilt! Rechne nun ${a} ${k} ${c}.`,'ok')}
@@ -632,7 +681,7 @@ function tapZ(v){
  if(!G||G.done||G.frage||!G.guided||step().s!='zehn'||G.intro&&!G.intro.go)return;
  const t=G.t;
  if(v==t.z){G.solved.zehn=true;G.si++;G.hi=0;G.act=defAct();return say('Richtig! '+instr(step(),t),'ok')}
- G.errs++;sfPlus('zehn',v);
+ G.errs++;zeHilfe();sfPlus('zehn',v);
  say(t.k=='+'?(v<t.a?'Das ist nicht der nächste Zehner. Bei Plus geht es nach rechts.':v==t.a?'Da stehst du schon. Welcher Zehner kommt danach?':'Zu weit. Welcher Zehner kommt zuerst?'):(v>t.a?'Das ist nicht der nächste Zehner. Bei Minus geht es nach links.':'Zu weit. Welcher Zehner kommt zuerst?'),'err')}
 function openSplit(){
  if(G.done)return;
@@ -675,6 +724,16 @@ function taskCard(){
  if(G.vis=='nl')h+=`<div class="nlw">${nlSVG(taskModel())}</div>`;
  else if(G.vis=='dots')h+=`<div class="dotw">${dotsHTML()}</div>`;
  return h}
+/* Einführung mit dem eigenen Monster (1.15.0): gemeinsamer Baustein plattform/einfuehrung.js, wie im Kontospiel */
+function introGuide(ist,mt,mc){
+ if(!window.ZEinfuehrung)return;if(!ist||!G||!G.intro){ZEinfuehrung.aus();return}
+ const ziel=()=>{const sel=typeof ist.target=='function'?ist.target(G):ist.target;return ist.id=='hi'?null:$(sel)};
+ const weiter=ist.id=='hi'?'Los geht\'s':ist.id=='end'?'Jetzt geht\'s los':'';
+ ZEinfuehrung.zeigen({id:ist.id,text:esc(ist.text),ziel,weiter,ende:ist.id=='end',auch:['hi','end','zehn','open'].includes(ist.id)?[]:['.pad'],
+  beiWeiter:()=>{if(ist.id=='hi'){G.intro.go=true;draw()}else finishIntro()},beiSkip:finishIntro,
+  meiden:[['.card > *',30],['.pad',45],['.tools',35],['.yn',45],['.next',45]],sprechen:t=>t});
+ ZEinfuehrung.fehler(mc=='err'||mc=='hint'?mt:'');
+}
 function draw(){
  if(!G)return;
  const t=G.t,tree=!G.guided&&G.open;
@@ -689,13 +748,14 @@ function draw(){
   else if(prev!='err'&&prev!='hint')G.msg=[ist.text,G.done?'ok':'info']}
  const [mt,mc0]=G.msg||['','info'],mc=mc0=='ok'&&!G.done&&Date.now()>=(G.okUntil||0)?'info':mc0;
  const before=captureDots(),key0=G.i+'|'+G.vis;
- app.innerHTML=`${G.intro?kopf(`<button id="skip" class="zr-knopf">Überspringen</button>`,['Einführung',G.guided?'Geführt':'Frei']):kopf(`<button id="ex" class="zr-knopf${G.exq?' warn':''}" aria-label="${G.exq?'Wirklich beenden?':'Beenden'}">${X_ICON}<span class="zr-weg">${G.exq?'Wirklich?':'Beenden'}</span></button>`,[`Aufgabe ${G.i+1} von ${G.tasks.length}`,G.guided?'Geführt':'Frei'])}<div class="zr-balken voll" aria-hidden="true"><i style="width:${G.intro?INTRO[G.guided?'g':'f'].indexOf(ist)/(INTRO[G.guided?'g':'f'].length-1)*100:G.i/G.tasks.length*100}%"></i></div><div class="play"><div class="pl">
+ app.innerHTML=`${G.intro?kopf(`<button id="skip" class="zr-knopf">Überspringen</button>`,['Einführung',G.guided?'Geführt':'Frei']):kopf(`<button id="ex" class="zr-knopf${G.exq?' warn':''}" aria-label="${G.exq?'Wirklich beenden?':'Beenden'}">${X_ICON}<span class="zr-weg">${G.exq?'Wirklich?':'Beenden'}</span></button>`,[`Aufgabe ${G.i+1} von ${G.tasks.length}`,G.guided?'Geführt':'Frei'],`<button id="nochmal" class="zr-knopf" type="button" aria-label="Zeig's mir nochmal">↺<span class="zr-weg">Zeig's mir nochmal</span></button>`)}<div class="zr-balken voll" aria-hidden="true"><i style="width:${G.intro?INTRO[G.intro.art||(G.guided?'g':'f')].indexOf(ist)/(INTRO[G.intro.art||(G.guided?'g':'f')].length-1)*100:G.i/G.tasks.length*100}%"></i></div><div class="play"><div class="pl">
  <div class="card">${taskCard()}</div>
- <div class="msg ${mc}" id="msg" aria-live="polite"><span>${esc(mt)}</span>${canSpeak?(ist&&ist.id=='hi'?'<button class="say big" id="sp" aria-label="Vorlesen">'+(window.ZVorlesen?ZVorlesen.icon():'🔊')+' Vorlesen</button>':'<button class="say" id="sp" aria-label="Vorlesen">'+(window.ZVorlesen?ZVorlesen.icon():'🔊')+'</button>'):''}</div></div>
- <div class="pr">${ist&&ist.id=='hi'?'<button class="next" id="ig">Los geht\'s!</button>'+pad.replace('class="pad ','class="pad off '):G.done?(G.intro?'<button class="next" id="ix">Jetzt geht\'s los!</button>':`<button class="next" id="nx">${G.i+1<G.tasks.length?'Nächste Aufgabe':'Fertig'}</button>`):tools}${ist&&ist.id=='hi'?'':G.frage&&!G.done?yn:pad}</div></div>`;
+</div>
+ <div class="pr"><div class="msg ${mc}" id="msg" aria-live="polite"><span>${esc(mt)}</span>${canSpeak?(ist&&ist.id=='hi'?'<button class="say big" id="sp" aria-label="Vorlesen">'+(window.ZVorlesen?ZVorlesen.icon():'🔊')+' Vorlesen</button>':'<button class="say" id="sp" aria-label="Vorlesen">'+(window.ZVorlesen?ZVorlesen.icon():'🔊')+'</button>'):''}</div>${ist&&ist.id=='hi'?'<button class="next" id="ig">Los geht\'s!</button>'+pad.replace('class="pad ','class="pad off '):G.done?(G.intro?'<button class="next" id="ix">Jetzt geht\'s los!</button>':`<button class="next" id="nx">${G.i+1<G.tasks.length?'Nächste Aufgabe':'Fertig'}</button>`):tools}${ist&&ist.id=='hi'?'':G.frage&&!G.done?yn:pad}</div></div>`;
  if($('#skip'))$('#skip').onclick=finishIntro;
  if($('#ig'))$('#ig').onclick=()=>{G.intro.go=true;draw()};
  if($('#ix'))$('#ix').onclick=finishIntro;
+ if($('#nochmal'))$('#nochmal').onclick=()=>nochmal();
  if($('#ex'))$('#ex').onclick=()=>{if(window.ZMeldung){ZMeldung.frage({titel:'Runde beenden?',text:'Die Aufgaben, die du schon gelöst hast, werden gespeichert.',ja:'Ja, beenden'}).then(j=>{if(j&&G){rundeMerken(true);menu()}});return}/* Rückfrage: plattform/meldung.js (Variante A) */
  if(G.exq){rundeMerken(true);return menu()}G.exq=true;draw();setTimeout(()=>{if(G&&G.exq){G.exq=false;draw()}},3000)};
  if($('#sp'))$('#sp').onclick=()=>speak(mt);
@@ -714,6 +774,7 @@ function draw(){
  app.querySelectorAll('.tz').forEach(g=>g.addEventListener('click',()=>tapZ(+g.dataset.z)));
  layoutTree();
  if(ist){const sel=typeof ist.target=='function'?ist.target(G):ist.target,el=$(sel);if(el)el.classList.add('coach')}
+ introGuide(ist,mt,mc0);
  if(before&&G.animKey===key0)animateDots(before);G.animKey=key0;G.flash=[]}
 // Die Teilung steht direkt unter der zweiten Zahl, mit zwei farbigen Ästen.
 function layoutTree(){
@@ -731,10 +792,10 @@ function nextTask(){G.i++;if(G.i>=G.tasks.length)return end();load()}
 /* ---------- Startmenü ---------- */
 function seg(label,c,cls,key,opts){return `<h2 style="--c:${c}">${label}</h2><div class="seg ${cls}" role="group" aria-label="${label}">${opts.map(([v,t])=>`<button class="sg" data-s="${key}" data-v="${v}" aria-pressed="${S[key]==v}" style="--c:${c}">${t}</button>`).join('')}</div>`}
 // Gemeinsame Kopfleiste der normalen Spiele: links Beenden, Spielname, Infokästchen, rechts Zahnrad (plattform/spiele.css)
-const kopf=(links,infos)=>`<header class="zr-kopf voll noprint${infos.length?' mit-infos':''}">${links||''}<h1 class="zr-kopf-titel">Zehnerübergang</h1><span class="zr-kopf-infos">${infos.map(t=>`<span class="zr-chip">${t}</span>`).join('')}</span>${zahnrad()}</header>`;
+const kopf=(links,infos,rechts)=>`<header class="zr-kopf voll noprint${infos.length?' mit-infos':''}">${links||''}<h1 class="zr-kopf-titel">Zehnerübergang</h1><span class="zr-kopf-infos">${infos.map(t=>`<span class="zr-chip">${t}</span>`).join('')}</span>${rechts||''}${zahnrad()}</header>`;
 const X_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';
 function menu(){
- G=null;if(canSpeak)speechSynthesis.cancel();vgAnwenden();
+ G=null;if(window.ZEinfuehrung)ZEinfuehrung.aus();if(canSpeak)speechSynthesis.cancel();vgAnwenden();
  const zs=window.ZStufen;
  if(zs&&!zs.freieWahl())return menuStufen();
  if(!zs&&vgFest()){

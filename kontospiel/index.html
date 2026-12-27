@@ -6,7 +6,7 @@
 <title>Das Kontospiel</title>
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
-<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script>
+<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/einfuehrung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -62,9 +62,9 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,8fr) minmax
 .stage{grid-area:stage;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;min-height:0}
 .todo{font:800 clamp(20px,3.4vh,26px)/1.2 "Baloo 2",sans-serif;text-align:center}
 .todo small{display:block;font:700 15px Nunito,system-ui,sans-serif;color:var(--mute);margin-top:6px}
-.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(100%,260px)}
-.pad button{min-height:clamp(42px,6.4vh,54px);font-size:22px;padding:0}
-.pad .ok{grid-column:1/-1}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr);gap:8px;width:min(100%,360px);flex:1 1 auto;max-height:430px}   /* füllt den freien Platz im Feld (1.21.0) */
+.pad button{min-height:44px;font-size:clamp(24px,3.6vh,32px);padding:0}
+.pad .ok{grid-column:1/-1}.pad button.pm{white-space:nowrap;font-size:clamp(18px,2.9vh,26px)}
 .pm{color:var(--red)}
 .msg{grid-area:msg;border-radius:14px;background:var(--bg);padding:10px 12px;font-weight:700;min-height:64px;display:flex;flex-direction:column;gap:8px;justify-content:center}
 .msg.good{background:var(--okS);color:var(--ok)}.msg.bad{background:var(--redS);color:var(--red)}
@@ -141,30 +141,14 @@ body:not(.l1) .lane{grid-template-columns:minmax(0,1fr)}body:not(.l1) .pile{disp
 /* Overlays */
 /* Einführung: das eigene Monster führt (1.20.0) – nur die wichtige Stelle bleibt hell, Text Buchstabe für Buchstabe, ▼ zum Weitertippen */
 html.ks-tut #msg{display:none!important}
-#guide{position:fixed;inset:0;z-index:40;pointer-events:none}#guide[hidden]{display:none}
-.g-spot{position:fixed;left:50%;top:50%;width:0;height:0;border-radius:16px;box-shadow:0 0 0 9999px rgba(18,24,40,.42);transition:left .45s cubic-bezier(.3,.8,.3,1),top .45s cubic-bezier(.3,.8,.3,1),width .45s,height .45s;pointer-events:none}
-.g-spot.leer{box-shadow:0 0 0 9999px rgba(18,24,40,.28)}
-.g-wrap{position:fixed;left:12px;top:12px;display:flex;align-items:flex-end;gap:6px;width:min(420px,calc(100vw - 24px));transition:left .6s cubic-bezier(.4,1.3,.5,1),top .6s cubic-bezier(.4,1.3,.5,1);pointer-events:auto}
-.g-mon{flex:none;width:76px;height:76px;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:#eef3ff;border:3px solid #fff;box-shadow:0 4px 12px rgba(10,20,40,.3)}.g-mon svg{width:100%;height:100%;display:block}
-.g-mon.hop{animation:ghop .6s ease-out}@keyframes ghop{35%{transform:translateY(-16px) rotate(-4deg)}70%{transform:translateY(0) scale(1.04,.96)}}
-.g-bub{position:relative;flex:1;min-width:0;background:#fff;color:#16213a;border:3px solid #1f2a44;border-radius:20px;padding:12px 14px 40px;font:700 calc(17px*var(--pe-schrift-faktor,1))/1.38 Nunito,system-ui,sans-serif;min-height:72px;cursor:pointer;box-shadow:0 6px 18px rgba(10,20,40,.25)}
-.g-bub::before{content:"";position:absolute;left:-13px;bottom:16px;border:10px solid transparent;border-right:13px solid #1f2a44;border-left:0}
-.g-bub::after{content:"";position:absolute;left:-8px;bottom:18px;border:8px solid transparent;border-right:10px solid #fff;border-left:0}
-.g-txt .do{color:var(--blue)}.g-txt .do:empty{display:none}
-.g-err{color:var(--red);font-size:.9em;margin-top:6px}.g-err:empty{display:none}
-.g-fuss{position:absolute;left:10px;right:10px;bottom:5px;display:flex;align-items:center;gap:8px}
-.g-fuss .laut{width:32px;height:32px;min-height:32px}
-.g-skip{margin-left:auto;background:none;border:0;min-height:0;padding:4px 6px;font:700 13px Nunito,sans-serif;color:var(--mute);text-decoration:underline;box-shadow:none}
-.g-weiter{background:none;border:0;min-height:0;padding:0 4px;font-size:22px;line-height:1;color:var(--blue);box-shadow:none;animation:gbo .8s ease-in-out infinite}
-.g-weiter.ende{font:800 16px Nunito,sans-serif;background:var(--blue);color:#fff;border-radius:12px;padding:8px 14px;animation:none}
-@keyframes gbo{50%{transform:translateY(4px)}}
-[data-pe-bewegung="wenig"] .g-spot,[data-pe-bewegung="wenig"] .g-wrap{transition:none}[data-pe-bewegung="wenig"] .g-mon.hop,[data-pe-bewegung="wenig"] .g-weiter{animation:none}
+/* Aussehen der Monster-Führung: plattform/einfuehrung.js (seit 1.22.0) */
 /* Startseite: wie oft noch bis „sicher“ (unter dem Schild) */
 .ks-pips{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);display:flex;gap:5px;align-items:center;background:rgba(255,255,255,.94);border-radius:999px;padding:3px 9px;font:800 12px/1 Nunito,sans-serif;color:#1b6b36;white-space:nowrap;box-shadow:0 2px 6px rgba(60,40,10,.22);pointer-events:none}
 .ks-pips .w{display:inline}@media (max-width:600px){.ks-pips{font-size:10px;padding:2px 6px;gap:3px}.ks-pips i{width:8px!important;height:8px!important}.ks-pips .w{display:none}}
 .ks-pips i{width:11px;height:11px;border-radius:50%;border:2px solid #4caf6e;box-sizing:border-box}.ks-pips i.on{background:#4caf6e}
-body.at-home>header.zr-kopf{position:absolute;top:0;left:0;right:0;z-index:30}   /* Startseite: Bild über den ganzen Bildschirm, Kopfleiste schwebt darüber */
+/* Startseite: Kopfleiste steht über dem Bild, das Bild beginnt darunter (Entscheidung 26.12.2026) */
 body:not(.at-home) #tutKopf,body.at-home:not(:has(.home.welt)) #tutKopf{display:none}
+body.at-home #nochmalKopf,html.ks-tut #nochmalKopf{display:none}
 #tutKopf{background:var(--blue,#1f63c9);color:#fff;border-color:transparent;font-weight:800}
 .home.welt{display:flex;flex-direction:column;align-items:stretch;align-content:stretch;max-width:none;padding:0;gap:0}.home.welt>:not(#weltBox){display:none}.home.welt #weltBox{flex:1;display:flex;flex-direction:column}.home.welt #weltBox>.zw{flex:1}
 .home{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(14px,2.5vw,32px);padding:clamp(14px,3vh,32px) max(3vw,14px);align-items:center;max-width:1240px;margin:0 auto;width:100%}
@@ -221,7 +205,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
  .zug{gap:6px;padding:10px 14px}
  .pc{width:clamp(56px,9.5vh,80px)}
  .eq{font-size:clamp(22px,4vh,30px);min-height:38px}
- .pad{gap:5px}.pad button{min-height:clamp(36px,5.6vh,48px);font-size:20px}
+ .pad{gap:6px;grid-auto-rows:minmax(38px,1fr)}.pad button{min-height:38px;font-size:clamp(22px,3.6vh,28px)}
  .msg{min-height:52px;padding:8px 10px;font-size:15px}
  .todo{font-size:clamp(18px,3.2vh,24px)}
 }
@@ -234,8 +218,8 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
  .eq{font-size:clamp(22px,2.9vh,30px);align-self:center}
  .todo{font-size:20px}
  .pc.pos,.pc.neg{font-size:clamp(17px,2.5vh,24px)}.pc.pos.long,.pc.neg.long{font-size:clamp(15px,2vh,20px)}
- .stage{min-height:calc(5*clamp(38px,4.3vh,50px) + 20px)}
- .pad{gap:5px}.pad button{min-height:clamp(38px,4.3vh,50px);font-size:20px}
+ .stage{min-height:calc(5*clamp(46px,5.4vh,64px) + 32px)}
+ .pad{gap:8px;width:100%;max-width:420px;grid-auto-rows:minmax(44px,1fr)}.pad button{min-height:44px;font-size:clamp(22px,2.6vh,30px)}
  .msg{font-size:15px;min-height:50px;padding:8px 12px}
  .nl{height:62px}
  .lane .lbl{display:none}
@@ -266,7 +250,7 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 <script src="../kern/monster.js"></script>
 <script src="../kern/monster-szenen.js"></script>
 <script src="../kern/muenzen.js"></script>
-<script src="../kern/monster-profil.js"></script>
+<script src="../kern/monster-profil.js"></script><script src="../plattform/ladebild.js"></script>
 <script src="../kern/umkleiden-knopf.js"></script>   <!-- Monster links oben (22.12.2026) -->
 </head>
 <body class="l1">
@@ -279,15 +263,16 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
     <span class="zr-chip" id="hudStars">0 Punkte</span>
     <button class="zr-chip" id="logBtn" aria-label="Meine Rechnungen">Rechnungen</button>
     <button class="zr-chip tutkopf" id="tutKopf" type="button" data-welt-tut>Einführung</button>
+    <button class="zr-chip" id="nochmalKopf" type="button" aria-label="Zeig's mir nochmal">↺ <span class="zr-weg">Zeig's mir nochmal</span></button>
   </div>
   <button id="setBtn" class="gear zr-rund" hidden aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
 </header>
 <div class="zr-balken" aria-hidden="true"><i id="hudBar"></i></div>
 
 <main>
-  <section class="panel nl" aria-label="Zahlenstrahl"><svg id="nlSvg" role="img" aria-label="Zahlenstrahl mit Kontostand"></svg></section>
+  <section class="panel nl" id="nlPanel" aria-label="Zahlenstrahl"><svg id="nlSvg" role="img" aria-label="Zahlenstrahl mit Kontostand"></svg></section>
   <section class="panel zug" aria-label="Spielzug">
-    <div class="cards">
+    <div class="cards" id="zugKarten">
       <div class="pc back" id="opCard">?</div>
       <div class="pc back" id="numCard">?</div>
     </div>
@@ -339,7 +324,6 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
 </main>
 
 <div id="fx" aria-hidden="true"></div>
-<div id="guide" hidden><div class="g-spot"></div><div class="g-wrap"><div class="g-mon" aria-hidden="true"></div><div class="g-bub" role="status" aria-live="polite"><div class="g-txt"><span class="why"></span> <span class="do"></span></div><div class="g-err"></div><div class="g-fuss"></div></div></div></div>
 <div class="ov" id="startOv"><div class="box">
   <h2>Das Kontospiel</h2>
   <p>Blaue Karten sind <b>Guthaben</b> (+1), rote Karten sind <b>Schulden</b> (−1).</p>
@@ -453,21 +437,25 @@ const NAMES=['','Mit Sicherheitsnetz','Karten allein legen','Rechnen und prüfen
 const mal=x=>x==1?'einmal':x+'-mal';
 const STEPS=[
  {next:'Weiter',w:'Wir spielen zusammen 4 Runden. Ich zeige dir immer, wo du tippen musst.',t:''},
- {next:'Weiter',hl:'kontoPanel',w:'Das ist dein Konto. Blaue Karte = +1. Rote Karte = −1. Du hast 5 blaue Karten. Dein Kontostand ist also (+5).',t:'Tippe auf „Weiter“.'},
- {hl:'drawBtn',allow:['draw'],w:'Runde 1',t:'Tippe auf „Karten ziehen“.',done:()=>S.phase=='act'},
- {hl:'takeB',allow:['takeB'],w:'+ heißt „Nimm dazu!“. (+3) heißt: 3 blaue Karten.',t:()=>`Tippe noch ${mal(3-S.t.tb)} auf das blaue „nehmen“.`,done:()=>S.t.tb==3},
+ {next:'Weiter',hl:'laneB',w:'Blaue Karten sind Guthaben: Jede ist +1. Das Geld gehört dir. Rote Karten sind Schulden: Jede ist −1. Das Geld musst du zurückzahlen.',t:''},
+ {next:'Weiter',hl:'kontoPanel',w:'Du hast 5 blaue Karten. Dein Kontostand ist (+5). Das zeigt auch der Punkt auf dem Zahlenstrahl.',t:''},
+ {hl:'drawBtn',allow:['draw'],w:'Runde 1. Ziehe zwei Karten.',t:'Tippe auf „Karten ziehen“.',done:()=>S.phase=='act'},
+ {next:'Weiter',hl:'zugKarten',w:'Die linke Karte sagt, was du tust: + heißt „Nimm dazu!“. Die rechte Karte sagt, welche Karten: (+3) heißt 3 blaue Karten.',t:''},
+ {hl:'takeB',allow:['takeB'],w:'Nimm 3 blaue Karten dazu.',t:()=>`Tippe noch ${mal(3-S.t.tb)} auf das blaue „nehmen“.`,done:()=>S.t.tb==3},
  {hl:'doneBtn',allow:['done'],w:'Du hast jetzt 8 blaue Karten.',t:'Tippe auf „Fertig ✓“.',done:()=>S.phase=='calc'},
  {hl:'pad',allow:['pad'],w:'Rechne: (+5) + (+3). Zähle deine blauen Karten.',t:'Tippe die Zahl ein. Dann tippe auf „OK“.',done:()=>S.phase=='next'},
- {hl:'nextBtn',allow:['next'],w:'Lösung: (+5) + (+3) = (+8).',t:'Tippe auf „Nächste Runde“.',done:()=>S.phase=='draw'},
+ {next:'Weiter',hl:'rueck',w:'Richtig! Hier siehst du, was passiert ist: Du bist von (+5) 3 Schritte nach rechts gegangen, bis zur (+8).',t:''},
+ {hl:'nextBtn',allow:['next'],w:'(+5) + (+3) = (+8). Weiter zur nächsten Runde!',t:'Tippe auf „Nächste Runde“.',done:()=>S.phase=='draw'},
  {hl:'drawBtn',allow:['draw'],w:'Runde 2',t:'Tippe auf „Karten ziehen“.',done:()=>S.phase=='act'},
  {hl:'takeR',allow:['takeR'],w:'+ heißt „Nimm dazu!“. (−6) heißt: 6 rote Karten.',t:()=>`Tippe noch ${mal(6-S.t.tr)} auf das rote „nehmen“.`,done:()=>S.t.tr==6},
- {hl:'pairOutBtn',allow:['pairOut'],w:'Blau (+1) und Rot (−1) sind zusammen 0. Das ist ein Guthaben-Schulden-Paar. Gib die Paare ab.',t:()=>`Tippe noch ${mal(6-S.t.q)} auf „Guthaben-Schulden-Paar abgeben“.`,done:()=>S.t.q==6},
+ {next:'Weiter',hl:'kontoPanel',w:'Jetzt hast du blaue und rote Karten. Eine blaue (+1) und eine rote (−1) heben sich auf: (+1) + (−1) = 0. So ein Paar heißt Guthaben-Schulden-Paar.',t:''},
+ {hl:'pairOutBtn',allow:['pairOut'],w:'Ein Paar ist 0 wert. Gibst du es ab, bleibt dein Kontostand gleich. Gib alle 6 Paare ab.',t:()=>`Tippe noch ${mal(6-S.t.q)} auf „Guthaben-Schulden-Paar abgeben“.`,done:()=>S.t.q==6},
  {hl:'doneBtn',allow:['done'],w:'Jetzt liegt nur noch eine Farbe im Konto.',t:'Tippe auf „Fertig ✓“.',done:()=>S.phase=='calc'},
  {hl:'pad',allow:['pad'],w:'Rechne: (+8) + (−6). Zähle die Karten, die übrig sind.',t:'Tippe die Zahl ein. Dann tippe auf „OK“.',done:()=>S.phase=='next'},
  {hl:'nextBtn',allow:['next'],w:'Lösung: (+8) + (−6) = (+2).',t:'Tippe auf „Nächste Runde“.',done:()=>S.phase=='draw'},
  {hl:'drawBtn',allow:['draw'],w:'Runde 3',t:'Tippe auf „Karten ziehen“.',done:()=>S.phase=='act'},
  {hl:'giveB',allow:['giveB'],w:'− heißt „Gib ab!“. (+8) heißt: 8 blaue Karten. Du hast aber nur 2. Gib zuerst diese 2 ab.',t:()=>`Tippe noch ${mal(2-S.t.gb)} auf das blaue „abgeben“.`,done:()=>S.t.gb==2},
- {hl:'pairBtn',allow:['pair'],w:'Keine blauen Karten mehr, aber du musst noch 6 abgeben. Nimm 6 Paare. Ein Paar ist 0 wert.',t:()=>`Tippe noch ${mal(6-S.t.p)} auf „Guthaben-Schulden-Paar nehmen“.`,done:()=>S.t.p==6},
+ {hl:'pairBtn',allow:['pair'],w:'Du musst noch 6 blaue abgeben, hast aber keine mehr. Trick: Nimm 6 Paare dazu. Ein Paar ist 0 wert, dein Kontostand bleibt gleich.',t:()=>`Tippe noch ${mal(6-S.t.p)} auf „Guthaben-Schulden-Paar nehmen“.`,done:()=>S.t.p==6},
  {hl:'giveB',allow:['giveB'],w:'Jetzt hast du 6 blaue Karten. Gib die restlichen 6 ab.',t:()=>`Tippe noch ${mal(8-S.t.gb)} auf das blaue „abgeben“.`,done:()=>S.t.gb==8},
  {hl:'doneBtn',allow:['done'],w:'Jetzt bleiben 6 rote Schulden-Karten übrig.',t:'Tippe auf „Fertig ✓“.',done:()=>S.phase=='calc'},
  {hl:'pad',allow:['pad'],w:'Rechne: (+2) − (+8). Es sind nur rote Karten übrig. Das Ergebnis ist also negativ.',t:'Tippe die Zahl ein. Tippe dann auf „+/−“ und auf „OK“.',done:()=>S.phase=='next'},
@@ -533,67 +521,21 @@ function coach(){
   guideZeigen();
 }
 /* ---------- Einführung mit dem eigenen Monster (1.20.0, Variante A) ----------
-   Das Monster geht zu der Stelle, um die es geht, der Rest wird abgedunkelt. Der Satz erscheint Buchstabe für Buchstabe
-   (Antippen zeigt ihn ganz). Steps ohne Aktion: ▼ zum Weitertippen statt „Tippe auf Weiter“. */
-const GD={i:-1,tw:0,fertig:true,lage:'',uhr:0};
-const ruhig=()=>document.documentElement.getAttribute('data-pe-bewegung')=='wenig'||matchMedia('(prefers-reduced-motion: reduce)').matches;
-function guideMonster(){
-  try{const M=window.MonsterProfil;if(M&&typeof monsterStage=='function')return monsterStage(Object.assign({},M.zeichenDaten({}),{blink:true,size:76,deko:0}))}catch(e){}
-  return '<svg viewBox="0 0 60 60"><ellipse cx="30" cy="34" rx="24" ry="22" fill="#5cc95a"/><circle cx="21" cy="29" r="6" fill="#fff"/><circle cx="39" cy="29" r="6" fill="#fff"/><circle cx="22" cy="30" r="3" fill="#1f2937"/><circle cx="38" cy="30" r="3" fill="#1f2937"/><circle cx="14" cy="38" r="3" fill="#f7a1a1"/><circle cx="46" cy="38" r="3" fill="#f7a1a1"/><path d="M24 42 Q30 47 36 42" stroke="#1f2937" stroke-width="2" fill="none"/></svg>';
-}
-function guideAus(){const g=$('guide');if(g)g.hidden=true;document.documentElement.classList.remove('ks-tut');clearInterval(GD.uhr);GD.uhr=0;clearInterval(GD.tw);GD.i=-1}
-function guideFuss(){
-  const st=STEPS[T.i],f=$('guide').querySelector('.g-fuss');
-  f.innerHTML=lautBtn('guide')+(st.next&&GD.fertig?`<button type="button" class="g-weiter${st.end?' ende':''}" data-g="weiter" aria-label="${st.end?st.next:'Weiter'}">${st.end?st.next+' ▶':'▼'}</button>`:'')
-    +(st.end?'':'<button type="button" class="g-skip" data-g="skip">Einführung überspringen</button>');
-  if(st.next&&!st.end){const w=f.querySelector('.g-weiter');if(w)f.insertBefore(w,f.querySelector('.g-skip'))}
-}
+   Seit 1.22.0 über den gemeinsamen Baustein plattform/einfuehrung.js (ZEinfuehrung). Gemieden werden wie bisher:
+   Rechnung mit Eingabefeld, Rückblick, gezogene Karten, Karten im Konto. */
+const gEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+function guideAus(){document.documentElement.classList.remove('ks-tut');if(window.ZEinfuehrung)ZEinfuehrung.aus()}
+function guideMeiden(){const st=T&&STEPS[T.i],m=[['#eq',70]];if(!st)return m;
+  if(st.hl!=='rueck')m.push(['#rueck',40]);if(st.hl!=='zugKarten'&&S&&S.phase!=='draw')m.push(['#zugKarten',15]);
+  ['cardsB','cardsR'].forEach(id=>{const c=$(id);if(c&&c.children.length)m.push([c.children,25])});return m}
 function guideZeigen(){
-  if(!T){guideAus();return}
-  const st=STEPS[T.i],fx=x=>typeof x=='function'?x():x,g=$('guide'),why=fx(st.w)||'',tu=st.next&&!st.end?'':(fx(st.t)||'');
-  g.hidden=false;document.documentElement.classList.add('ks-tut');
-  const mon=g.querySelector('.g-mon');if(!mon.innerHTML)mon.innerHTML=guideMonster();
-  const w=g.querySelector('.why'),d=g.querySelector('.do');
-  if(T.i!==GD.i){GD.i=T.i;const ziel=st.hl&&$(st.hl);if(ziel&&ziel.offsetParent){const q=ziel.getBoundingClientRect();if(q.top<70||q.bottom>innerHeight-10)ziel.scrollIntoView({block:'center',behavior:ruhig()?'auto':'smooth'})}clearInterval(GD.tw);d.textContent='';g.querySelector('.g-err').textContent='';
-    if(ruhig()){w.textContent=why;d.textContent=tu;GD.fertig=true}
-    else{GD.fertig=false;let k=0;w.textContent='';
-      GD.tw=setInterval(()=>{k+=1;w.textContent=why.slice(0,k);if(k>=why.length){clearInterval(GD.tw);d.textContent=tu;GD.fertig=true;guideFuss();guideLage()}},28)}}
-  else if(GD.fertig){w.textContent=why;d.textContent=tu}
-  else GD.rest=tu;
-  guideFuss();requestAnimationFrame(()=>guideLage());
-  if(!GD.uhr)GD.uhr=setInterval(()=>{if(T)guideLage()},350);
+  if(!T||!window.ZEinfuehrung){guideAus();return}
+  const st=STEPS[T.i],fx=x=>typeof x=='function'?x():x;
+  document.documentElement.classList.add('ks-tut');
+  ZEinfuehrung.zeigen({id:T.i,text:gEsc(fx(st.w)||''),tun:st.next&&!st.end?'':gEsc(fx(st.t)||''),ziel:()=>st.hl&&$(st.hl),
+    weiter:st.next||'',ende:!!st.end,beiWeiter:coachWeiter,beiSkip:endTut,meiden:guideMeiden,sprechen:sprechText});
 }
-function guideFertig(){if(GD.fertig||!T)return;clearInterval(GD.tw);const st=STEPS[T.i],fx=x=>typeof x=='function'?x():x,g=$('guide');
-  g.querySelector('.why').textContent=fx(st.w)||'';g.querySelector('.do').textContent=st.next&&!st.end?'':(fx(st.t)||'');GD.fertig=true;guideFuss();guideLage()}
-function guideLage(){
-  const g=$('guide');if(!g||g.hidden||!T)return;
-  const st=STEPS[T.i],el=st.hl&&$(st.hl),vw=innerWidth,vh=innerHeight,spot=g.querySelector('.g-spot'),wrap=g.querySelector('.g-wrap');
-  const r=el&&el.offsetParent!==null?el.getBoundingClientRect():null,P=8;
-  if(r){Object.assign(spot.style,{left:r.left-P+'px',top:r.top-P+'px',width:r.width+2*P+'px',height:r.height+2*P+'px'});spot.classList.remove('leer')}
-  else{Object.assign(spot.style,{left:vw/2+'px',top:vh/2+'px',width:'0px',height:'0px'});spot.classList.add('leer')}
-  const ww=wrap.offsetWidth,wh=wrap.offsetHeight,M=12;let x,y;
-  if(!r){x=(vw-ww)/2;y=Math.max(M,vh*.42-wh/2)}
-  else{const kand=[
-      [r.left+r.width/2-ww/2,r.bottom+P+14],          // darunter
-      [r.left+r.width/2-ww/2,r.top-P-14-wh],          // darüber
-      [r.right+P+14,r.top+r.height/2-wh/2],           // rechts daneben
-      [r.left-P-14-ww,r.top+r.height/2-wh/2]];        // links daneben
-    const passt=([a,b])=>a>=M&&b>=M&&a+ww<=vw-M&&b+wh<=vh-M;
-    const klemm=([a,b])=>[Math.min(Math.max(a,M),vw-ww-M),Math.min(Math.max(b,M),vh-wh-M)];
-    const trifft=([a,b])=>!(a+ww<r.left-P||a>r.right+P||b+wh<r.top-P||b>r.bottom+P);
-    let wahl=kand.find(passt);if(!wahl)wahl=kand.map(klemm).find(c=>!trifft(c))||klemm([vw-ww-M,vh-wh-M]);
-    [x,y]=wahl}
-  x=Math.round(x);y=Math.round(y);const neu=x+','+y;
-  if(neu!==GD.lage){const alt=GD.lage;GD.lage=neu;wrap.style.left=x+'px';wrap.style.top=y+'px';
-    if(alt){const m=wrap.querySelector('.g-mon');m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop')}}
-}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#guide [data-g], #guide .g-bub');if(!b||!T)return;
-  if(b.dataset.g=='skip'){endTut();return}
-  if(e.target.closest('.laut'))return;
-  if(!GD.fertig){guideFertig();return}
-  const st=STEPS[T.i];if(st.next&&(b.dataset.g=='weiter'||b.classList.contains('g-bub')))coachWeiter()});
-addEventListener('resize',()=>{GD.lage='';guideLage()});
-new MutationObserver(()=>{const g=$('guide');if(g&&T)g.querySelector('.g-err').textContent=$('msgErr').textContent}).observe($('msgErr'),{childList:true,characterData:true,subtree:true});
+new MutationObserver(()=>{if(T&&window.ZEinfuehrung)ZEinfuehrung.fehler($('msgErr').textContent)}).observe($('msgErr'),{childList:true,characterData:true,subtree:true});
 function coachWeiter(){if(STEPS[T.i].end)endTut();else{T.i++;coach();renderAll()}}
 function tutCheck(){
   if(!T)return;const st=STEPS[T.i];
@@ -744,6 +686,7 @@ function renderEq(){
   $('eq').innerHTML=`<span class="${cls(S.start)}">${br(S.start)}</span><span>${op}</span><span class="${cls(n)}">${br(n)}</span><span>=</span><span class="ans${v?'':' empty'}">${v||'?'}</span>`;
 }
 function renderAll(){
+  setTimeout(k3Guide,0);
   const ph=S.phase,act=ph=='act'&&level<=2;
   $('hudMode').innerHTML=T?'Einführung':`Stufe ${level}<span class="nm"> · ${NAMES[level]}</span>`;
   $('hudRound').textContent=`Runde ${S.round}/${S.max}`;
@@ -953,10 +896,12 @@ async function checkCalc(){
   const v=parseInt(s.replace('−','-'),10);S.tries++;
   if(v!==sol&&!T)S.falsch.push(v);
   if(v===sol){
-    if(level==3&&!S.shown)await animate();
+    if(!T&&ZE())ZE().antwort(true);
+    if(level==3&&!S.shown){if(S.k3){S.k3='anim';k3Guide()}await animate()}
     if(level==4&&!S.shown){S.b=Math.max(sol,0);S.r=Math.max(-sol,0)}
     finish(true,S.tries==1,sol);return}
   S.input='';renderEq();if(!T)S.hilfen++;   // jede falsche Eingabe bekommt einen Hinweis
+  if(!T&&ZE()&&!S.k3)ZE().antwort(false,nochmal);if(S.k3)setTimeout(k3Guide,0);
   const f=S.tries;   // so viele falsche Versuche
   if(f==1){   // 1. Hinweis zur Fehlerart
     const art=rechenFehler(v,S.start,op,n,sol);
@@ -1111,6 +1056,7 @@ function weltRender(){
     b.insertAdjacentHTML('beforeend',`<span class="ks-pips" aria-hidden="true"><i class="${hat>=1?'on':''}"></i><i class="${hat>=2?'on':''}"></i>noch ${n}×<span class="w"> bis sicher</span></span>`);
     b.setAttribute('aria-label',b.getAttribute('aria-label')+` Noch ${n} sehr gute ${n==1?'Runde':'Runden'} bis sicher.`)});
 }
+$('nochmalKopf').addEventListener('click',()=>nochmal());
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-welt-l],[data-welt-tut]');if(!b||!atHome())return;
   if(b.hasAttribute('data-welt-tut')){startTut();return}chooseLevel(+b.dataset.weltL)});
 /* ---------- Startseite ---------- */
@@ -1122,7 +1068,11 @@ function goHome(){if(window.ZEndseite)window.ZEndseite.schliessen();
 }
 function leaveHome(){$('home').hidden=true;document.body.classList.remove('at-home')}
 const openMenu=()=>goHome();
-function startLevel(l){level=l;leaveHome();$('endOv').hidden=true;newGame(false)}
+function startLevel(l,ok){
+  const Z=ZE();
+  if(!ok&&Z&&KS_SATZ[l]&&Z.erstesMal('kontospiel','satz-'+l,stufeGespielt(l))){level=l;leaveHome();$('endOv').hidden=true;newGame(false);Z.satz(KS_SATZ[l],()=>Z.merken('kontospiel','satz-'+l));return}
+  level=l;leaveHome();$('endOv').hidden=true;newGame(false);
+  if(l==3&&Z&&Z.erstesMal('kontospiel','uebung-3',stufeGespielt(3))){S.k3='a';k3Guide()}}
 function startTut(){introGesehen();leaveHome();['endOv','startOv'].forEach(id=>$(id).hidden=true);newGame(true)}
 function chooseLevel(l){
   const zs=ZS();
@@ -1139,8 +1089,30 @@ function chooseLevel(l){
 }
 /* Einführung nur beim ersten Mal anbieten (pro Kind, ohne Anmeldung pro Gerät) */
 const introKey=()=>'kontospiel_einfuehrung_v1:'+(aktuellesKind().code||'geraet');
-function introSchonGesehen(){try{return !!localStorage.getItem(introKey())}catch(e){return true}}
-function introGesehen(){try{localStorage.setItem(introKey(),'1')}catch(e){}}
+function introSchonGesehen(){if(window.ZEinfuehrung&&ZEinfuehrung.gesehen('kontospiel','spiel'))return true;try{return !!localStorage.getItem(introKey())}catch(e){return true}}
+function introGesehen(){try{localStorage.setItem(introKey(),'1')}catch(e){}if(window.ZEinfuehrung)ZEinfuehrung.merken('kontospiel','spiel')}
+/* ---------- Nur beim ersten Mal (1.23.0, Regel Tobias 27.12.2026, claude/Einfuehrungen_Regel.md) ----------
+   Stufe 2 und 4: ein Satz. Stufe 3: eine Übung mit dem Monster in der ersten Aufgabe. Gemerkt je Kind. */
+const ZE=()=>window.ZEinfuehrung;
+const KS_SATZ={2:'Ab jetzt legst du die Karten ganz allein. Ich zeige dir nicht mehr, wo du tippen musst.',4:'Jetzt rechnest du ganz ohne Karten. Stell dir die Karten im Kopf vor.'};
+const stufeGespielt=l=>{const zs=ZS();try{return !!(zs&&zs.info&&zs.info('k',l).runden>0)}catch(e){return false}};
+function k3Ende(){if(S)S.k3=null;if(ZE()){ZE().aus();ZE().merken('kontospiel','uebung-3')}}
+function k3Guide(){
+  const Z=ZE();if(!Z||!S||!S.k3||T)return;
+  const fx={beiSkip:k3Ende,meiden:[['#eq',70]],sprechen:sprechText};
+  if(S.k3==='a')return Z.zeigen(Object.assign({id:'k3a',text:'Neu in Stufe 3: Du rechnest zuerst. Danach prüfen die Karten dein Ergebnis.',weiter:'Weiter',beiWeiter:()=>{S.k3='b';k3Guide()}},fx));
+  if(S.phase==='draw')return Z.zeigen(Object.assign({id:'k3b',text:'Zieh zwei Karten.',tun:'Tippe auf „Karten ziehen“.',ziel:()=>$('drawBtn')},fx));
+  if(S.phase==='calc'&&S.k3!=='anim'){Z.zeigen(Object.assign({id:'k3c',text:'Rechne im Kopf: Schau auf deinen Kontostand und auf die zwei Karten.',tun:'Tippe das Ergebnis ein. Dann tippe auf „OK“.',ziel:()=>$('pad'),auch:['#eq']},fx));
+    Z.fehler(S.tries>0?'Noch nicht richtig. Versuch es noch einmal.':'');return}
+  if(S.k3==='anim'&&S.phase!=='next')return Z.zeigen(Object.assign({id:'k3d',text:'Jetzt legen die Karten die Aufgabe. So siehst du, ob du richtig gerechnet hast.',ziel:()=>$('kontoPanel')},fx));
+  if(S.phase==='next'){const ok=S.log.length&&S.log[S.log.length-1].ok;
+    Z.zeigen({id:'k3e',text:ok?'Stimmt! So geht Stufe 3. Jetzt rechnest du allein.':'Die Karten zeigen das richtige Ergebnis. Bei der nächsten Aufgabe klappt es bestimmt.',weiter:'Zum Spiel',ende:true,beiWeiter:k3Ende,sprechen:sprechText})}
+}
+/* „Zeig's mir nochmal“ in der Runde: Stufe 3 die Übung, Stufe 2 und 4 der Satz, Stufe 1 die Einführung */
+function nochmal(){if(T||!S||!ZE())return;
+  if(level==3){S.k3='a';k3Guide();return}
+  if(KS_SATZ[level]){ZE().satz(KS_SATZ[level]);return}
+  startTut()}
 /* ---------- Partie abbrechen (mit Rückfrage) ---------- */
 let nachAbbruch=null;
 const endOffen=()=>!!(window.ZEndseite&&window.ZEndseite.offen());
@@ -1199,7 +1171,7 @@ const ro2=new ResizeObserver(()=>drawLine());ro2.observe($('nlSvg'));
    Wo liegt das Spiel? Im eigenen Ordner kontospiel/ neben plattform.html,
    deshalb liegen Plattform, config.js und Bausatz eine Ebene höher. */
 const BASIS='../';
-const SPIEL={name:'Kontospiel',version:'1.20.0',id:'kontospiel'};
+const SPIEL={name:'Kontospiel',version:'1.23.0',id:'kontospiel'};
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Nachricht der Lehrkraft, Lizenzsperre.
    Der alte gemeinsame Postausgang „kontospiel_postausgang_v1“ wird übernommen und je Kind weitergeführt. */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL.id,name:SPIEL.name,version:SPIEL.version,basis:BASIS,
@@ -1296,7 +1268,7 @@ if(ZS())ZS().init({spiel:SPIEL.id,kind:aktuellesKind,beiAenderung:()=>{if(atHome
   // einmalig: alte Bestwerte übernehmen – „bereit“ = geschafft, gespielte und empfohlene Stufen bleiben offen
   uebernahme:()=>{const l=[];let hi=0;for(let s=1;s<=4;s++){const b=bestOf(s);if(istBereit(b)){l.push({stufe:s,st:1,offen:true});hi=s}else if(b)l.push({stufe:s,offen:true})}if(hi&&hi<4)l.push({stufe:hi+1,offen:true});return l}});
 level=2;newGame(false);goHome();
-if(!introSchonGesehen()){if(window.ZMeldung)ZMeldung.einfuehrung({titel:'Das Kontospiel',satz:'Blaue Karten sind Guthaben, rote Karten sind Schulden. Ich zeig dir in 4 Runden, wie es geht.'}).then(w=>$(w==='los'?'tutBtn':'skipBtn').click());else $('startOv').hidden=false}   // Einführung: plattform/meldung.js (Variante B)
+(window.ZEinfuehrung?ZEinfuehrung.laden('kontospiel'):Promise.resolve()).then(()=>{if(!introSchonGesehen()&&atHome()){if(window.ZMeldung)ZMeldung.einfuehrung({titel:'Das Kontospiel',satz:'Blaue Karten sind Guthaben, rote Karten sind Schulden. Ich zeig dir in 4 Runden, wie es geht.'}).then(w=>$(w==='los'?'tutBtn':'skipBtn').click());else $('startOv').hidden=false}});   // Einführung: plattform/meldung.js (Variante B); Merker je Kind (1.23.0)
 /* Name und Bausatz kommen später: Startseite dann auffrischen */
 setTimeout(()=>{if(atHome())renderMenu()},1200);setTimeout(()=>{if(atHome())renderMenu()},3500);
 }

@@ -141,7 +141,7 @@
   }
 
   /* ---------- Vorzeichen-Labor (Runden aus act, Einteilung wie in vorzeichen-labor/lehrkraft.html) ---------- */
-  const RL_STUFEN = ['', 'Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Monster'], RL_ZIEL = 7;
+  const RL_STUFEN = ['', 'Mit Sicherheitsnetz', 'Selbst einstellen', 'Rechnen und prüfen', 'Ohne Monster', 'Drei Zahlen'], RL_ZIEL = 7;
   const RL_FAELLE = [['pp', 'Plus mal Plus (+) · (+)'], ['np', 'Minus mal Plus (−) · (+)'], ['pn', 'Plus mal Minus (+) · (−)'], ['nn', 'Minus mal Minus (−) · (−)']];
   const RL_FEHLER = { vz: 'Vorzeichen des Ergebnisses', add: 'Plus statt mal gerechnet', eins: 'Einmaleins (Vorzeichen richtig, Zahl falsch)', beides: 'Vorzeichen und Zahl falsch', blick: 'Blickrichtung falsch eingestellt', lauf: 'Laufrichtung falsch eingestellt', zahl: 'Sprunglänge oder Anzahl falsch eingestellt' };
   function vorzeichenLabor(d) {
@@ -151,21 +151,23 @@
     // „bereit“ = ≥ 7 Punkte und ≤ 3 Aufgaben mit Hilfe (wie im Spiel)
     const ok = z => z.bereit != null ? !!z.bereit : (+z.punkte || 0) >= RL_ZIEL && (+z.hilfe || 0) <= 3;
     rs.forEach(r => { const z = r.z || {}, s = +z.stufe || 0; if (!s) return; gespielt[s] = (gespielt[s] || 0) + 1; if (!z.abgebrochen) { best[s] = Math.max(best[s] || 0, +z.punkte || 0); if (ok(z)) bereit[s] = true; } });
-    const aktuell = +(rs[0].z || {}).stufe || 0, geschafft = [1, 2, 3, 4].filter(s => bereit[s]);
+    const aktuell = +(rs[0].z || {}).stufe || 0, geschafft = [1, 2, 3, 4, 5].filter(s => bereit[s]);
     const fortschritt = {
-      wert: 'Stufe ' + aktuell + ' von 4', anteil: geschafft.length / 4, text: geschafft.length + ' von 4 Stufen geschafft (ab ' + RL_ZIEL + ' Punkten, höchstens 3 Aufgaben mit Hilfe)',
+      wert: 'Stufe ' + aktuell + ' von 5', anteil: geschafft.length / 5, text: geschafft.length + ' von 5 Stufen geschafft (ab ' + RL_ZIEL + ' Punkten, höchstens 3 Aufgaben mit Hilfe)',
       aktuell: 'Stufe ' + aktuell + ' „' + (RL_STUFEN[aktuell] || '') + '“' + (best[aktuell] != null ? ', Bestwert ' + best[aktuell] + ' Punkte' : ''),
       abgeschlossen: geschafft.map(s => 'Stufe ' + s + ' „' + RL_STUFEN[s] + '“ (' + best[s] + ' Punkte)'),
-      offen: [1, 2, 3, 4].filter(s => !geschafft.includes(s)).map(s => 'Stufe ' + s + ' „' + RL_STUFEN[s] + '“' + (gespielt[s] ? ' – Bestwert ' + (best[s] || 0) + ' Punkte, Ziel ' + RL_ZIEL + ' Punkte mit wenig Hilfe' : ' – noch nicht gespielt'))
+      offen: [1, 2, 3, 4, 5].filter(s => !geschafft.includes(s)).map(s => 'Stufe ' + s + ' „' + RL_STUFEN[s] + '“' + (gespielt[s] ? ' – Bestwert ' + (best[s] || 0) + ' Punkte, Ziel ' + RL_ZIEL + ' Punkte mit wenig Hilfe' : ' – noch nicht gespielt'))
     };
     // Aufgaben: ohne Fehler = beim ersten Versuch richtig und ohne Hilfe
     let auf = 0, gut = 0; const fall = {}, fallF = {}, fallG = {}, fA = {};
     rs.forEach(r => { const z = r.z || {}, s = +z.stufe || 0; (z.liste || []).forEach(t => {
       const fa = (t.a < 0 ? 'n' : 'p') + (t.b < 0 ? 'n' : 'p'), falsch = !t.ok || (t.v || 1) > 1, ok = !falsch && !t.h;
       auf++; if (ok) gut++;
+      if (t.c == null) {   // Stufe 5 (drei Zahlen, ab 3.5.0) nicht in die vier Aufgabentypen
       fall[fa] = (fall[fa] || 0) + 1; if (falsch) fallF[fa] = (fallF[fa] || 0) + 1;
       if (ok && s >= 2) fallG[fa] = (fallG[fa] || 0) + 1;   // Stärke nur aus eigenständigen Stufen (ab Stufe 2)
       fallG['n' + fa] = (fallG['n' + fa] || 0) + (s >= 2 ? 1 : 0);
+      }
       Array.from(new Set((t.d || []).concat(Object.keys(t.k || {})))).forEach(x => { fA[x] = (fA[x] || 0) + 1; });
     }); });
     const lernerfolg = { wert: auf ? pct(gut / auf) + ' ohne Fehler und Hilfe' : '–', anteil: auf ? gut / auf : null, text: auf + ' Aufgaben in ' + rs.length + ' Runden' };

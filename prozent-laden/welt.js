@@ -110,8 +110,11 @@
     if (TESTKIND()) return true;
     const S = window.PLWerkstatt.STATIONEN.find(x => x.nr === nr); if (!S || !S.weg) return true;
     const v = vg(); if (Array.isArray(v.werkstatt)) return v.werkstatt.map(Number).includes(nr);
-    return PL().wegeFrei().includes(S.weg);
+    return (PL().wegeLehrkraft || PL().wegeFrei)().includes(S.weg);
   }
+  /* Rechenweg im Spiel erst, wenn die Station in der Werkstatt geschafft ist (Dreisatz immer). Streifen: Station 4 „Wichtige Anteile“. */
+  const WEG_STATION = { k: 7, f: 8, s: 4 };
+  const wegErarbeitet = w => w === 'd' || !!(PR && PR.st && PR.st[WEG_STATION[w]]);
   function grundpaket() {
     const t = vg().grundpaket; if (!t || PR.gp === t) return;
     PR.gp = t; window.PLLaden.GRUNDPAKET.forEach(id => { PR.own[id] = (PR.own[id] || 0) + 1; }); speichern();
@@ -296,7 +299,7 @@
     el.innerHTML = '<div class="pw-laden' + (PR.raum.r2 ? ' gross' : '') + '"><div class="pw-raum-w"><div class="pw-raum" id="pwRaum"></div>' + (lo ? '' : '<div class="pw-raum-zu">' + ICON.schloss + '<p>' + (ladenModus() === 'aus' ? 'Deine Lehrkraft hat den Laden noch nicht geöffnet.' : 'Dein Laden öffnet, sobald du in einer Abteilung Stufe 2 geschafft hast.') + '</p><button class="pw-pri" data-pw="geh" data-v="kaufhaus">Ins Kaufhaus</button></div>') + '</div><aside class="pw-seite" id="pwSeite"></aside></div>';
     const G = PR.raum.r2 ? L.GROSS : L.RAUM;
     raum = window.ZEinrichten.neu($('pwRaum'), Object.assign({}, G, {
-      katalog: katalog(), stand: PR.ei || L.START,
+      katalog: katalog(), stand: PR.ei || L.START, hinten: L.umgebungSVG,
       unten: P => L.wandSVG(PR.raum.wand, !!G.gross) + L.bodenSVG(P, PR.raum.boden, G.nv), oben: P => L.obenSVG(P, Object.assign({ gross: !!G.gross }, PR.raum)),
       figuren: st => lo ? figuren(st) : [],
       beiAenderung: st => { PR.ei = st; speichern(); seite(); },
@@ -353,9 +356,9 @@
     const shop = L.SHOP.map(g => '<h3>' + g.gruppe + '</h3><div class="pw-shop">' + g.teile.map(([id, preis]) => {
       const E = L.EXTRA[id] || {}, extra = !L.KATALOG[id], wahl = /^(boden|wand):/.test(id), hat = extra && (wahl ? PR.own[id] : id === 'raum2' ? PR.raum.r2 : PR.raum[id]), aktiv = wahl && rset()[id.split(':')[0]] === id.split(':')[1];
       const kann = coins() >= preis && !E.bald;
-      return '<div class="pw-ware"><div class="pw-ware-b">' + vorschau(id) + '</div><div class="pw-ware-t"><b>' + esc(L.name(id)) + '</b>' + (E.text ? '<small>' + esc(E.text) + '</small>' : imLager(id) ? '<small>' + imLager(id) + ' im Lager</small>' : '') + '</div>'
+      return '<div class="pw-ware' + (!E.bald && !hat && kann ? ' kaufbar' : '') + '"' + (!E.bald && !hat ? ' data-pw="kauf" data-v="' + id + '" data-p="' + preis + '"' : '') + '><div class="pw-ware-b">' + vorschau(id) + '</div><div class="pw-ware-t"><b>' + esc(L.name(id)) + '</b>' + (E.text ? '<small>' + esc(E.text) + '</small>' : imLager(id) ? '<small>' + imLager(id) + ' im Lager</small>' : '') + '</div>'
         + (E.bald ? '<span class="pw-bald">bald</span>' : hat ? (wahl ? '<button data-pw="boden" data-v="' + id + '"' + (aktiv ? ' disabled' : '') + '>' + (aktiv ? 'Ist drin' : 'Nehmen') + '</button>' : '<span class="pw-bald">gekauft</span>')
-          : '<button class="pw-kauf" data-pw="kauf" data-v="' + id + '" data-p="' + preis + '"' + (kann ? '' : ' disabled') + '>' + muenze(18) + fmt(preis) + '</button>') + '</div>';
+          : (kann ? '<button class="pw-kauf" data-pw="kauf" data-v="' + id + '" data-p="' + preis + '">' : '<button class="pw-kauf zu" tabindex="-1">') + muenze(18) + fmt(preis) + '</button>') + '</div>';
     }).join('') + '</div>').join('');
     const pos = el.scrollTop;
     el.innerHTML = '<div class="pw-ed-oben"><div class="pw-ed-kopf"><h2>Einrichten</h2><button class="pw-pri" data-pw="fertig">Fertig</button></div>' + leiste + '</div>'
@@ -371,7 +374,8 @@
     if (!L.KATALOG[id]) { PR.raum[id] = true; PR.own[id] = 1; speichern(); raum.render(); seite(); return; }
     PR.own[id] = (PR.own[id] || 0) + 1; speichern();
     if (!raum.neu(id)) toast('Im Laden ist gerade kein Platz frei. Es liegt im Lager, bis du Platz schaffst.');
-    seite();
+    else toast('Gekauft! ' + L.name(id) + ' steht jetzt im Laden. Schieb es mit dem Finger an seinen Platz und tippe auf „Hier abstellen“.');
+    seite(); const sei = $('pwSeite'); if (sei) sei.scrollTop = 0;
   }
   function startSchicht() {
     const typen = ladenTypen(); if (!typen.length) return;
@@ -507,6 +511,7 @@
     if (a === 'fertig') { ladenEdit = false; raum.abbrechen(); raum.bearbeiten(false); return seite(); }
     if (a === 'tab') { ladenTab = v; return seite(); }
     if (a === 'kauf') return kaufen(v, +b.dataset.p);
+    if (a === 'zuteuer') return toast('Dafür fehlen dir noch Prozent-Coins. Verdiene sie mit einer Schicht im Laden.');
     if (a === 'aufstellen') { if (!raum.neu(v)) toast('Im Laden ist gerade kein Platz frei.'); return seite(); }
     if (a === 'boden') { const [art, wert] = v.split(':'); rset()[art] = wert; speichern(); raum.render(); return seite(); }
     if (a === 'drehen') { if (!raum.drehen()) toast('Zum Drehen ist hier kein Platz.'); return; }
@@ -532,7 +537,7 @@
     $('pwHeftZu').onclick = () => { $('pwHeft').hidden = true; };
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('pwHeft').hidden) $('pwHeft').hidden = true; } });
   }
-  window.PLW = { modus: null, home, rundeEnde, aufgabeFertig, feedbackExtra, aufgabeHtml, hudText, hudExtra: szene, reportZ, vorgabenNeu,
+  window.PLW = { modus: null, wegErarbeitet: w => wegErarbeitet(w), home, rundeEnde, aufgabeFertig, feedbackExtra, aufgabeHtml, hudText, hudExtra: szene, reportZ, vorgabenNeu,
     /* für Tests */ get PR() { return PR; }, zeige, startAbteilung, startSchicht, kaufen, get raum() { return raum; }, gib, coins };
   function start() {
     aufbauen(); lokal(); grundpaket();

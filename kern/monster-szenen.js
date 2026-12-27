@@ -201,10 +201,15 @@ if (typeof COS !== 'undefined') COS.forEach(c => { if (c.s === 'bg' && c.k !== '
 // kern/kulissen/<name>-breit.webp (1800 × 760, Umkleidezimmer) und <name>-hoch.webp (Mitte, 400 × 760 in doppelter Auflösung).
 // Boden (Füße des Monsters) bei 680 von 760. Die gezeichneten Szenen oben bleiben als Ersatz, falls kein Bildpfad ermittelt werden kann.
 const BILD_BODEN = 680;
+// Farben am oberen und unteren Bildrand (aus den Bildern gemessen, 27.12.2026): Damit wird in Kästchen, die höher sind als
+// die breite Szene, oben der Himmel und unten der Boden weitergeführt („ganze Kulisse in Miniatur“, monsterStage).
+const RAND = { aegypten: ['#90d6f3', '#f7b65a'], azteken: ['#c3545d', '#eeab75'], dschungel: ['#3a6332', '#496418'], eisplanet: ['#012c6d', '#d7ecfd'],
+  malediven: ['#79d0f9', '#feefd6'], oase: ['#9dd8f7', '#fbb860'], pyramidennacht: ['#0a0f3e', '#313177'], schwarzesloch: ['#110120', '#3c1459'],
+  strandabend: ['#732d6d', '#5f3149'], tempel: ['#83a88c', '#7b9438'], unterwasser: ['#49cff3', '#fcdb9b'], weltall: ['#1a256f', '#a29aa9'] };
 const BILD_ORDNER = (() => { try { const s = document.currentScript && document.currentScript.src; return s ? new URL('kulissen/', s).href : ''; } catch (e) { return ''; } })();
 const bild = (k, art) => BILD_ORDNER + k + '-' + art + '.webp';
 if (typeof COS !== 'undefined') Object.keys(SCENES).forEach(k => { const c = COS.find(x => x.s === 'bg' && x.k === k); if (!c) return;
-  if (BILD_ORDNER) { c.g = "url('" + bild(k, 'hoch') + "')"; c.bd = BILD_BODEN; }
+  if (BILD_ORDNER) { c.g = "url('" + bild(k, 'hoch') + "')"; c.bd = BILD_BODEN; c.gb = "url('" + bild(k, 'breit') + "')"; if (RAND[k]) { c.fo = RAND[k][0]; c.fu = RAND[k][1]; } }
   else { c.g = svgBg(BREIT[k] ? '<g transform="translate(-700 0)">' + BREIT[k].svg() + '</g>' : SCENES[k]()); if (BREIT[k]) c.bd = BREIT[k].boden; }
   c.sz = 'cover'; c.ps = 'center bottom'; delete c.d; c.szene = true; });   // bd: Boden der Szene (für monsterStage)
 window.MonsterSzenen = { PREIS, NAMEN: Object.keys(SCENES), hoch: k => SCENES[k] ? SCENES[k]() : '',

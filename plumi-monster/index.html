@@ -26,7 +26,7 @@
 <script src="../kern/monster-szenen.js"></script>
 <script src="../kern/muenzen.js"></script>
 <script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script>
-<script src="../kern/monster-profil.js"></script>
+<script src="../kern/monster-profil.js"></script><script src="../plattform/ladebild.js"></script><script src="../plattform/einfuehrung.js"></script>
 <script src="../kern/umkleiden-knopf.js"></script>
 <title>PluMiverse</title>
 <style>
@@ -747,6 +747,11 @@ body.teacher .modal .mbtns{justify-content:flex-end}
 .sstatus.bonus{background:rgba(61,220,132,.2);border:2px solid rgba(61,220,132,.6)}
 .sabil{background:rgba(0,0,0,.25);border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:700;margin:0 0 8px;text-align:left;line-height:1.35}
 /* Startseite einer Runde ohne Scrollen (26.12.2026) */
+.stopic{background:linear-gradient(160deg,rgba(255,210,63,.26),rgba(255,255,255,.07));border:2px solid rgba(255,210,63,.6);border-radius:18px;padding:9px 14px 10px;margin:0 0 8px;text-align:center}
+.stopic b{display:block;font-size:min(30px,5vh);line-height:1.1;color:var(--yellow);text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.stopic span{display:block;font-size:min(20px,3.6vh);font-weight:800;margin-top:3px}
+.stopic em{font-style:normal;display:inline-block;margin-top:5px;padding:2px 11px;border-radius:10px;background:rgba(0,0,0,.28);font-size:13px;font-weight:800}
+@media (max-height:460px){.stopic{padding:5px 10px;margin-bottom:5px}.stopic em{display:none}.stopic b{font-size:20px}.stopic span{font-size:15px;margin-top:0}}
 .islmod .modal{max-width:880px;width:min(880px,96vw);padding:18px 20px;overflow:hidden auto}
 .isl2{display:grid;grid-template-columns:minmax(210px,.8fr) 1.2fr;gap:20px;align-items:center}
 .isl-l{text-align:center}.isl-l .sboss{font-size:min(110px,16vh)}.isl-l .sboss .gimg{height:min(220px,30vh);margin:0 auto}
@@ -893,6 +898,42 @@ body.teacher .modal .mbtns{justify-content:flex-end}
 .res-link{background:none;border:0;color:var(--muted);font:inherit;font-weight:800;font-size:15px;padding:8px 6px;cursor:pointer}
 .res-link:hover{color:#fff}
 .results.waiting [data-gated]{opacity:.35;pointer-events:none}
+/* Ergebnisseite ohne Scrollen, im Aufbau der Rundenstart-Seite (26.12.2026) */
+.results.res2{height:100vh;height:100dvh;min-height:0;overflow:hidden;align-items:center;justify-content:center;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.results.res2>.res-card{width:min(900px,100%);max-width:900px;max-height:100%;display:grid;grid-template-columns:minmax(210px,.8fr) 1.2fr;gap:18px;align-items:center;padding:16px 20px;border-radius:26px;background:rgba(20,12,50,.74);border:2px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.res-card.win{border-color:rgba(255,210,63,.65)}.res-card.try{border-color:rgba(255,159,67,.45)}
+.res2 .res-l{text-align:center;min-width:0;display:flex;flex-direction:column;align-items:center}
+.res2 .res-l .chestzone{margin-top:8px}
+.res2 .res-boss{position:relative;display:inline-block}
+.res2 .res-icon{position:absolute;right:-30px;bottom:-4px;z-index:2;font-size:min(56px,8vh);line-height:1}.res2 .res-icon .gimg{height:min(100px,14vh);margin:0}
+.res2 .res-boss.nomon .res-icon{position:static;font-size:min(100px,14vh)}.res2 .res-boss.nomon .res-icon .gimg{height:min(200px,28vh);margin:0 auto}.res2 .res-boss:not(.nomon){margin-right:26px}
+.res2 .res-mon{position:static;margin:0;width:min(170px,24vh);height:min(170px,24vh)}
+.res2 .res-ht{margin-top:6px}.res2 .res-hero h1,.res2 .res-ht h1{font-size:min(34px,5.2vh);margin:0;line-height:1.05;letter-spacing:.02em;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.res-card.win h1{color:var(--yellow)}.res-card.try h1{color:#ffc9a3}
+.res2 .res-ht p{margin:3px 0 0;color:var(--muted);font-weight:800;font-size:14px}
+.res2 .res-xp{display:inline-block;margin-top:6px;padding:3px 12px;border-radius:12px;background:rgba(255,255,255,.12);font-weight:900;font-size:14px}
+.res2 .res-r{display:flex;flex-direction:column;gap:8px;min-width:0}
+.res2 .rstars{margin:0;gap:14px}.res2 .rs{font-size:12px;gap:1px}.res2 .rs .star{width:min(46px,7vh);height:min(46px,7vh)}
+.res2 .res-stats{margin:0;gap:6px}.res2 .res-stats div{padding:5px 4px;border-radius:14px}.res2 .res-stats b{font-size:min(26px,4.2vh)}.res2 .res-stats span{font-size:12px}
+.res2 .res-note{margin:0;padding:6px 10px;font-size:14px}
+.res2 .chestzone{margin:0}.res2 .chestbtn{gap:2px}.res2 .chestbtn svg{width:min(130px,17vh)}.res2 .chestbtn .tap{font-size:15px}
+.res2 .res-review{margin:0;padding:7px 10px}.res2 .res-review h3{font-size:14px;margin:0 0 4px}
+.res2 .res-review ul{flex-direction:row;flex-wrap:wrap;gap:5px}.res2 .res-review li{padding:3px 10px}.res2 .res-review li b{font-size:16px}.res2 .res-review li s{font-size:13px}
+.res2 .res-practice{margin-top:6px;min-height:40px;padding:0 16px;font-size:16px}
+.res2 .res-actions{position:static;background:none;padding:0;margin:0;gap:6px}
+.res2 .res-next{min-height:50px}.res2 .res-more .btn{min-height:44px;padding:0 14px;font-size:17px}
+@media (orientation:portrait),(max-width:520px){
+  .results.res2>.res-card{grid-template-columns:1fr;gap:8px;padding:12px 14px;max-width:520px}
+  .res2 .res-l{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px;text-align:left}.res2 .res-boss{flex:none;display:flex;align-items:center;gap:8px}.res2 .res-l .chestzone{flex-basis:100%;text-align:center;margin-top:0}
+  .res2 .res-icon .gimg{height:min(60px,8vh)}.res2 .res-icon{right:-18px;font-size:36px}.res2 .res-mon{width:min(96px,12vh);height:min(96px,12vh)}.res2 .res-boss:not(.nomon){margin-right:20px}
+  .res2 .res-ht{margin:0}
+}
+@media (orientation:portrait) and (max-height:900px){.results.res2>.res-card{gap:6px;padding:10px 12px}.res2 .res-r{gap:6px}.res2 .res-icon .gimg{height:min(52px,7vh)}.res2 .res-mon{width:min(84px,10.5vh);height:min(84px,10.5vh)}.res2 .chestbtn svg{width:min(96px,12vh)}.res2 .res-note{font-size:13px;padding:4px 8px}.res2 .res-review li:nth-child(n+3){display:none}.res2 .res-practice{min-height:36px}.res2 .res-more .btn{min-height:40px}}
+@media (orientation:portrait) and (max-height:760px){.res2 .res-note{display:none}.res2 .res-ht p{display:none}.res2 .rs span{display:none}.res2 .res-ht{flex:1 1 120px;min-width:0}.res2 .res-ht h1{font-size:28px}.res2 .res-next small{display:none}.res2 .res-next span{font-size:20px;white-space:nowrap}.res2 .chestbtn .tap{font-size:13px}.res2 .rs .star{width:36px;height:36px}.res2 .res-icon .gimg{height:44px}.res2 .res-mon{width:76px;height:76px}.res2 .res-boss:not(.nomon){margin-right:16px}}
+.res2 .res-next span{white-space:nowrap}
+.res2 .res-more .btn{white-space:nowrap}
+@media (max-height:620px){.res2 .res-ht p{display:none}.res2 .rs span{display:none}.res2 .chestbtn svg{width:min(96px,15vh)}.res2 .res-note{font-size:13px;padding:4px 8px}}
+@media (max-height:460px){.results.res2>.res-card{padding:8px 14px;gap:12px}.res2 .res-r{gap:5px}.res2 .res-mon{width:min(100px,27vh);height:min(100px,27vh)}.res2 .res-icon .gimg{height:min(56px,15vh)}.res2 .res-more .btn{min-height:38px;font-size:14px;padding:0 8px}.res2 .res-next small{display:none}.res2 .res-actions{flex-direction:row;align-items:stretch;gap:6px}.res2 .res-next{flex:2;width:auto}.res2 .res-next span{font-size:18px}.res2 .res-more{flex:1.6}.res2 .res-note{display:none}.res2 .res-stats span{display:none}.res2 .res-stats b{font-size:20px}.res2 .res-review{padding:4px 8px}.res2 .res-review h3{display:none}}
 /* ---- Einführung (Tour) ---- */
 .tourm .modal{max-width:440px;padding:18px 18px 16px}
 .tour{text-align:center;position:relative}
@@ -2077,6 +2118,8 @@ html.has-platform .noplat{display:none!important}
 
 /* Kulisse und eigenes Monster (kern/monster.js: monsterStage) */
 .lvup .mbig.lvstage .mstage{width:100%;height:100%;border-radius:26px;font-size:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+/* Levelaufstieg, Meisterstern, Weltmerkmal, neue Form: Breitformat der Kulisse, ganze Kulisse sichtbar (27.12.2026) */
+.lvup .mbig.lvstage{width:min(440px,84vw);height:auto;aspect-ratio:1800/760}
 .fighter .fmon .mstage{width:100%;height:100%;border-radius:14px;font-size:8px}
 .res-mon{margin-left:auto;width:104px;height:104px;flex:none}
 .res-mon .mstage{width:100%;height:100%;border-radius:18px;font-size:10px;border:2px solid rgba(255,255,255,.18)}
@@ -2297,9 +2340,9 @@ function pmNumbers(t, w, rand){
     else if (w === 2){ const e = rand(2, 9); x = 100 * rand(1, 8) + 10 * rand(0, 6) + e; y = 10 * rand(1, 3) + rand(10 - e, 9); }
     else { const e = rand(2, 9), h = rand(1, 6); x = 10000 * (10 * h + e); y = 10000 * (10 * rand(1, 8 - h) + rand(10 - e, 9)); }
   } else if (t === 6){
-    x = w === 0 ? rand(3, 9) : w === 1 ? rand(12, 49) : (w === 2 ? 10 : 1000) * rand(11, 49); y = x;
+    x = w === 0 ? rand(1, 10) : w === 1 ? rand(12, 49) : (w === 2 ? 10 : 1000) * rand(11, 49); y = x;
   } else if (t === 7){
-    if (w === 0){ x = rand(4, 8); y = x + 1; }
+    if (w === 0){ x = rand(2, 9); y = x + 1; }
     else if (w === 1){ y = 10 * rand(2, 4) - 1; x = rand(12, 98 - y); }
     else if (w === 2){ x = 10 * rand(11, 89) + rand(1, 9); y = 99; }
     else { x = 100 * rand(11, 89); y = 999; }
@@ -2958,7 +3001,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '2.10.0', APP_BUILD = '26.12.2026';
+const APP_VERSION = '2.12.1', APP_BUILD = '27.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'pm_player_v1', TKEY = 'pm_teacher_v1', PRKEY = 'pm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -3858,6 +3901,8 @@ function startTutorialRound(done){
 }
 function coachAt(sel, html, ms){
   $$('.coachbubble').forEach(e => e.remove());
+  // ab Einführung mit dem eigenen Monster (26.12.2026): gemeinsamer Baustein plattform/einfuehrung.js, wie im Kontospiel
+  if (window.ZEinfuehrung){ clearTimeout(coachAt.t); ZEinfuehrung.zeigen({ id:html, text:html, ziel:sel, auch: sel === '#task' ? ['#answer', '#pad'] : [], meiden:[['#pad', 40], ['#answer', 40], ['#task', 40]], beiSkip:() => endTutorial() }); if (ms) coachAt.t = setTimeout(() => ZEinfuehrung.aus(), ms); return; }
   const el = $(sel); if (!el) return;
   const r = el.getBoundingClientRect(), b = document.createElement('div'), below = r.top < 200, left = Math.max(10, Math.min(innerWidth - 250, r.left + r.width / 2 - 120));
   b.className = 'tipbubble coachbubble ' + (below ? 'below' : 'above'); b.innerHTML = html; b.style.width = '240px';
@@ -3866,12 +3911,14 @@ function coachAt(sel, html, ms){
 }
 function tutStep(ev){
   if (!R || !R.tut) return;
-  if (ev === 'start') coachAt('#task', '👇 Rechne, tippe die Lösung ein, dann ✓', 4500);
+  if (window.ZEinfuehrung && ev !== 'start'){ clearTimeout(coachAt.t); ZEinfuehrung.aus(); }
+  if (ev === 'start') coachAt('#task', '👇 Rechne, tippe die Lösung ein, dann ✓', window.ZEinfuehrung ? 0 : 4500);
   else if (ev === 'hit' && R.correct === 1) coachAt('#boss', '💥 Treffer! Das Monster verliert Leben.', 3000);
   else if (ev === 'hit' && R.correct === 2) coachAt('#hp', '🎁 10 Aufgaben, dann gibt es eine Kiste!', 3000);
   else if (ev === 'wrong') coachAt('#stratbox', '💡 Kein Problem – hier steht ein Rechentipp.', 2600);
 }
 function endTutorial(){
+  if (window.ZEinfuehrung){ clearTimeout(coachAt.t); ZEinfuehrung.aus(); }
   const done = R && R.tutDone; if (R) R.ended = true;
   Music.stop(); document.body.classList.remove('fire'); $$('.coachbubble').forEach(e => e.remove());
   if (TUT_SNAP){ P = JSON.parse(TUT_SNAP); TUT_SNAP = null; savePlayer(); }   // Spielstand exakt wie vor der Übungsrunde
@@ -4268,8 +4315,18 @@ function j2Rot(on){
     const o = getComputedStyle(el).transformOrigin.split(' ').map(parseFloat);
     el.style.translate = jf(o[1] - o[0]) + 'px ' + jf(-o[0] - o[1]) + 'px'; el.style.rotate = '-90deg'; });
 }
+// Monster folgt der Karte (26.12.2026, Wunsch Tobias): nach dem Blättern (Pfeile, Wischen, Mausrad) läuft es zur Insel in der Bildmitte.
+// Ist sie noch gesperrt, läuft es bis zur neuesten offenen Insel davor.
+function jFolgeZiel(ids, i){ i = clamp(i, 0, ids.length - 1); for (let k = i; k >= 0; k--) if (islandUnlocked(ids[k])) return ids[k]; return null; }
+let jFolgeT = 0;
+function j2Folgen(i){
+  clearTimeout(jFolgeT);
+  jFolgeT = setTimeout(() => { if (!JS || !JS.on || JS.j3 || JS.over || JS.pend != null || JS.walking || JS.fi !== i || jCalm() || $('.modal-back')) return;
+    const to = jFolgeZiel(JS.ids, i); if (to != null && to !== JS.loc) jWalk(to); }, 380);
+}
 function j2Focus(i, anim){
   if (!JS) return; i = clamp(i, 0, JS.ids.length - 1); JS.fi = i; JS.over = false; j2Rot(false);
+  if (anim && !JS.walking) j2Folgen(i);
   JS.stage.classList.remove('j3o'); const mb = $('.j3map', JS.stage); if (mb) mb.classList.remove('on');
   j2Cam(JS.pts[i].y, 1, anim);
 }
@@ -4323,6 +4380,7 @@ function jPlace(id){ const y = $('#jyou'), p = jPos(id); if (!y || !p) return; J
 function jWalk(to, done, slow){
   const y = $('#jyou'); if (!JS || !y){ if (done) done(); return; }
   const a = JS.ids.indexOf(JS.loc), b = JS.ids.indexOf(to); if (a < 0 || b < 0 || a === b){ jPlace(to); jHierMerken(to); if (done) done(); return; }
+  JS.walking = true;
   const step = a < b ? 1 : -1, path = []; for (let i = a; i !== b; i += step) path.push(JS.ids[i]); path.push(to);
   const frames = [], hop = 26 * JS.sc;
   for (let k = 0; k < path.length - 1; k++){ const p = jPos(path[k]), q = jPos(path[k + 1]);
@@ -4331,7 +4389,8 @@ function jWalk(to, done, slow){
   const anim = y.animate(frames, {duration:dur, easing:'ease-in-out', fill:'forwards'});
   j2Focus(JS.ids.indexOf(to), true);
   try { Sound.tone(520, .06, 'sine', .05); } catch(e){}
-  anim.onfinish = () => { anim.cancel(); jPlace(to); jHierMerken(to); if (done) done(); };
+  anim.oncancel = () => { if (JS) JS.walking = false; };
+  anim.onfinish = () => { anim.cancel(); if (JS) JS.walking = false; jPlace(to); jHierMerken(to); if (done) done(); if (JS && !JS.over && JS.fi !== JS.ids.indexOf(to)) j2Folgen(JS.fi); };   // weitergeblättert, während es lief → hinterher
 }
 // Reaktion beim Freischalten: Nebel löst sich auf, Lichtring, Blätterregen
 function jUnlockFX(id){
@@ -5141,7 +5200,7 @@ const j3Stand = i => v3.add(J3.pts[i], J3_CAM.stand);
 // Kamera-Einstellungen für alle Welten: halbe Höhe/Breite, die ins Bild muss, Füllgrad, Neigung, Zielhöhe, Standplatz des Monsters
 const J3_CAM = {halfV:6.6, halfH:J3_R + 2.2, fillV:.68, fillH:.72, min:20, pitch:.86, aimY:-.6, stand:[-J3_R * .84, .3, J3_R * .18]};
 const J3_hudShift = () => Math.min(.2, (J3.hudH || 0) / Math.max(1, J3.H));
-function j3Walk(to, done, slow){
+function j3Walk(to, done, slow, folgen){
   const a = J3.ids.indexOf(J3.loc), b = J3.ids.indexOf(to); if (a < 0 || b < 0 || a === b){ J3.loc = to; jHierMerken(to); if (done) done(); return; }
   const step = a < b ? 1 : -1, way = [j3Stand(a)];
   for (let i = a; i !== b; i += step){ const p = J3.pts[i], q = J3.pts[i + step], d = v3.norm([q[0] - p[0], 0, q[2] - p[2]]);
@@ -5149,7 +5208,7 @@ function j3Walk(to, done, slow){
     way.push(v3.add(p, [0, .3, 0]), [A[0], A[1] + .3, A[2]]); for (let k = 1; k < 6; k++){ const t = k / 6; way.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - Math.sin(t * Math.PI) * sag + .3, A[2] + (B[2] - A[2]) * t]); }
     way.push([B[0], B[1] + .3, B[2]], i + step === b ? j3Stand(i + step) : v3.add(q, [0, .3, 0])); }
   const segs = []; let L = 0; for (let k = 1; k < way.length; k++){ const l = Math.hypot(...v3.sub(way[k], way[k - 1])); segs.push(l); L += l; }
-  J3.walk = {way, segs, L, a, b, t0:performance.now(), dur:Math.min(slow ? 4200 : 2600, (slow ? 900 : 560) * Math.abs(b - a) + 400), done, to};
+  J3.walk = {way, segs, L, a, b, t0:performance.now(), dur:Math.min(slow ? 4200 : 2600, (slow ? 900 : 560) * Math.abs(b - a) + 400), done, to, folgen:!!folgen};
   try { Sound.tone(520, .06, 'sine', .05); } catch(e){}
   j3Wake();
 }
@@ -5196,8 +5255,10 @@ function j3Frame(now){
   // Laufen, Freischalt-Überblendung
   let youP = j3Stand(Math.max(0, J3.ids.indexOf(J3.loc))), hop = 0, face = 1;
   if (J3.walk){ const W = J3.walk, u = Math.min(1, (now - W.t0) / W.dur), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; youP = j3WalkPos(W, e); hop = Math.abs(Math.sin(e * W.L * 1.1)) * .45;
-    const nx = j3WalkPos(W, Math.min(1, e + .01)); face = nx[0] < youP[0] - .001 ? -1 : 1; J3.sGoal = W.a + (W.b - W.a) * e;
+    const nx = j3WalkPos(W, Math.min(1, e + .01)); face = nx[0] < youP[0] - .001 ? -1 : 1; if (!W.folgen) J3.sGoal = W.a + (W.b - W.a) * e;
     if (u >= 1){ J3.walk = null; J3.loc = W.to; jHierMerken(W.to); if (W.done) setTimeout(W.done, 120); } }
+  // Monster folgt der Kamera: steht die Karte nach dem Blättern still, läuft es zur Insel in der Bildmitte (26.12.2026)
+  else if (!J3.pend && !J3.over && now - J3.active > 380 && Math.abs(J3.s - J3.sGoal) < .03 && !jCalm() && !document.querySelector('.modal-back')){ const to = jFolgeZiel(J3.ids, Math.round(J3.sGoal)); if (to != null && to !== J3.loc) j3Walk(to, null, false, true); }   // die Kamera bleibt, wo das Kind hingeblättert hat
   J3.fades = J3.fades.filter(f => { const u = Math.min(1, (now - f.t0) / f.dur); J3.G[f.i] = u * u * (3 - 2 * u); return u < 1; });
   // Kamera folgt dem Weg weich
   J3.s += (J3.sGoal - J3.s) * Math.min(1, dt * 3.2);
@@ -5339,8 +5400,8 @@ function openIslandSheet(id){
   const info = isTimed(isl) && !(P.adapt && P.adapt.calm) ? '<div class="sabil">⏱️ <b>Mit Uhr:</b> ' + Math.round(timeFor(isl) / 1000) + ' Sekunden. Beim Rechenweg steht sie.</div>' : '<div class="sabil">🐢 <b>Ohne Uhr:</b> Nimm dir Zeit.</div>';
   const goals = [[1, '1 Stern', '5 Aufgaben beim ersten Mal richtig', 'Gewöhnliche Kiste'], [2, '2 Sterne', '8 richtig', 'Seltene Kiste'], [4, '3 Sterne', 'alle 10 richtig', 'Epische Kiste']];
   // Startseite einer Runde: passt ohne Scrollen auf einen Bildschirm (quer zweispaltig, hochkant kompakt) – 26.12.2026
-  showModal('<div class="isl2"><div class="isl-l"><div class="sworld">' + WORLDS[isl.world].T.emoji + ' ' + esc(WORLDS[isl.world].title) + '</div><div class="sboss">' + gegnerHTML(isl.boss) + '</div><h2>' + esc(isl.boss[1]) + '</h2><p class="ssub">' + esc(isl.label) + ' · ' + esc(isl.sub) + '</p><div class="shp">' + TASKS + ' Aufgaben</div></div>'
-    + '<div class="isl-r">' + status + info + '<ul class="goals">' + goals.map(g => '<li class="' + (s & g[0] ? 'got' : '') + '">' + starSVG(s & g[0]) + '<b>' + g[1] + '</b><span>' + g[2] + ' · ' + g[3] + '</span></li>').join('') + '</ul>'
+  showModal('<div class="isl2"><div class="isl-l"><div class="sworld">' + WORLDS[isl.world].T.emoji + ' ' + esc(WORLDS[isl.world].title) + '</div><div class="sboss">' + gegnerHTML(isl.boss) + '</div><h2>' + esc(isl.boss[1]) + '</h2></div>'
+    + '<div class="isl-r"><div class="stopic"><b>' + esc(isl.label) + '</b>' + (isl.sub ? '<span>' + esc(isl.sub) + '</span>' : '') + '<em>' + TASKS + ' Aufgaben</em></div>' + status + info + '<ul class="goals">' + goals.map(g => '<li class="' + (s & g[0] ? 'got' : '') + '">' + starSVG(s & g[0]) + '<b>' + g[1] + '</b><span>' + g[2] + ' · ' + g[3] + '</span></li>').join('') + '</ul>'
     + '<div class="sinfo"><span>🏆 Bestes Ergebnis: <b>' + (P.best[id] || '–') + '</b></span><span>🧠 Sicher: <b>' + sure + ' / ' + isl.facts.length + '</b></span></div>'
     + '<div class="isl-btns"><button class="btn ghost" data-m="close">Zurück</button><button class="btn big" data-m="go">LOS!</button></div></div></div>',
     {cls:'islmod', dismissable:true, on:{go:m => { m.close(); startRound(id); }}});
@@ -5743,8 +5804,9 @@ function claimPass(all){
     {onClose:afterFlat, on:{wear:m => { if (oneForm){ P.form = oneForm; savePlayer(); m.close(); return; } P.eq[COS[one].s] = one; P.newCos = P.newCos.filter(x => x !== one); savePlayer(); m.close(); }}});
 }
 function achModal(x, next){
-  Sound.levelup(); confetti(80);
-  showModal('<div class="mmicon">🏅</div><h2>Erfolg geschafft!</h2><p><b>' + esc(x.a.n) + '</b><br>' + esc(x.a.d) + '</p>' + (x.items.length ? '<div class="rewards">' + x.items.map(i => '<div class="rw cosrw">' + cosTileHTML(i) + '<span>Neu!</span></div>').join('') + '</div>' : '') + '<button class="btn big" data-m="close">Weiter</button>', {onClose:next});
+  // Seit 26.12.2026 kein Fenster mehr: der Erfolg erscheint kurz als Banner oben (wie im MuDiverse) und das Spiel läuft gleich weiter
+  Sound.chest(); infoBanner('🏅', 'Erfolg: ' + x.a.n + (x.items && x.items.length ? ' · neues Teil im Kleiderschrank!' : ''));
+  if (next) setTimeout(next, 450);
 }
 function seasonDoneModal(S, next){
   Sound.levelup(); confetti(140);
@@ -6001,7 +6063,12 @@ function updateTimerUI(){
 function nextFact(){
   if (R.ti >= R.n){ R.locked = true; roundLater(endRound, 700); return; }
   const [pi, minus] = R.queue[R.ti];
-  R.pi = pi; R.task = pmTask(pi, minus); R.si = 0; R.taskBad = false; R.retry = false; R.picked = [];
+  // Keine Aufgabe zweimal in einer Runde (26.12.2026): Plus-Aufgaben mit vertauschten Zahlen (3 + 6 / 6 + 3) gelten als gleich
+  const seen = R.seen || (R.seen = new Set()), keyOf = tk => (tk.disp.match(/[+−]/g) || []).join('') + '|' + tk.disp.split(/ [+−=] /).sort().join('|');
+  let tk = pmTask(pi, minus);
+  for (let tries = 0; tries < 80 && seen.has(keyOf(tk)); tries++) tk = pmTask(pi, minus);
+  seen.add(keyOf(tk));
+  R.pi = pi; R.task = tk; R.si = 0; R.taskBad = false; R.retry = false; R.picked = [];
   const t = $('#task'); if (!t) return; t.textContent = R.task.disp; t.classList.toggle('long', R.task.disp.length > 9); restart(t, 'pop');
   $('#hptext').textContent = 'Aufgabe ' + (R.ti + 1) + ' von ' + R.n;
   const tag = $('#rtag'); tag.textContent = '⚔️ Rache-Aufgabe!'; tag.classList.toggle('on', R.revengeSet.has(pi));
@@ -6283,30 +6350,29 @@ function buildMessages(r){
 // }
 function resultScreenHTML(v){
   const resMon = P && !teacherMode ? '<div class="res-mon">' + monsterStage({look:P.eq, level:levelInfo(P.xp).level, stage:curStage(P), merk:P.merk, form:P.form, expr:v.tone === 'win' ? 'jubel' : v.tone === 'ok' ? 'freude' : 'aufmuntern', size:86, deko:4}) + '</div>' : '';
-  const hero = '<div class="res-hero ' + v.tone + '"><div class="res-icon ' + (v.hero.dead ? 'dead' : '') + '">' + (v.hero.iconHTML || esc(v.hero.icon || '🎮')) + '</div><div class="res-ht"><h1>' + esc(v.hero.title) + '</h1>' + (v.hero.sub ? '<p>' + esc(v.hero.sub) + '</p>' : '') + '</div>' + resMon + '</div>';
+  // Ergebnisseite wie die Startseite einer Runde (26.12.2026): quer zweispaltig, hochkant kompakt, ohne Scrollen. Links Gegner, Titel, Monster; rechts Sterne, Zahlen, Hinweis, Kiste, Knöpfe.
+  const hero = '<div class="res-l"><div class="res-boss' + (resMon ? '' : ' nomon') + '"><div class="res-icon ' + (v.hero.dead ? 'dead' : '') + '">' + (v.hero.iconHTML || esc(v.hero.icon || '🎮')) + '</div>' + resMon + '</div><div class="res-ht"><h1>' + esc(v.hero.title) + '</h1>' + (v.hero.sub ? '<p>' + esc(v.hero.sub) + '</p>' : '')
+    + (v.details && v.details.length ? '<span class="res-xp">' + v.details.map(esc).join(' · ') + '</span>' : '') + '</div>' + (v.reward ? '<div class="chestzone">' + v.reward + '</div>' : '') + '</div>';
   let d = .25;
   const stars = v.stars ? '<div class="rstars">' + v.stars.map(s => '<div class="rs ' + (s.got ? 'got ' : '') + (s.isNew ? 'new' : '') + '" style="--d:' + (s.isNew ? (d += .3) : 0) + 's">' + starSVG(s.got) + '<span>' + esc(s.label) + '</span>' + (s.isNew ? '<em>NEU</em>' : '') + '</div>').join('') + '</div>' : '';
   const stats = v.stats && v.stats.length ? '<div class="res-stats">' + v.stats.map(s => '<div class="' + (s.cls || '') + '"><b>' + s.v + '</b><span>' + esc(s.l) + '</span></div>').join('') + '</div>' : '';
-  const details = v.details && v.details.length ? '<p class="res-details">' + v.details.map(esc).join(' · ') + '</p>' : '';
   const note = v.note ? '<p class="res-note ' + v.note.k + '">' + esc(v.note.t) + '</p>' : '';
   let review = '';
   if (v.review && v.review.items){
-    review = '<section class="res-review"><h3>' + esc(v.review.title) + '</h3><ul>' + v.review.items.map(it => '<li><b>' + esc(it.a) + '</b>' + (it.g ? '<s>' + esc(it.g) + '</s>' : '') + (it.hint ? '<small>💡 ' + esc(it.hint) + '</small>' : '') + '</li>').join('') + '</ul>'
-      + (v.review.more ? '<p class="res-more-n">+ ' + v.review.more + ' weitere</p>' : '')
+    review = '<section class="res-review"><h3>' + esc(v.review.title) + '</h3><ul>' + v.review.items.map(it => '<li><b>' + esc(it.a) + '</b>' + (it.g ? '<s>' + esc(it.g) + '</s>' : '') + '' + '</li>').join('') + '</ul>'
       + (v.review.practice ? '<button class="btn ghost res-practice" data-action="practiceWrong" data-gated>🎯 ' + esc(v.review.practice.label) + '</button>' : '') + '</section>';
-  } else if (v.review && v.review.allRight) review = '<p class="res-allright">🎉 ' + esc(v.review.allRight) + '</p>';
-  const reward = v.reward ? '<div class="chestzone">' + v.reward + '</div>' : '';
+  }
   const acts = '<div class="ractions res-actions ' + (v.wait ? 'wait' : '') + '" id="ractions">'
     + '<button class="btn big res-next" data-action="resNext" data-id="' + v.next.id + '"><span>▶ ' + esc(v.next.label) + '</span>' + (v.next.sub ? '<small>' + esc(v.next.sub) + '</small>' : '') + '</button>'
     + '<div class="res-more">' + (ui.res && ui.res.auftrag && ui.res.auftrag.fertigJetzt ? '<a class="btn ghost" href="../plattform.html#/kind" style="text-decoration:none">📋 Meine Aufgaben</a>' : '') + (v.again ? '<button class="btn ghost" data-action="again" data-id="' + v.again.id + '">🔁 ' + esc(v.again.label) + '</button>' : '') + '<button class="btn ghost" data-action="toMap">🗺️ Zur Karte</button></div></div>';
   // Pflicht-Auftrag (plattform/auftrag.js): kleiner Abschnitt mit Balken
   const afi = ui.res && ui.res.auftrag, afMenge = n => n + (n === 1 ? ' Runde' : ' Runden');
-  const auftragHTML = !afi ? '' : !afi.zaehlt ? '<p class="res-af" style="margin:10px auto 0;opacity:.8;font-size:14px;text-align:center">Diese Runde zählt nicht für deine Aufgabe.</p>'
-    : '<div class="res-af" role="status" style="margin:12px auto 4px;max-width:460px;padding:12px 16px;border-radius:16px;text-align:left;' + (afi.fertigJetzt ? 'background:rgba(34,197,94,.2);border:2px solid #4ade80' : 'background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.18)') + '">'
+  const auftragHTML = !afi ? '' : !afi.zaehlt ? '<p class="res-af" style="margin:0;opacity:.8;font-size:13px;text-align:center">Diese Runde zählt nicht für deine Aufgabe.</p>'
+    : '<div class="res-af" role="status" style="margin:0;padding:7px 12px;border-radius:14px;text-align:left;' + (afi.fertigJetzt ? 'background:rgba(34,197,94,.2);border:2px solid #4ade80' : 'background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.18)') + '">'
       + '<div style="display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:16px"><span>' + (afi.fertigJetzt ? (afi.alleFertig ? '🎉 Alle Aufgaben geschafft!' : '🎉 Aufgabe geschafft!') : '📋 ' + esc(afi.rest || 'Deine Aufgabe')) + '</span><span>' + Math.min(afi.n, afi.soll) + ' von ' + afMenge(afi.soll) + '</span></div>'
-      + '<div style="height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:8px"><i style="display:block;height:100%;border-radius:6px;background:#22c55e;width:' + Math.round(Math.max(0, Math.min(1, +afi.anteil || 0)) * 100) + '%"></i></div>'
-      + (afi.alleFertig ? '<div style="margin-top:6px;font-size:14px">Jetzt darfst du frei spielen.</div>' : '') + '</div>';
-  return '<div class="screen results ' + (v.wait ? 'waiting' : '') + '">' + hero + stars + stats + details + note + auftragHTML + reward + review + acts + '</div>';
+      + '<div style="height:8px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:5px"><i style="display:block;height:100%;border-radius:6px;background:#22c55e;width:' + Math.round(Math.max(0, Math.min(1, +afi.anteil || 0)) * 100) + '%"></i></div>'
+      + (afi.alleFertig ? '<div style="margin-top:3px;font-size:13px">Jetzt darfst du frei spielen.</div>' : '') + '</div>';
+  return '<div class="screen results res2 ' + (v.wait ? 'waiting' : '') + '"><div class="res-card ' + v.tone + '">' + hero + '<div class="res-r">' + stars + stats + note + auftragHTML + review + acts + '</div></div></div>';
 }
 // ---------- Pop-ups von oben, nacheinander ----------
 let resPopTimer = null;

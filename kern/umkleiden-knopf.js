@@ -85,12 +85,14 @@
   function profilStarten() {
     const M = MP(), k = kind(); if (!M || !k || gestartet) return;
     gestartet = true;
-    try { M.beiAenderung(() => auffrischen()); } catch (e) { /* ältere Fassung */ }
     let s = null; try { s = M.stand(); } catch (e) { /* */ }
     if (!s || s.code !== k.code) { try { M.start(k.code).then(auffrischen, auffrischen); } catch (e) { /* offline */ } }
+    else auffrischen();   // das Spiel hat das Profil schon geladen (26.12.2026)
   }
   function los() {
     if (!kind()) return; stil();
+    // Sofort auf Änderungen hören: Lädt das Spiel das Profil selbst (Spielkern, MuDi, PluMi), wird das Monster danach neu gezeichnet (26.12.2026)
+    try { const M = MP(); if (M && M.beiAenderung) M.beiAenderung(() => auffrischen()); } catch (e) { /* ältere Fassung */ }
     setTimeout(profilStarten, 1200);   // Spiele, die das Profil selbst laden, sind bis dahin meist schon dabei
     alleKoepfe();
     new MutationObserver(() => alleKoepfe()).observe(document.body, { childList: true, subtree: true });

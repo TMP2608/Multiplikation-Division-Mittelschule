@@ -233,6 +233,27 @@
       + '<path d="M20 98q0-20 30-20t30 20v62H20z" fill="' + k + '"/><path d="M38 78l12 13 12-13" fill="' + shade(k, 0.8) + '"/>'
       + kopf(n) + '</svg>';
   }
-  window.PLLaden = { RAUM, GROSS, KATALOG, SHOP, EXTRA, START, GRUNDPAKET, bodenSVG, wandSVG, obenSVG, kundeSVG, kundeGanz,
+
+  /* Umgebung um den Laden (27.12.2026): Himmel, Stadt, Gehweg mit Bäumen und Laterne. Liegt hinter dem Raumbild (Rand dort durchsichtig). */
+  function umgebungSVG(P, C) {
+    const W = C.bw, H = C.bh, hy = Math.min(C.L[1], C.R[1]) - 40, nu = C.nu, nv = C.nv;
+    const p = (u, v) => P(u, v).map(x => Math.round(x)).join(',');
+    let stadt = '', x = -20, i = 0;
+    const hoehen = [360, 470, 300, 560, 420, 520, 330, 450, 600, 380, 500, 320, 540, 430];
+    while (x < W + 40) { const w = 70 + (i * 37) % 70, h = hoehen[i % hoehen.length] * (W / 1448); stadt += '<rect x="' + x + '" y="' + (hy - h) + '" width="' + w + '" height="' + (h + 4) + '" rx="4" fill="' + (i % 2 ? '#BFD0E4' : '#C9D8EA') + '"/>'; x += w + 8; i++; }
+    const baum = (bx, by, s) => '<g transform="translate(' + bx + ' ' + by + ') scale(' + s + ')"><ellipse cx="0" cy="6" rx="46" ry="12" fill="rgba(40,60,30,.18)"/><rect x="-7" y="-90" width="14" height="96" rx="5" fill="#8B5E3C"/>'
+      + '<circle cx="0" cy="-120" r="58" fill="#5DAA4F"/><circle cx="-34" cy="-98" r="40" fill="#6BBB5B"/><circle cx="34" cy="-100" r="42" fill="#55A047"/><circle cx="8" cy="-150" r="38" fill="#7CC86A"/></g>';
+    const busch = (bx, by, s) => '<g transform="translate(' + bx + ' ' + by + ') scale(' + s + ')"><ellipse cx="0" cy="4" rx="40" ry="10" fill="rgba(40,60,30,.16)"/><circle cx="-18" cy="-14" r="22" fill="#62AE53"/><circle cx="16" cy="-16" r="24" fill="#5AA34C"/><circle cx="0" cy="-28" r="20" fill="#74C063"/>'
+      + '<circle cx="-20" cy="-24" r="4" fill="#F472B6"/><circle cx="10" cy="-34" r="4" fill="#FDE047"/><circle cx="22" cy="-12" r="4" fill="#F472B6"/></g>';
+    const laterne = (lx, ly, s) => '<g transform="translate(' + lx + ' ' + ly + ') scale(' + s + ')"><rect x="-5" y="-230" width="10" height="230" rx="4" fill="#3B4252"/><rect x="-22" y="-250" width="44" height="26" rx="8" fill="#3B4252"/><rect x="-16" y="-246" width="32" height="16" rx="5" fill="#FDE68A"/></g>';
+    const s = W / 1448;
+    return '<defs><linearGradient id="plHimmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFDCF7"/><stop offset="1" stop-color="#E8F2FC"/></linearGradient></defs>'
+      + '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#plHimmel)"/>' + stadt
+      + '<rect x="0" y="' + hy + '" width="' + W + '" height="' + (H - hy) + '" fill="#BFE2A6"/>'
+      + '<polygon points="' + [p(-1.4, -1.4), p(-1.4, nv + 1.4), p(nu + 1.4, nv + 1.4), p(nu + 1.4, -1.4)].join(' ') + '" fill="#D9DEE6" stroke="#B8C0CC" stroke-width="4"/>'
+      + '<polygon points="' + [p(-0.5, -0.5), p(-0.5, nv + 0.5), p(nu + 0.5, nv + 0.5), p(nu + 0.5, -0.5)].join(' ') + '" fill="#CDD3DD"/>'
+      + busch(W * 0.05, H * 0.86, s * 1.1) + baum(W * 0.07, H * 0.99, s * 1.25) + busch(W * 0.95, H * 0.88, s) + baum(W * 0.94, H * 1.0, s * 1.2) + busch(W * 0.2, H * 1.01, s * 0.9) + busch(W * 0.8, H * 1.01, s * 0.9);
+  }
+  window.PLLaden = { RAUM, umgebungSVG, GROSS, KATALOG, SHOP, EXTRA, START, GRUNDPAKET, bodenSVG, wandSVG, obenSVG, kundeSVG, kundeGanz,
     name: id => (KATALOG[id] || EXTRA[id] || { n: id }).n };
 })();
