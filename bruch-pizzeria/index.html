@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="de" class="zr-spiel">
+<html lang="de" class="zr-spiel" data-theme="light">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light only">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bruch-Pizzeria</title>
 <meta name="claude:search" content="Lernspiel zu Brüchen in einer Pizzeria: Brüche verstehen, erweitern, kürzen und vergleichen, addieren und subtrahieren, unechte Brüche und gemischte Zahlen, Zahlenstrahl als Lieferroute und Malnehmen mit der Partypizza.">
@@ -110,6 +111,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax
 .reihe{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .reihe b{min-width:96px;font:800 18px "Baloo 2",sans-serif}
 .reihe span{display:inline-grid;place-items:center;min-width:44px;height:40px;border-radius:10px;background:var(--bg);font:800 20px "Baloo 2",sans-serif;border:2px solid var(--line)}
+.schritte .zl.gn{gap:6px}.schritte .zl.gn .box{min-width:1.6em}.gnt>.box{outline:4px solid var(--gold);outline-offset:2px;background:var(--goldS)}
 .reihe span.treffer{background:var(--goldS);border-color:var(--gold)}
 svg .wackel,.wackel{animation:wackel .45s}
 @keyframes wackel{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
@@ -340,7 +342,7 @@ body>header.zr-kopf .zr-balken,body>.zr-balken{display:none}
 @media (max-width:560px){.bkacheln,.skarten{grid-template-columns:1fr}.bkachel{min-height:0}.skarte{min-height:0}.weiterk .mini{display:none}}
 
 /* ---------- Spielbildschirm ---------- */
-main{grid-template-columns:minmax(0,1fr) minmax(300px,380px);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"auf auf" "stage bed" "fuss fuss";gap:12px 20px;padding:10px max(2vw,14px) 14px}
+main{grid-template-columns:minmax(0,1fr) minmax(300px,380px);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"auf auf" "stage bed" "mon kn";gap:12px 20px;padding:10px max(2vw,14px) 14px}
 body.uebung{background-color:#eaf6ec}
 html.zr-spiel body.uebung{background-image:linear-gradient(rgba(221,243,223,.55),rgba(221,243,223,.55)),linear-gradient(#d4ead8 1px,transparent 1px),linear-gradient(90deg,#d4ead8 1px,transparent 1px);background-size:auto,24px 24px,24px 24px}
 .auftrag{grid-area:auf;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -374,17 +376,56 @@ body.uebung .spill{background:var(--okS);border-color:#93d39b}
 .mblase p{margin:0}.mblase p+p{margin-top:4px}.mblase .fehl{color:var(--red);font-weight:700}.mblase small{display:block;color:var(--mute);font-size:15px}
 .mblase>.laut{position:absolute;right:6px;top:6px}
 .mblase.fehler{border-color:var(--red)}.mblase.fehler::before{border-right-color:var(--red)}
-.fuss .hilfe-knopf{width:auto;min-height:70px;border-style:solid;font-size:23px;border-radius:20px;background:#fff;padding:0 22px;flex:none}
+.knreihe .hilfe-knopf{width:auto;min-height:70px;border-style:solid;font-size:23px;border-radius:20px;background:#fff;padding:0 22px;flex:none}
 .aktion{min-height:70px;min-width:250px;border-radius:20px;border:0;background:var(--blue);color:#fff;font-size:28px;box-shadow:0 5px 0 #1d4fae;flex:none}
 .aktion:disabled{opacity:.35;box-shadow:none}
 .fb{font-size:28px}
 @media (orientation:portrait),(max-width:760px){
- main{grid-template-columns:minmax(0,1fr);grid-template-areas:"auf" "stage" "bed" "fuss";grid-template-rows:auto auto auto auto}
+ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"auf" "stage" "mon" "bed" "kn";grid-template-rows:auto auto auto auto auto}
  .bed{align-self:stretch}
  .pad button{min-height:50px;font-size:24px}.tisch{min-height:0}
- .fuss{flex-wrap:wrap}.mon{flex-basis:100%}.aktion{flex:1;min-width:0}
+ .aktion{flex:1;min-width:0}
 }
-@media (max-width:560px){.aktion{font-size:24px;min-height:62px}.fuss .hilfe-knopf{min-height:62px}.mon .tier{width:64px;height:64px}.mblase{font-size:18px}}
+@media (max-width:560px){.aktion{font-size:24px;min-height:62px}.knreihe .hilfe-knopf{min-height:62px}.mon .tier{width:64px;height:64px}.mblase{font-size:18px}}
+
+/* ---------- Layout A (27.12.2026): alles auf einen Bildschirm, quer und hoch (iPad) ----------
+   Oben der Gast, links Pizza + Bruch, rechts die Schritt-Karte, darunter Merkheft · Hilfe · Fertig.
+   Das Monster mit seiner Blase steht unter der Pizza. Nur auf dem Handy (schmal) darf gescrollt werden. */
+main{grid-template-columns:minmax(0,1fr) minmax(320px,390px);grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"auf auf" "stage bed" "mon kn";gap:8px 22px;padding:4px max(2vw,14px) 12px}
+.auftrag{gap:5px}
+.ue-band{font-size:16px;padding:1px 16px}
+.say .gast{width:54px;height:54px}
+.say .bubble{font-size:clamp(19px,2.7vh,26px);padding:6px 56px 6px 18px}
+.sleiste span{font-size:16px;padding:0 14px}
+.stage{min-height:0;justify-content:center;gap:8px}
+.stage.nebenan{flex-direction:row;gap:clamp(14px,2.4vw,34px)}.stage.nebenan>.eq{flex:none;flex-direction:column;flex-wrap:nowrap;max-width:46%}.stage.nebenan>.eq .erg{flex-basis:auto}
+.stage .eq{flex:none;font-size:clamp(30px,5vh,52px)}
+.stage .tisch{flex:none;min-height:0!important;width:auto;max-width:100%;padding:10px 16px;border-radius:32px;align-self:center}
+.stage .tisch>svg{flex:none;min-height:0!important;max-width:none}   /* Größe setzt tischPassen() passend zum freien Platz */
+.bed{align-self:end;max-height:100%;min-height:0;overflow:auto;padding:12px 16px;gap:8px}
+.schritt{font-size:clamp(19px,2.6vh,22px)}
+.pad{gap:6px}.pad button{min-height:clamp(44px,6.2vh,56px)}
+.knoepfe.zahlen button{min-height:clamp(46px,6.4vh,58px)}
+.mon{grid-area:mon;align-self:end;display:flex;align-items:flex-end;gap:10px;min-width:0}
+.mon .tier{width:72px;height:72px}
+.mblase{font-size:clamp(17px,2.4vh,20px);max-width:620px}
+.knreihe{grid-area:kn;display:flex;gap:10px;align-items:stretch;align-self:end}
+.knreihe .merk-knopf{min-height:64px;padding:0 12px;flex:none}.knreihe .merk-knopf span{display:none}
+.knreihe .hilfe-knopf{min-height:64px;font-size:21px;padding:0 16px;flex:none;width:auto;border-style:solid;border-radius:20px;background:#fff}
+.knreihe .aktion{flex:1;min-width:150px;min-height:64px;font-size:26px}
+@media (orientation:portrait) and (min-width:561px){
+ body:not(.at-home):not(.at-page){overflow:hidden;height:100dvh;min-height:0}
+ main{flex:1 1 auto;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;
+   grid-template-areas:"auf" "stage" "mon" "bed" "kn";gap:8px}
+ .bed{align-self:stretch;overflow:visible}
+ .pad{grid-template-columns:repeat(6,minmax(0,1fr))}.pad .ok{grid-column:1/-1}
+ .mon .tier{width:60px;height:60px}
+ .knreihe .merk-knopf span{display:inline}
+}
+@media (orientation:landscape) and (max-height:700px){.say .gast{width:44px;height:44px}.mon .tier{width:60px;height:60px}.knreihe .aktion,.knreihe .hilfe-knopf,.knreihe .merk-knopf{min-height:56px}}
+/* Startseite (Welt): nie scrollen */
+body.at-home:has(#home.welt){overflow:hidden;height:100dvh;min-height:0}
 
 /* ---------- Merkheft ---------- */
 .seite{display:flex;flex-direction:column;gap:14px}
@@ -450,9 +491,9 @@ body.uebung .spill{background:var(--okS);border-color:#93d39b}
 .fak .pf.u{flex-direction:column-reverse}
 .fak .pf .lab{display:flex;align-items:center;gap:.1em}
 /* Merkheft-Knopf im Spiel */
-.fuss .merk-knopf{width:auto;min-height:70px;border-radius:20px;background:#fff7dc;border:3px solid #d9a441;padding:0 16px;flex:none;font-size:21px;display:flex;align-items:center;gap:8px}
-.fuss .merk-knopf svg{width:30px;height:30px}
-@media (max-width:560px){.fuss .merk-knopf{min-height:62px;padding:0 10px}.fuss .merk-knopf span{display:none}}
+.knreihe .merk-knopf{width:auto;min-height:70px;border-radius:20px;background:#fff7dc;border:3px solid #d9a441;padding:0 16px;flex:none;font-size:21px;display:flex;align-items:center;gap:8px}
+.knreihe .merk-knopf svg{width:30px;height:30px}
+@media (max-width:560px){.knreihe .merk-knopf{min-height:62px;padding:0 10px}.fuss .merk-knopf span{display:none}}
 /* Merkheft-Eintrag als Fenster über dem Spiel */
 .mhov{position:fixed;inset:0;z-index:25;background:rgba(40,30,10,.5);overflow:auto;padding:14px 10px;display:flex;flex-direction:column;align-items:center}
 .mhov[hidden]{display:none}
@@ -597,8 +638,8 @@ body.at-home #nochmalKopf,body.at-page #nochmalKopf,html.ze-an #nochmalKopf{disp
     <div class="tisch" id="tisch"></div>
   </section>
   <section class="panel bed" id="bed" aria-label="Schritt"></section>
-  <div class="fuss">
-    <div class="mon" id="mon"></div>
+  <div class="mon" id="mon"></div>
+  <div class="knreihe" id="knReihe">
     <button class="merk-knopf" id="merkBtn" data-a="merk" type="button" aria-label="Merkheft-Eintrag zu dieser Stufe ansehen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z" fill="#f7d68b" stroke="#8a5a2b" stroke-width="1.8"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H19v-3" fill="none" stroke="#8a5a2b" stroke-width="1.8"/><path d="M8 8h7M8 11h5" stroke="#8a5a2b" stroke-width="1.8" stroke-linecap="round"/></svg><span>Merkheft</span></button>
     <button class="hilfe-knopf" id="hilfeBtn" data-a="hilfe" type="button">Hilfe</button>
     <button class="aktion" id="aktion" data-a="aktion" type="button">Fertig</button>
@@ -681,7 +722,7 @@ body.at-home #nochmalKopf,body.at-page #nochmalKopf,html.ze-an #nochmalKopf{disp
 <script>
 'use strict';
 {
-const SPIEL_ID='bruch-pizzeria',SPIEL_NAME='Bruch-Pizzeria',SPIEL_VERSION='3.12.0';
+const SPIEL_ID='bruch-pizzeria',SPIEL_NAME='Bruch-Pizzeria',SPIEL_VERSION='3.16.0';
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Vorgabe (Kopie auf dem Gerät), Lizenzsperre */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL_ID,name:SPIEL_NAME,version:SPIEL_VERSION,postausgangKey:c=>'bp_out_v1:'+c,nameKey:c=>'bp_name:'+c,vorgabeKey:c=>'bp_vg_v1:'+c,
   beiName:()=>{if(atHome())renderMenu()},
@@ -944,12 +985,13 @@ const schritt=()=>{const a=A();return a&&!a.done?a.steps[a.si]:null};
 const wert=(x,a)=>typeof x=='function'?x(a||A()):x;
 const zielVon=(st,a)=>wert(st.ziel,a)||{};
 const uebung=()=>{const t=aufgabe();return!!(t&&t.intro)};
+const fuehrt=()=>{const t=aufgabe();return!!(t&&t.introNr==1&&!S.schicht)};   // 1. Übungsaufgabe: das Monster führt Schritt für Schritt
 
 function neueAufgabe(){
   const t=aufgabe(),D=def(t);
   S.A={si:0,v:{},fix:{},fokus:null,rot:[],msg:null,hs:0,hilfeTexte:[],versuche:0,fehl:0,arts:[],eingaben:[],bezahlt:0,frei:0,punkt:true,
     zeigen:false,sol:false,done:false,sel:[],wack:null,strikt:0,seed:t.kunde+S.i+S.t0};
-  S.A.steps=D.schritte(t,S.A);
+  S.A.steps=D.schritte(t,S.A);S.A.fuehren=fuehrt();S.A.gStart=false;S.A.gNach={};
   schrittStart();render();
 }
 function schrittStart(){
@@ -981,7 +1023,7 @@ const PFEIL_U='<svg class="pfeil" viewBox="0 0 68 18" aria-hidden="true"><path d
 function render(){
   if(!S)return;const t=aufgabe(),D=def(t),a=A();
   const kd=t.kunde&&!t.ohneGast?`<span class="kd">${esc(t.kunde)}</span>`:'';
-  document.body.classList.toggle('uebung',!!t.intro);$('ueBand').hidden=!t.intro;farbeBereich(t.b);
+  document.body.classList.toggle('uebung',!!t.intro);$('ueBand').hidden=!t.intro;$('ueBand').textContent=t.introNr==1?'Übung · Wir machen es zusammen':'Übung · Jetzt du allein';farbeBereich(t.b);
   const sag=a.done?(a.punkt?'Danke! Genau so wollte ich es.':'Danke! Jetzt stimmt es.'):D.say(t,a);
   $('say').innerHTML=sag?`${t.ufo?UFO_GAST:S.schicht&&t.b==5?TELEFON:gastSvg(a.seed)}<div class="bubble">${kd}${sag}${lautBtn()}</div>`:'';
   $('say').hidden=!sag;
@@ -992,7 +1034,7 @@ function render(){
   ti.hidden=!b.html&&!b.svg;
   $('bed').innerHTML=a.done?panelFertig():panelSchritt();
   $('sleiste').innerHTML=schrittLeiste(a);$('mon').innerHTML=monsterBlase(t,a);knoepfeUnten(a);
-  hud();
+  hud();tischPassen();
   if(a.wack){const w=a.wack;a.wack=null;let el=null;
     if(w.art=='key')el=w.v=='ok'?$('aktion'):document.querySelector(`#bed [data-k="${w.v}"]`);else if(w.art=='wahl')el=document.querySelector(`#bed [data-w="${CSS.escape(String(w.v))}"]`);
     else if(w.art=='ans')el=$('eq');else if(w.art=='fertig')el=$('aktion');
@@ -1003,21 +1045,68 @@ function render(){
    (gemeinsamer Baustein plattform/einfuehrung.js). Die 2. Übungsaufgabe macht das Kind allein. */
 function uebungGuide(t,D,a){
   if(!window.ZEinfuehrung)return;
-  if(!S||!t||t.introNr!=1||!$('seite').hidden){if(!bpSatz)ZEinfuehrung.aus();return}
-  const st=a.done?null:a.steps[a.si];
-  let text,tun,ziel;
-  if(a.done){text=['Gut gemacht! So geht das.',D.ende?wt(D.ende,t,a):''].filter(Boolean).join(' ');tun='Tippe auf „'+$('aktion').textContent.trim()+'“.';ziel=()=>$('aktion')}
-  else{const m=st&&st.mon?wert(st.mon,a):'';
-    text=[a.si==0&&D.start?wt(D.start,t,a):'',m||(a.si==0?'Diese Aufgabe machen wir zusammen.':'Gut! Jetzt kommt der nächste Schritt.')].filter(Boolean).join(' ');
-    tun=st?wert(st.text,a):'';
-    ziel=()=>{const z=document.querySelector('#bed .ziel');if(z)return z;if(!st)return null;
-      if(st.typ=='zahl')return String(a.v[a.fokus]||'')&&!$('aktion').disabled?$('aktion'):$('eq');if(st.typ=='tippen')return $('tisch');return document.querySelector('#bed .knoepfe')}}
-  ZEinfuehrung.zeigen({id:S.i+'|'+(a.done?'fertig':a.si),text,tun,ziel,auch:!a.done&&st&&st.typ=='zahl'?['#eq']:[],beiSkip:uebungUeberspringen,
-    meiden:[['#eq',50],['#bed .pad',45],['#bed .knoepfe',45],['#tisch',6],['#aktion',35],['#say',10]],sprechen:(x,el)=>sprechText(el)});
-  if(!a.done&&a.msg&&!a.msg.gut)ZEinfuehrung.fehler(a.msg.t);
-  else ZEinfuehrung.fehler(a.done?'':a.hilfeTexte.join(' '),'hinweis');
+  if(!S||!t||t.introNr!=1||S.schicht||!$('seite').hidden){if(!bpSatz)ZEinfuehrung.aus();return}
+  /* 27.12.2026 (Tobias): Schritt für Schritt wie im Kontospiel. Das Monster geht zur leuchtenden Stelle,
+     sagt einen kurzen Satz und wartet, bis das Kind dort getippt hat. ▼ nur bei Sätzen ohne Aufgabe. */
+  const Z=ZEinfuehrung,fx={beiSkip:uebungUeberspringen,sprechen:(x,el)=>sprechText(el),
+    meiden:[['#say',6],['#eq',30],['#tisch',8],['#bed .pad',45],['#bed .knoepfe',45],['#aktion',35]]};
+  const zeig=o=>Z.zeigen(Object.assign({},fx,o));
+  const F=BP_FUEHRUNG[t.b+'-'+t.s]||null,fw=(x,st)=>typeof x=='function'?x(t,a,st):x;
+  const startL=F&&F.start!=null?[].concat(F.start).filter(Boolean):(D.start?[wt(D.start,t,a)]:[]),startZ=F&&F.startZiel?[].concat(F.startZiel):[];
+  const monT=(i,st)=>F?(F.m&&F.m[i]!=null?fw(F.m[i],st):F.mx!=null?fw(F.mx,st):''):(st.mon?wert(st.mon,a):'');
+  const nachT=(i,st)=>F?(F.d&&F.d[i]!=null?fw(F.d[i],st):''):(st.danach?wert(st.danach,a):'');
+  const tunT=(i,st)=>F&&F.tn&&F.tn[i]!=null?fw(F.tn[i],st):(st.tun?wert(st.tun,a):'');
+  /* 1. Worum geht es? */
+  const gs=+a.gStart||0;   // wie viele Anfangssätze schon gezeigt
+  /* Bei Sätzen mit ▼ ist Pause: keine Eingabe, kein Licht auf Knöpfen (erst lesen, dann tippen) */
+  const vor0=a.done?a.steps.length-1:a.si-1,pause=gs<startL.length||(vor0>=0&&a.steps[vor0]&&!!nachT(vor0,a.steps[vor0])&&!a.gNach[vor0]);
+  if(!!a.gPause!==pause){a.gPause=pause;render();return}
+  if(gs<startL.length)return zeig({id:S.i+'|start'+gs,text:startL[gs],ziel:()=>document.querySelector(startZ[gs]||'#say'),weiter:'Weiter',beiWeiter:()=>{a.gStart=gs+1;render()}});
+  /* 2. Satz nach einem geschafften Schritt (z. B. „Die 2 ist der Nenner.“) */
+  const vor=a.done?a.steps.length-1:a.si-1,sv=a.steps[vor];
+  const nT=vor>=0&&sv?nachT(vor,sv):'';
+  if(nT&&!a.gNach[vor])return zeig({id:S.i+'|nach'+vor,text:nT,ziel:()=>$('eq'),weiter:'Weiter',beiWeiter:()=>{a.gNach[vor]=true;render()}});
+  /* 3. Fertig */
+  if(a.done)return zeig({id:S.i+'|fertig',text:'Super! Jetzt du allein.',tun:'Tippe auf „'+$('aktion').textContent.trim()+'“.',ziel:()=>$('aktion')});
+  /* 4. Der aktuelle Schritt: ein Satz + eine Aufgabe, das Ziel leuchtet */
+  const st=a.steps[a.si];if(!st)return;
+  let tun=tunT(a.si,st),ziel,text=monT(a.si,st);
+  if(st.typ=='wahl'){const zv=String(wert(st.zielWahl,a));if(!tun&&st.zahlWahl)tun='Tippe auf '+zv+'.';/* sonst reicht die leuchtende Umrandung */ziel=()=>document.querySelector('#bed .knoepfe .ziel')||document.querySelector('#bed .knoepfe')}
+  else if(st.typ=='tippen'){const fertig=st.pruefen&&st.pruefen(a.sel.slice(),a)===true;
+    if(fertig&&!st.sofort){tun='Tippe auf „'+$('aktion').textContent.trim()+'“.';ziel=()=>$('aktion');text='Gut!'}else{if(!tun)tun='Tippe die leuchtenden Stücke an.';ziel=()=>$('tisch')}}
+  else if(st.typ=='zahl'){const z=zielVon(st,a),k=a.fokus,cur=String(a.v[k]||''),soll=String(z[k]!=null?z[k]:'');
+    if(!k){tun='Tippe oben auf ein Kästchen.';ziel=()=>document.querySelector('#eq .box.edit')||$('eq')}
+    else if(cur.length<soll.length){if(!tun)tun='Tippe die '+soll+'.';ziel=()=>document.querySelector('#bed .pad .ziel')||document.querySelector('#bed .pad')}
+    else{tun='Tippe auf „'+$('aktion').textContent.trim()+'“.';ziel=()=>$('aktion')}}
+  zeig({id:S.i+'|'+a.si+'|'+(a.fokus||'')+'|'+(ziel&&ziel()===$('aktion')?'ok':'tun'),text,tun,ziel,auch:st.typ=='zahl'?['#eq']:[]});
+  if(a.msg&&!a.msg.gut)Z.fehler(a.msg.t);else Z.fehler(a.hilfeTexte.length?a.hilfeTexte[a.hilfeTexte.length-1]:'','hinweis');
 }
 function uebungUeberspringen(){if(!S)return;introFertig(S.rb,S.rl);const vor=S.tasks.slice(0,S.i).filter(x=>!x.intro);S.tasks=vor.concat(S.tasks.slice(S.i).filter(x=>!x.intro));S.i=vor.length;neueAufgabe()}
+/* Layout A: Pizza so groß wie der freie Platz unter dem Bruch erlaubt (quer und hoch, ohne Scrollen) */
+function tischPassen(){
+  const st=document.querySelector('main .stage'),ti=$('tisch');if(!st||!ti||ti.hidden)return;
+  const kids=[...ti.children].filter(e=>!e.classList.contains('cap')),sv=kids.length==1&&kids[0].tagName.toLowerCase()=='svg'?kids[0]:null;ti.style.zoom='';st.classList.remove('nebenan');
+  if(sv){sv.style.width='';sv.style.height=''}
+  if(innerWidth<=560){return}   // Handy: darf scrollen, Größe wie bisher
+  if(!sv){   // eigenes HTML (z. B. zwei Pizzen mit Reihen): als Ganzes verkleinern, wenn es nicht passt
+    const frei=st.clientHeight-$('eq').offsetHeight-(parseFloat(getComputedStyle(st).rowGap)||8),f=Math.min(1,st.clientWidth/Math.max(1,ti.scrollWidth),frei/Math.max(1,ti.offsetHeight));
+    if(f<.99)ti.style.zoom=Math.max(.45,f).toFixed(3);return}
+  st.classList.remove('nebenan');
+  const cs=getComputedStyle(st),gap=parseFloat(cs.rowGap)||8,eq=$('eq'),eqH=eq.offsetHeight,eqW=eq.offsetWidth,tc=getComputedStyle(ti);
+  const pv=parseFloat(tc.paddingTop)+parseFloat(tc.paddingBottom)+parseFloat(tc.borderTopWidth)+parseFloat(tc.borderBottomWidth);
+  const ph=parseFloat(tc.paddingLeft)+parseFloat(tc.paddingRight)+parseFloat(tc.borderLeftWidth)+parseFloat(tc.borderRightWidth);
+  const cap=ti.querySelector(':scope>.cap'),capH=cap?cap.offsetHeight+8:0;
+  const vb=sv.viewBox&&sv.viewBox.baseVal,r=vb&&vb.height?vb.width/vb.height:1;
+  /* untereinander (Bruch über der Pizza) oder nebeneinander (Bruch links) – was die größere Pizza ergibt */
+  const W=st.clientWidth-6,H=st.clientHeight;
+  const wU=Math.min(W-ph,(H-eqH-(eqH?gap:0)-pv-capH)*r);
+  st.classList.add('nebenan');const gr=parseFloat(getComputedStyle(st).columnGap)||24,eqW2=eq.offsetWidth,eqH2=eq.offsetHeight,passt=eq.scrollWidth<=eq.clientWidth+1&&eq.scrollHeight<=eq.clientHeight+1;
+  const wN=eqW&&passt&&eqH2<=H?Math.min(W-eqW2-gr-ph,(H-pv-capH)*r):0;
+  if(!(wN>wU*1.08))st.classList.remove('nebenan');
+  const w=Math.max(90,Math.floor(Math.max(wU,wN)));
+  sv.style.width=w+'px';sv.style.height=Math.floor(w/r)+'px';
+}
+addEventListener('resize',()=>{if(S&&$('home').hidden)tischPassen()});
 function hud(){
   if(!S)return;const t=aufgabe(),nr=S.tasks.slice(0,S.i+1).filter(x=>!x.intro).length;
   if(S.schicht){const n=S.tasks.length;$('hudMode').textContent=`Schicht · ${t&&t.b==5?'Lieferung':'Gast'} ${S.i+1} von ${n}`;$('hudRound').querySelector('.lang').hidden=false;
@@ -1041,7 +1130,7 @@ function schrittLeiste(a){const n=a.steps.length;if(n<2)return'';
 function panelSchritt(){
   const a=A(),st=schritt(),anz=a.steps.length,ue=uebung();
   let h=`<span class="spill">${anz>1?`${a.si+1}. Schritt von ${anz}`:'Dein Schritt'}</span><div class="schritt"><p>${wert(st.text,a)}</p>${lautBtn()}</div>`;
-  const zielMark=ue&&a.strikt>=2||a.sol;
+  const zielMark=ue&&a.strikt>=2||a.sol||fuehrt()&&!a.gPause;
   if(st.typ=='zahl'){
     const z=zielVon(st,a),k=a.fokus,cur=String(a.v[k]||''),soll=String(z[k]!=null?z[k]:''),naechste=zielMark&&soll.length>cur.length?soll[cur.length]:null;
     const taste=d=>`<button data-k="${d}"${naechste===String(d)?' class="ziel"':''}>${d}</button>`;
@@ -1068,15 +1157,15 @@ function monsterBlase(t,a){const teile=[],D=def(t);let fehler=false;
   if(a.done){teile.push(a.punkt&&!t.intro?'Super! Das war gleich richtig.':t.intro?'Gut gemacht! So geht das.':'Geschafft! Jetzt stimmt es.');
     if(t.introNr==1&&D.ende)teile.push(wt(D.ende,t,a));else if(D.monFertig){const x=D.monFertig(t,a);if(x)teile.push(x)}}
   else{if(a.msg){teile.push(a.msg.gut?a.msg.t:`<span class="fehl">${a.msg.t}</span>`);fehler=!a.msg.gut}
-    a.hilfeTexte.forEach(x=>teile.push(x));
-    if(a.hs==1)teile.push('<small>Die nächste Hilfe zeigt es am Bild. Dann gibt es keinen Punkt.</small>');
+    if(a.hilfeTexte.length)teile.push(a.hilfeTexte[a.hilfeTexte.length-1]);   /* nur die neueste Hilfe (Tobias, 28.12.2026) */
+    if(a.hs==1)teile.push('<small>Die nächste Hilfe kostet den Punkt.</small>');
     if(!teile.length&&t.intro){const st=a.steps[a.si];
       if(t.introNr==1){if(a.si==0&&D.start)teile.push(wt(D.start,t,a));const m=st&&st.mon?wert(st.mon,a):'';teile.push(m||(a.si==0?'Diese Aufgabe machen wir zusammen. Rechts steht, was du tun sollst.':'Gut! Jetzt kommt der nächste Schritt.'))}
-      else if(a.si==0)teile.push('Jetzt du! Wenn du nicht weiterweißt, tippe auf Hilfe.')}}
+      else if(a.si==0)teile.push('Jetzt du!')}}
   return monsterTier()+(teile.length?`<div class="mblase${fehler?' fehler':''}"${fehler?' role="alert"':''}>${teile.map(x=>`<p>${x}</p>`).join('')}${lautBtn()}</div>`:'')}
 /* Unten rechts: Hilfe und der große Knopf (Fertig, danach Nächste Aufgabe – immer an derselben Stelle) */
 function knoepfeUnten(a){const st=schritt(),hb=$('hilfeBtn'),ak=$('aktion');
-  hb.hidden=a.done;hb.disabled=a.hs>=3;hb.textContent=a.hs==0?'💡 Hilfe':a.hs==1?'💡 Mehr Hilfe':'💡 Lösung zeigen';
+  hb.hidden=a.done;hb.disabled=a.hs>=3;hb.textContent=a.hs==0?'💡 Hilfe':a.hs==1?'💡 Mehr Hilfe':'💡 Lösung';
   if(a.done){ak.disabled=false;ak.textContent=S.schicht?(S.i>=S.tasks.length-1?'Zur Abrechnung':'Nächster Gast'):S.i>=S.tasks.length-1?'Ergebnis ansehen':'Nächste Aufgabe';return}
   const geht=st&&(st.typ=='zahl'||(st.typ=='tippen'&&!st.sofort));
   ak.disabled=!geht;ak.textContent=st&&st.typ=='tippen'&&st.fertigText?st.fertigText:'Fertig';
@@ -1111,7 +1200,7 @@ function pruefStandard(st,w,a){
   return{art:rot.length>1?'beides':rot[0]=='n'?'nenner':rot[0]=='z'?'zaehler':'falsch',msg:st.msgStandard?wert(st.msgStandard,a):'Das stimmt noch nicht. Prüfe das rote Feld.',rot};
 }
 function taste(k){
-  const a=A(),st=schritt();if(!st||st.typ!='zahl'||a.done)return;
+  const a=A(),st=schritt();if(!st||st.typ!='zahl'||a.done)return;if(a.gPause&&fuehrt())return;
   const ue=uebung(),z=zielVon(st,a);
   if(k=='next'){const i=st.keys.indexOf(a.fokus);a.fokus=st.keys[(i+1)%st.keys.length];render();return}
   if(k=='del'){const v=String(a.v[a.fokus]||'');if(v)a.v[a.fokus]=v.slice(0,-1);else{const i=st.keys.indexOf(a.fokus);if(i>0)a.fokus=st.keys[i-1]}a.rot=a.rot.filter(x=>x!=a.fokus);render();return}
@@ -1132,12 +1221,12 @@ function taste(k){
   render();
 }
 function waehle(v){
-  const a=A(),st=schritt();if(!st||st.typ!='wahl'||a.done)return;
+  const a=A(),st=schritt();if(!st||st.typ!='wahl'||a.done)return;if(a.gPause&&fuehrt())return;
   if(uebung()&&!st.probieren&&String(v)!==String(wert(st.zielWahl,a))){a.strikt++;a.wack={art:'wahl',v};render();return}
   pruefeSchritt(st.zahlWahl?+v:v);
 }
 function tippe(i){
-  const a=A(),st=schritt();if(!st||st.typ!='tippen'||a.done)return;i=+i;
+  const a=A(),st=schritt();if(!st||st.typ!='tippen'||a.done)return;if(a.gPause&&fuehrt())return;i=+i;
   const drin=a.sel.includes(i);
   if(!drin&&st.max&&a.sel.length>=wert(st.max,a)){a.wackTap=i;render();a.wackTap=null;return}
   if(uebung()&&!drin&&st.erlaubt&&!st.erlaubt(i,a)){a.strikt++;a.wackTap=i;render();a.wackTap=null;return}
@@ -1227,14 +1316,44 @@ function schrittNenner(a1,b1,o={}){const K=kgv(a1,b1);
   return{typ:'zahl',keys:['K'],ziel:{K},text:o.text||`Finde einen <b>gemeinsamen Nenner</b> für ${a1} und ${b1}.`,
     pruefen:w=>{const v=zahlWert(w.K);if(v>0&&v%a1==0&&v%b1==0&&v<=144){if(o.kleinste&&v!=K)return{art:'nichtKlein',msg:'Die passt. Es gibt aber eine kleinere.',rot:['K']};return true}
       return{art:'gleichFalsch',msg:`${v} passt nicht zu beiden Nennern.`,rot:['K']}},
-    hilfe:[`In welcher Zahl stecken ${a1} und ${b1}? Denk an die Einmaleins-Reihen.`,`Nenner mal Nenner geht immer: ${a1} · ${b1} = ${a1*b1}.`+(o.kleinste?' Gibt es eine kleinere?':''),`Nimm ${K}.`],
+    hilfe:['Welche Zahl steht in beiden Einmaleins-Reihen?',`Nenner mal Nenner geht immer: ${a1} · ${b1} = ${a1*b1}.`,`Nimm ${K}.`],
     fertig:(w,a)=>{a.K=+w.K}}}
 /* Zähler beim Erweitern auf den gemeinsamen Nenner */
 function schrittAufK(z,n,key,o={}){return{typ:'zahl',keys:[key],ziel:a=>({[key]:z*a.K/n}),
   text:a=>o.text||`Erweitere ${fr(z,n)} auf den Nenner ${a.K}. Oben auch · ${a.K/n}.`,
   pruefen:(w,a)=>{const v=zahlWert(w[key]),f=a.K/n;if(v===z*f)return true;if(v===z)return{art:'nurNenner',msg:'Oben musst du auch malnehmen.',rot:[key]};
     if(v===z+f||v===z+a.K-n)return{art:'addiert',msg:'Hier wird malgenommen, nicht plus.',rot:[key]};return{art:'zaehler',msg:`Rechne noch einmal: ${z} · ${f}.`,rot:[key]}},
-  hilfe:a=>[`Unten wurde aus ${n} die Zahl ${a.K}. Mit welcher Zahl wurde malgenommen?`,`${n} · ${a.K/n} = ${a.K}. Oben rechnest du genauso: ${z} · ${a.K/n}.`,`${z} · ${a.K/n} = ${z*a.K/n}.`]}}
+  hilfe:a=>[`Unten: ${n} mal wie viel ist ${a.K}?`,`Oben genauso: ${z} · ${a.K/n}.`,`${z} · ${a.K/n} = ${z*a.K/n}.`]}}
+/* ---------- Gemeinsamer Nenner über Einmaleins-Reihen (28.12.2026, Tobias: Idee A) ----------
+   Beide Reihen werden abwechselnd weitergeschrieben (immer die, die zurückliegt), bis eine Zahl in beiden steht.
+   Jede richtige Zahl schneidet die passende Pizza feiner. Danach: gemeinsamen Nenner eintragen, beide Brüche erweitern
+   (erst unten den Faktor, dann oben genauso). Jeder gemeinsame Nenner zählt; Hilfe 2: Nenner mal Nenner. */
+function gnReihen(a1,b1){const A=[a1],B=[b1],seq=[],L=x=>x[x.length-1];
+  while(!A.some(v=>B.includes(v))&&seq.length<14){if(L(A)<=L(B)){A.push(L(A)+a1);seq.push({r:'a',n:a1,k:'ra'+(A.length-1),v:L(A)})}else{B.push(L(B)+b1);seq.push({r:'b',n:b1,k:'rb'+(B.length-1),v:L(B)})}}
+  return{A,B,seq,K:A.find(v=>B.includes(v))}}
+function gnSchritte(x,y,o={}){const[x0,a1]=x,[y0,b1]=y,R=gnReihen(a1,b1),ka=o.ka||['fa','za'],kb=o.kb||['fb','zb'];
+  const akt=a=>R.seq.find(q=>q.k==a.fokus)||R.seq.find(q=>zahlWert(a.v[q.k])!==q.v)||R.seq[0];
+  const reihen=R.seq.length?{typ:'zahl',keys:R.seq.map(q=>q.k),ziel:Object.fromEntries(R.seq.map(q=>[q.k,q.v])),seq:R.seq,
+    text:a=>`Wie geht die <b>${akt(a).n}er-Reihe</b> weiter? Bis eine Zahl in <b>beiden</b> Reihen steht.`,
+    pruefen:w=>{const f=R.seq.filter(q=>zahlWert(w[q.k])!==q.v);if(!f.length)return true;return{art:'reihe',msg:`In der ${f[0].n}er-Reihe kommt immer ${f[0].n} dazu.`,rot:f.map(q=>q.k)}},
+    hilfe:a=>{const q=akt(a);return[`In der ${q.n}er-Reihe kommt immer ${q.n} dazu.`,`Nenner mal Nenner geht immer: ${a1} · ${b1} = ${a1*b1}.`,`Die nächste Zahl in der ${q.n}er-Reihe ist ${q.v}.`]}}:null;
+  const nenner=schrittNenner(a1,b1,{text:'Welche Zahl steht in <b>beiden</b> Reihen? Das ist ein <b>gemeinsamer Nenner</b>.'});
+  const erw=(z,n,[kf,kz],wer)=>({typ:'zahl',keys:[kf,kz],n,wer,ziel:a=>({[kf]:a.K/n,[kz]:z*a.K/n}),
+    text:a=>`Erweitere ${fr(z,n)} auf ${a.K}: unten ${n} · ? = ${a.K}, oben genauso.`,
+    pruefen:(w,a)=>{const f=a.K/n,v=zahlWert(w[kz]);if(zahlWert(w[kf])!==f)return{art:'faktor',msg:`Unten: ${n} mal wie viel ist ${a.K}?`,rot:[kf]};
+      if(v===z*f)return true;if(v===z)return{art:'nurNenner',msg:'Oben musst du auch malnehmen.',rot:[kz]};if(v===z+f)return{art:'addiert',msg:'Hier wird malgenommen, nicht plus.',rot:[kz]};
+      return{art:'zaehler',msg:`Rechne oben: ${z} · ${f}.`,rot:[kz]}},
+    hilfe:a=>[`Unten: ${n} mal wie viel ist ${a.K}?`,`Oben genauso: ${z} · ${a.K/n}.`,`Tippe ${a.K/n}, dann ${z*a.K/n}.`]});
+  return{R,schritte:[reihen,nenner,erw(x0,a1,ka,'Erste'),erw(y0,b1,kb,'Zweite')].filter(Boolean),
+    /* Pizza: aktueller Schnitt der Pizza a oder b */
+    schnitt:(a,r)=>{if(a.K)return a.K;let c=r=='a'?a1:b1;R.seq.forEach(q=>{if(q.r==r&&zahlWert(a.v[q.k])===q.v)c=q.v});return c},
+    eq:(a,erst)=>{const si0=R.seq.length?1:0;
+      const reihe=(arr,r,n)=>`<div class="zl gn"><small>${n}er-Reihe</small>${arr.map((v,i)=>{const b=i==0?`<span class="box fest">${v}</span>`:kasten('r'+r+i);return a.si>si0&&v==a.K||a.si>=si0&&a.si<=si0&&false?`<span class="gnt">${b}</span>`:b}).join('')}</div>`;
+      const fak=(z,n,[kf,kz],nach)=>{const f=a.K?a.K/n:0,ok=a.si>nach||a.done||(a.K&&String(a.v[kf])===String(f));
+        return glFak(fr(z,n),`<span class="fr"><span class="zz">${kasten(kz)}</span><span class="st"></span><span class="nn">${a.K||'?'}</span></span>`,ok?'· '+f:null,'· '+kasten(kf))};
+      return`<div class="schritte">${erst||''}${reihe(R.A,'a',a1)}${reihe(R.B,'b',b1)}
+        <div class="zl${a.si<si0?' spaeter':''}"><small>Gemeinsamer Nenner</small>${kasten('K')}</div>
+        <div class="zl${a.si<si0+1?' spaeter':''}">${fak(x0,a1,ka,si0+1)}</div><div class="zl${a.si<si0+2?' spaeter':''}">${fak(y0,b1,kb,si0+2)}</div></div>`}}}
 /* Dezenter Hinweis für die Erweiterungs-Gleichung */
 const erwZeile=(z,n,key,a)=>glFak(fr(z,n),`<span class="fr"><span class="zz">${kasten(key)}</span><span class="st"></span><span class="nn">${a.K||'?'}</span></span>`,a.K?'·'+a.K/n:null,a.K?'·'+a.K/n:null);
 
@@ -1262,28 +1381,31 @@ function zSchritt(key,ziel,text,o={}){return Object.assign({typ:'zahl',keys:[key
 const STUFE=[null,
 /* ================= Bereich 1 – Brüche verstehen ================= */
 [null,
- {name:'Zähler und Nenner',kl:'Wort → Bruch',desc:'Der Gast sagt den Bruch mit Worten („drei Viertel“). Du schreibst ihn mit Zahlen: erst den Nenner, dann den Zähler.',
+ {name:'Zähler und Nenner',kl:'Wort → Bruch',desc:'Der Gast sagt den Bruch mit Worten („drei Viertel“). Du schneidest die Pizza (Nenner) und belegst die Stücke (Zähler).',
   kann:'Ich weiß, was Zähler und Nenner bedeuten.',
-  start:t=>`${t.kunde} sagt den Bruch mit Worten. Wir schreiben ihn jetzt mit Zahlen.`,
-  ende:'Unten steht der Nenner: in wie viele Stücke geteilt. Oben steht der Zähler: wie viele Stücke gemeint sind.',
+  start:t=>`${t.kunde} ${/ und /.test(t.kunde)?'sagen':'sagt'} den Bruch mit Worten. Wir schreiben ihn mit Zahlen.`,
+  ende:'Unten steht der Nenner, oben der Zähler.',
   gen:(nen,anz)=>{const P=[];nen.filter(n=>n<=12).forEach(n=>{if(n==2)P.push({z:1,n});else for(let z=1;z<n;z++)P.push({z,n})});return mitKunde(folge(P,anz,t=>t.z+'/'+t.n))},
+  /* 27.12.2026: wie Stufe 3 – Nenner durch Schneiden (Zahlknopf), Zähler durch Antippen der Stücke; der Bruch füllt sich dabei */
   schritte:t=>[
-   zSchritt('n',t.n,`Das Wort <b><i class="nn">${nWort(t.n)}</i></b> sagt: In wie viele gleich große Stücke wird die Pizza geschnitten? Tippe die Zahl.`,{
-    fehler:[[t.z,'tausch',`Die ${t.z} sagt, wie viele Stücke Salami bekommen. Gefragt ist: In wie viele Stücke wird geschnitten?`]],msg:`„${nWort(t.n)}“: Wie viele Stücke sind das?`,art:'nenner',
-    hilfe:[`Im Wort „${nWort(t.n)}“ steckt eine Zahl. Welche?`,'Die gestrichelten Linien zeigen die Schnitte.',`Die Pizza wird in ${t.n} Stücke geschnitten. Tippe ${t.n}.`],
-    mon:`In „${nWort(t.n)}“ steckt die Zahl ${t.n}. Die Pizza wird in ${t.n} gleich große Stücke geschnitten. Diese Zahl heißt <b>Nenner</b>. Sie steht <b>unten</b>.`,
-    fertig:(w,a)=>{a.cut=t.n}}),
-   zSchritt('z',t.z,`Das Wort <b><i class="zz">${zWort(t.z,t.n)}</i></b> sagt: Wie viele Stücke bekommen Salami? Tippe die Zahl.`,{
-    fehler:[[t.n,'tausch',`Die ${t.n} steht schon unten. Wie viele Stücke bekommen Salami?`],[t.n-t.z==t.z?-1:t.n-t.z,'rest','Das sind die Stücke ohne Salami.']],msg:`„${zWort(t.z,t.n)}“ ist eine Zahl. Welche?`,art:'zaehler',
-    hilfe:[`„${zWort(t.z,t.n)}“ ist eine Zahl. Welche?`,'Die Zahlen zählen die Stücke mit Salami.',`${t.z} Stücke bekommen Salami. Tippe ${t.z}.`],
-    mon:`„${zWort(t.z,t.n)}“ heißt: ${t.z} ${t.z==1?'Stück bekommt':'Stücke bekommen'} Salami. Diese Zahl heißt <b>Zähler</b>. Sie steht <b>oben</b>.`,
-    fertig:(w,a)=>{a.bel=1}})],
+   {typ:'wahl',art:'zahlen',optionen:()=>zahlKnoepfe(schneidListe(t.n)),zielWahl:t.n,zahlWahl:true,
+    text:`<b><i class="nn">${nWort(t.n)}</i></b>: In wie viele Stücke schneidest du?`,
+    mon:`„${nWort(t.n)}“ heißt: in ${t.n} Stücke schneiden.`,
+    pruefen:v=>v==t.n||(v==t.z?{art:'tausch',msg:`Die ${t.z} kommt gleich. Erst schneiden: „${nWort(t.n)}“.`}:{art:'nenner',msg:`„${nWort(t.n)}“: Wie viele Stücke sind das?`}),
+    danach:`Die ${t.n} ist der <b>Nenner</b>. Er steht <b>unten</b>.`,
+    hilfe:[`Im Wort „${nWort(t.n)}“ steckt eine Zahl.`,`„${nWort(t.n)}“ heißt ${t.n} Stücke.`,`Schneide in ${t.n} Stücke.`],fertig:(v,a)=>{a.cut=+v}},
+   {typ:'tippen',text:`<b><i class="zz">${zWort(t.z,t.n)}</i></b>: Tippe die Stücke mit Salami an. Dann „Fertig“.`,erlaubt:(i,a)=>a.sel.length<t.z,loesSel:bis(t.z),zaehlText:a=>stk(a.sel.length)+' mit Salami',
+    mon:`„${zWort(t.z,t.n)}“ heißt: ${stk(t.z)} ${t.z==1?'bekommt':'bekommen'} Salami.`,tun:`Tippe ${stk(t.z)} an.`,
+    danach:`Die ${t.z} ist der <b>Zähler</b>. Er steht <b>oben</b>.`,
+    pruefen:s=>s.length==t.z||(s.length==t.n-t.z&&2*t.z!=t.n?{art:'rest',msg:'Das sind die Stücke ohne Salami.'}:{art:'zaehler',msg:`„${zWort(t.z,t.n)}“: Wie viele Stücke sind das?`}),
+    hilfe:[`„${zWort(t.z,t.n)}“ ist eine Zahl.`,`Es sind ${t.z}.`,`Tippe ${stk(t.z)} an.`]}],
   say:t=>`Ich möchte <b>${wort(t.z,t.n)}</b> Pizza mit Salami.`,
-  eq:(t,a)=>`<span class="wortbruch"><span class="wort"><i class="zz">${zWort(t.z,t.n)}</i> <i class="nn">${nWort(t.n)}</i></span>${frBox('z','n')}</span>`,
-  bild:(t,a)=>{const n=a.cut||1,on=a.bel||a.done?bis(t.z):[];return{vb:'0 0 200 200',svg:pizza(n,{on,ideal:a.zeigen&&!a.cut?t.n:0,nr:a.zeigen&&a.cut&&!a.done?nummernAus(n,on):null}),lab:a.cut?`Pizza in ${n} Stücke geschnitten`:'Pizza, noch nicht geschnitten'}},
+  eq:(t,a)=>{const q='<span class="q">?</span>',zv=a.done?t.z:a.cut&&a.sel.length?a.sel.length:q;
+    return`<span class="wortbruch"><span class="wort"><i class="zz">${zWort(t.z,t.n)}</i> <i class="nn">${nWort(t.n)}</i></span>${fr(zv,a.cut||q)}</span>`},
+  bild:(t,a)=>{const n=a.cut||1,on=a.done?bis(t.z):a.sel;return{vb:'0 0 200 200',svg:pizza(n,{on,tap:tippenAn(a),ideal:a.zeigen&&!a.cut?t.n:0,nr:a.zeigen&&a.cut?nummernAus(n,on.slice().sort((x,y)=>x-y)):null,ziel:(a.sol||a.fuehren)&&tippenAn(a)?bis(t.z):[],wackel:a.wackTap}),lab:a.cut?`Pizza in ${n} Stücke geschnitten`:'Pizza, noch nicht geschnitten'}},
   erg:t=>`${wort(t.z,t.n)} = ${fr(t.z,t.n)}`,
-  loesung:t=>`„${Wort(t.z,t.n)}“ ist ${fr(t.z,t.n)}.</p><p>Der Nenner ${t.n}: so viele gleich große Stücke. Der Zähler ${t.z}: so viele sind gemeint.`,
-  log:t=>`${Wort(t.z,t.n)} = ${fr(t.z,t.n)}`,daten:t=>({f:'bilden',z:t.z,n:t.n})},
+  loesung:t=>`„${Wort(t.z,t.n)}“ ist ${fr(t.z,t.n)}.</p><p>Unten der Nenner ${t.n}: so viele Stücke. Oben der Zähler ${t.z}: so viele mit Salami.`,
+  log:t=>`${Wort(t.z,t.n)} = ${fr(t.z,t.n)}`,daten:(t,a)=>({f:'bilden',z:t.z,n:t.n,c:a.cut})},
  {name:'Gleich große Teile',kl:'Gerecht geteilt?',desc:'Ein Bruch stimmt nur, wenn alle Stücke gleich groß sind.',
   kann:'Ich erkenne, ob alle Teile gleich groß sind.',
   start:'In Stufe 1 hast du gelernt: Der Nenner sagt, in wie viele Stücke geschnitten wird. Aber Achtung: Die Stücke müssen <b>gleich groß</b> sein!',
@@ -1295,9 +1417,9 @@ const STUFE=[null,
       mon:`Jetzt ist jedes Stück ${einStueck(t.n)}. Der Zähler ${t.z} sagt: ${t.z} ${t.z==1?'Stück bekommt':'Stücke bekommen'} Salami.`,
       pruefen:s=>s.length==t.z||{art:'belegen',msg:'Der Zähler sagt, wie viele Stücke.'},hilfe:['Welche Zahl im Bruch sagt, wie viele Stücke Salami bekommen?','Der Zähler steht oben.',`Tippe ${stk(t.z)} an.`]};
     const l=[{typ:'wahl',art:'zwei',optionen:[{v:'ja',html:'Ja, alle gleich groß'},{v:'nein',html:'Nein, verschieden'}],zielWahl:t.fair?'ja':'nein',text:'Sind alle Stücke <b>gleich groß</b>?',
-      mon:'Lege in Gedanken ein Stück auf das andere. Passen sie genau?',
+      mon:'Passen die Stücke genau aufeinander?',
       pruefen:v=>v==(t.fair?'ja':'nein')||{art:t.fair?'nichtErkannt':'ungleichUebersehen',msg:t.fair?'Vergleiche die Stücke noch einmal genau.':'Schau genau: Ist jedes Stück gleich groß?'},
-      hilfe:['Lege in Gedanken ein Stück auf das andere. Passen sie genau?','Die blauen Linien zeigen gleich große Stücke.',t.fair?'Ja, alle Stücke sind gleich groß.':'Nein, die Stücke sind verschieden groß.']}];
+      hilfe:['Passen die Stücke genau aufeinander?','Die blauen Linien zeigen gleich große Stücke.',t.fair?'Ja, alle Stücke sind gleich groß.':'Nein, die Stücke sind verschieden groß.']}];
     if(!t.fair)l.push({typ:'wahl',art:'zahlen',optionen:()=>zahlKnoepfe(schneidListe(t.n)),zielWahl:t.n,zahlWahl:true,text:`Schneide die Pizza neu: in <b>gleich große</b> Stücke. Der Nenner ist ${t.n}. In wie viele Stücke?`,
       mon:`Der Nenner ist ${t.n}. Wir schneiden in ${t.n} <b>gleich große</b> Stücke.`,
       pruefen:v=>v==t.n||{art:'schneiden',msg:'Schau auf den Nenner unten im Bruch.'},hilfe:['Welche Zahl im Bruch sagt, wie viele Stücke?',`Der Nenner ist ${t.n}.`,`Schneide in ${t.n} Stücke.`],fertig:(v,a)=>{a.neu=1}});
@@ -1305,7 +1427,7 @@ const STUFE=[null,
   say:t=>`Ich möchte ${fr(t.z,t.n)} Pizza mit Salami. Ist meine Pizza richtig geschnitten?`,
   eq:(t,a)=>zettel('Bestellung',fr(t.z,t.n),'mit Salami')+(a.si>0||a.done?op('=')+fr(a.sel.length||(a.done?t.z:'<span class="q">?</span>'),t.n):''),
   bild:(t,a)=>{const wk=t.fair||a.neu||a.done?null:t.wk,on=a.done?bis(t.z):a.sel;
-    return{vb:'0 0 200 200',svg:pizza(t.n,{wk,on,tap:tippenAn(a),ideal:a.zeigen&&a.si==0&&!a.done?t.n:0,nr:a.zeigen&&tippenAn(a)?nummernAus(t.n,on.slice().sort((x,y)=>x-y)):null,ziel:a.sol&&tippenAn(a)?bis(t.z):[],wackel:a.wackTap}),lab:`Pizza in ${t.n} Stücke geschnitten`}},
+    return{vb:'0 0 200 200',svg:pizza(t.n,{wk,on,tap:tippenAn(a),ideal:a.zeigen&&a.si==0&&!a.done?t.n:0,nr:a.zeigen&&tippenAn(a)?nummernAus(t.n,on.slice().sort((x,y)=>x-y)):null,ziel:(a.sol||a.fuehren)&&tippenAn(a)?bis(t.z):[],wackel:a.wackTap}),lab:`Pizza in ${t.n} Stücke geschnitten`}},
   erg:t=>`${t.n} gleich große Stücke → jedes Stück ist ${fr(1,t.n)} · ${stk(t.z)} = ${fr(t.z,t.n)}`,
   loesung:t=>t.fair?`Alle ${t.n} Stücke sind gleich groß. Darum ist jedes Stück ${fr(1,t.n)}.`:`Ein Bruch braucht <b>gleich große</b> Stücke. Jetzt ist jedes Stück ${fr(1,t.n)}, und ${stk(t.z)} sind ${fr(t.z,t.n)}.`,
   log:t=>`${t.fair?'gerecht':'neu geschnitten'}: ${fr(t.z,t.n)}`,daten:t=>({f:'detektiv',z:t.z,n:t.n,fair:t.fair})},
@@ -1316,15 +1438,15 @@ const STUFE=[null,
   schritte:t=>[
    {typ:'wahl',art:'zahlen',optionen:()=>zahlKnoepfe(schneidListe(t.n)),zielWahl:t.n,zahlWahl:true,text:`Der Nenner ist ${t.n}. In wie viele <b>gleich große Stücke</b> schneidest du die Pizza?`,
     mon:'Schau zuerst auf den <b>Nenner unten</b>. Er sagt, in wie viele gleich große Stücke du schneidest.',
-    pruefen:v=>v==t.n||(v==t.z?{art:'tausch',msg:`Die ${t.z} sagt, wie viele Stücke Salami bekommen. Wie viele Stücke schneidest du?`}:v%t.n==0?{art:'feiner',msg:'Schneide genau so viele Stücke, wie der Nenner sagt.'}:{art:'schneiden',msg:'Der Nenner sagt, in wie viele Stücke.'}),
-    hilfe:['Welche Zahl im Bruch sagt, in wie viele Stücke geschnitten wird?',`Der Nenner steht unten: ${t.n}.`,`Schneide in ${t.n} Stücke.`],fertig:(v,a)=>{a.cut=+v}},
+    pruefen:v=>v==t.n||(v==t.z?{art:'tausch',msg:`Die ${t.z} ist der Zähler. Schneide nach dem Nenner.`}:v%t.n==0?{art:'feiner',msg:'Schneide genau so viele Stücke, wie der Nenner sagt.'}:{art:'schneiden',msg:'Der Nenner sagt, in wie viele Stücke.'}),
+    hilfe:['Welche Zahl sagt, in wie viele Stücke?',`Der Nenner steht unten: ${t.n}.`,`Schneide in ${t.n} Stücke.`],fertig:(v,a)=>{a.cut=+v}},
    {typ:'tippen',text:`Der Zähler ist ${t.z}. Tippe die Stücke an, die <b>Salami</b> bekommen. Dann „Fertig“.`,erlaubt:(i,a)=>a.sel.length<t.z,loesSel:bis(t.z),zaehlText:a=>stk(a.sel.length)+' mit Salami',
     mon:'Jetzt der <b>Zähler oben</b>: So viele Stücke bekommen Salami.',
     pruefen:s=>s.length==t.z||(s.length==t.n-t.z&&2*t.z!=t.n?{art:'rest',msg:'Du hast die Stücke ohne Salami gezählt.'}:{art:'belegen',msg:'Der Zähler sagt, wie viele Stücke.'}),
     hilfe:['Welche Zahl im Bruch sagt, wie viele Stücke Salami bekommen?',`Der Zähler steht oben: ${t.z}.`,`Tippe ${stk(t.z)} an.`]}],
   say:t=>`Ich möchte ${fr(t.z,t.n)} Pizza mit Salami.`,
   eq:(t,a)=>{const q='<span class="q">?</span>';return zettel('Bestellung',fr(t.z,t.n),'mit Salami')+op('=')+fr(a.cut&&(a.sel.length||a.done)?(a.done?t.z:a.sel.length):q,a.cut||q)},
-  bild:(t,a)=>{const n=a.cut||1,on=a.done?bis(t.z):a.sel;return{vb:'0 0 200 200',svg:pizza(n,{on,tap:tippenAn(a),ideal:a.zeigen&&!a.cut?t.n:0,nr:a.zeigen&&a.cut?nummernAus(n,on.slice().sort((x,y)=>x-y)):null,ziel:a.sol&&tippenAn(a)?bis(t.z):[],wackel:a.wackTap}),lab:a.cut?`Pizza in ${n} Stücke geschnitten`:'Pizza'}},
+  bild:(t,a)=>{const n=a.cut||1,on=a.done?bis(t.z):a.sel;return{vb:'0 0 200 200',svg:pizza(n,{on,tap:tippenAn(a),ideal:a.zeigen&&!a.cut?t.n:0,nr:a.zeigen&&a.cut?nummernAus(n,on.slice().sort((x,y)=>x-y)):null,ziel:(a.sol||a.fuehren)&&tippenAn(a)?bis(t.z):[],wackel:a.wackTap}),lab:a.cut?`Pizza in ${n} Stücke geschnitten`:'Pizza'}},
   erg:t=>`${t.n} gleich große Stücke, ${t.z} davon mit Salami: ${fr(t.z,t.n)}`,
   loesung:t=>`${fr(t.z,t.n)}: ${t.n} gleich große Stücke, ${stk(t.z)} mit Salami.`,
   log:t=>`${fr(t.z,t.n)} gelegt`,daten:(t,a)=>({f:'darstellen',z:t.z,n:t.n,c:a.cut})},
@@ -1359,7 +1481,7 @@ const STUFE=[null,
    schrittGleich('n','Gleicher Nenner heißt: Beide Pizzen sind in gleich viele Stücke geschnitten. Die Stücke sind also <b>gleich groß</b>.'),
    {typ:'wahl',art:'rel',optionen:REL,zielWahl:rel,text:'Die Stücke sind gleich groß. Wer hat <b>mehr</b> Stücke? Setze &gt;, &lt; oder =.',mon:'Dann schau nur auf die Zähler. Mehr Stücke sind mehr Pizza.',
     pruefen:v=>v==rel||{art:v=='='?'gleich':'weniger',msg:v=='='?'Die Zähler sind verschieden.':'Gleich große Stücke: Wer hat mehr davon?'},
-    hilfe:['Die Stücke sind gleich groß. Wer hat mehr Stücke?','Die Kartons gehen auf: Die Zahlen zählen die Stücke.',`${t.l} Stücke ${t.l>t.r?'sind mehr als':'sind weniger als'} ${t.r}. Also ${fr(t.l,t.n)} ${relWort[rel]} ${fr(t.r,t.n)}.`]}]},
+    hilfe:['Wer hat mehr Stücke?','Die Kartons gehen auf.',`${t.l} Stücke ${t.l>t.r?'sind mehr als':'sind weniger als'} ${t.r}. Also ${fr(t.l,t.n)} ${relWort[rel]} ${fr(t.r,t.n)}.`]}]},
   say:()=>'Wir zwei streiten: Wer bekommt <b>mehr</b> Pizza?',
   eq:(t,a)=>`<span class="gl vgl${a.gl?' hl-'+a.gl:''}">${fr(t.l,t.n)}<span class="rel${a.done?' gut':''}">${a.done?relZ(relVon(t.l,t.n,t.r,t.n)):'?'}</span>${fr(t.r,t.n)}</span>`,
   bild:(t,a)=>vglKartons(a,{n:t.n,z:t.l},{n:t.n,z:t.r}),
@@ -1376,8 +1498,8 @@ const STUFE=[null,
    schrittGleich('z','Oben steht bei beiden dieselbe Zahl. Beide bekommen also gleich viele Stücke.'),
    {typ:'wahl',art:'brueche',optionen:[{v:'l',html:fr(t.z,t.l)},{v:'r',html:fr(t.z,t.r)}],zielWahl:gr,text:'Beide bekommen gleich viele Stücke. Bei welchem Bruch sind die Stücke <b>größer</b>?',
     mon:`Je <b>mehr</b> Stücke eine Pizza hat, desto <b>kleiner</b> ist jedes Stück. ${einStueck(gs)} ist kleiner als ${einStueck(kl)}.`,
-    pruefen:v=>v==gr||{art:'mehrStuecke',msg:`${gs} Stücke im Ganzen heißt: kleine Stücke. Vergleiche ${einStueck(kl)} mit ${einStueck(gs)}.`},
-    hilfe:['Je mehr Stücke eine Pizza hat, desto kleiner ist jedes Stück.',`Stell dir eine Pizza in ${kl} und eine in ${gs} Stücken vor. Die Kartons gehen auf.`,`${NWP[kl]||kl+'tel'} sind größer als ${NWP[gs]||gs+'tel'}.`],fertig:(v,a)=>{a.gr=1}},
+    pruefen:v=>v==gr||{art:'mehrStuecke',msg:'Mehr Stücke heißt: kleinere Stücke.'},
+    hilfe:['Je mehr Stücke eine Pizza hat, desto kleiner ist jedes Stück.','Die Kartons gehen auf.',`${NWP[kl]||kl+'tel'} sind größer als ${NWP[gs]||gs+'tel'}.`],fertig:(v,a)=>{a.gr=1}},
    {typ:'wahl',art:'rel',optionen:REL,zielWahl:rel,text:'Wer bekommt <b>mehr</b> Pizza? Setze &gt;, &lt; oder =.',mon:'Gleich viele Stücke, aber größere Stücke: Das ist mehr Pizza.',
     pruefen:v=>v==rel||{art:v=='='?'gleich':'mehrStuecke',msg:v=='='?'Die Nenner sind verschieden.':'Größere Stücke sind mehr Pizza.'},
     hilfe:['Wo sind die Stücke größer?','Die Kartons gehen auf.',`${fr(t.z,t.l)} ${relWort[rel]} ${fr(t.z,t.r)}.`]}]},
@@ -1401,7 +1523,7 @@ const STUFE=[null,
     mon:`${t.n} mal wie viel ist ${t.m}? Wir schneiden jedes Stück in so viele Teile.`,fertig:(w,a)=>{a.k=t.k;a.film=1}}),
    {typ:'zahl',keys:['z'],ziel:{z:t.z*t.k},text:`Jetzt oben: ${t.z} · ${t.k} = <b>?</b>`,
     pruefen:w=>{const v=zahlWert(w.z);if(v===t.z*t.k)return true;if(v===t.z)return{art:'nurNenner',msg:'Auch die Salami-Stücke wurden geteilt.',rot:['z']};if(v===t.z+t.k)return{art:'addiert',msg:'Hier wird malgenommen, nicht plus.',rot:['z']};return{art:'zaehler',msg:`Rechne oben noch einmal: ${t.z} · ${t.k}.`,rot:['z']}},
-    hilfe:['Auch die Salami-Stücke wurden geteilt. Wie viele sind es jetzt?','Die Zahlen zählen die Stücke mit Salami.',`${t.z} · ${t.k} = ${t.z*t.k}. Tippe ${t.z*t.k}.`],
+    hilfe:['Wie viele Salami-Stücke sind es jetzt?','Die Zahlen zählen die Stücke mit Salami.',`${t.z} · ${t.k} = ${t.z*t.k}. Tippe ${t.z*t.k}.`],
     mon:'Auch die Salami-Stücke wurden geteilt. Darum nehmen wir <b>oben mit derselben Zahl</b> mal.',fertig:(w,a)=>{a.nrZ=1}}],
   say:t=>`Wir sind mehr Leute geworden. Bitte schneide die Pizza feiner: in ${t.m} Stücke.`,
   eq:(t,a)=>glFak(fr(t.z,t.n),`<span class="fr"><span class="zz">${kasten('z')}</span><span class="st"></span><span class="nn">${t.m}</span></span>`,a.si>=1||a.done?'· '+t.k:null,'· '+kasten('k')),
@@ -1418,7 +1540,7 @@ const STUFE=[null,
   schritte:t=>[
    zSchritt('k',t.k,`Mit welcher Zahl musst du den <b>1. Nenner</b> malnehmen, damit du auf den <b>2. Nenner</b> kommst? (${t.n} · ? = ${t.m})`,{
     fehler:[[t.m-t.n,'addiert','Hier wird malgenommen, nicht plus.']],msg:`${t.n} mal deine Zahl ist nicht ${t.m}.`,art:'faktor',
-    hilfe:[`Welche Zahl mal ${t.n} ergibt ${t.m}?`,'Die Pizza zeigt es: Jedes Stück wird in gleich viele Teile geschnitten.',`${t.n} · ${t.k} = ${t.m}. Tippe ${t.k}.`],
+    hilfe:[`Welche Zahl mal ${t.n} ergibt ${t.m}?`,'Die Pizza zeigt es.',`${t.n} · ${t.k} = ${t.m}. Tippe ${t.k}.`],
     mon:`Unten: ${t.n} mal wie viel ist ${t.m}?`}),
    {typ:'zahl',keys:['z'],ziel:{z:t.z*t.k},text:`Jetzt oben: ${t.z} · ${t.k} = <b>?</b>`,pruefen:pruefErw(t.z,t.k,t.z*t.k,'z'),mon:'Oben nehmen wir mit derselben Zahl mal.',
     hilfe:['Oben und unten mit derselben Zahl malnehmen.','Die Pizza zeigt die Salami-Stücke.',`${t.z} · ${t.k} = ${t.z*t.k}.`]}],
@@ -1443,56 +1565,41 @@ const STUFE=[null,
   erg:(t,a)=>{const c=a.cur||{z:t.Z,n:t.N};return(a.kette||[]).length?`${fr(t.Z,t.N)} = ${fr(c.z,c.n)}. Die Stücke sind größer, es ist gleich viel Pizza.`:`${fr(t.Z,t.N)} kann man nicht kürzen.`},
   loesung:(t,a)=>{const c=a.cur||{z:t.Z,n:t.N};return(a.kette||[]).length?`${fr(t.Z,t.N)} = ${fr(c.z,c.n)}.</p><p>Oben und unten durch ${t.Z/c.z} geteilt. Jetzt geht es nicht weiter.`:`${fr(t.Z,t.N)} kann man nicht kürzen.</p><p>${t.Z} und ${t.N} haben keinen gemeinsamen Teiler außer 1.`},
   log:(t,a)=>{const c=a.cur||{z:t.Z,n:t.N};return`${fr(t.Z,t.N)} = ${fr(c.z,c.n)}`},daten:(t,a)=>({f:'kuerzen',z:t.Z,n:t.N,k:(a.kette||[]).length})},
- {name:'Gemeinsamer Nenner',kl:'gleich fein schneiden',desc:'Zwei Reste mit verschieden großen Stücken. Du suchst einen gemeinsamen Nenner und erweiterst beide Brüche. Nenner mal Nenner geht immer.',
+ {name:'Gemeinsamer Nenner',kl:'Einmaleins-Reihen',desc:'Zwei Brüche mit verschiedenen Nennern. Du schreibst die Einmaleins-Reihen der Nenner weiter, bis eine Zahl in beiden Reihen steht: der gemeinsame Nenner. Dann erweiterst du beide Brüche.',
   kann:'Ich finde einen gemeinsamen Nenner.',
-  start:t=>t.story?'Die Stücke sind verschieden groß. Ein halbes Stück und ein Drittel-Stück kann man nicht einfach zusammenzählen. Wir müssen beide Pizzen <b>gleich fein</b> schneiden.':'Wie in der Geschichte: Wir suchen eine Zahl, die zu beiden Nennern passt.',
+  start:'Die Stücke sind verschieden groß. Für gleich große Stücke brauchen wir einen gemeinsamen Nenner.',
   ende:(t,a)=>{if(!t.story)return'';const K=a.K||6;return`Jetzt sind alle Stücke gleich groß. Zusammen sind es ${fr(K/2,K)} + ${fr(K/3,K)} = ${fr(5*K/6,K)} Pizza. Das übst du in Bereich 3.`},
   gen:(nen,anz)=>{let ns=nen.slice().sort((x,y)=>x-y);if(ns.length<2)ns=[2,3,4,6];const P=[];for(const a of ns)for(const b of ns)if(a<b&&kgv(a,b)<=24&&kgv(a,b)!=b)for(let z1=1;z1<a;z1++)for(let z2=1;z2<b;z2++)if(ggT(z1,a)==1&&ggT(z2,b)==1)P.push({x:[z1,a],y:[z2,b]});
     for(const a of ns)for(const b of ns)if(a<b&&b%a==0&&P.length<4)P.push({x:[1,a],y:[1,b]});if(!P.length)P.push({x:[1,3],y:[1,4]});
     return mitKunde(folge(P,anz,t=>t.x+'|'+t.y).map(t=>Object.assign({K:kgv(t.x[1],t.y[1])},t)))},
   uebung:nen=>[{x:[1,2],y:[1,3],K:6,story:1},{x:[1,4],y:[1,6],K:12}],
-  schritte:t=>{const[a1,b1]=[t.x[1],t.y[1]];
-    const erst=t.story?{typ:'wahl',art:'zahlen',probieren:true,optionen:zahlKnoepfe([2,3,4,5,6,8,12]),zielWahl:t.K,zahlWahl:true,text:'In wie viele Stücke schneidest du <b>beide</b> Pizzen? Probiere aus!',
-       mon:'Probiere eine Zahl. Bei jeder Pizza siehst du, ob die Schnitte zu den Stücken passen.',
-       pruefen:v=>{const pa=v%a1==0,pb=v%b1==0;if(pa&&pb)return true;return{probe:true,msg:pa?`Bei der ${NW[b1]}-Pizza passen die Schnitte nicht zu den Stücken. Probiere eine andere Zahl.`:pb?`Bei der ${a1==2?'halben':NW[a1]+'-'}Pizza passen die Schnitte nicht. Probiere eine andere Zahl.`:'Bei beiden Pizzen passen die Schnitte nicht. Probiere eine andere Zahl.'}},
-       hilfe:['Welche Zahl steht in der 2er- und in der 3er-Reihe?','Nenner mal Nenner geht immer: 2 · 3 = 6.','Schneide in 6 Stücke.'],fertig:(v,a)=>{a.K=+v;a.probe=null;a.msgOk=1}}
-      :schrittNenner(a1,b1,{text:`Finde einen <b>gemeinsamen Nenner</b> für ${a1} und ${b1}.`});
-    erst.mon=erst.mon||'Suche eine Zahl, die in beiden Einmaleins-Reihen steht. Nenner mal Nenner geht immer.';
-    const sx=schrittAufK(t.x[0],a1,'za'),sy=schrittAufK(t.y[0],b1,'zb');
-    sx.text=a=>`${fr(t.x[0],a1)} = ${fr('?',a.K)}: Oben auch · ${a.K/a1}.`;sy.text=a=>`${fr(t.y[0],b1)} = ${fr('?',a.K)}: Oben auch · ${a.K/b1}.`;
-    sx.mon=a=>`Unten ${a1} · ${a.K/a1} = ${a.K}. Oben genauso: ${t.x[0]} · ${a.K/a1}.`;sy.mon=a=>`Unten ${b1} · ${a.K/b1} = ${a.K}. Oben genauso: ${t.y[0]} · ${a.K/b1}.`;
-    return[erst,sx,sy]},
-  say:t=>t.story?`Wir haben zwei Pizzen bestellt. Ich lasse ${fr(1,2)} übrig, mein Freund ${fr(1,3)}. Wie viel ist insgesamt übrig?`:`Bitte schneide beide Pizzen gleich fein: ${fr(...t.x)} und ${fr(...t.y)}.`,
-  eq:(t,a)=>`<div class="schritte"><div class="zl"><small>Nenner</small>${t.x[1]} und ${t.y[1]} → ${t.story?(a.K||'<span class="q">?</span>'):kasten('K')}</div><div class="zl${a.si<1?' spaeter':''}">${erwZeile(t.x[0],t.x[1],'za',a)}</div><div class="zl${a.si<2?' spaeter':''}">${erwZeile(t.y[0],t.y[1],'zb',a)}</div></div>`,
-  bild:(t,a)=>{const[a1,b1]=[t.x[1],t.y[1]],K=a.K;let sv;
-    if(K)sv=pizzaRest(K,t.x[0]*K/a1,{cx:100,r:76,grob:a1})+pizzaRest(K,t.y[0]*K/b1,{cx:300,r:76,grob:b1});
-    else{sv=pizzaRest(a1,t.x[0],{cx:100,r:76})+pizzaRest(b1,t.y[0],{cx:300,r:76});
-      if(t.story&&a.probe)sv+=probeLinien(100,100,76,a.probe,a.probe%a1==0)+probeLinien(300,100,76,a.probe,a.probe%b1==0)}
-    const svg=`<svg viewBox="0 0 400 ${t.story&&a.probe&&!K?240:200}" role="img" aria-label="Zwei Pizzareste">${sv}</svg>`;
-    const reihen=!K&&!t.story&&(a.hs>=1||a.zeigen)?reihenHTML(a1,b1,t.K,!a.sol):'';
-    return{html:svg+reihen,cls:'breit'}},
+  schritte:t=>gnSchritte(t.x,t.y).schritte,
+  say:t=>t.story?`Ich lasse ${fr(1,2)} übrig, mein Freund ${fr(1,3)}. Wir wollen die Reste <b>zusammenlegen</b>.`:`Bitte schneide beide Pizzen gleich fein: ${fr(...t.x)} und ${fr(...t.y)}.`,
+  eq:(t,a)=>gnSchritte(t.x,t.y).eq(a),
+  bild:(t,a)=>{const G=gnSchritte(t.x,t.y),[x0,a1]=t.x,[y0,b1]=t.y,ca=G.schnitt(a,'a'),cb=G.schnitt(a,'b');
+    const sv=pizzaRest(ca,x0*ca/a1,{cx:100,r:76,grob:a1})+pizzaRest(cb,y0*cb/b1,{cx:300,r:76,grob:b1})
+      +`<text x="100" y="196" text-anchor="middle" font-size="17" font-weight="800" fill="#5b4632">${ca} Stücke</text><text x="300" y="196" text-anchor="middle" font-size="17" font-weight="800" fill="#5b4632">${cb} Stücke</text>`;
+    return{vb:'0 0 400 204',svg:sv,lab:`Zwei Pizzareste: ${ca} und ${cb} Stücke`}},
   erg:(t,a)=>{const K=a.K||t.K;return`Gemeinsamer Nenner ${K}: ${fr(...t.x)} = ${fr(t.x[0]*K/t.x[1],K)} und ${fr(...t.y)} = ${fr(t.y[0]*K/t.y[1],K)}. Jetzt sind alle Stücke gleich groß.`},
-  loesung:(t,a)=>{const K=a.K||t.K;return`Gemeinsamer Nenner ${K}: ${fr(...t.x)} = ${fr(t.x[0]*K/t.x[1],K)} und ${fr(...t.y)} = ${fr(t.y[0]*K/t.y[1],K)}.</p><p>Jetzt sind beide Pizzen gleich fein geschnitten.`},
+  loesung:(t,a)=>{const K=a.K||t.K;return`${K} steht in der ${t.x[1]}er- und in der ${t.y[1]}er-Reihe: Das ist ein gemeinsamer Nenner.</p><p>${fr(...t.x)} = ${fr(t.x[0]*K/t.x[1],K)} und ${fr(...t.y)} = ${fr(t.y[0]*K/t.y[1],K)}.`},
   log:(t,a)=>`${fr(...t.x)}, ${fr(...t.y)} → Nenner ${a.K||t.K}`,daten:(t,a)=>({f:'hauptnenner',a:frT(...t.x),b:frT(...t.y),K:a.K||t.K})},
- {name:'Ungleichnamige Brüche vergleichen',kl:'Wer bekommt mehr?',desc:'Schritt für Schritt: gemeinsamer Nenner, beide Brüche erweitern, dann nur die Zähler vergleichen. Die Pizzen siehst du erst danach.',
+ {name:'Ungleichnamige Brüche vergleichen',kl:'Wer bekommt mehr?',desc:'Schritt für Schritt: gemeinsamen Nenner mit den Einmaleins-Reihen finden, beide Brüche erweitern, dann nur die Zähler vergleichen. Die Pizzen siehst du erst danach.',
   kann:'Ich vergleiche Brüche mit verschiedenen Nennern.',
   start:'In Bereich 1 hattest du gleiche Nenner. Hier sind die Nenner verschieden. Also machen wir sie erst gleich, wie in Stufe 4.',
   uebung:nen=>[{l:[2,3],r:[3,4],K:12},{l:[1,2],r:[2,3],K:6}],
   gen:(nen,anz)=>{let ns=nen.slice().sort((x,y)=>x-y);if(ns.length<2)ns=[2,3,4,6];const P=[];for(const a of ns)for(const b of ns)if(a<b&&kgv(a,b)<=24)for(let z1=1;z1<a;z1++)for(let z2=1;z2<b;z2++)if(z1*b!=z2*a&&ggT(z1,a)==1)P.push({x:[z1,a],y:[z2,b]});
     if(!P.length)P.push({x:[2,3],y:[3,4]});return mitKunde(folge(P,anz,t=>t.x+'|'+t.y).map(t=>{const tausch=Math.random()<.5,l=tausch?t.y:t.x,r=tausch?t.x:t.y;return{l,r,K:kgv(l[1],r[1])}}))},
-  schritte:t=>{const rel=relVon(t.l[0],t.l[1],t.r[0],t.r[1]);const s1=schrittNenner(t.l[1],t.r[1]),sl=schrittAufK(t.l[0],t.l[1],'zl'),sr=schrittAufK(t.r[0],t.r[1],'zr');
-    s1.mon='Die Nenner sind verschieden. Erst brauchen beide Brüche den gleichen Nenner.';sl.mon=sr.mon='Oben und unten mit derselben Zahl malnehmen.';
-    return[s1,sl,sr,
+  schritte:t=>{const rel=relVon(t.l[0],t.l[1],t.r[0],t.r[1]);
+    return[...gnSchritte(t.l,t.r,{ka:['fl','zl'],kb:['fr','zr']}).schritte,
    {typ:'wahl',art:'rel',optionen:REL,zielWahl:rel,text:a=>`Jetzt sind die Stücke gleich groß. Vergleiche nur die Zähler: ${fr(t.l[0]*a.K/t.l[1],a.K)} ? ${fr(t.r[0]*a.K/t.r[1],a.K)}`,
     mon:'Gleicher Nenner, gleich große Stücke: Jetzt schaust du nur auf die Zähler.',pruefen:v=>v==rel||{art:'verschieden',msg:'Vergleiche die neuen Zähler.'},
-    hilfe:a=>['Die Stücke sind jetzt gleich groß. Wer hat mehr Stücke?','Die Kartons gehen auf.',`${t.l[0]*a.K/t.l[1]} ${relWort[rel].replace('ist ','')} ${t.r[0]*a.K/t.r[1]}.`]}]},
+    hilfe:a=>['Wer hat mehr Stücke?','Die Kartons gehen auf.',`${t.l[0]*a.K/t.l[1]} ${relWort[rel].replace('ist ','')} ${t.r[0]*a.K/t.r[1]}.`]}]},
   say:t=>`Wir zwei streiten: Wer bekommt <b>mehr</b> Pizza: ${fr(...t.l)} oder ${fr(...t.r)}?`,
-  eq:(t,a)=>{const rel=relVon(t.l[0],t.l[1],t.r[0],t.r[1]),zs=relZ(rel),K=a.K;
-    return`<div class="schritte"><div class="zl"><span class="gl vgl">${fr(...t.l)}<span class="rel${a.done?' gut':''}">${a.done?zs:'?'}</span>${fr(...t.r)}</span></div>
-    <div class="zl"><small>Nenner</small>${kasten('K')}</div><div class="zl${a.si<1?' spaeter':''}">${erwZeile(t.l[0],t.l[1],'zl',a)}<span style="width:14px"></span>${erwZeile(t.r[0],t.r[1],'zr',a)}</div>
-    ${a.si>=3?`<div class="zl"><span class="gl vgl">${fr(t.l[0]*K/t.l[1],K)}<span class="rel${a.done?' gut':''}">${a.done?zs:'?'}</span>${fr(t.r[0]*K/t.r[1],K)}</span></div>`:''}</div>`},
-  bild:(t,a)=>{const K=a.K||t.K,r=vglKartons(a,{n:K,z:t.l[0]*K/t.l[1],grob:t.l[1]},{n:K,z:t.r[0]*K/t.r[1],grob:t.r[1]});
-    if(a.si==0&&!a.done&&(a.hs>=1||a.zeigen))return{html:`<svg viewBox="${r.vb}" role="img" aria-label="${r.lab}">${r.svg}</svg>`+reihenHTML(t.l[1],t.r[1],t.K,!a.sol),cls:'breit'};return r},
+  eq:(t,a)=>{const rel=relVon(t.l[0],t.l[1],t.r[0],t.r[1]),zs=relZ(rel),K=a.K,G=gnSchritte(t.l,t.r,{ka:['fl','zl'],kb:['fr','zr']}),n=a.steps.length-1;
+    const oben=`<div class="zl"><span class="gl vgl">${fr(...t.l)}<span class="rel${a.done?' gut':''}">${a.done?zs:'?'}</span>${fr(...t.r)}</span></div>`;
+    const unten=a.si>=n||a.done?`<div class="zl"><span class="gl vgl">${fr(t.l[0]*K/t.l[1],K)}<span class="rel${a.done?' gut':''}">${a.done?zs:'?'}</span>${fr(t.r[0]*K/t.r[1],K)}</span></div>`:'';
+    return G.eq(a,oben).replace(/<\/div>$/,unten+'</div>')},
+  bild:(t,a)=>{const K=a.K||t.K;return vglKartons(a,{n:K,z:t.l[0]*K/t.l[1],grob:t.l[1]},{n:K,z:t.r[0]*K/t.r[1],grob:t.r[1]})},
   erg:(t,a)=>{const K=a.K||t.K,rel=relZ(relVon(t.l[0],t.l[1],t.r[0],t.r[1]));return`${fr(t.l[0]*K/t.l[1],K)} ${rel} ${fr(t.r[0]*K/t.r[1],K)}, also ${fr(...t.l)} ${rel} ${fr(...t.r)}`},
   loesung:(t,a)=>{const K=a.K||t.K;return`${fr(...t.l)} ${relWort[relVon(t.l[0],t.l[1],t.r[0],t.r[1])]} ${fr(...t.r)}.</p><p>Gleich fein geschnitten: ${fr(t.l[0]*K/t.l[1],K)} und ${fr(t.r[0]*K/t.r[1],K)}.`},
   log:t=>`${fr(...t.l)} ${relZ(relVon(t.l[0],t.l[1],t.r[0],t.r[1]))} ${fr(...t.r)}`,daten:(t,a)=>({f:'vglFein',a:frT(...t.l),b:frT(...t.r),r:relVon(t.l[0],t.l[1],t.r[0],t.r[1]),K:a.K||t.K})}],
@@ -1510,7 +1617,7 @@ const STUFE=[null,
       if(n===2*t.n&&z===t.a+t.c)return{art:'nennerAddiert',msg:`Die Stücke bleiben gleich groß: unten ${t.n}.`,rot:['n']};
       if(n===t.n&&(z===t.a||z===t.c))return{art:'nurEiner',msg:'Zähle beide Beläge zusammen.',rot:['z']};
       const rot=[];if(z!==t.a+t.c)rot.push('z');if(n!==t.n)rot.push('n');return{art:rot.length>1?'beides':rot[0]=='n'?'nenner':'zaehler',msg:rot[0]=='n'?'Der Nenner bleibt gleich.':'Zähle alle belegten Stücke.',rot}},
-    hilfe:['Die Stücke sind gleich groß. Zähle alle belegten Stücke.','Die Zahlen zählen alle belegten Stücke.',`${t.a} + ${t.c} = ${t.a+t.c}. Unten bleibt ${t.n}.`]}],
+    hilfe:['Zähle alle belegten Stücke.','Die Zahlen zählen alle belegten Stücke.',`${t.a} + ${t.c} = ${t.a+t.c}. Unten bleibt ${t.n}.`]}],
   say:t=>`Ich möchte ${fr(t.a,t.n)} mit Salami und ${fr(t.c,t.n)} mit ${BELD[t.b2]}. Wie viel ist <b>zusammen</b> belegt?`,
   eq:(t,a)=>`<span class="gl">${fr(t.a,t.n)}${op('+')}${fr(t.c,t.n)}${op('=')}${frBox('z','n')}</span>`,
   bild:(t,a)=>{const bel={};for(let i=0;i<t.a;i++)bel[i]='salami';for(let i=t.a;i<t.a+t.c;i++)bel[i]=t.b2;return{vb:'0 0 200 200',svg:pizza(t.n,{bel,nr:a.zeigen?nummernAus(t.n,bis(t.a+t.c)):null}),lab:'Pizza mit zwei Belägen'}},
@@ -1526,11 +1633,11 @@ const STUFE=[null,
   schritte:t=>[
    zSchritt('n',t.n,`Die Stücke sind ${NWP[t.n]||t.n+'tel'}. Welcher Nenner steht im Ergebnis?`,{
     fehler:[[0,'nennerSub',`Den Nenner ziehst du nicht ab. Die Stücke bleiben ${NWP[t.n]||t.n+'tel'}.`]],msg:'Der Nenner bleibt gleich.',art:'nenner',
-    hilfe:['Werden die Stücke kleiner oder größer, wenn jemand isst?','Die Stücke auf der Pizza bleiben gleich groß.',`Der Nenner bleibt ${t.n}.`],
+    hilfe:['Werden die Stücke beim Essen kleiner?','Die Stücke auf der Pizza bleiben gleich groß.',`Der Nenner bleibt ${t.n}.`],
     mon:`Wie beim Addieren: Die Stücke bleiben ${NWP[t.n]||t.n+'tel'}. Der Nenner bleibt.`,fertig:(w,a)=>{a.gegessen=1}}),
    zSchritt('z',t.a-t.c,`Wie viele Stücke sind noch da? ${t.a} − ${t.c} = ?`,{
     fehler:[[t.a+t.c,'plusStattMinus','Es wird gegessen: minus rechnen.']],msg:'Zähle die Stücke, die noch da sind.',art:'zaehler',
-    hilfe:['Wie viele Stücke lagen da? Wie viele wurden gegessen?','Die Zahlen zählen die Stücke, die noch da sind.',`${t.a} − ${t.c} = ${t.a-t.c}.`],
+    hilfe:['Wie viele lagen da, wie viele wurden gegessen?','Die Zahlen zählen die Stücke, die noch da sind.',`${t.a} − ${t.c} = ${t.a-t.c}.`],
     mon:'Du rechnest nur oben minus.'})],
   say:t=>`Auf dem Teller liegen ${fr(t.a,t.n)} Pizza. Ich esse ${fr(t.c,t.n)}. Wie viel ist <b>noch da</b>?`,
   eq:(t,a)=>`<span class="gl">${fr(t.a,t.n)}${op('−')}${fr(t.c,t.n)}${op('=')}${frBox('z','n')}</span>`,
@@ -1572,7 +1679,7 @@ const STUFE=[null,
   gen:(nen,anz)=>{let ns=nen.filter(n=>n>=2&&n<=8);if(!ns.length)ns=[2,3,4,6];const P=[];ns.forEach(n=>{for(let Z=n+1;Z<=3*n&&Z<=20;Z++)if(Z%n||Z==2*n)P.push({Z,n,k:Math.ceil(Z/n)})});return mitKunde(folge(P,anz,t=>t.Z+'/'+t.n))},
   schritte:t=>[
    zSchritt('n',t.n,'In wie viele Stücke ist <b>eine</b> Pizza geschnitten?',{fehler:[[t.k*t.n,'alleStuecke','Zähle nur die Stücke von einer Pizza.'],[t.Z,'alleStuecke','Zähle nur die Stücke von einer Pizza.']],msg:'Zähle die Stücke einer Pizza noch einmal.',art:'nenner',
-    hilfe:['Schau nur auf eine Pizza. Wie viele Stücke hat sie?','Die Zahlen zählen die Stücke der ersten Pizza.',`Eine Pizza hat ${t.n} Stücke.`],
+    hilfe:['Wie viele Stücke hat eine Pizza?','Die Zahlen zählen die Stücke der ersten Pizza.',`Eine Pizza hat ${t.n} Stücke.`],
     mon:`Der Nenner sagt, wie groß <b>ein</b> Stück ist. Darum zählen wir nur die Stücke von <b>einer</b> Pizza. Bei ${t.n} Stücken ist jedes Stück ${einStueck(t.n)}.`}),
    zSchritt('z',t.Z,'Wie viele Stücke sind noch da, <b>alle Pizzen zusammen</b>?',{fehler:[[t.Z-t.n*(t.k-1),'nurEinePizza','Zähle die Stücke auf allen Pizzen.'],[t.k*t.n-t.Z||-1,'rest','Das sind die gegessenen Stücke. Zähle die Stücke, die noch da sind.'],[t.k*t.n,'alle','Zähle nur die Stücke, die noch da sind.']],msg:'Zähle alle Stücke, die noch da sind.',art:'zaehler',
     hilfe:['Zähle auf allen Pizzen die Stücke, die noch da sind.','Die Zahlen zählen alle Stücke, die noch da sind.',`Es sind ${t.Z} Stücke.`],
@@ -1616,7 +1723,7 @@ const STUFE=[null,
   schritte:t=>[
    zSchritt('s',t.g*t.n,t.g==1?`<b>Die</b> ganze Pizza hat ${t.n} Stücke. Wie viele Stücke sind das? 1 · ${t.n} = ?`:`<b>Jede</b> ganze Pizza hat ${t.n} Stücke. Wie viele Stücke haben die <b>${t.g}</b> ganzen Pizzen? ${t.g} · ${t.n} = ?`,{
     fehler:[[t.g+t.n,'plus',`Jede Pizza hat ${t.n} Stücke: mal rechnen.`],[t.g,'ganzeAlsEins','Eine ganze Pizza ist mehr als 1 Stück.']],msg:()=>`Rechne ${t.g} · ${t.n}.`,art:'rechnen',
-    hilfe:[`Eine Pizza hat ${t.n} Stücke. Wie viele haben ${t.g} Pizzen?`,'Die ganzen Pizzen werden geschnitten und gezählt.',`${t.g} · ${t.n} = ${t.g*t.n}.`],
+    hilfe:[`Wie viele Stücke ${t.g==1?'hat 1 Pizza':'haben '+t.g+' Pizzen'}?`,'Die ganzen Pizzen werden geschnitten und gezählt.',`${t.g} · ${t.n} = ${t.g*t.n}.`],
     mon:`Damit wir nicht jedes Stück einzeln zählen müssen, rechnen wir mal: ${t.g} ${pz(t.g)} mit je ${t.n} Stücken.`,fertig:(w,a)=>{a.geschnitten=1}}),
    zSchritt('z',t.g*t.n+t.r,`Dazu kommen ${t.r==1?'das Reststück':'die '+t.r+' Reststücke'}: ${t.g*t.n} + ${t.r} = ?`,{
     fehler:[[t.g*t.n,'nurRest','Die Reststücke fehlen noch.']],msg:()=>`Rechne ${t.g*t.n} + ${t.r}.`,art:'zaehler',
@@ -1638,10 +1745,10 @@ const STUFE=[null,
    {typ:'zahl',keys:['g'],ziel:{g},text:`Je <b>${t.n}</b> Stücke ergeben eine ganze Pizza. Wie viele ganze Pizzen kannst du füllen? ${t.Z} : ${t.n} = ?`,
     mon:`Immer ${t.n} Stücke füllen eine Pizza. Wie oft passen ${t.n} Stücke in ${t.Z}?`,
     pruefen:w=>{const v=zahlWert(w.g);if(v===g)return true;if(v*t.n>t.Z)return{art:'zuViel',msg:`${v} · ${t.n} ist mehr als ${t.Z}.`,rot:['g']};return{art:'zuWenig',msg:`Es passen noch einmal ${t.n} Stücke hinein.`,rot:['g']}},
-    hilfe:[`Rechne ${t.n}, ${2*t.n}, ${3*t.n} … Wie weit kommst du bis ${t.Z}?`,`Die Stücke liegen in Reihen zu je ${t.n}.`,`${g} · ${t.n} = ${g*t.n}. Also ${g}.`],fertig:(w,a)=>{a.voll=g}},
+    hilfe:[`Zähle in ${t.n}er-Schritten bis ${t.Z}.`,`Die Stücke liegen in Reihen zu je ${t.n}.`,`${g} · ${t.n} = ${g*t.n}. Also ${g}.`],fertig:(w,a)=>{a.voll=g}},
    {typ:'zahl',keys:['r'],ziel:{r},text:'Wie viele Stücke bleiben <b>übrig</b>?',mon:'Die übrigen Stücke kommen auf die nächste Pizza. Sie ist nicht ganz voll.',
     pruefen:w=>{const v=zahlWert(w.r);if(v===r)return true;if(v>=t.n)return{art:'restZuGross',msg:'Der Rest ist noch eine ganze Pizza.',rot:['r']};return{art:'restFalsch',msg:`${t.Z} − ${g*t.n} ist nicht ${v}.`,rot:['r']}},
-    hilfe:[`Die ganzen Pizzen haben ${g*t.n} Stücke. Wie viele fehlen bis ${t.Z}?`,'Zähle die losen Stücke.',`${t.Z} − ${g*t.n} = ${r}.`],fertig:(w,a)=>{a.rest=1}}]},
+    hilfe:[`Wie viele Stücke fehlen von ${g*t.n} bis ${t.Z}?`,'Zähle die losen Stücke.',`${t.Z} − ${g*t.n} = ${r}.`],fertig:(w,a)=>{a.rest=1}}]},
   say:t=>`Hier liegen ${t.Z} ${stueckW(t.n)}. Das sind ${fr(t.Z,t.n)} Pizza. Wie viele <b>ganze Pizzen</b> und wie viele <b>Reststücke</b> sind das?`,
   eq:(t,a)=>`<div class="schritte"><div class="zl"><span class="gl">${fr(t.Z,t.n)}${op('=')}<span class="gm"><span class="gz">${kasten('g')}</span><span class="fr"><span class="zz">${kasten('r')}</span><span class="st"></span><span class="nn">${t.n}</span></span></span></span></div><div class="zl" style="font-size:.7em">${t.Z} : ${t.n} = ${kasten('g')} Rest ${kasten('r')}</div></div>`,
   bild:(t,a)=>{const g=Math.floor(t.Z/t.n),r=t.Z%t.n,k=g+1,voll=a.done?g:(a.voll||0),rest=a.done||a.rest,lose=t.Z-voll*t.n-(rest?r:0);let s='';const W=170;
@@ -1673,7 +1780,7 @@ const STUFE=[null,
     pruefen:v=>v==t.n||{art:'teilung',msg:'Schau auf den Nenner unten im Bruch.'},hilfe:['Welche Zahl im Bruch sagt, in wie viele Stücke?',`Alle Brüche haben den Nenner ${t.n}.`,`Teile in ${t.n} Stücke.`],fertig:(v,a)=>{a.teil=t.n;a.neuTeil=1}},
    {typ:'wahl',art:'brueche',optionen:t.opt,zielWahl:'1/'+t.n,text:'Wie lang ist <b>ein</b> Stück?',mon:`Ein Stück ist ${fr(1,t.n)} km lang. Darum steht am ersten Strich ${fr(1,t.n)}.`,
     pruefen:v=>v=='1/'+t.n||{art:v=='1/'+(t.n+1)?'striche':v=='1km'?'ganzerKm':'nennerAlsKm',msg:v=='1/'+(t.n+1)?'Zähle die Stücke in einem Kilometer, nicht die Striche.':v=='1km'?'Ein Kilometer ist das ganze Stück von 0 bis 1.':'Der Kilometer ist in Stücke geteilt. Wie lang ist eins davon?'},
-    hilfe:['Ein Kilometer ist in gleich große Stücke geteilt. Wie viele?','Das erste Stück ist gelb markiert.',`Ein Stück ist ${fr(1,t.n)} km.`]}],
+    hilfe:['In wie viele Stücke ist 1 km geteilt?','Das erste Stück ist gelb markiert.',`Ein Stück ist ${fr(1,t.n)} km.`]}],
   say:t=>`Heute liefern wir zu ${t.ps.map(p=>fr(p,t.n)).join(', ')} km. Wo ist das?`,
   eq:t=>zettel('Heute liefern wir zu',t.ps.map(p=>fr(p,t.n)).join(' '),'km'),
   bild:(t,a)=>{const film=!!a.neuTeil;a.neuTeil=0;return{vb:'0 0 440 190',svg:route(a.teil||0,{neuTeil:film,labels:!!a.teil,seg:a.si==1&&(a.zeigen||a.done)||a.done}),lab:'Lieferroute von 0 bis 3 km',cls:'breit'}},
@@ -1697,7 +1804,7 @@ const STUFE=[null,
   gen:(nen,anz)=>{const P=[];nenStrahl(nen).forEach(n=>{for(let g=1;g<=2;g++)for(let r=1;r<n;r++)P.push({p:g*n+r,n})});return mitFamilie(mitKunde(folge(P,anz,t=>t.p+'/'+t.n)))},
   schritte:t=>{const g=Math.floor(t.p/t.n),r=t.p%t.n;return[
    zSchritt('g',g,'Wie viele <b>ganze</b> Kilometer fährt der Bote?',{msg:'Die große grüne Zahl vorne sagt die ganzen Kilometer.',art:'ganzeFalsch',
-    hilfe:['Schau auf die große Zahl vor dem Bruch.','Die grünen Bögen zeigen ganze Kilometer.',`${g} ganze Kilometer.`],mon:'Die große grüne Zahl vorne sagt die ganzen Kilometer.',fertig:(w,a)=>{a.ganz=g}}),
+    hilfe:['Schau auf die große Zahl vor dem Bruch.','Die grünen Bögen zeigen ganze Kilometer.',`${g==1?'1 ganzer Kilometer':g+' ganze Kilometer'}.`],mon:'Die große grüne Zahl vorne sagt die ganzen Kilometer.',fertig:(w,a)=>{a.ganz=g}}),
    Object.assign(hausSchritt(t,`Fahre noch ${fr(r,t.n)} km weiter: ${stk(r)} nach dem ${g}. Kilometer. Tippe dort auf die Straße.`),{mon:`Dann noch ${fr(r,t.n)} km weiter: ${stk(r)}.`})]},
   say:t=>`Familie ${t.fam} wohnt bei ${gem(t.p,t.n)} km. Fahr hin!`,
   eq:t=>zettel('Lieferung',gem(t.p,t.n),'km'),bild:(t,a)=>routeBild(t,a,t.n),
@@ -1710,10 +1817,10 @@ const STUFE=[null,
   schritte:t=>{const g=Math.floor(t.p/t.n),r=t.p%t.n;return[
    {typ:'zahl',keys:['g'],ziel:{g},text:`Wandle um: Wie oft passt ${t.n} in ${t.p}? Das sind die ganzen Kilometer.`,mon:'Teile den Zähler durch den Nenner: Das Ergebnis sind die ganzen Kilometer.',
     pruefen:w=>{const v=zahlWert(w.g);if(v===g)return true;return{art:v*t.n>t.p?'zuViel':'zuWenig',msg:v*t.n>t.p?`${v} · ${t.n} ist mehr als ${t.p}.`:`Es passt noch einmal ${t.n} hinein.`,rot:['g']}},
-    hilfe:[`Rechne ${t.n}, ${2*t.n} … Wie weit kommst du bis ${t.p}?`,`${g} · ${t.n} = ${g*t.n}.`,`Es passt ${g}-mal.`],fertig:(w,a)=>{a.ganz=g}},
+    hilfe:[`Zähle in ${t.n}er-Schritten bis ${t.p}.`,`${g} · ${t.n} = ${g*t.n}.`,`Es passt ${g}-mal.`],fertig:(w,a)=>{a.ganz=g}},
    {typ:'zahl',keys:['r'],ziel:{r},text:'Wie viele Stücke bleiben übrig?',mon:'Der Rest sind die Stücke danach.',
     pruefen:w=>{const v=zahlWert(w.r);return v===r||{art:v>=t.n?'restZuGross':'restFalsch',msg:v>=t.n?'Der Rest ist noch ein ganzer Kilometer.':`${t.p} − ${g*t.n} ist nicht ${v}.`,rot:['r']}},
-    hilfe:[`${g*t.n} Stücke sind ganze Kilometer. Wie viele fehlen bis ${t.p}?`,`${t.p} − ${g*t.n} = ?`,`Es bleiben ${r}.`]},
+    hilfe:[`Wie viele Stücke fehlen von ${g*t.n} bis ${t.p}?`,`${t.p} − ${g*t.n} = ?`,`Es bleiben ${r}.`]},
    Object.assign(hausSchritt(t,a=>`Setze jetzt das Haus bei ${gem(t.p,t.n)} km: erst ${g} ganze km, dann noch ${stk(r)}.`),{mon:'Jetzt wie in Stufe 3: erst die ganzen Kilometer, dann die Stücke.'})]},
   say:t=>`Familie ${t.fam} wohnt bei ${fr(t.p,t.n)} km. Wo ist das?`,
   eq:(t,a)=>`<span class="gl">${fr(t.p,t.n)}${op('=')}<span class="gm"><span class="gz">${kasten('g')}</span><span class="fr"><span class="zz">${kasten('r')}</span><span class="st"></span><span class="nn">${t.n}</span></span></span><span class="klein">km</span></span>`,
@@ -1726,7 +1833,7 @@ const STUFE=[null,
   gen:(nen,anz)=>{const P=[];nenStrahl(nen).forEach(n=>{for(let p=n+1;p<3*n;p++)if(p%n)P.push({p,n})});return mitFamilie(mitKunde(folge(P,anz,t=>t.p+'/'+t.n)))},
   schritte:t=>{const g=Math.floor(t.p/t.n),r=t.p%t.n;return[
    zSchritt('g',g,'Wie viele <b>ganze</b> Kilometer sind es bis zum Haus?',{msg:'Zähle die ganzen Kilometer bis zum Haus.',art:'ganzeFalsch',
-    hilfe:['Bei welchem km-Strich ist der Bote vor dem Haus zuletzt vorbeigefahren?','Die grünen Bögen zeigen die ganzen Kilometer.',`${g} ganze Kilometer.`],mon:'Zähle zuerst die ganzen Kilometer.',fertig:(w,a)=>{a.ganz=g}}),
+    hilfe:['Welcher km-Strich ist kurz vor dem Haus?','Die grünen Bögen zeigen die ganzen Kilometer.',`${g==1?'1 ganzer Kilometer':g+' ganze Kilometer'}.`],mon:'Zähle zuerst die ganzen Kilometer.',fertig:(w,a)=>{a.ganz=g}}),
    zSchritt('n',t.n,'In wie viele Stücke ist <b>1 km</b> geteilt?',{fehler:[[t.n+1,'stricheNenner','Zähle die Stücke, nicht die Striche.'],[t.n-1,'stricheNenner','Zähle die Stücke, nicht die Striche.'],[3*t.n,'alleNenner','Nur die Stücke von einem Kilometer.']],msg:'Zähle die Stücke von 0 bis 1 km.',art:'nenner',
     hilfe:['Schau nur von 0 bis 1 km.','Das erste Stück ist gelb markiert.',`1 km hat ${t.n} Stücke.`],mon:'Unten im Bruch steht, in wie viele Stücke 1 km geteilt ist.'}),
    zSchritt('z',r,'Wie viele Stücke sind es nach dem letzten ganzen Kilometer noch bis zum Haus?',{fehler:[[t.p,'alleStuecke','Zähle nur die Stücke nach dem letzten ganzen Kilometer.'],[r+1,'striche','Zähle die Stücke, nicht die Striche.']],msg:'Zähle die Stücke nach dem letzten ganzen Kilometer.',art:'zaehler',
@@ -1753,7 +1860,7 @@ const STUFE=[null,
     mon:`Wie in Bereich 4, Stufe 4: Je ${t.n} Stücke füllen eine Pizza.`,
     pruefen:w=>{const G=zahlWert(w.g),R=r?zahlWert(w.r):0;if(G===g&&R===r)return true;if(r&&R>=t.n)return{art:'restZuGross',msg:'Der Rest ist noch eine ganze Pizza.',rot:['r']};
       const rot=keys.filter(k=>zahlWert(w[k])!==ziel[k]);return{art:rot.includes('g')?'ganzeFalsch':'restFalsch',msg:rot.includes('g')?`Eine ganze Pizza hat ${t.n} Stücke. Wie oft passen ${t.n} in ${s}?`:'Wie viele Stücke bleiben übrig?',rot}},
-    hilfe:[`Eine ganze Pizza hat ${t.n} Stücke. Wie viele Kartons werden voll?`,'Die Kartons zeigen es.',`${s} Stücke = ${gem(s,t.n)} ${g==1&&!r?'Pizza':'Pizzen'}.`]}]},
+    hilfe:['Wie viele Kartons werden voll?','Die Kartons zeigen es.',`${s} Stücke = ${gem(s,t.n)} ${g==1&&!r?'Pizza':'Pizzen'}.`]}]},
   say:t=>`Wir sind ${t.k} Gäste. Jeder lässt ${fr(t.z,t.n)} Pizza übrig. Wie viel Pizza ist das <b>zusammen</b>?`,
   eq:(t,a)=>{const s=t.k*t.z,r=s%t.n;
     return`<div class="schritte"><div class="zl"><span class="gl"><span class="gz" style="color:var(--ink)">${t.k}</span>${op('·')}${fr(t.z,t.n)}${op('=')}<span class="fr"><span class="zz">${kasten('s')}</span><span class="st"></span><span class="nn">${kasten('n2')}</span></span></span></div>
@@ -1779,11 +1886,11 @@ const STUFE=[null,
     mon:`Der Zähler ${t.z} sagt, wie viele Teller der Gast nimmt.`,
     pruefen:s=>s.length==t.z||{art:'nehmenFalsch',msg:s.length==t.n-t.z?'Das sind die Teller, die übrig bleiben.':'Schau auf die obere Zahl.'},hilfe:['Welche Zahl im Bruch steht oben?',`Der Zähler ist ${t.z}.`,`Tippe ${t.z} Teller an.`],fertig:(s,a)=>{a.mark=s.slice()}},
    zSchritt('x',t.q*t.z,`Wie viele Stücke sind das? ${t.z} · ${t.q} = ?`,{fehler:[[t.q,'nurGeteilt',`Das ist ein Teller. Du hast ${t.z} Teller.`],[t.M*t.z,'malGenommen','Zähle nur die Stücke auf deinen Tellern.']],msg:'Zähle die Stücke auf deinen Tellern.',art:'zaehlen',
-    hilfe:[`Auf jedem Teller liegen ${stk(t.q)}. Du hast ${t.z} Teller.`,'Die Zahlen zählen die Stücke auf deinen Tellern.',`${t.z} · ${t.q} = ${t.z*t.q}.`],mon:'Jetzt zählen wir die Stücke auf den genommenen Tellern.'})],
+    hilfe:[`${t.z} Teller mit je ${stk(t.q)}.`,'Die Zahlen zählen die Stücke auf deinen Tellern.',`${t.z} · ${t.q} = ${t.z*t.q}.`],mon:'Jetzt zählen wir die Stücke auf den genommenen Tellern.'})],
   say:t=>`Die Pizza im Schaufenster hat ${t.M} Stücke. Ich möchte ${fr(t.z,t.n)} davon.`,
   eq:(t,a)=>`<div class="schritte"><div class="zl">${zettel('Bestellung',`${fr(t.z,t.n)} von ${t.M}`,'Stücken')}${op('=')}${kasten('x')}<span class="klein">Stücke</span></div><div class="zl${a.si<1?' spaeter':''}" style="font-size:.75em">${t.M} : ${t.n} = ${kasten('q')}<small style="text-align:left">Stücke pro Teller</small></div></div>`,
   bild:(t,a)=>{if(!a.teller)return{vb:'0 0 200 200',svg:pizza(t.M,{on:bis(t.M)}),lab:`Ganze Pizza mit ${t.M} Stücken`};
-    const mark=a.mark||(tippenAn(a)?a.sel:a.done?bis(t.z):[]);const T=teller(t.n,t.q,t.M,{mark,tap:tippenAn(a),ziel:a.sol&&tippenAn(a)?bis(t.z):[],wackel:a.wackTap,nr:a.zeigen||a.si==1&&a.zeigen});
+    const mark=a.mark||(tippenAn(a)?a.sel:a.done?bis(t.z):[]);const T=teller(t.n,t.q,t.M,{mark,tap:tippenAn(a),ziel:(a.sol||a.fuehren)&&tippenAn(a)?bis(t.z):[],wackel:a.wackTap,nr:a.zeigen||a.si==1&&a.zeigen});
     return{vb:T.vb,svg:T.svg,lab:`${t.n} Teller mit je ${t.q} Stücken`,cls:'breit'}},
   erg:t=>`${fr(t.z,t.n)} von ${t.M} Stücken sind ${stk(t.z*t.q)}. Erst ${t.M} : ${t.n} = ${t.q}, dann ${t.z} · ${t.q} = ${t.z*t.q}.`,
   loesung:t=>`${fr(t.z,t.n)} von ${t.M} = ${t.z*t.q}.</p><p>Erst teilen: ${t.M} : ${t.n} = ${t.q}. Dann malnehmen: ${t.z} · ${t.q} = ${t.z*t.q}.`,
@@ -1796,27 +1903,27 @@ const STUFE=[null,
   uebung:nen=>[{a:2,b1:3,c:3,d:4},{a:1,b1:2,c:1,d:3}],
   schritte:t=>[
    {typ:'wahl',art:'zahlen',optionen:zahlKnoepfe([2,3,4,5,6]),zielWahl:t.b1,zahlWahl:true,text:`Salami: ${fr(t.a,t.b1)}. Schneide die Pizza <b>senkrecht</b>. In wie viele Streifen?`,mon:'Der Nenner beim Salami-Bruch sagt, in wie viele Streifen wir schneiden.',
-    pruefen:v=>v==t.b1||{art:'senkrecht',msg:'Schau auf den Nenner beim Salami-Bruch.'},hilfe:['Welcher Bruch gehört zur Salami? Was sagt sein Nenner?',`Salami: ${fr(t.a,t.b1)}. Der Nenner ist ${t.b1}.`,`Schneide in ${t.b1} Streifen.`],fertig:(v,a)=>{a.sp=t.b1}},
+    pruefen:v=>v==t.b1||{art:'senkrecht',msg:'Schau auf den Nenner beim Salami-Bruch.'},hilfe:['Was sagt der Nenner beim Salami-Bruch?',`Salami: ${fr(t.a,t.b1)}. Der Nenner ist ${t.b1}.`,`Schneide in ${t.b1} Streifen.`],fertig:(v,a)=>{a.sp=t.b1}},
    {typ:'tippen',text:`Lege Salami auf ${fr(t.a,t.b1)} der Pizza: Tippe ${t.a==1?'einen Streifen':t.a+' Streifen'} an. Dann „Fertig“.`,erlaubt:(i,a)=>a.sel.length<t.a,loesSel:bis(t.a),zaehlText:a=>a.sel.length+' Streifen mit Salami',
     mon:'Der Zähler sagt, wie viele Streifen Salami bekommen. Sie werden rot umrandet.',
     pruefen:s=>s.length==t.a||{art:'salamiFalsch',msg:'Wie viele Streifen sagt der Zähler?'},hilfe:['Der Zähler sagt, wie viele Streifen Salami bekommen.',`Der Zähler ist ${t.a}.`,`Tippe ${t.a} Streifen an.`],fertig:(s,a)=>{a.sal=s.slice()}},
    {typ:'wahl',art:'zahlen',optionen:zahlKnoepfe([2,3,4,5,6]),zielWahl:t.d,zahlWahl:true,text:`Pilze: ${fr(t.c,t.d)} vom Salami-Teil. Schneide jetzt <b>waagrecht</b> durch die <b>ganze</b> Pizza. In wie viele Reihen?`,
     mon:'Die waagrechten Schnitte gehen durch die ganze Pizza. So wird die ganze Pizza in gleich große Stücke geteilt.',
-    pruefen:v=>v==t.d||{art:'waagrecht',msg:'Schau auf den Nenner beim Pilz-Bruch.'},hilfe:['Welcher Bruch gehört zu den Pilzen? Was sagt sein Nenner?',`Pilze: ${fr(t.c,t.d)}. Der Nenner ist ${t.d}.`,`Schneide in ${t.d} Reihen.`],fertig:(v,a)=>{a.re=t.d}},
+    pruefen:v=>v==t.d||{art:'waagrecht',msg:'Schau auf den Nenner beim Pilz-Bruch.'},hilfe:['Was sagt der Nenner beim Pilz-Bruch?',`Pilze: ${fr(t.c,t.d)}. Der Nenner ist ${t.d}.`,`Schneide in ${t.d} Reihen.`],fertig:(v,a)=>{a.re=t.d}},
    {typ:'tippen',text:`Lege Pilze auf ${fr(t.c,t.d)} <b>vom Salami-Teil</b>: Tippe ${t.c==1?'eine Reihe':t.c+' Reihen'} an. Dann „Fertig“.`,erlaubt:(i,a)=>a.sel.length<t.c,loesSel:bis(t.c),zaehlText:a=>a.sel.length+(a.sel.length==1?' Reihe':' Reihen')+' mit Pilzen',
     mon:'Pilze gibt es nur dort, wo schon Salami liegt. Diese Stücke werden grün umrandet.',
     pruefen:s=>s.length==t.c||{art:'pilzeFalsch',msg:'Wie viele Reihen sagt der Zähler?'},hilfe:['Der Zähler sagt, wie viele Reihen Pilze bekommen.',`Der Zähler ist ${t.c}.`,`Tippe ${t.c} Reihen an.`],fertig:(s,a)=>{a.pil=s.slice()}},
    {typ:'zahl',keys:['z','n'],ziel:{z:t.a*t.c,n:t.b1*t.d},text:'Welcher Teil der <b>ganzen</b> Pizza hat Salami <b>und</b> Pilze? Zähle die Stücke.',mon:'Nenner: alle Stücke der ganzen Pizza. Zähler: nur die Stücke mit Salami und Pilzen.',
-    pruefen:w=>{const z=zahlWert(w.z),n=zahlWert(w.n);if(z===t.a*t.c&&n===t.b1*t.d)return true;if(gleichWert(z,n,t.a*t.c,t.b1*t.d)&&z!==t.a*t.c)return{art:'gekuerzt',msg:`Das stimmt! Zähle aber die Stücke: ${t.a*t.c} von ${t.b1*t.d}.`,rot:['z','n']};
+    pruefen:w=>{const z=zahlWert(w.z),n=zahlWert(w.n);if(z===t.a*t.c&&n===t.b1*t.d)return true;if(gleichWert(z,n,t.a*t.c,t.b1*t.d)&&z!==t.a*t.c)return{art:'gekuerzt',msg:'Gekürzt stimmt das. Zähle aber die Stücke.',rot:['z','n']};
       if(gleichWert(z,n,t.a,t.b1))return{art:'nurSalami',msg:'Zähle nur die Stücke mit Salami und Pilzen.',rot:['z','n']};
       if(gleichWert(z,n,t.c,t.d))return{art:'nurPilze',msg:'Zähle die Stücke der ganzen Pizza, nicht nur vom Salami-Teil.',rot:['z','n']};
       if(n===t.b1+t.d)return{art:'feldNenner',msg:'Zähle alle Stücke der Partypizza.',rot:['n']};
       const rot=[];if(z!==t.a*t.c)rot.push('z');if(n!==t.b1*t.d)rot.push('n');return{art:rot.length>1?'beides':rot[0]=='n'?'nenner':'zaehler',msg:rot[0]=='n'?'Zähle alle Stücke der Partypizza.':'Zähle die Stücke mit beidem.',rot}},
-    hilfe:['Nenner: alle Stücke. Zähler: Stücke mit Salami und Pilzen.','Die orangen Zahlen zählen die Stücke mit beidem, dann geht es blau weiter.',`${t.a*t.c} von ${t.b1*t.d} Stücken: ${fr(t.a*t.c,t.b1*t.d)}.`]}],
+    hilfe:['Nenner: alle Stücke. Zähler: Stücke mit Salami und Pilzen.','Die Zahlen zählen die Stücke.',`${t.a*t.c} von ${t.b1*t.d} Stücken: ${fr(t.a*t.c,t.b1*t.d)}.`]}],
   say:t=>`Für unsere Party: ${fr(t.a,t.b1)} der Pizza sollen Salami bekommen. ${fr(t.c,t.d)} <b>vom Salami-Teil</b> sollen zusätzlich Pilze bekommen.`,
   eq:(t,a)=>`<div class="zettel zeile"><small>Bestellung</small><b>${fr(t.a,t.b1)} <i>Salami</i></b><b>${fr(t.c,t.d)} <i>davon Pilze</i></b></div>`+op('=')+frBox('z','n'),
   bild:(t,a)=>{const tapSp=tippenAn(a)&&a.si==1,tapRe=tippenAn(a)&&a.si==3,sal=tapSp?a.sel:a.sal||[],pil=tapRe?a.sel:a.pil||[];
-    return{vb:'0 0 400 244',svg:partypizza({sp:a.sp||1,re:a.re||1,sal,pil,tapSp,tapRe,nr:a.zeigen&&a.si==4&&!a.done,blau:a.done,ziel:a.sol&&tapSp?bis(t.a):[],zielRe:a.sol&&tapRe?bis(t.c):[],wackel:a.wackTap!=null?+a.wackTap:null}),lab:'Partypizza',cls:'mittel'}},
+    return{vb:'0 0 400 244',svg:partypizza({sp:a.sp||1,re:a.re||1,sal,pil,tapSp,tapRe,nr:a.zeigen&&a.si==4&&!a.done,blau:a.done,ziel:(a.sol||a.fuehren)&&tapSp?bis(t.a):[],zielRe:(a.sol||a.fuehren)&&tapRe?bis(t.c):[],wackel:a.wackTap!=null?+a.wackTap:null}),lab:'Partypizza',cls:'mittel'}},
   erg:t=>`${fr(t.a,t.b1)} · ${fr(t.c,t.d)} = ${fr(t.a+' · '+t.c,t.b1+' · '+t.d)} = ${fr(t.a*t.c,t.b1*t.d)}. Zähler mal Zähler, Nenner mal Nenner.`,
   loesung:t=>`${fr(t.c,t.d)} von ${fr(t.a,t.b1)} = ${fr(t.a,t.b1)} · ${fr(t.c,t.d)} = ${fr(t.a*t.c,t.b1*t.d)}.</p><p>Zähler mal Zähler: ${t.a} · ${t.c} = ${t.a*t.c}. Nenner mal Nenner: ${t.b1} · ${t.d} = ${t.b1*t.d}.`,
   log:t=>`${fr(t.a,t.b1)} · ${fr(t.c,t.d)} = ${fr(t.a*t.c,t.b1*t.d)}`,daten:t=>({f:'partyMal',a:t.a,b:t.b1,c:t.c,d:t.d})},
@@ -1876,7 +1983,7 @@ function plusMinusSchritte(t,plus){const s1=schrittNenner(t.x[1],t.y[1]),sa=schr
      if(v===(plus?t.x[0]+t.y[0]:t.x[0]-t.y[0]))return{art:'ohneErweitern',msg:'Nimm die neuen Zähler.',rot:['zs']};
      if(v===(plus?p-q:p+q))return{art:plus?'minusStattPlus':'plusStattMinus',msg:plus?'Hier wird addiert.':'Hier wird subtrahiert.',rot:['zs']};
      return{art:'zaehler',msg:`Rechne ${p} ${plus?'+':'−'} ${q}.`,rot:['zs']}},
-   hilfe:a=>{const p=t.x[0]*a.K/t.x[1],q=t.y[0]*a.K/t.y[1];return['Die Stücke sind jetzt gleich groß. Rechne nur oben.','Die Pizza zeigt es.',`${p} ${plus?'+':'−'} ${q} = ${plus?p+q:p-q}.`]}}]}
+   hilfe:a=>{const p=t.x[0]*a.K/t.x[1],q=t.y[0]*a.K/t.y[1];return['Rechne nur oben.','Die Pizza zeigt es.',`${p} ${plus?'+':'−'} ${q} = ${plus?p+q:p-q}.`]}}]}
 function plusMinusEq(t,a,zeichen){const K=a.K;
   return`<div class="schritte"><div class="zl"><span class="gl">${fr(...t.x)}${op(zeichen)}${fr(...t.y)}</span><small style="text-align:left">Nenner</small>${kasten('K')}</div>
   <div class="zl${a.si<1?' spaeter':''}">${erwZeile(t.x[0],t.x[1],'za',a)}<span style="width:16px"></span>${erwZeile(t.y[0],t.y[1],'zb',a)}</div>
@@ -1902,9 +2009,9 @@ function hausSchritt(t,text){return{typ:'tippen',sofort:true,text,erlaubt:i=>i==
     if(t.p>=t.n&&p===t.p%t.n)return{art:'ganzeVergessen',msg:'Die ganzen Kilometer fehlen noch.',eingabe:p};
     if(Math.abs(p-t.p)==1)return{art:'striche',msg:'Zähle die Stücke ab der 0, nicht die Striche.',eingabe:p};
     return{art:p>t.p?'rechts':'links',msg:p>t.p?'Zu weit. Zähle die Stücke noch einmal.':'Nicht weit genug. Zähle die Stücke.',eingabe:p}},
-  hilfe:[`Ein Kilometer hat ${t.n} Stücke. Wie viele Stücke fährt der Bote?`,'Die Zahlen zählen die Stücke bis zum Haus.',t.p>=t.n?`Nach ${Math.floor(t.p/t.n)} ganzen km noch ${stk(t.p%t.n)}.`:`Das Haus steht auf dem ${t.p}. Strich nach der 0.`]}}
+  hilfe:['Wie viele Stücke fährt der Bote?','Die Zahlen zählen die Stücke bis zum Haus.',t.p>=t.n?`Nach ${Math.floor(t.p/t.n)} ganzen km noch ${stk(t.p%t.n)}.`:`Das Haus steht auf dem ${t.p}. Strich nach der 0.`]}}
 function routeBild(t,a,teil){const film=!!a.neuTeil;a.neuTeil=0;const tap=tippenAn(a)&&teil,g=a.ganz||(a.done&&t.p>=t.n?Math.floor(t.p/t.n):0);
-  return{vb:'0 0 440 190',svg:route(teil,{haus:a.done?t.p:null,tap,spr:a.zeigen&&teil?t.p:0,sprAb:g*teil,ganz:g,ziel:a.sol&&tap?t.p:null,falsch:a.done?null:a.falschPos,wackel:a.wackTap!=null?+a.wackTap:null,neuTeil:film}),lab:'Lieferroute von 0 bis 3 km',cls:'breit'}}
+  return{vb:'0 0 440 190',svg:route(teil,{haus:a.done?t.p:null,tap,spr:a.zeigen&&teil?t.p:0,sprAb:g*teil,ganz:g,ziel:(a.sol||a.fuehren)&&tap?t.p:null,falsch:a.done?null:a.falschPos,wackel:a.wackTap!=null?+a.wackTap:null,neuTeil:film}),lab:'Lieferroute von 0 bis 3 km',cls:'breit'}}
 
 /* =====================================================================
    Runden, Bestwerte, Empfehlung (wie im Kontospiel), Merkheft, Startseite, Meldung an die Plattform
@@ -1915,9 +2022,58 @@ const INTRO_KEY=()=>'bp_intro_v3:'+(kindJetzt().code||'gast');
    Hat das Kind die Stufe schon gespielt, gibt es keine Übung mehr. Drei Stufen bekommen statt der Übung einen Satz. */
 let bpSatz=false;
 function bpSatzZeigen(text){if(!window.ZEinfuehrung)return;bpSatz=true;ZEinfuehrung.satz(text,()=>{bpSatz=false})}
-const BP_SATZ={'2-2':'Wie in Stufe 1, nur ohne Pizza: unten den Faktor finden, oben genauso malnehmen.',
-  '3-2':'Wie beim Addieren: Der Nenner bleibt. Jetzt rechnest du Zähler minus Zähler.',
-  '3-4':'Wie beim Addieren: erst gleiche Nenner, dann Zähler minus Zähler.'};
+const BP_SATZ={'2-2':'Wie in Stufe 1, nur jetzt ohne Pizza. Multipliziere Zähler und Nenner mit der gleichen Zahl.',
+  '3-2':'Wie beim Addieren bleibt auch beim Subtrahieren der Nenner gleich. Nur der Zähler verändert sich.',
+  '3-4':'Bring beide Brüche auf den gleichen Nenner und subtrahiere dann die Zähler.'};
+/* Sätze der geführten Übungsaufgabe (Tobias, 27.12.2026). start = Satz am Anfang (▼, '' = keiner),
+   m[i] = Satz zu Schritt i (mx = für alle weiteren Schritte), d[i] = Satz nach Schritt i (▼), tn[i] = eigene Aufgabe.
+   Stufen ohne Eintrag (2-4, 2-5: werden noch gemeinsam überarbeitet) nutzen die Sätze aus STUFE. */
+const BP_FUEHRUNG={
+ '1-2':{start:'Ein Bruch beschreibt immer einen Teil von einem Ganzen. Das Ganze ist in gleich große Teile zerlegt.',
+   m:['Sind alle Stücke gleich groß?',t=>`Wir schneiden neu: in ${t.n} gleich große Stücke.`,t=>`Der Zähler ist ${t.z}.`],d:{1:t=>`Jetzt ist jedes Stück ${wort(1,t.n)}.`},tn:{2:t=>`Tippe ${stk(t.z)} an.`}},
+ '1-3':{start:'',m:['Der Nenner sagt, in wie viele Teile die Pizza geschnitten ist.','Der Zähler sagt, wie viele Stücke mit Salami belegt sind.'],tn:{1:t=>`Tippe ${stk(t.z)} an.`}},
+ '1-4':{start:'Ein paar Stücke wurden schon gegessen. Welcher Bruchteil ist noch da?',m:['<b>Nenner:</b> Zähle alle Pizzastücke, auch die leeren.','<b>Zähler:</b> Zähle die Pizzastücke, die noch übrig sind.']},
+ '1-5':{start:'Die Pizzen sind noch im Karton. Wir vergleichen nur die Brüche.',m:['Unten steht bei beiden dieselbe Zahl.','Dann zählt nur die Zahl im Zähler. Mehr Stücke sind mehr Pizza.'],d:{0:'Wenn die Zahl im Nenner gleich ist, dann sind die Stücke gleich groß.'}},
+ '1-6':{start:'Beide Personen bekommen gleich viele Stücke. Aber sind die Stücke gleich groß?',
+   m:['Oben steht bei beiden dieselbe Zahl.','In je mehr Stücke die Pizza geteilt wird, desto kleiner werden die einzelnen Stücke.','Bei gleicher Anzahl von Stücken heißen größere Stücke auch mehr Pizza.']},
+ '2-1':{start:'Beim Erweitern schneiden wir die Pizza in mehr Stücke. Was passiert mit dem Bruch?',
+   m:[t=>`<b>Nenner:</b> ${t.n} mal welche Zahl ergibt ${t.m}?`,'Wir multiplizieren den Zähler mit der gleichen Zahl.'],
+   d:{0:t=>`Jedes Stück wird in ${t.k} Teile geschnitten.`,1:'Wir haben gleich viel Pizza, nur in mehr Stücke geschnitten.'}},
+ '2-4':{start:['Die Stücke sind verschieden groß. Für gleich große Stücke brauchen wir einen gemeinsamen Nenner.','Ein gemeinsamer Nenner ist eine Zahl, die in beiden Einmaleins-Reihen steht.'],startZiel:['#tisch','#eq'],
+   m:[(t,a,st)=>{const q=st.seq.find(x=>x.k==a.fokus)||st.seq[0];return`Wie geht die ${q.n}er-Reihe weiter?`+(q===st.seq[0]?' Die Pizza wird feiner geschnitten.':'')},
+      (t,a,st)=>`Die ${st.ziel.K} steht in beiden Reihen.`,
+      (t,a,st)=>a.fokus==st.keys[0]?`${st.wer} Pizza: ${st.n} mal wie viel ist ${a.K}?`:'Den Zähler nehmen wir mit der gleichen Zahl mal.',
+      (t,a,st)=>a.fokus==st.keys[0]?`${st.wer} Pizza: ${st.n} mal wie viel ist ${a.K}?`:'Den Zähler nehmen wir mit der gleichen Zahl mal.'],
+   d:{1:(t,a)=>`${a.K} ist ein gemeinsamer Nenner. Beide Pizzen haben jetzt gleich große Stücke.`,3:'Jetzt sind die Stücke bei beiden Pizzen gleich groß.'}},
+ '2-5':{start:'Wer bekommt mehr? Bei verschiedenen Nennern sieht man das nicht sofort.',
+   m:['Erst den gemeinsamen Nenner finden, wie in Stufe 4.','Erst den gemeinsamen Nenner finden, wie in Stufe 4.','Wir erweitern den ersten Bruch.','Wir erweitern den zweiten Bruch.','Vergleiche die Zähler. Mehr Stücke sind mehr Pizza.'],
+   d:{3:'Jetzt sind die Stücke gleich groß.'}},
+ '2-3':{start:'Beim Kürzen werden die Stücke größer gemacht. Wir legen sie zusammen.',m:['Durch welche Zahl kannst du den Zähler und den Nenner teilen?'],mx:'Teile Zähler und Nenner durch die gleiche Zahl.'},
+ '3-1':{start:'Wenn der Nenner gleich ist, kann man beide Brüche einfach zusammenzählen.',m:['Zähle von beiden Pizzen die belegten Stücke. Der Nenner bleibt gleich.']},
+ '3-3':{start:'Bringe beide Brüche auf den gleichen Nenner.',m:['Man kann immer Nenner mit Nenner multiplizieren.','Wir erweitern den ersten Bruch.','Wir erweitern den zweiten Bruch.','Jetzt addieren wir die Zähler beider Brüche.']},
+ '4-1':{start:'Hier ist mehr als eine Pizza. Wir schreiben trotzdem einen Bruch.',
+   m:['Zähle die Stücke einer ganzen Pizza. Das ist der <b>Nenner</b>.','Zähle nun die Pizzastücke aller Pizzen. Das ist der <b>Zähler</b>.'],d:{1:'Wenn der Zähler größer als der Nenner ist, dann ist es mehr als 1 Pizza.'}},
+ '4-2':{start:'Wir schreiben es anders: ganze Pizzen als ganze Zahl, den Teil einer Pizza wie gewohnt als Bruch.',m:['Wie viele ganze Pizzen sind es?','Wie viel ist von der angefangenen Pizza noch da?']},
+ '4-3':{start:'Der Nenner gibt an, in wie viele Stücke eine Pizza geteilt ist.',m:['Wir multiplizieren die ganze Zahl vor dem Bruch mit dem Nenner.','Jetzt addieren wir noch den Zähler zum Ergebnis hinzu.'],d:{1:'Der Nenner bleibt gleich.'}},
+ '4-4':{start:'Der Nenner gibt an, in wie viele Stücke eine Pizza geteilt ist.',m:['Wir dividieren den Zähler durch den Nenner. Es ist eine Division mit Rest.','Die erste Zahl gibt die Anzahl ganzer Pizzen an. Der Rest der Division ist der neue Zähler.'],d:{1:'Der Nenner bleibt gleich.'}},
+ '5-1':{start:'Die Straße ist ein Zahlenstrahl. Wir teilen jeden Kilometer in gleiche Stücke ein.',
+   m:[(t,a,st)=>{const n=wert(st.zielWahl,a);return`Der Nenner ist ${n}. Also ${n} gleich große Stücke pro Kilometer.`},(t,a)=>{const n=wert(a.steps[0].zielWahl,a);return`Ein Kilometer hat ${n} Stücke. Ein Stück ist also ${wort(1,n)} Kilometer.`}]},
+ '5-2':{start:'Jetzt bringst du die Pizza zum Haus.',m:['Der Nenner gibt an, in wie viele gleich große Stücke ein Kilometer geteilt wird.','Der Zähler gibt an, wie viele dieser Stücke gefahren werden müssen.'],tn:{1:'Tippe dort auf die Straße.'}},
+ '5-3':{start:'Wir gehen erst die ganzen Kilometer. Danach den Rest.',m:['Die große Zahl vor dem Bruch gibt die ganzen Kilometer an.','Der Zähler gibt die restlichen Stücke des Kilometers an.'],tn:{1:'Tippe dort auf die Straße.'}},
+ '5-4':{start:'Wir wandeln den Bruch in eine gemischte Zahl um. Danach fahren wir die Kilometer.',
+   m:['Wir dividieren den Zähler durch den Nenner. Es ist eine Division mit Rest.','Die erste Zahl gibt die ganzen Kilometer an. Der Rest der Division sind die restlichen Stücke.','Jetzt fahren wir: erst die ganzen Kilometer, dann die restlichen Stücke.'],tn:{2:'Tippe dort auf die Straße.'}},
+ '5-5':{start:'Wo wohnt die Familie? Wir lesen in drei Schritten ab.',m:['Zähle die ganzen Kilometer.','In wie viele Stücke ist 1 km geteilt?','Wie viele Stücke sind es noch bis zum Haus?']},
+ '6-1':{start:'Jeder Gast hat gleich viele Stücke der Pizza. Wir zählen alle Stücke zusammen.',
+   m:[t=>`${t.k} Gäste mit je ${stk(t.z)}: ${t.k} · ${t.z}.`,'Die Stücke bleiben gleich groß. Auch der Nenner bleibt gleich.',t=>`${t.n} Stücke machen eine Pizza ganz.`]},
+ '6-2':{start:'Wir verteilen die Stücke gerecht auf die Teller.',
+   m:['Der Nenner gibt an, auf wie viele Teller verteilt wird.','Auf jeden Teller kommen gleich viele Stücke.','Der Zähler gibt an, wie viele Teller ein Gast nimmt.','Zähle die Stücke auf den Tellern, die der Gast nimmt.'],tn:{2:t=>`Tippe ${t.z==1?'1 Teller':t.z+' Teller'} an.`}},
+ '6-3':{start:'Wir belegen eine Partypizza mit Salami und Pilzen.',
+   m:[t=>`${Wort(t.a,t.b1)} der Pizza bekommen Salami. Der Nenner sagt: ${t.b1} Streifen.`,t=>`Der Zähler sagt: ${t.a} von ${t.b1} Streifen bekommen Salami.`,
+      t=>`${Wort(t.c,t.d)} vom Salami-Teil bekommen Pilze. Wir schneiden die Pizza in ${t.d} Reihen.`,t=>`Pilze nur auf die Salami: ${t.c} Reihen bekommen Pilze.`,
+      'Der Nenner sagt, wie viele Stücke es insgesamt sind. Der Zähler sagt, wie viele Stücke Salami und Pilze haben.'],
+   d:{4:'Man rechnet Zähler mal Zähler und Nenner mal Nenner.'},tn:{1:t=>`Tippe ${t.a} Streifen an.`,3:t=>`Tippe ${t.c} Reihen an.`}},
+ '6-4':{start:'Jetzt rechnest du ohne Bild.',m:['Oben: Zähler mal Zähler.','Unten: Nenner mal Nenner.']}
+};
 function introAltGesehen(b,l){try{return(JSON.parse(localStorage.getItem(INTRO_KEY())||'[]')).includes(b+'-'+l)}catch(e){return true}}
 function bpGespielt(b,l){try{const z=ZS();if(z&&z.info)return((z.info(zb(b),l)||{}).runden||0)>0;return!!bestOf(l,b)}catch(e){return false}}
 function introGesehen(b,l){
@@ -1954,7 +2110,7 @@ function neueRunde(rb,rl,gefragt){
   if(satz&&!ui.introNext&&!introGesehen(rb,rl)){introFertig(rb,rl);gefragt=true;setTimeout(()=>bpSatzZeigen(satz),0)}
   /* Beim ersten Mal in einer Stufe: Startfrage wie im Kontospiel (plattform/meldung.js), „Kann ich schon“ lässt die Übung weg */
   if(!gefragt&&!ui.introNext&&!introGesehen(rb,rl)&&window.ZMeldung&&ZMeldung.einfuehrung){
-    ZMeldung.einfuehrung({titel:'Bruch-Pizzeria',satz:'Wir machen zuerst eine Übungsaufgabe zusammen. Ich zeig dir, wie es geht.'}).then(w=>{if(w!=='los')introFertig(rb,rl);neueRunde(rb,rl,true)});return}
+    ZMeldung.einfuehrung({titel:'Bruch-Pizzeria',satz:'Wir üben zuerst eine Aufgabe zusammen.'}).then(w=>{if(w!=='los')introFertig(rb,rl);neueRunde(rb,rl,true)});return}
   if(S&&!S.gemeldet&&S.liste.length)ergebnisMelden(true);
   const nen=nennerJetzt(),D=STUFE[rb][rl];
   S={rb,rl,tasks:[],nen,i:0,punkte:0,liste:[],log:[],t0:Date.now(),gemeldet:false};
@@ -2211,7 +2367,6 @@ function renderMenu(){
       <div class="kasten"><b>Dein Stand</b><div><b>${ok.length}</b> von <b>${l.length}</b> Stufen sicher</div><div class="balken2"><i style="width:${Math.round(100*ok.length/l.length)}%"></i></div></div>
       <div class="kasten"><b>Das kannst du schon</b><ul class="kann2">${ok.length?ok.map(s=>`<li>${hk}<span>${STUFE[b][s].kann}</span></li>`).join(''):'<li style="color:var(--mute)">Noch nichts geschafft. Fang mit Stufe 1 an!</li>'}</ul></div>
       <div class="ginfo"><b>Sicher</b> ist eine Stufe nach ${ZIEL_TXT}. Dann geht die nächste Stufe auf. Orange heißt: geschafft, aber noch nicht sicher.</div>${ZS()?ZS().legendeHTML():''}
-      <button class="uschalter" data-h="introT" aria-pressed="${!!ui.introNext}"><span class="sw"></span>Mit Übung starten</button>
     </aside><div class="skarten">${l.map(s=>{const x=bestOf(s,b),D=STUFE[b][s],id=ST2E[b][s],offen=stufeOffen(s,b),n9=runden9(s,b);
       const kreise=`<span class="st-runden">Runden mit ${G_PUNKTE}+${bis(G_RUNDEN).map(i=>`<i class="${i<n9?'an':''}"></i>`).join('')}</span>`;
       const z=ZS()?ZS().zustand(zb(b),s):(geschafft(s,b)?'sicher':offen?'offen':'zu'),zc=ZS()?' zs-'+z:'';
