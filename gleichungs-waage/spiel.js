@@ -1,7 +1,7 @@
 /* Gleichungs-Waage – Oberfläche und Abläufe. Rechnen: mathe.js. Rahmen: Bausteine aus ../plattform und ../kern. */
 (function () {
 'use strict';
-const M = window.GWMathe, Q = M.Q, MINUS = '−', VERSION = '0.15.0', SPIEL_ID = 'gleichungs-waage', SPIEL_NAME = 'Gleichungs-Waage';
+const M = window.GWMathe, Q = M.Q, MINUS = '−', VERSION = '0.16.0', SPIEL_ID = 'gleichungs-waage', SPIEL_NAME = 'Gleichungs-Waage';
 const app = document.getElementById('app'), PE = window.PlattformEinstellungen || null;
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -121,6 +121,30 @@ function ueGuide() {
   Z.zeigen(Object.assign({ id, text: esc(text), tun: esc(tun), ziel }, b, x));
   Z.fehler(S.msg && S.msg.art === 'fehler' ? S.msg.text : '');
 }
+/* In der Übung einer Stufe ist nur der richtige nächste Schritt antippbar (0.16.0). null = keine Sperre (Gleichung bauen). */
+function ueErlaubt() {
+  if (!G || G.seite !== 'spiel' || !G.ue || !G.S) return null;
+  const S = G.S, taste = soll => !/^\d+$/.test(soll) ? null : S.eingabe === soll ? ['ok'] : soll.startsWith(S.eingabe) ? ['z:' + soll[S.eingabe.length]] : ['loesch'];
+  switch (S.phase) {
+    case 'wahl': return ['wahl:' + G.optionen.findIndex(o => o.ok)];
+    case 'frage': return ['frage:' + G.t.typ];
+    case 'op': return ['op:' + ziel()[0]];
+    case 'zahl': return taste(String(ziel()[1]));
+    case 'tun':
+      if (S.tun === 'aepfel' || S.tun === 'bloecke') return [S.weg.l < (S.tun === 'bloecke' ? 1 : S.k) ? 'korb:l' : 'korb:r'];
+      if (S.tun === 'gruppen') return [...Array(S.k).keys()].map(i => 'gruppe:' + i);
+      return S.tun === 'teile' ? ['teil'] : ['mach'];
+    case 'rechne': return taste(M.fmt(S.e.r));
+    case 'probe': return taste(M.fmt(probeZahl(S.vermutung)));
+    case 'vergleich': return ['gleich:' + (String(S.probeWert) === String(M.num(start().r)) ? 1 : 0)];
+    case 'fertig': return ['weiter'];
+  }
+  return null;
+}
+function sperren() {
+  const nur = ueErlaubt(); if (!nur) return;
+  app.querySelectorAll('button[data-a]').forEach(k => { const a = k.getAttribute('data-a'); if (!/^(laut|start|zahnrad)(:|$)/.test(a) && !nur.includes(a)) k.disabled = true; });
+}
 function neueAufgabe() {
   const typ = G.typen[G.i], L = stufenNiveau(G.stufe);
   let t = zahlen(typ, L >= 3, G.benutzt);
@@ -153,7 +177,7 @@ function nochmal() {
   const st = G.stufe, Z = window.ZEinfuehrung;
   if (UE_TXT[st]) { G.ue = st; if (UE_FIX[st]) { G.ueJetzt = true; G.typen[G.i] = UE_FIX[st].typ; neueAufgabe(); } return zeichne(); }
   if (GW_SATZ[st] && Z) { gwSatz = true; return Z.satz(GW_SATZ[st], () => { gwSatz = false; }); }
-  einfuehrungStart(); zeichne();
+  einfuehrungStart(G); zeichne();
 }
 function merkeZustand() { G.verlauf.push(kopie(G.S)); if (G.verlauf.length > 80) G.verlauf.shift(); }
 function zurueck() {
@@ -298,11 +322,52 @@ function bauOk() {
 }
 
 /* ================= Einführung ================= */
-function einfuehrungStart() { merke('gw_intro', true); if (window.ZEinfuehrung) ZEinfuehrung.merken(SP, 'spiel'); G = { seite: 'intro', k: 0, l: 5, r: 5 }; }
-function introAufgabe() {
-  G = { seite: 'spiel', einfuehrung: true, stufe: 1, n: 1, i: 0, L: 0, hilfe: 0, hilfeGenutzt: false, fehler: 0, verlauf: [], gutReihe: 0, schwerReihe: 0, geloest: 0, allein: 0, mitHilfe: 0, story: null, t: { typ: 1, a: 2, b: 5, x: 3 } };
-  G.S = { e: gleichungVon(G.t), zeilen: [], phase: 'op', eingabe: '', msg: null, weg: { l: 0, r: 0 }, teile: 1, tokens: [], bildAn: false };
-  G.S.zeilen.push(zeile(G.S.e));
+/* 0.16.0 (28.12.2026, Sätze und Schritte von Tobias): eine Aufgabe x + 2 = 5, Schritt für Schritt. Antippbar ist nur,
+   was zum Schritt gehört. Die Sprechblase hat oben einen eigenen freien Platz und verdeckt nichts. */
+function einfuehrungStart(vorher) {
+  merke('gw_intro', true); if (window.ZEinfuehrung) ZEinfuehrung.merken(SP, 'spiel');
+  G = { seite: 'intro', s: 1, teil: 0, weg: { l: 0, r: 0 }, eingabe: '', vorher: vorher || null };
+}
+const rot = '<span class="n">' + MINUS + '</span>';
+/* text: was das Monster sagt · hell: was aufleuchtet · tippen: was antippbar ist · weiter: ▼ in der Blase */
+function introSchritt() {
+  const q = x => '#app ' + x, t = G.teil;
+  switch (G.s) {
+    case 1: return { text: 'Wir wissen nicht, wie viele Äpfel in der Kiste sind. Deshalb schreiben wir ein x auf die Kiste.', hell: q('.ei-kiste'), weiter: true };
+    case 2: return { text: 'Auf der linken Seite der Waage ist die Kiste mit x Äpfeln und 2 weiteren Äpfeln.', hell: q('.ei-links'), weiter: true };
+    case 3: return { text: 'Auf der rechten Seite der Waage sind 5 Äpfel.', hell: q('.ei-rechts'), weiter: true };
+    case 4: return { text: 'Die Waage ist im Gleichgewicht. Das heißt, auf beiden Seiten sind gleich viele Äpfel.', hell: q('.bild'), weiter: true };
+    case 5: return { text: 'So schreibt man das: x <span class="p">+</span> 2 = 5', hell: q('.heft .zeilen'), weiter: true };
+    case 6: return { text: 'Wir wollen wissen, wie viele Äpfel in der Kiste sind. Nimm links die 2 Äpfel weg.', hell: q('[data-a="ei:korb:l"]'), auch: q('.ei-lapf'), tippen: ['ei:korb:l'] };
+    case 7: return { text: 'Oh, die Waage ist nicht mehr im Gleichgewicht. Nimm rechts auch 2 Äpfel weg.', hell: q('[data-a="ei:korb:r"]'), auch: q('.ei-rapf'), tippen: ['ei:korb:r'] };
+    case 8: return { text: 'Jetzt ist die Waage wieder im Gleichgewicht. Das heißt, wir müssen auf beiden Seiten immer das Gleiche machen.', hell: q('.bild'), weiter: true };
+    case 9: return [
+      { text: 'Das schreiben wir ins Heft. Tippe auf ' + rot + '.', hell: q('[data-a="ei:op"]'), tippen: ['ei:op'] },
+      { text: 'Tippe auf 2.', hell: q('[data-a="ei:z:2"]'), auch: q('.heft .feld'), tippen: ['ei:z:2'] },
+      { text: 'Tippe OK.', hell: q('[data-a="ei:ok"]'), auch: q('.heft .feld'), tippen: ['ei:ok'] }][t];
+    case 10: return [
+      { text: 'Rechne jetzt 5 ' + rot + ' 2. Tippe 3.', hell: q('[data-a="ei:z:3"]'), auch: q('.heft .zeilen'), tippen: ['ei:z:3'] },
+      { text: 'Tippe OK.', hell: q('[data-a="ei:ok"]'), auch: q('.heft .feld'), tippen: ['ei:ok'] }][t];
+    default: return { text: 'Jetzt steht im Heft x = 3. Wir wissen jetzt also, dass in der Kiste 3 Äpfel sind.', hell: q('.heft .zeilen'), auch: q('.ei-links'), weiter: true, ende: true };
+  }
+}
+function introBeenden() { if (window.ZEinfuehrung) ZEinfuehrung.aus(); G = (G && G.vorher) || { seite: 'start' }; }
+function introTu(a) {
+  if (a === 'ei:weiter') {
+    if (!introSchritt().weiter) return false;
+    if (G.s === 11) { introBeenden(); return true; }
+    G.s++; return true;
+  }
+  if (!(introSchritt().tippen || []).includes(a)) return false;
+  if (a === 'ei:korb:l' || a === 'ei:korb:r') {
+    const s = a.slice(-1);
+    const von = punkt(app.querySelector('.bild svg'), s === 'l' ? .32 : .72, .5), nach = punkt(app.querySelector(`[data-a="${a}"] svg`), .5, .4);
+    G.weg[s]++; fliegen(von, nach, 1); if (G.weg[s] >= 2) G.s++; return true;
+  }
+  if (a === 'ei:op') G.teil = 1;
+  else if (a.startsWith('ei:z:')) { G.eingabe = a.slice(5); G.teil = G.s === 9 ? 2 : 1; }
+  else if (a === 'ei:ok') { G.s++; G.teil = 0; G.eingabe = ''; }
+  return true;
 }
 
 /* ================= Texte ================= */
@@ -332,14 +397,6 @@ function auftrag() {
     case 'vergleich': return ['Sind beide Ergebnisse gleich?'];
     default: return [G.einfuehrung ? 'Die Einführung ist geschafft.' : M.geloest(S.e) ? `x = ${M.fmt(S.e.r)}` : ''];
   }
-}
-/* Hinweise der Einführung: ein Fachwort erst, wenn die Handlung gezeigt wurde */
-function introText() {
-  const S = G.S;
-  if (S.phase === 'zahl') return 'Rückgängig machen heißt: die Umkehrrechnung nehmen.';
-  if (S.phase === 'rechne') return 'Du hast beide Seiten gleich verändert. Das heißt umformen.';
-  if (S.phase === 'probe') return 'Jetzt kommt die Gegenprobe: Du prüfst dein Ergebnis.';
-  return null;
 }
 /* die nächste sinnvolle Umformung */
 function ziel() {
@@ -572,7 +629,6 @@ function blaseDaten() {
   const S = G.S;
   if (G.hilfe) return { text: `Hilfe ${G.hilfe}: ${hilfen()[G.hilfe - 1]}`, art: 'hilfe' };
   if (S.msg) return S.msg;
-  if (G.einfuehrung && introText()) return { text: introText(), art: '' };
   if (S.phase === 'tun' && S.tun === 'aepfel' && (Math.abs(S.weg.l - S.weg.r) > 1 || (S.weg.l !== S.weg.r && Math.max(S.weg.l, S.weg.r) >= S.k))) return { text: 'Links und rechts muss gleich viel verändert werden.', art: '' };
   if (S.phase === 'rechne' && S.op === ':' && S.alt && M.isInt(S.alt.p)) return { text: `Eine von ${S.k} gleichen Gruppen bleibt.`, art: '' };
   if (S.phase === 'rechne' && S.op === '·') return { text: `${S.k} Teile ergeben eine ganze Kiste.`, art: '' };
@@ -608,28 +664,40 @@ function startHTML() {
   <div class="wahl" role="group" aria-label="Länge der Runde">${[5, 10].map(n => `<button class="btn" data-a="laenge:${n}" aria-pressed="${einst.laenge === n}">${n === 5 ? 'Kurze' : 'Normale'} Runde: ${n} Aufgaben</button>`).join('')}<button class="btn" data-a="intro">Einführung ansehen</button></div>
   <div class="stufen">${STUFEN.slice(1).map(([t, f], i) => `<button class="stufe ${ZS() ? ZS().klasse('g', i + 1) : ''}" data-a="stufe:${i + 1}"><b>Stufe ${i + 1}</b><strong>${t}</strong><span>${f}</span>${ZS() ? ZS().markeHTML('g', i + 1) : ''}</button>`).join('')}</div></div>`;
 }
-const INTRO = [
-  () => [!G.getan ? 'Nimm links einen Apfel weg.' : G.l !== G.r ? 'Mach die Waage wieder gerade.' : 'Die Waage bleibt gerade, wenn du auf beiden Seiten dasselbe machst.'],
-  () => [G.viele ? 'Alle x-Kisten enthalten gleich viele Äpfel.' : 'In der Kiste sind Äpfel. Wie viele, wissen wir noch nicht. Dafür steht x.']];
-function introHTML() {
-  let bild, akt;
-  if (G.k === 0) {
-    const fertig1 = G.getan && G.l === G.r;
-    bild = waage(haufen(0, 0, G.l, 5), haufen(0, 0, G.r, 5), sgn(G.l - G.r), G.l === G.r ? 'Waage im Gleichgewicht' : 'Waage schief');
-    akt = fertig1 ? '<button class="btn haupt" data-a="intro2">Weiter →</button>' : !G.getan ? '<button class="btn haupt" data-a="il">Links 1 Apfel wegnehmen</button>'
-      : '<button class="btn" data-a="izur">Links 1 Apfel zurücklegen</button><button class="btn" data-a="ir">Rechts 1 Apfel wegnehmen</button>';
-  } else {
-    const kisten = G.viele ? [-92, 0, 92].map(x => holz(300 + x - 40, 90, 80, 90, 'x', 40)).join('') : holz(240, 70, 120, 110, 'x', 52);
-    bild = `<svg viewBox="0 0 600 250" role="img" aria-label="${G.viele ? 'drei Kisten mit x' : 'eine Kiste mit x'}">${kisten}</svg>`;
-    akt = G.viele ? '<button class="btn haupt" data-a="intro3">Weiter →</button>' : '<button class="btn haupt" data-a="ikisten">Mehr Kisten zeigen</button>';
-  }
-  const text = INTRO[G.k]()[0];
-  G.text = text;
-  return kopf({ titel: 'Einführung', zurueck: 'data-a="start"', hell: true, infos: [`Teil ${G.k + 1} von 3`], fortschritt: G.k / 3 }) +
-    `<div class="karte" style="max-width:760px;margin:10px auto;padding:10px"><div class="bild">${bild}</div></div>
-     <div class="auftrag"><span class="t1">${text}</span>${laut('auftrag')}</div><div class="aktion">${akt}</div>
-     <div class="monster" style="justify-content:center"><div class="mon" aria-hidden="true">${monsterBild()}</div><button class="btn klein" data-a="start">Einführung überspringen</button></div>`;
+function introWaage() {
+  const l = 2 - G.weg.l, r = 5 - G.weg.r, auf = G.s === 11;
+  let L = `<g class="ei-kiste">${holz(-98, -62, 92, 62, 'x', 38)}</g>`;
+  if (auf) L += `<g class="ei-kiste">${haufen(-52, -64, 3, 3)}</g>`;   // die Kiste geht auf: 3 Äpfel
+  L += `<g class="ei-lapf">${haufen(56, 0, l, 2)}</g>`;
+  const Rr = `<g class="ei-rapf">${haufen(0, 0, r, 5)}</g>`, kipp = sgn(G.weg.r - G.weg.l);
+  return waage(L, Rr, kipp, kipp ? 'Waage: rechts ist schwerer' : 'Waage im Gleichgewicht');
 }
+function introHeft() {
+  if (G.s < 5) return '<div class="zeilen"></div>';
+  const feld = `<span class="feld" aria-label="Eingabefeld">${esc(G.eingabe) || '&nbsp;'}</span>`;
+  const reihe = (l, r, o, kl) => `<span class="l ${kl || ''}">${l}</span><span class="${kl || ''}">=</span><span class="${kl || ''}">${r}</span>${o || '<span></span>'}`;
+  const strich = G.s > 9 ? `<span class="st minus">${MINUS} 2</span>` : G.s === 9 && G.teil ? `<span class="st minus">${MINUS} ${feld}</span>` : '';
+  let o = reihe('x <span class="plus">+</span> 2', '5', strich);
+  if (G.s >= 10) o += reihe('x', `5 <span class="minus">${MINUS}</span> 2`, '', 'ei-rechnung');
+  if (G.s === 10) o += reihe('x', feld);
+  if (G.s === 11) o += reihe('x', '3', '', 'ei-ergebnis');
+  return `<div class="zeilen">${o}</div>`;
+}
+function introHTML() {
+  const s = introSchritt(), darf = a => (s.tippen || []).includes(a);
+  const b = (a, inhalt, kl, extra) => `<button type="button" class="${kl}" data-a="${a}" ${darf(a) ? '' : 'disabled'} ${extra || ''}>${inhalt}</button>`;
+  let akt = '', tasten = '';
+  if (G.s === 6 || G.s === 7) akt = ['l', 'r'].map(k => { const n = G.weg[k], wo = k === 'l' ? 'links' : 'rechts';
+    return b('ei:korb:' + k, `${korbBild(n)}<span>${wo}</span><span>entfernt: ${n}</span>`, 'korb' + (darf('ei:korb:' + k) ? ' aktiv' : ''), `aria-label="${wo}: einen Apfel wegnehmen, entfernt: ${n}"`); }).join('');
+  else if (G.s === 9 && !G.teil) akt = OPS.map(([o, n, k]) => b('ei:op' + (o === MINUS ? '' : ':' + n), `<i aria-hidden="true">${o}</i>${n}`, 'op ' + k, `aria-label="${n}"`)).join('');
+  if ((G.s === 9 && G.teil) || G.s === 10) tasten = `<div class="tasten" role="group" aria-label="Zahlenfeld">${['7', '8', '9', '4', '5', '6', '1', '2', '3'].map(z => b('ei:z:' + z, z, 'taste')).join('')}<span></span>${b('ei:z:0', '0', 'taste')}<span></span>${b('ei:ok', 'OK', 'ok')}</div>`;
+  G.text = reintext(s.text);
+  return kopf({ titel: 'Einführung', hell: true, monster: false, heim: false }) +
+    `<main class="ei"><div class="ei-platz"></div><div class="bild karte ei-waage">${introWaage()}</div>
+     <div class="ei-akt">${akt}</div>
+     <aside class="seite karte" aria-label="Rechenheft"><div class="heftkopf"><span>Rechenheft</span></div><div class="heft">${introHeft()}</div>${tasten}</aside></main>`;
+}
+const reintext = h => String(h).replace(/<[^>]*>/g, '');
 const PHASE = { wahl: 'Gleichung finden', bau: 'Gleichung finden', frage: 'Umformen', op: 'Umformen', zahl: 'Umformen', tun: 'Umformen', umweg: 'Umformen', rechne: 'Rechnen', probe: 'Gegenprobe', vergleich: 'Gegenprobe', fertig: 'Geschafft' };
 function spielHTML() {
   const S = G.S, a = auftrag(), b = blaseDaten();
@@ -662,6 +730,7 @@ function zeichne() {
   /* Schalen weich von der alten zur neuen Höhe */
   const neu = [...app.querySelectorAll('.bew[data-y]')];
   if (alt.length === neu.length) neu.forEach((e, i) => { const ziel = e.style.transform; if (alt[i] !== +e.dataset.y) { e.style.transform = ziel.replace(/,[^,]*\)$/, `, ${alt[i]}px)`); e.getBoundingClientRect(); e.style.transform = ziel; } });
+  sperren();
   if (f) { const n = app.querySelector(`[data-a="${CSS.escape(f)}"]`); if (n) n.focus({ preventScroll: true }); }
   const h = app.querySelector('.heft'); if (h) h.scrollTop = h.scrollHeight;
   const ansage = G.seite === 'spiel' ? (G.blase || G.text) : G.text || '';
@@ -675,19 +744,15 @@ function einfuehrungGuide() {
   const Z = window.ZEinfuehrung; if (!Z) return;
   const ueberspringen = () => { G = { seite: 'start' }; zeichne(); };
   if (G.seite === 'intro') {
-    Z.zeigen({ id: 'intro' + G.k + (G.getan ? 'g' : '') + (G.l === G.r ? '=' : '') + (G.viele ? 'v' : ''), text: esc(G.text || ''), ziel: () => app.querySelector('.aktion .btn.haupt') || app.querySelector('.aktion'),
-      beiSkip: ueberspringen, meiden: [['#app .bild', 30]], sprechen: t => sprechText(t) });
+    const s = introSchritt(), el = app.querySelectorAll('.ei-waage .bew[data-y]');
+    if (el.length === 2) { el[0].classList.add('ei-links'); el[1].classList.add('ei-rechts'); }
+    Z.zeigen({ id: 'ei' + G.s + '.' + G.teil, text: s.text, platz: '#app .ei-platz', ziel: s.hell, auch: s.auch ? [s.auch] : [],
+      weiter: s.weiter ? (s.ende ? 'Zum Spiel' : 'Weiter') : '', ende: !!s.ende, beiWeiter: () => handle('ei:weiter'),
+      beiSkip: () => { introBeenden(); zeichne(); }, sprechen: t => sprechText(t) });
     Z.fehler(''); return;
   }
   if (G.seite === 'spiel' && G.ue && !G.einfuehrung && G.S) return ueGuide();
-  if (G.seite !== 'spiel' || !G.einfuehrung || !G.S) { if (!gwSatz) Z.aus(); return; }
-  const S = G.S, a = auftrag(), b = blaseDaten(), hinweis = b && b.art !== 'fehler' && b.art !== 'hilfe' && b.art !== 'gut' ? b.text : '';
-  const gut = S.msg && S.msg.art === 'gut' ? S.msg.text : '';
-  Z.zeigen({ id: 'gw|' + S.phase + '|' + (S.tun || '') + '|' + S.zeilen.length + '|' + (hinweis ? 1 : 0), text: esc([gut, hinweis].filter(Boolean).join(' ') || a[0] || ''),
-    tun: gut || hinweis ? esc(a.filter(Boolean).join(' ')) : esc(a[1] || ''),
-    ziel: () => EINGABE.includes(S.phase) ? app.querySelector('.seite') : app.querySelector('.aktion'), ende: S.phase === 'fertig', beiSkip: ueberspringen,
-    meiden: [['#app .aufgabe', 45], ['#app .aktion', 50], ['#app .tasten', 50], ['#app .heft', 6], ['#app .bild', 25]], sprechen: t => sprechText(t) });
-  Z.fehler(S.msg && S.msg.art === 'fehler' ? S.msg.text : G.hilfe ? b && b.text : '', S.msg && S.msg.art === 'fehler' ? '' : 'hinweis');
+  if (!gwSatz) Z.aus();
 }
 /* kleine Apfel-Flüge; nur Zierde, der Zustand ist vorher schon geändert. von/nach: Punkte auf dem Bildschirm */
 const punkt = (el, fx, fy) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width * fx - 15, y: r.top + r.height * fy - 16 }; };
@@ -716,12 +781,7 @@ function tu(a) {
   if (was === 'nochmal') return nochmal();
   if (was === 'laenge') { einst.laenge = +wert; merke('gw_einst', einst); return true; }
   if (was === 'intro') { einfuehrungStart(); return true; }
-  if (was === 'il') { G.l--; G.getan = true; return true; }
-  if (was === 'ir') { G.r--; return true; }
-  if (was === 'izur') { G.l++; return true; }
-  if (was === 'intro2') { G.k = 1; G.viele = false; return true; }
-  if (was === 'ikisten') { G.viele = true; return true; }
-  if (was === 'intro3') { introAufgabe(); return true; }
+  if (G.seite === 'intro') return introTu(a);
   if (G.seite !== 'spiel') return false;
   const P = S.phase;
   if (was === 'hilfe') { if (P === 'fertig') return false; G.hilfe = Math.min(3, G.hilfe + 1); G.hilfeGenutzt = true; return true; }
@@ -765,6 +825,7 @@ function tu(a) {
 }
 function handle(a) {
   const jetzt = Date.now(); if (jetzt < sperre) return;
+  const nur = ueErlaubt(); if (nur && !/^(laut|start|zahnrad)(:|$)/.test(a) && !nur.includes(a)) return;
   const vorher = G.seite + (G.S ? G.S.phase : '') + G.i;
   if (tu(a)) { zeichne(); if (vorher !== G.seite + (G.S ? G.S.phase : '') + G.i) sperre = jetzt + window.GW.sperre; }   // kein Doppeltipp auf den nächsten Schritt
 }

@@ -8,7 +8,7 @@
 <meta name="claude:search" content="Lernspiel zu Brüchen in einer Pizzeria: Brüche verstehen, erweitern, kürzen und vergleichen, addieren und subtrahieren, unechte Brüche und gemischte Zahlen, Zahlenstrahl als Lieferroute und Malnehmen mit der Partypizza.">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
-<link rel="stylesheet" href="../plattform/spiele.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/einfuehrung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script>
+<link rel="stylesheet" href="../plattform/spiele.css"><link rel="stylesheet" href="pizzeria-vorn.css"><script src="../plattform/kopfleiste.js"></script><script src="../plattform/symbole.js"></script><script src="../plattform/vorlesen.js"></script><script src="../plattform/meldung.js"></script><script src="../plattform/einfuehrung.js"></script><script src="../plattform/stufen.js"></script><script src="../plattform/spielkern.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
@@ -399,7 +399,7 @@ main{grid-template-columns:minmax(0,1fr) minmax(320px,390px);grid-template-rows:
 .say .bubble{font-size:clamp(19px,2.7vh,26px);padding:6px 56px 6px 18px}
 .sleiste span{font-size:16px;padding:0 14px}
 .stage{min-height:0;justify-content:center;gap:8px}
-.stage.nebenan{flex-direction:row;gap:clamp(14px,2.4vw,34px)}.stage.nebenan>.eq{flex:none;flex-direction:column;flex-wrap:nowrap;max-width:46%}.stage.nebenan>.eq .erg{flex-basis:auto}
+.stage.nebenan{flex-direction:row;gap:clamp(14px,2.4vw,34px)}.stage.nebenan>.eq{flex:none;flex-wrap:wrap;max-width:46%}
 .stage .eq{flex:none;font-size:clamp(30px,5vh,52px)}
 .stage .tisch{flex:none;min-height:0!important;width:auto;max-width:100%;padding:10px 16px;border-radius:32px;align-self:center}
 .stage .tisch>svg{flex:none;min-height:0!important;max-width:none}   /* Größe setzt tischPassen() passend zum freien Platz */
@@ -419,7 +419,8 @@ main{grid-template-columns:minmax(0,1fr) minmax(320px,390px);grid-template-rows:
  main{flex:1 1 auto;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;
    grid-template-areas:"auf" "stage" "mon" "bed" "kn";gap:8px}
  .bed{align-self:stretch;overflow:visible}
- .pad{grid-template-columns:repeat(6,minmax(0,1fr))}.pad .ok{grid-column:1/-1}
+ .pad{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:420px;align-self:center}   /* Zahlenfeld 3×4 wie in allen Spielen (Tobias, 28.12.2026) */
+ .pad button{min-height:clamp(40px,4.6vh,52px)}
  .mon .tier{width:60px;height:60px}
  .knreihe .merk-knopf span{display:inline}
 }
@@ -610,6 +611,33 @@ button.pz-chip{cursor:pointer;border-color:#b9a8ee}
 @media (orientation:portrait){.pz-raum svg.ze-raum{max-height:none}}
 html.ze-an #mon .mblase{visibility:hidden}
 body.at-home #nochmalKopf,body.at-page #nochmalKopf,html.ze-an #nochmalKopf{display:none}
+/* Führung: unter der Pizza Platz für die Blase, damit sie Angabe und Frage nicht verdeckt */
+html.ze-an main .mon{min-height:118px}
+html.bp-fuehrt #ze-guide .ze-wrap{display:none!important}
+html.ze-an #mon .mblase.fuehr{visibility:visible;border-color:#1f2a44;max-width:none;flex:1;padding:10px 14px 8px}
+#mon .mblase.fuehr .ft{margin:0;font-weight:800}#mon .mblase.fuehr .fd{margin:4px 0 0;color:#1d4ed8;font-weight:800}
+#mon .mblase.fuehr .fehl{margin:4px 0 0}#mon .mblase.fuehr .fh{margin:4px 0 0;color:#334155;font-size:.9em}
+#mon .mblase.fuehr .ff{display:flex;align-items:center;gap:10px;margin-top:6px}
+#mon .mblase.fuehr .ff .laut{position:static;width:36px;height:36px;min-height:36px}
+#mon .mblase.fuehr .fw{background:#1d4ed8;color:#fff;border:0;border-radius:14px;padding:6px 16px;font:800 18px Nunito,system-ui,sans-serif;min-height:40px;cursor:pointer}
+#mon .mblase.fuehr .fs{margin-left:auto;background:none;border:0;color:#475569;text-decoration:underline;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer;min-height:0;padding:4px}
+@media (orientation:portrait) and (min-width:561px){main .mon .tier{width:52px;height:52px}html.ze-an main .mon{min-height:140px}}
+/* Platz sparen (28.12.2026): Band „Übung …“ und Schritt-Leiste stehen schon in der Kopfzeile bzw. in der Karte */
+main #ueBand,main #sleiste{display:none!important}
+main .zettel b{font-size:clamp(22px,3.6vh,38px)}main .zettel{padding:6px 14px 8px}
+main .stage .eq{font-size:clamp(26px,4.2vh,46px)}
+main .say .bubble .fr{font-size:.82em}main .say .bubble{line-height:1.15}
+main .schritte{font-size:clamp(20px,3vh,30px);gap:2px}
+/* Karte rechts: Zahlenfeld wird kleiner, statt dass die Karte scrollt */
+@media (orientation:landscape){main .bed .pad,main .bed .knoepfe{flex:0 1 auto;min-height:0}main .bed .pad{grid-auto-rows:minmax(34px,1fr)}
+main .bed .pad button{min-height:34px!important;height:100%}main .bed{overflow:hidden}}
+/* Kopfzeile Variante C: eine Zeile in der Runde */
+.zr-kopf #hudMode,.zr-kopf #hudPkt,.zr-kopf #logBtn,.zr-kopf #hudRound .lang,.zr-kopf #abortBtn .zr-weg,.zr-kopf #nochmalKopf .zr-weg{display:none!important}
+.zr-kopf .zk-stufe{display:block;font-size:13px;font-weight:800;color:var(--zk-leise,#64748b);white-space:nowrap}
+body.at-home .zk-stufe,body.at-page .zk-stufe,body:not(.at-home):not(.at-page) .zk-ehrentitel{display:none!important}
+body:not(.at-home):not(.at-page) .zr-kopf{flex-wrap:nowrap}
+body:not(.at-home):not(.at-page) .zr-kopf .zr-kopf-infos{flex-wrap:nowrap}
+body:not(.at-home):not(.at-page) .zr-kopf .zr-kopf-titel{font-size:19px}
 </style>
 </head>
 <body>
@@ -715,14 +743,13 @@ body.at-home #nochmalKopf,body.at-page #nochmalKopf,html.ze-an #nochmalKopf{disp
 <script src="../kern/muenzen.js"></script>
 <script src="../kern/monster-profil.js"></script><script src="../plattform/ladebild.js"></script>
 <script src="../kern/umkleiden-knopf.js"></script>
-<script src="../kern/einrichten.js"></script>
-<script src="pizzeria-raum.js"></script>
+<script src="pizzeria-vorn.js"></script>
 <script src="pizzeria.js"></script>
 <script src="../plattform/weltstart.js"></script>
 <script>
 'use strict';
 {
-const SPIEL_ID='bruch-pizzeria',SPIEL_NAME='Bruch-Pizzeria',SPIEL_VERSION='3.16.0';
+const SPIEL_ID='bruch-pizzeria',SPIEL_NAME='Bruch-Pizzeria',SPIEL_VERSION='3.19.0';
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Vorgabe (Kopie auf dem Gerät), Lizenzsperre */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL_ID,name:SPIEL_NAME,version:SPIEL_VERSION,postausgangKey:c=>'bp_out_v1:'+c,nameKey:c=>'bp_name:'+c,vorgabeKey:c=>'bp_vg_v1:'+c,
   beiName:()=>{if(atHome())renderMenu()},
@@ -991,6 +1018,7 @@ function neueAufgabe(){
   const t=aufgabe(),D=def(t);
   S.A={si:0,v:{},fix:{},fokus:null,rot:[],msg:null,hs:0,hilfeTexte:[],versuche:0,fehl:0,arts:[],eingaben:[],bezahlt:0,frei:0,punkt:true,
     zeigen:false,sol:false,done:false,sel:[],wack:null,strikt:0,seed:t.kunde+S.i+S.t0};
+  if(!S.eqPos){S.eqPos={};['quer','hoch'].forEach(k=>{const v=EQPOS[S.rb+'-'+S.rl+'|'+k];if(v)S.eqPos[k]=v})}
   S.A.steps=D.schritte(t,S.A);S.A.fuehren=fuehrt();S.A.gStart=false;S.A.gNach={};
   schrittStart();render();
 }
@@ -1027,7 +1055,9 @@ function render(){
   const sag=a.done?(a.punkt?'Danke! Genau so wollte ich es.':'Danke! Jetzt stimmt es.'):D.say(t,a);
   $('say').innerHTML=sag?`${t.ufo?UFO_GAST:S.schicht&&t.b==5?TELEFON:gastSvg(a.seed)}<div class="bubble">${kd}${sag}${lautBtn()}</div>`:'';
   $('say').hidden=!sag;
-  $('eq').innerHTML=D.eq(t,a)+(a.done&&D.erg?`<div class="erg">${D.erg(t,a)}</div>`:'');
+  {const eqH=D.eq(t,a),ergH=a.done&&D.erg?D.erg(t,a):'';
+   /* Fertig: Hat die Stufe einen Rechenweg, ersetzt die Ergebnis-Zeile ihn (sonst steht alles doppelt und es wird zu hoch) */
+   $('eq').innerHTML=ergH&&/class="schritte"/.test(eqH)?`<div class="erg">${ergH}</div>`:eqH+(ergH?`<div class="erg">${ergH}</div>`:'')}
   const b=D.bild(t,a)||{};const ti=$('tisch');
   ti.className='tisch'+(b.cls?' '+b.cls:'');
   ti.innerHTML=b.html!=null?b.html:b.svg?`<svg viewBox="${b.vb}" role="img" aria-label="${esc(b.lab||'Bild')}">${b.svg}</svg>${b.cap?`<div class="cap">${b.cap}</div>`:''}`:'';
@@ -1045,12 +1075,12 @@ function render(){
    (gemeinsamer Baustein plattform/einfuehrung.js). Die 2. Übungsaufgabe macht das Kind allein. */
 function uebungGuide(t,D,a){
   if(!window.ZEinfuehrung)return;
-  if(!S||!t||t.introNr!=1||S.schicht||!$('seite').hidden){if(!bpSatz)ZEinfuehrung.aus();return}
+  if(!S||!t||t.introNr!=1||S.schicht||!$('seite').hidden){if(!bpSatz){ZEinfuehrung.aus();fuehrAus()}return}
   /* 27.12.2026 (Tobias): Schritt für Schritt wie im Kontospiel. Das Monster geht zur leuchtenden Stelle,
      sagt einen kurzen Satz und wartet, bis das Kind dort getippt hat. ▼ nur bei Sätzen ohne Aufgabe. */
   const Z=ZEinfuehrung,fx={beiSkip:uebungUeberspringen,sprechen:(x,el)=>sprechText(el),
-    meiden:[['#say',6],['#eq',30],['#tisch',8],['#bed .pad',45],['#bed .knoepfe',45],['#aktion',35]]};
-  const zeig=o=>Z.zeigen(Object.assign({},fx,o));
+    meiden:BP_MEIDEN};
+  const zeig=o=>{Z.zeigen(Object.assign({},fx,o,{auch:['#mon']}));fuehrSetzen(Object.assign({beiSkip:fx.beiSkip},o))};
   const F=BP_FUEHRUNG[t.b+'-'+t.s]||null,fw=(x,st)=>typeof x=='function'?x(t,a,st):x;
   const startL=F&&F.start!=null?[].concat(F.start).filter(Boolean):(D.start?[wt(D.start,t,a)]:[]),startZ=F&&F.startZiel?[].concat(F.startZiel):[];
   const monT=(i,st)=>F?(F.m&&F.m[i]!=null?fw(F.m[i],st):F.mx!=null?fw(F.mx,st):''):(st.mon?wert(st.mon,a):'');
@@ -1061,11 +1091,11 @@ function uebungGuide(t,D,a){
   /* Bei Sätzen mit ▼ ist Pause: keine Eingabe, kein Licht auf Knöpfen (erst lesen, dann tippen) */
   const vor0=a.done?a.steps.length-1:a.si-1,pause=gs<startL.length||(vor0>=0&&a.steps[vor0]&&!!nachT(vor0,a.steps[vor0])&&!a.gNach[vor0]);
   if(!!a.gPause!==pause){a.gPause=pause;render();return}
-  if(gs<startL.length)return zeig({id:S.i+'|start'+gs,text:startL[gs],ziel:()=>document.querySelector(startZ[gs]||'#say'),weiter:'Weiter',beiWeiter:()=>{a.gStart=gs+1;render()}});
+  if(gs<startL.length)return zeig({id:S.i+'|start'+gs,text:startL[gs],ziel:null,weiter:'Weiter',beiWeiter:()=>{a.gStart=gs+1;render()}});
   /* 2. Satz nach einem geschafften Schritt (z. B. „Die 2 ist der Nenner.“) */
   const vor=a.done?a.steps.length-1:a.si-1,sv=a.steps[vor];
   const nT=vor>=0&&sv?nachT(vor,sv):'';
-  if(nT&&!a.gNach[vor])return zeig({id:S.i+'|nach'+vor,text:nT,ziel:()=>$('eq'),weiter:'Weiter',beiWeiter:()=>{a.gNach[vor]=true;render()}});
+  if(nT&&!a.gNach[vor])return zeig({id:S.i+'|nach'+vor,text:nT,ziel:null,weiter:'Weiter',beiWeiter:()=>{a.gNach[vor]=true;render()}});
   /* 3. Fertig */
   if(a.done)return zeig({id:S.i+'|fertig',text:'Super! Jetzt du allein.',tun:'Tippe auf „'+$('aktion').textContent.trim()+'“.',ziel:()=>$('aktion')});
   /* 4. Der aktuelle Schritt: ein Satz + eine Aufgabe, das Ziel leuchtet */
@@ -1077,20 +1107,29 @@ function uebungGuide(t,D,a){
   else if(st.typ=='zahl'){const z=zielVon(st,a),k=a.fokus,cur=String(a.v[k]||''),soll=String(z[k]!=null?z[k]:'');
     if(!k){tun='Tippe oben auf ein Kästchen.';ziel=()=>document.querySelector('#eq .box.edit')||$('eq')}
     else if(cur.length<soll.length){if(!tun)tun='Tippe die '+soll+'.';ziel=()=>document.querySelector('#bed .pad .ziel')||document.querySelector('#bed .pad')}
-    else{tun='Tippe auf „'+$('aktion').textContent.trim()+'“.';ziel=()=>$('aktion')}}
-  zeig({id:S.i+'|'+a.si+'|'+(a.fokus||'')+'|'+(ziel&&ziel()===$('aktion')?'ok':'tun'),text,tun,ziel,auch:st.typ=='zahl'?['#eq']:[]});
-  if(a.msg&&!a.msg.gut)Z.fehler(a.msg.t);else Z.fehler(a.hilfeTexte.length?a.hilfeTexte[a.hilfeTexte.length-1]:'','hinweis');
+    else{tun='Tippe auf „'+$('aktion').textContent.trim()+'“.';ziel=()=>$('aktion');text='Gut!'}}
+  zeig({id:S.i+'|'+a.si+'|'+(a.fokus||'')+'|'+(ziel&&ziel()===$('aktion')?'ok':'tun'),text,tun,ziel});
+  fuehrFehler(a.msg&&!a.msg.gut?a.msg.t:'',a.msg&&!a.msg.gut?'':(a.hilfeTexte.length?a.hilfeTexte[a.hilfeTexte.length-1]:''));
 }
 function uebungUeberspringen(){if(!S)return;introFertig(S.rb,S.rl);const vor=S.tasks.slice(0,S.i).filter(x=>!x.intro);S.tasks=vor.concat(S.tasks.slice(S.i).filter(x=>!x.intro));S.i=vor.length;neueAufgabe()}
-/* Layout A: Pizza so groß wie der freie Platz unter dem Bruch erlaubt (quer und hoch, ohne Scrollen) */
+/* Layout A: Pizza so groß wie der freie Platz unter dem Bruch erlaubt (quer und hoch, ohne Scrollen).
+   28.12.2026 (Tobias): Die Angabe hat einen festen Platz. Ob links oder oben, wird je Stufe und Ausrichtung einmal entschieden und bleibt dann. */
+const EQPOS={};
+const eqKey=()=>innerWidth>innerHeight?'quer':'hoch';
+let tpPlan=0;new ResizeObserver(()=>{if(tpPlan)return;tpPlan=requestAnimationFrame(()=>{tpPlan=0;if(S&&$('home').hidden)tischPassen()})}).observe(document.querySelector('main .stage'));
+/* Passt der Rechenweg nicht in die Höhe, wird er als Ganzes kleiner (Aufbau bleibt gleich) */
+function eqEinpassen(st,eq,pos){const H=st.clientHeight,ti=$('tisch'),frei=pos=='links'?H:H-(ti?ti.offsetHeight:0)-8,h=eq.scrollHeight;
+  if(h>frei+2)eq.style.zoom=Math.max(.55,frei/h).toFixed(3)}
 function tischPassen(){
   const st=document.querySelector('main .stage'),ti=$('tisch');if(!st||!ti||ti.hidden)return;
+  $('eq').style.zoom='';
   const kids=[...ti.children].filter(e=>!e.classList.contains('cap')),sv=kids.length==1&&kids[0].tagName.toLowerCase()=='svg'?kids[0]:null;ti.style.zoom='';st.classList.remove('nebenan');
   if(sv){sv.style.width='';sv.style.height=''}
   if(innerWidth<=560){return}   // Handy: darf scrollen, Größe wie bisher
   if(!sv){   // eigenes HTML (z. B. zwei Pizzen mit Reihen): als Ganzes verkleinern, wenn es nicht passt
     const frei=st.clientHeight-$('eq').offsetHeight-(parseFloat(getComputedStyle(st).rowGap)||8),f=Math.min(1,st.clientWidth/Math.max(1,ti.scrollWidth),frei/Math.max(1,ti.offsetHeight));
-    if(f<.99)ti.style.zoom=Math.max(.45,f).toFixed(3);return}
+    if(f<.99)ti.style.zoom=Math.max(.45,f).toFixed(3);
+    if(S){S.eqPos=S.eqPos||{};if(!S.eqPos[eqKey()]){S.eqPos[eqKey()]='oben';EQPOS[S.rb+'-'+S.rl+'|'+eqKey()]='oben'}if(S.eqPos[eqKey()]=='links')st.classList.add('nebenan')}return}
   st.classList.remove('nebenan');
   const cs=getComputedStyle(st),gap=parseFloat(cs.rowGap)||8,eq=$('eq'),eqH=eq.offsetHeight,eqW=eq.offsetWidth,tc=getComputedStyle(ti);
   const pv=parseFloat(tc.paddingTop)+parseFloat(tc.paddingBottom)+parseFloat(tc.borderTopWidth)+parseFloat(tc.borderBottomWidth);
@@ -1100,22 +1139,30 @@ function tischPassen(){
   /* untereinander (Bruch über der Pizza) oder nebeneinander (Bruch links) – was die größere Pizza ergibt */
   const W=st.clientWidth-6,H=st.clientHeight;
   const wU=Math.min(W-ph,(H-eqH-(eqH?gap:0)-pv-capH)*r);
-  st.classList.add('nebenan');const gr=parseFloat(getComputedStyle(st).columnGap)||24,eqW2=eq.offsetWidth,eqH2=eq.offsetHeight,passt=eq.scrollWidth<=eq.clientWidth+1&&eq.scrollHeight<=eq.clientHeight+1;
+  const fest=S&&S.eqPos&&S.eqPos[eqKey()];
+  if(fest){if(fest=='links')st.classList.add('nebenan');const W2=st.clientWidth-6,H2=st.clientHeight,eqW3=eq.offsetWidth,eqH3=eq.offsetHeight,gr2=parseFloat(getComputedStyle(st).columnGap)||24;
+    const w=Math.max(90,Math.floor(fest=='links'?Math.min(W2-eqW3-gr2-ph,(H2-pv-capH)*r):Math.min(W2-ph,(H2-eqH-(eqH?gap:0)-pv-capH)*r)));
+    sv.style.width=w+'px';sv.style.height=Math.floor(w/r)+'px';eqEinpassen(st,eq,fest);return}
+  st.classList.add('nebenan');const gr=parseFloat(getComputedStyle(st).columnGap)||24,eqW2=eq.offsetWidth,eqH2=eq.offsetHeight,passt=eq.scrollWidth<=eq.clientWidth+4&&eq.scrollHeight<=eq.clientHeight+4;
   const wN=eqW&&passt&&eqH2<=H?Math.min(W-eqW2-gr-ph,(H-pv-capH)*r):0;
   if(!(wN>wU*1.08))st.classList.remove('nebenan');
+  if(S){S.eqPos=S.eqPos||{};S.eqPos[eqKey()]=st.classList.contains('nebenan')?'links':'oben';EQPOS[S.rb+'-'+S.rl+'|'+eqKey()]=S.eqPos[eqKey()]}
   const w=Math.max(90,Math.floor(Math.max(wU,wN)));
-  sv.style.width=w+'px';sv.style.height=Math.floor(w/r)+'px';
+  sv.style.width=w+'px';sv.style.height=Math.floor(w/r)+'px';eqEinpassen(st,eq,S&&S.eqPos?S.eqPos[eqKey()]:'oben');
 }
 addEventListener('resize',()=>{if(S&&$('home').hidden)tischPassen()});
+/* Kopfzeile Variante C (Tobias, 28.12.2026): eine Zeile. Unter dem Namen klein Bereich und Stufe, daneben „3/10 · ★ 2“. */
+function kopfUnter(txt){const tb=document.querySelector('header.zr-kopf .zk-titelblock');if(!tb)return;let u=tb.querySelector('.zk-stufe');
+  if(!u){u=document.createElement('span');u.className='zk-stufe';tb.appendChild(u)}if(u.textContent!==txt)u.textContent=txt}
 function hud(){
   if(!S)return;const t=aufgabe(),nr=S.tasks.slice(0,S.i+1).filter(x=>!x.intro).length;
-  if(S.schicht){const n=S.tasks.length;$('hudMode').textContent=`Schicht · ${t&&t.b==5?'Lieferung':'Gast'} ${S.i+1} von ${n}`;$('hudRound').querySelector('.lang').hidden=false;
-    $('hudNr').innerHTML=`${S.i+1}/${n}<span class="preihe" aria-hidden="true">${bis(n).map(i=>`<i class="${i<S.i||(i==S.i&&A()&&A().done)?'ok':i==S.i?'jetzt':''}"></i>`).join('')}</span>`;
+  if(S.schicht){const n=S.tasks.length;$('hudMode').textContent=`Schicht · ${t&&t.b==5?'Lieferung':'Gast'} ${S.i+1} von ${n}`;kopfUnter($('hudMode').textContent);$('hudRound').querySelector('.lang').hidden=false;
+    $('hudNr').innerHTML=`${S.i+1}/${n} · ★ ${S.punkte}`;
     $('hudPkt').textContent=S.punkte+(S.punkte==1?' Punkt':' Punkte');$('hudBar').style.width=(S.i/n*100)+'%';return}
-  $('hudMode').textContent=`Bereich ${S.rb} · Stufe ${S.rl}`;
+  $('hudMode').textContent=`Bereich ${S.rb} · Stufe ${S.rl}`;kopfUnter(`Bereich ${S.rb} · Stufe ${S.rl}`);
   $('hudRound').querySelector('.lang').hidden=!!(t&&t.intro);
   const uz=S.tasks.filter(x=>x.intro).length,ui1=S.tasks.slice(0,S.i+1).filter(x=>x.intro).length;
-  $('hudNr').innerHTML=t&&t.intro?`Übung ${ui1} von ${uz}`:`${Math.max(1,Math.min(nr,N))}/${N}<span class="preihe" aria-hidden="true">${bis(N).map(i=>`<i class="${i<nr-1||(i==nr-1&&A()&&A().done)?'ok':i==nr-1?'jetzt':''}"></i>`).join('')}</span>`;
+  $('hudNr').innerHTML=t&&t.intro?`Übung ${ui1}/${uz}`:`${Math.max(1,Math.min(nr,N))}/${N} · ★ ${S.punkte}`;
   $('hudPkt').textContent=S.punkte+(S.punkte==1?' Punkt':' Punkte');
   $('hudBar').style.width=(Math.max(0,nr-1)/N*100)+'%';
 }
@@ -1153,7 +1200,8 @@ function panelFertig(){
 /* Übung: In der 1. Übungsaufgabe erklärt das Monster jeden Schritt (D.start = Bezug zur vorigen Stufe, st.mon, D.ende).
    In der 2. Übungsaufgabe nur ein kurzer Hinweis. */
 const wt=(x,t,a)=>typeof x=='function'?x(t,a):x;
-function monsterBlase(t,a){const teile=[],D=def(t);let fehler=false;
+function monsterBlase(t,a){if(FB&&document.documentElement.classList.contains('ze-an'))return fuehrBlaseHTML();
+  const teile=[],D=def(t);let fehler=false;
   if(a.done){teile.push(a.punkt&&!t.intro?'Super! Das war gleich richtig.':t.intro?'Gut gemacht! So geht das.':'Geschafft! Jetzt stimmt es.');
     if(t.introNr==1&&D.ende)teile.push(wt(D.ende,t,a));else if(D.monFertig){const x=D.monFertig(t,a);if(x)teile.push(x)}}
   else{if(a.msg){teile.push(a.msg.gut?a.msg.t:`<span class="fehl">${a.msg.t}</span>`);fehler=!a.msg.gut}
@@ -1351,9 +1399,10 @@ function gnSchritte(x,y,o={}){const[x0,a1]=x,[y0,b1]=y,R=gnReihen(a1,b1),ka=o.ka
       const reihe=(arr,r,n)=>`<div class="zl gn"><small>${n}er-Reihe</small>${arr.map((v,i)=>{const b=i==0?`<span class="box fest">${v}</span>`:kasten('r'+r+i);return a.si>si0&&v==a.K||a.si>=si0&&a.si<=si0&&false?`<span class="gnt">${b}</span>`:b}).join('')}</div>`;
       const fak=(z,n,[kf,kz],nach)=>{const f=a.K?a.K/n:0,ok=a.si>nach||a.done||(a.K&&String(a.v[kf])===String(f));
         return glFak(fr(z,n),`<span class="fr"><span class="zz">${kasten(kz)}</span><span class="st"></span><span class="nn">${a.K||'?'}</span></span>`,ok?'· '+f:null,'· '+kasten(kf))};
-      return`<div class="schritte">${erst||''}${reihe(R.A,'a',a1)}${reihe(R.B,'b',b1)}
+      const rh=a.si<=si0&&!a.done?reihe(R.A,'a',a1)+reihe(R.B,'b',b1):'';   /* Reihen nur, solange sie gebraucht werden (Platz) */
+      return`<div class="schritte">${erst||''}${rh}
         <div class="zl${a.si<si0?' spaeter':''}"><small>Gemeinsamer Nenner</small>${kasten('K')}</div>
-        <div class="zl${a.si<si0+1?' spaeter':''}">${fak(x0,a1,ka,si0+1)}</div><div class="zl${a.si<si0+2?' spaeter':''}">${fak(y0,b1,kb,si0+2)}</div></div>`}}}
+        <div class="zl${a.si<si0+1?' spaeter':''}">${fak(x0,a1,ka,si0+1)}${a.si<si0+2?'':'<span style="width:10px"></span>'+fak(y0,b1,kb,si0+2)}</div></div>`}}}
 /* Dezenter Hinweis für die Erweiterungs-Gleichung */
 const erwZeile=(z,n,key,a)=>glFak(fr(z,n),`<span class="fr"><span class="zz">${kasten(key)}</span><span class="st"></span><span class="nn">${a.K||'?'}</span></span>`,a.K?'·'+a.K/n:null,a.K?'·'+a.K/n:null);
 
@@ -1580,7 +1629,7 @@ const STUFE=[null,
     const sv=pizzaRest(ca,x0*ca/a1,{cx:100,r:76,grob:a1})+pizzaRest(cb,y0*cb/b1,{cx:300,r:76,grob:b1})
       +`<text x="100" y="196" text-anchor="middle" font-size="17" font-weight="800" fill="#5b4632">${ca} Stücke</text><text x="300" y="196" text-anchor="middle" font-size="17" font-weight="800" fill="#5b4632">${cb} Stücke</text>`;
     return{vb:'0 0 400 204',svg:sv,lab:`Zwei Pizzareste: ${ca} und ${cb} Stücke`}},
-  erg:(t,a)=>{const K=a.K||t.K;return`Gemeinsamer Nenner ${K}: ${fr(...t.x)} = ${fr(t.x[0]*K/t.x[1],K)} und ${fr(...t.y)} = ${fr(t.y[0]*K/t.y[1],K)}. Jetzt sind alle Stücke gleich groß.`},
+  erg:(t,a)=>{const K=a.K||t.K;return`${fr(...t.x)} = ${fr(t.x[0]*K/t.x[1],K)} und ${fr(...t.y)} = ${fr(t.y[0]*K/t.y[1],K)}`},
   loesung:(t,a)=>{const K=a.K||t.K;return`${K} steht in der ${t.x[1]}er- und in der ${t.y[1]}er-Reihe: Das ist ein gemeinsamer Nenner.</p><p>${fr(...t.x)} = ${fr(t.x[0]*K/t.x[1],K)} und ${fr(...t.y)} = ${fr(t.y[0]*K/t.y[1],K)}.`},
   log:(t,a)=>`${fr(...t.x)}, ${fr(...t.y)} → Nenner ${a.K||t.K}`,daten:(t,a)=>({f:'hauptnenner',a:frT(...t.x),b:frT(...t.y),K:a.K||t.K})},
  {name:'Ungleichnamige Brüche vergleichen',kl:'Wer bekommt mehr?',desc:'Schritt für Schritt: gemeinsamen Nenner mit den Einmaleins-Reihen finden, beide Brüche erweitern, dann nur die Zähler vergleichen. Die Pizzen siehst du erst danach.',
@@ -1600,7 +1649,7 @@ const STUFE=[null,
     const unten=a.si>=n||a.done?`<div class="zl"><span class="gl vgl">${fr(t.l[0]*K/t.l[1],K)}<span class="rel${a.done?' gut':''}">${a.done?zs:'?'}</span>${fr(t.r[0]*K/t.r[1],K)}</span></div>`:'';
     return G.eq(a,oben).replace(/<\/div>$/,unten+'</div>')},
   bild:(t,a)=>{const K=a.K||t.K;return vglKartons(a,{n:K,z:t.l[0]*K/t.l[1],grob:t.l[1]},{n:K,z:t.r[0]*K/t.r[1],grob:t.r[1]})},
-  erg:(t,a)=>{const K=a.K||t.K,rel=relZ(relVon(t.l[0],t.l[1],t.r[0],t.r[1]));return`${fr(t.l[0]*K/t.l[1],K)} ${rel} ${fr(t.r[0]*K/t.r[1],K)}, also ${fr(...t.l)} ${rel} ${fr(...t.r)}`},
+  /* Ergebnis steht schon oben und unten im Rechenweg (28.12.2026: keine doppelte Zeile) */
   loesung:(t,a)=>{const K=a.K||t.K;return`${fr(...t.l)} ${relWort[relVon(t.l[0],t.l[1],t.r[0],t.r[1])]} ${fr(...t.r)}.</p><p>Gleich fein geschnitten: ${fr(t.l[0]*K/t.l[1],K)} und ${fr(t.r[0]*K/t.r[1],K)}.`},
   log:t=>`${fr(...t.l)} ${relZ(relVon(t.l[0],t.l[1],t.r[0],t.r[1]))} ${fr(...t.r)}`,daten:(t,a)=>({f:'vglFein',a:frT(...t.l),b:frT(...t.r),r:relVon(t.l[0],t.l[1],t.r[0],t.r[1]),K:a.K||t.K})}],
 
@@ -1700,7 +1749,7 @@ const STUFE=[null,
    zSchritt('g',g,'Wie viele Pizzen sind noch <b>ganz</b> da?',{fehler:[[t.k,'angefangen','Die letzte Pizza ist nicht mehr ganz.']],msg:'Zähle nur die ganzen Pizzen.',art:'ganzeFalsch',
     hilfe:['Bei welchen Pizzen sind noch alle Stücke da?','Die ganzen Pizzen sind markiert.',`Es ${g==1?'ist 1 ganze Pizza':'sind '+g+' ganze Pizzen'}.`],
     mon:'Wie viele Pizzen sind noch ganz? Das ist die große grüne Zahl vorne.'}),
-   {typ:'zahl',keys:['z','n'],fokusFrei:true,ziel:{z:r,n:t.n},text:'Wie viel ist von der angefangenen Pizza noch da? Schreibe den Bruch. Tippe zuerst auf ein Kästchen: oben (Zähler) oder unten (Nenner).',
+   {typ:'zahl',keys:['z','n'],fokusFrei:true,ziel:{z:r,n:t.n},text:'Wie viel ist von der angefangenen Pizza noch da? Tippe zuerst oben oder unten auf ein Kästchen.',
     mon:'Unten steht, in wie viele Stücke eine Pizza geschnitten ist. Oben, wie viele Stücke von der angefangenen Pizza noch da sind. Du darfst anfangen, wo du willst.',
     pruefen:w=>{const z=zahlWert(w.z),n=zahlWert(w.n);if(z===r&&n===t.n)return true;if(z===t.n&&n===r)return{art:'tausch',msg:'Oben und unten sind vertauscht.',rot:['z','n']};
       const rot=[];if(z!==r)rot.push('z');if(n!==t.n)rot.push('n');
@@ -2021,7 +2070,26 @@ const INTRO_KEY=()=>'bp_intro_v3:'+(kindJetzt().code||'gast');
 /* Nur beim ersten Mal (27.12.2026): Merker in der Cloud (plattform/einfuehrung.js), alter Gerätemerker zählt mit.
    Hat das Kind die Stufe schon gespielt, gibt es keine Übung mehr. Drei Stufen bekommen statt der Übung einen Satz. */
 let bpSatz=false;
-function bpSatzZeigen(text){if(!window.ZEinfuehrung)return;bpSatz=true;ZEinfuehrung.satz(text,()=>{bpSatz=false})}
+/* Stellen, die die Blase des Monsters nicht verdecken darf (Angabe, Bruch, Frage, Eingabe) */
+const BP_MEIDEN=[['#say',120],['#eq',120],['#bed .schritt',120],['#bed .pad',70],['#bed .knoepfe',70],['#aktion',60],['#tisch',40],['.sleiste',30]];
+function bpSatzZeigen(text){if(!window.ZEinfuehrung)return;bpSatz=true;
+  const fertig=()=>{ZEinfuehrung.aus();bpSatz=false;fuehrAus()};
+  const o={id:'satz:'+text,text,weiter:"Los geht's",knopf:"Los geht's ▶",ende:true,skip:false,beiWeiter:fertig};
+  ZEinfuehrung.zeigen(Object.assign({},o,{auch:['#mon']}));fuehrSetzen(o)}
+/* ---------- Monster-Blase der Führung an festem Platz (28.12.2026, Tobias) ----------
+   Die Blase steht immer unten links beim Monster (Platz #mon) und verdeckt nie Angabe, Bruch oder Frage.
+   Der Baustein ZEinfuehrung dunkelt nur ab und lässt die Stelle hell, an der etwas getan werden soll. */
+let FB=null;
+function fuehrSetzen(o){const neu=!FB||FB.id!==o.id;FB=Object.assign({fehler:'',hinweis:''},neu?{}:{fehler:FB.fehler,hinweis:FB.hinweis},o);
+  document.documentElement.classList.add('bp-fuehrt');const m=$('mon');if(m)m.innerHTML=monsterBlase(aufgabe()||{},A()||{});
+  requestAnimationFrame(()=>{try{ZEinfuehrung.lage()}catch(e){}})}
+function fuehrAus(){const war=!!FB;FB=null;document.documentElement.classList.remove('bp-fuehrt');if(war&&S&&$('mon')&&aufgabe())$('mon').innerHTML=monsterBlase(aufgabe(),A())}
+function fuehrFehler(f,h){if(!FB)return;if(FB.fehler===f&&FB.hinweis===h)return;FB.fehler=f;FB.hinweis=h;const m=$('mon');if(m)m.innerHTML=monsterBlase(aufgabe()||{},A()||{})}
+function fuehrBlaseHTML(){const o=FB,v=x=>typeof x=='function'?x():x;
+  return monsterTier()+`<div class="mblase fuehr"><p class="ft">${v(o.text)||''}</p>${o.tun?`<p class="fd">${v(o.tun)}</p>`:''}${o.fehler?`<p class="fehl">${o.fehler}</p>`:''}${o.hinweis?`<p class="fh">${o.hinweis}</p>`:''}
+    <div class="ff">${lautBtn()}${o.weiter?`<button type="button" class="fw" data-fw>${o.knopf||'▼ Weiter'}</button>`:''}${o.skip===false?'':'<button type="button" class="fs" data-fs>Einführung überspringen</button>'}</div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mon [data-fw],#mon [data-fs]');if(!b||!FB)return;e.preventDefault();e.stopPropagation();
+  if(b.hasAttribute('data-fw')){const f=FB.beiWeiter;if(f)f()}else{const f=FB.beiSkip;ZEinfuehrung.aus();fuehrAus();if(f)f()}},true);
 const BP_SATZ={'2-2':'Wie in Stufe 1, nur jetzt ohne Pizza. Multipliziere Zähler und Nenner mit der gleichen Zahl.',
   '3-2':'Wie beim Addieren bleibt auch beim Subtrahieren der Nenner gleich. Nur der Zähler verändert sich.',
   '3-4':'Bring beide Brüche auf den gleichen Nenner und subtrahiere dann die Zähler.'};

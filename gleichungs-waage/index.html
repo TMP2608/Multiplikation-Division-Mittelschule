@@ -123,7 +123,56 @@ button:active:not(:disabled){transform:translateY(2px)}
 .flug{position:fixed;width:30px;height:32px;pointer-events:none;z-index:50}
 @media (prefers-reduced-motion:reduce){.bew{transition:none}}
 [data-pe-bewegung="wenig"] .bew{transition:none}
-.nurleser{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.nurleser{position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* Einführung (0.16.0): fester Platz für das Monster, alles auf eine Bildschirmhöhe */
+.wrap:has(>.ei){height:100vh;height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.ei{flex:1;min-height:0;display:grid;gap:8px;grid-template-columns:minmax(0,1fr);grid-template-rows:176px minmax(0,1fr) auto auto;grid-template-areas:"platz" "bild" "akt" "seite"}
+.ei-platz{grid-area:platz}.ei .bild{grid-area:bild;min-height:0;overflow:hidden}.ei .bild svg{width:100%;height:100%}.ei .seite{grid-area:seite;min-height:0}
+.ei-akt{grid-area:akt;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}.ei-akt:empty{display:none}
+.ei .heft{flex:1;min-height:128px}.ei .zeilen .ei-ergebnis{font-weight:900;background:#fbe7bd}
+.ei .tasten{grid-template-columns:repeat(6,1fr)}.ei .tasten span{display:none}.ei .tasten .ok{grid-column:auto}
+.ei button:disabled,.spielfeld button:disabled{opacity:.3;cursor:default;box-shadow:none}
+@media (min-width:700px) and (orientation:landscape){
+ .ei{grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);grid-template-rows:150px minmax(0,1fr) 112px;grid-template-areas:"platz seite" "bild seite" "akt seite"}
+ .ei-akt:empty{display:flex}
+ .ei .tasten{grid-template-columns:repeat(3,1fr)}.ei .tasten span{display:block}.ei .tasten .ok{grid-column:1/-1}
+}
+@media (orientation:landscape) and (max-height:599px){
+ .wrap:has(>.ei){gap:4px}
+ .ei{gap:5px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:118px minmax(0,1fr) auto;grid-template-areas:"platz seite" "bild seite" "akt seite"}
+ .ei-akt:empty{display:none}.ei .heft{min-height:0}.ei .zeilen{line-height:32px}
+ .ei .tasten{grid-template-columns:repeat(6,1fr)}.ei .tasten span{display:none}.ei .tasten .ok{grid-column:auto}
+ #ze-guide .ze-bub{font-size:13.5px!important;line-height:1.3;padding:5px 10px 34px;min-height:0;border-radius:16px}#ze-guide .ze-mon{width:54px;height:54px}
+}
+@media (max-width:480px){.ei{grid-template-rows:200px minmax(0,1fr) auto auto}}
+/* kleines Handy hochkant: flacher, damit die Waage groß genug bleibt */
+@media (orientation:portrait) and (max-height:740px){
+ .ei{gap:5px;grid-template-rows:168px minmax(0,1fr) auto auto}.ei .heft{min-height:0;padding-top:0;padding-bottom:0}.ei .zeilen{line-height:30px;font-size:19px}
+ .ei .seite{padding:5px;gap:4px}.ei .tasten{gap:4px}.ei .tasten button{min-height:44px;font-size:22px}.ei .korb svg{height:34px}
+ #ze-guide .ze-bub{font-size:14px!important;padding:8px 10px 36px;min-height:0}#ze-guide .ze-mon{width:52px;height:52px}
+}
+@media (orientation:landscape) and (max-height:599px) and (max-width:760px){
+ .ei{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}#ze-guide .ze-mon{width:40px;height:40px}#ze-guide .ze-bub{font-size:13px!important}
+}
+/* Spielbildschirm: immer genau eine Bildschirmhöhe (0.16.0) */
+.wrap:has(>.spielfeld){height:100vh;height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;overflow:hidden;padding-bottom:6px}
+.wrap>.spielfeld,.wrap>.spielfeld.eingabe,.wrap>.spielfeld.ohnebild{flex:1;height:auto;min-height:0}
+@media (orientation:portrait){
+ .wrap>.spielfeld{gap:6px;grid-template-rows:auto minmax(0,1fr) auto auto auto auto}
+ .wrap>.spielfeld.eingabe{grid-template-rows:auto auto auto auto minmax(0,1fr) auto}
+ .wrap>.spielfeld.ohnebild{grid-template-rows:auto auto auto auto minmax(0,1fr)}
+ .spielfeld .bild{min-height:0;overflow:hidden}.spielfeld .bild svg{height:100%}
+ .spielfeld .seite{min-height:0;padding:6px;gap:5px}.spielfeld .heft{min-height:96px;max-height:200px;padding-top:2px;padding-bottom:2px}
+ .spielfeld .zeilen{line-height:32px}
+ .spielfeld .tasten{grid-template-columns:repeat(6,1fr);gap:5px}.spielfeld .tasten button{min-height:46px;font-size:23px}.spielfeld .tasten span{display:none}.spielfeld .tasten .ok{grid-column:auto}
+ .spielfeld .aktion{min-height:0}.spielfeld .aktion:empty{display:none}.spielfeld .auftrag{min-height:40px}.spielfeld .monster{min-height:0}.spielfeld .monster.still{display:none}
+ .spielfeld.ohnebild .seite{align-self:start}
+}
+@media (orientation:portrait) and (max-height:740px){
+ .spielfeld .heft{min-height:80px;max-height:104px}.spielfeld .zeilen{line-height:28px;font-size:19px}.spielfeld .tasten button{min-height:44px}
+ .spielfeld .aufgabe{min-height:40px}.spielfeld .auftrag .t1{font-size:17px}.spielfeld .korb svg{height:32px}
+}
+html.ze-an #app .monster .mon{visibility:hidden}
 html.ze-an #app .auftrag,html.ze-an #app .monster .blase{visibility:hidden}
 </style>
 </head>

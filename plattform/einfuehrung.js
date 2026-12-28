@@ -1,6 +1,6 @@
 /* =========================================================================
    Zahlorama – Einführung mit dem eigenen Monster (gemeinsamer Baustein, ZEinfuehrung)
-   Datei: plattform/einfuehrung.js · Version 1.1.0 (27.12.2026: nur beim ersten Mal – laden/gesehen/merken/erstesMal, satz(), Hilfe nach 3 Fehlern – antwort(); 1.0.1: Monster mit ganzer Kulisse)
+   Datei: plattform/einfuehrung.js · Version 1.2.0 (28.12.2026: platz – eigener freier Platz für die Blase; 1.1.0, 27.12.2026: nur beim ersten Mal – laden/gesehen/merken/erstesMal, satz(), Hilfe nach 3 Fehlern – antwort(); 1.0.1: Monster mit ganzer Kulisse)
 
    Entscheidung 26.12.2026 (Tobias, Variante A): Alle Spiele führen so ein wie das Kontospiel 1.21.
    Herausgelöst aus kontospiel/index.html (guideZeigen, guideLage …).
@@ -20,6 +20,7 @@
        beiWeiter, beiSkip, // Rückrufe
        meiden,             // [[Element|Auswahl|Funktion, Gewicht]] – Stellen, die die Blase nicht verdecken soll
        auch,               // [Element|Auswahl|Funktion] – weitere Stellen, die hell bleiben (optional)
+       platz,              // Element|Auswahl: freigehaltene Fläche im Spiel. Die Blase sitzt nur dort und verdeckt nichts (optional)
        sprechen            // eigene Vorlese-Aufbereitung (text, element → gesprochener Text) – optional
      })
      ZEinfuehrung.fehler(text[, 'hinweis'])   // rote Zeile in der Blase (leer = weg); 'hinweis' = dunkelgrau statt rot
@@ -181,6 +182,13 @@
     (fx(O.auch) || []).forEach(a => { let e = fx(a); if (typeof e === 'string') { try { e = document.querySelectorAll(e); } catch (x) { e = null; } }
       if (e) (e.nodeType === 1 ? [e] : [...e]).forEach(x => { if (x !== el && sichtbar(x)) { const q = x.getBoundingClientRect(); if (q.width && q.height) auch.push({ x: q.left - P, y: q.top - P, w: q.width + 2 * P, h: q.height + 2 * P }); } }); });
     abdunkeln(ziel, auch, !!r);
+    const pe = O.platz ? element(O.platz) : null, pq = pe && pe.getClientRects().length ? pe.getBoundingClientRect() : null;
+    wrap.style.width = pq ? Math.min(pq.width, 660) + 'px' : '';
+    if (pq) {   // fester Platz: nicht suchen
+      const x = Math.round(pq.left + (pq.width - wrap.offsetWidth) / 2), y = Math.round(pq.top + Math.max(0, (pq.height - wrap.offsetHeight) / 2)), neu = x + ',' + y;
+      if (neu !== lageAlt) { lageAlt = neu; wrap.style.left = x + 'px'; wrap.style.top = y + 'px'; }
+      return;
+    }
     const ww = wrap.offsetWidth, wh = wrap.offsetHeight, M = 12;
     const av = [];
     const rect = e => { if (!e || !sichtbar(e)) return null; const q = e.getBoundingClientRect(); return q.width && q.height ? q : null; };
@@ -263,6 +271,6 @@
   }
   const serieZuruecksetzen = () => { serie = 0; };
 
-  window.ZEinfuehrung = { version: '1.1.0', zeigen, aus, fehler, lage, aktiv: () => !!O, fertig: () => fertig,
+  window.ZEinfuehrung = { version: '1.2.0', zeigen, aus, fehler, lage, aktiv: () => !!O, fertig: () => fertig,
     laden, gesehen, merken, erstesMal, satz, antwort, serieZuruecksetzen, NOCHMAL: "Zeig's mir nochmal" };
 })();

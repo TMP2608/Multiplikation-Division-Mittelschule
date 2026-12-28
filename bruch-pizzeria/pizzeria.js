@@ -8,8 +8,7 @@
   const $ = id => document.getElementById(id);
   const BP = () => window.BP;
   const MP = () => window.MonsterProfil || null;
-  const R = () => window.PZRaum;
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const heute = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 
   /* ---------- Werte (alle an einer Stelle, nach den ersten Wochen mit echten Daten prüfen) ---------- */
@@ -18,15 +17,8 @@
   const GAESTE_STD = 8;
   const AUSBAU = [
     { id: 'garten', n: 'Garten mit Spielecke', text: 'Kräuterbeete, Rutsche und Bank. Dazu Platz für eigene Deko.', p: 2000, e: '🌻' },
-    { id: 'terrasse', n: 'Terrasse', text: 'Ein Holzdeck über die ganze Vorderseite, mit Geländer und Lichterkette.', p: 3000, e: '☂️' },
-    { id: 'raum2', n: '2. Gastraum', text: 'Ein neuer Raum hinten links. Die Pizzeria wird fast doppelt so groß.', p: 5000, e: '🚪' }
+    { id: 'terrasse', n: 'Terrasse', text: 'Mit Blick über die Dächer auf die Weinberge.', p: 3000, e: '☂️' }
   ];
-  const RAUM_WARE = [
-    { id: 'boden:holz', n: 'Holzboden', p: 0 }, { id: 'boden:terrakotta', n: 'Terrakotta-Fliesen', p: 300 }, { id: 'boden:fliesen', n: 'Blaue Fliesen', p: 400 }, { id: 'boden:schach', n: 'Schachbrett-Boden', p: 600 },
-    { id: 'wand:pfirsich', n: 'Wand Pfirsich', p: 0 }, { id: 'wand:mint', n: 'Wand Mint', p: 300 }, { id: 'wand:himmel', n: 'Wand Himmelblau', p: 400 }, { id: 'wand:rose', n: 'Wand Rosa', p: 400 },
-    { id: 'liefer', n: 'Pizza-Lieferroller', p: 1500, text: 'statt des Tretrollers (nur Aussehen)' }
-  ];
-  const GRUPPEN = [['klein', 'Kleinkram'], ['moebel', 'Möbel'], ['gross', 'Große Stücke'], ['raum', 'Raum'], ['ofen', 'Öfen']];
   /* Pizzeria-Pass: 25 Stufen zu je 30 Punkten. Gegenstände für das Monster aus der gemeinsamen Sammlung,
      Deko für die Pizzeria (gibt es nur hier) und Pizza-Coins. Hat das Kind den Gegenstand schon, gibt es Pizza-Coins. */
   const PASS_LISTE = [
@@ -42,7 +34,7 @@
 
   /* ---------- Stand ---------- */
   function leer() {
-    return { v: 1, t: 0, ei: null, own: {}, raum: { boden: 'holz', wand: 'pfirsich' }, ausbau: {}, liefer: false, pp: 0, pz: 0, sd: { d: '', n: 0 }, sch: 0, ufo: '', gr: {}, gl: {}, fk: {}, gast: 0, sb: '' };
+    return { v: 1, t: 0, ei: null, own: {}, raum: { boden: 'holz', wand: 'pfirsich' }, ausbau: {}, liefer: false, pp: 0, pz: 0, sd: { d: '', n: 0 }, sch: 0, ufo: '', gr: {}, gl: {}, fk: {}, gast: 0, sb: '', vorn: null };
   }
   let PR = leer(), mpAn = false, geladenFuer = null;
   const code = () => (BP() && BP().kindJetzt().code) || '';
@@ -62,6 +54,12 @@
     Object.keys(o.ausbau || {}).forEach(k => { if (o.ausbau[k]) n.ausbau[k] = o.ausbau[k]; });
     n.pp = Math.max(n.pp || 0, o.pp || 0); n.pz = Math.max(n.pz || 0, o.pz || 0); n.sch = Math.max(n.sch || 0, o.sch || 0); n.liefer = !!(n.liefer || o.liefer);
     if (o.sd && n.sd && o.sd.d === n.sd.d) n.sd.n = Math.max(n.sd.n, o.sd.n);
+    /* Pizzeria von vorn: Aufstellung vom neueren Stand, Gekauftes, Stufen und Farben gehen nie verloren */
+    if (!n.vorn && o.vorn) n.vorn = JSON.parse(JSON.stringify(o.vorn));
+    else if (n.vorn && o.vorn) {
+      ['besitz', 'stufe', 'farben'].forEach(k => { n.vorn[k] = n.vorn[k] || {}; Object.keys(o.vorn[k] || {}).forEach(x => { n.vorn[k][x] = Math.max(+n.vorn[k][x] || 0, +o.vorn[k][x] || 0); }); });
+      n.vorn.nr = Math.max(n.vorn.nr || 0, o.vorn.nr || 0);
+    }
     return n;
   }
   async function start() {
@@ -120,7 +118,7 @@
     if (PR.pp >= PASS.STUFEN * PASS.PUNKTE) {
       const b = Math.floor((PR.pp - PASS.STUFEN * PASS.PUNKTE) / PASS.BONUS_PUNKTE);
       while ((PR.pb || 0) < b) { PR.pb = (PR.pb || 0) + 1; gib(PASS.BONUS_COINS, 'Pizzeria-Pass Bonus ' + PR.pb, 'pass-bonus-' + PR.pb); neu.push('+' + PASS.BONUS_COINS + ' Pizza-Coins (Bonus-Stufe ' + PR.pb + ')');
-        if (PR.pb === BONUS_ENDE.stufe) { if (mpAn && !besitzt(BONUS_ENDE.item)) { try { MP().gib(BONUS_ENDE.item, 'Pizzeria-Pass'); } catch (e) { /* weiter */ } } PR.own[BONUS_ENDE.deko] = (PR.own[BONUS_ENDE.deko] || 0) + 1; neu.push(BONUS_ENDE.n + ' für dein Monster und ' + BONUS_ENDE.n2 + ' für deine Pizzeria!'); } }
+        if (PR.pb === BONUS_ENDE.stufe) { if (mpAn && !besitzt(BONUS_ENDE.item)) { try { MP().gib(BONUS_ENDE.item, 'Pizzeria-Pass'); } catch (e) { /* weiter */ } } PR.own[BONUS_ENDE.deko] = (PR.own[BONUS_ENDE.deko] || 0) + 1; neu.push(BONUS_ENDE.n + ' für dein Monster und ' + BONUS_ENDE.n2 + ' für deine Pizzeria! Tippe beim Einrichten auf deinen Ofen.'); } }
     }
     speichern(); return neu;
   }
@@ -131,14 +129,15 @@
       else if (mpAn) { gib(PASS.DOPPELT_COINS, 'Pizzeria-Pass Stufe ' + (i + 1), 'pass-' + (i + 1)); t.push(B.n + ' (hast du schon: +' + PASS.DOPPELT_COINS + ' Pizza-Coins)'); }
       else t.push(B.n + ' (gibt es, wenn du angemeldet bist)');
     }
-    if (B.deko) { PR.own[B.deko] = (PR.own[B.deko] || 0) + 1; t.push(B.n + ' für deine Pizzeria (im Lager)'); }
-    if (B.deko2) { PR.own[B.deko2] = (PR.own[B.deko2] || 0) + 1; t.push(B.n2 + ' für deine Pizzeria (im Lager)'); }
+    if (B.deko) { PR.own[B.deko] = (PR.own[B.deko] || 0) + 1; vornGib(B.deko); t.push(B.n + ' für deine Pizzeria (bei „Meine Sachen“ im Laden)'); }
+    if (B.deko2) { PR.own[B.deko2] = (PR.own[B.deko2] || 0) + 1; vornGib(B.deko2); t.push(B.n2 + ' für deine Pizzeria (bei „Meine Sachen“ im Laden)'); }
     if (B.c) { gib(B.c, 'Pizzeria-Pass Stufe ' + (i + 1), 'pass-c-' + (i + 1)); t.push('+' + B.c + ' Pizza-Coins'); }
     return 'Pass-Stufe ' + (i + 1) + ': ' + t.join(', ');
   }
 
   /* ---------- Was ist schon da? ---------- */
-  const OEFEN = () => 1 + (PR.own.ofen2 ? 1 : 0) + (PR.own.ofen3 ? 1 : 0);
+  const V = () => window.PZVorn;
+  const OEFEN = () => (PR.vorn && PR.vorn.stufe && PR.vorn.stufe.ofen) || 1;
   const schichtenHeute = () => PR.sd && PR.sd.d === heute() ? PR.sd.n : 0;
   const TESTKIND = () => !!(window.ZTest && ZTest.jetzt());   // Testkind: keine Tagesgrenze, Pizzeria immer offen
   const schichtenFrei = () => TESTKIND() ? 99 : Math.max(0, OEFEN() - schichtenHeute());
@@ -146,58 +145,48 @@
   const pizzeriaAus = () => { if (TESTKIND()) return false; const v = (BP() && BP().vgRoh && BP().vgRoh()) || {}; return v.pizzeria === 'aus'; };
   const stufenFuerSchicht = () => (BP() ? BP().geschaffteStufen() : []);
 
-  /* ---------- Raum (Raster, feste Teile, Ansicht) ---------- */
-  function geo() {
-    const A = PR.ausbau, gross = !!(A.raum2 || A.terrasse || A.garten);
-    const vmin = A.raum2 ? -7 : 0, nu = (A.terrasse || A.garten) ? 11 : 8, nv = (A.garten ? 16 : 10) - vmin;
-    // Ausschnitt so eng wie möglich um das, was gebaut ist (Pixel relativ zur hinteren Raumecke)
-    const jmax = A.terrasse ? 11.75 : 8, links = Math.min(-380, (vmin - jmax) * 40 - 50), rechts = 770;
-    const oben = Math.min(-220, vmin * 20 - 230), unten = Math.max(432, A.terrasse ? 480 : 432, A.garten ? 570 : 432);
-    return { gross, vmin, nu, nv, ox: -links, oy: -oben, bw: rechts - links, bh: unten - oben };
+  /* ---------- Pizzeria von vorn (28.12.2026): Stand PR.vorn, Ansicht in pizzeria-vorn.js ---------- */
+  /* Alte Pizzeria (schräge Ansicht bis 3.17) einmal übernehmen: Gekauftes, Öfen, Farben und Ausbau bleiben */
+  const ALT_ID = { pflanze: 'pflanze', kaktus: 'kaktus', lampe: 'lampe', kuebel: 'blumen', garderobe: 'garderobe', tisch: 'tisch', tisch4: 'tisch-gross', bank: 'sofa', regal: 'regal', teppich: 'teppich', aquarium: 'aquarium', musikbox: 'jukebox', tafel: 'tafel', kuehlschrank: 'kuehl', kicker: 'kicker', schirm: 'schirm', lichterkette: 'licht', tomate: 'tomate', statue: 'statue', olive: 'olive', uhr: 'standuhr', goldschieber: 'schieber' };
+  const ALT_WAND = { pfirsich: 'pfirsich', mint: 'mintgrau', himmel: 'pastellblau', rose: 'altrosa' };
+  const ALT_BODEN = { holz: 'terrakotta', terrakotta: 'terrakotta', fliesen: 'taubengrau', schach: 'anthrazit' };
+  /* Pass-Deko: alte Namen → neue Gegenstände */
+  const DEKO = { tomate: 'tomate', statue: 'statue', olive: 'olive', uhr: 'standuhr', goldschieber: 'schieber' };
+  function vornBereit() {
+    if (!V()) return false;
+    if (PR.vorn && PR.vorn.mig) { PR.vorn = Object.assign(V().ausfuellen(PR.vorn), { mig: 1 }); return true; }
+    const v = V().leer(), o = PR.own || {};
+    v.dinge = []; v.besitz = {};
+    Object.keys(ALT_ID).forEach(a => { const n = (o[a] || 0) + (a === 'tisch' ? 1 : 0); if (n) v.besitz[ALT_ID[a]] = (v.besitz[ALT_ID[a]] || 0) + n; });
+    Object.keys(o).forEach(id => { const m = /^(wand|boden):(.+)$/.exec(id); if (!m) return; const x = (m[1] === 'wand' ? ALT_WAND : ALT_BODEN)[m[2]]; if (x) v.farben[x] = 1; });
+    v.wand = ALT_WAND[PR.raum && PR.raum.wand] || 'pfirsich'; v.boden = ALT_BODEN[PR.raum && PR.raum.boden] || 'terrakotta'; v.farben[v.wand] = v.farben[v.boden] = 1;
+    v.stufe.ofen = 1 + (o.ofen2 ? 1 : 0) + (o.ofen3 ? 1 : 0);
+    if (PR.liefer) v.stufe.fahrzeug = 2;
+    v.mig = 1; PR.vorn = v;
+    V().aufstellen(v, x => !!PR.ausbau[x]);
+    if (PR.ausbau.raum2) gib(5000, 'Pizzeria: 2. Gastraum gibt es nicht mehr, Coins zurück', 'erstatt-raum2');
+    speichern(); return true;
   }
-  function felder(G) {
-    const A = PR.ausbau, aus = [], ges = [];
-    for (let u = 0; u < G.nu; u++) for (let v = 0; v < G.nv; v++) {
-      const i = v + G.vmin, j = u;
-      const ok = (j < 8 && ((i >= 0 && i < 10) || (A.raum2 && i >= -7 && i < 0))) || (A.terrasse && j >= 8 && j < 11 && i >= G.vmin && i < 10) || (A.garten && i >= 11 && i < 16 && j >= 7 && j < 11);
-      if (!ok) aus.push([u, v]);
-    }
-    // Platz für den Gast vor der Theke, Weg zur Tür, Küche hinter der Theke
-    [[4, 4], [4, 5], [4, 6], [5, 9]].forEach(([j, i]) => ges.push([j, i - G.vmin]));
-    for (let i = 4; i < 7; i++) for (let j = 0; j < 3; j++) ges.push([j, i - G.vmin]);
-    return { aus, ges };
-  }
-  const START = [{ k: 't1', id: 'tisch', i: 0, j: 4, r: 0 }];
-  function festeTeile() {
-    const l = [{ k: 'f-ofen', id: 'ofen', i: 7, j: 0 }, { k: 'f-theke', id: 'theke', i: 4, j: 3 }, { k: 'f-mon', id: 'monster', i: 5, j: 2 }];
-    if (PR.ausbau.raum2) l.push({ k: 'f-pf', id: 'pfeiler', i: -1, j: 0 });
-    if (PR.ausbau.garten) l.push({ k: 'f-beete', id: 'beete', i: 11, j: 7 }, { k: 'f-rutsche', id: 'rutsche', i: 13, j: 7 }, { k: 'f-bank', id: 'bank_g', i: 15, j: 9 });
-    return l.map(x => Object.assign({ r: 0 }, x));
-  }
-  const istFest = k => /^f-/.test(k);
-  const moebel = () => (PR.ei || START);
-  function standFuer(G) { return festeTeile().concat(moebel()).map(x => ({ k: x.k, id: x.id, u: x.j, v: x.i - G.vmin, r: x.r || 0 })); }
-  function zurueck(st, G) { return st.filter(x => !istFest(x.k)).map(x => ({ k: x.k, id: x.id, i: x.v + G.vmin, j: x.u, r: x.r || 0 })); }
-  function szeneC(G, extra) { return Object.assign({ name: name(), boden: PR.raum.boden, wand: PR.raum.wand, ox: G.ox, oy: G.oy, raum2: !!PR.ausbau.raum2, terrasse: !!PR.ausbau.terrasse, garten: !!PR.ausbau.garten, ufoWeg: PR.ufo === heute(), liefer: !!PR.liefer }, extra || {}); }
-  /* Raum in ein Element zeichnen. o: {bearbeiten, gast, beiAenderung, beiAuswahl} */
-  function raumIn(el, o) {
-    o = o || {}; const G = geo(), F = felder(G);
-    R().setzeUrsprung(G.ox, G.oy); const P = R().P, C = szeneC(G);
-    return window.ZEinrichten.neu(el, {
-      bild: '', bw: G.bw, bh: G.bh, B: P(G.vmin, 0), L: P(G.vmin, G.nu), R: P(G.vmin + G.nv, 0), nu: G.nu, nv: G.nv, hoehe: 1, aus: F.aus, gesperrt: F.ges,
-      titel: name(), katalog: R().katalog(!!PR.liefer, monsterHTML('')), stand: standFuer(G),
-      unten: () => R().hintergrund(C), oben: () => R().vorne(C) + R().ufo(C) + (o.gast ? R().gast(C, o.gast) : '') + (o.oben || ''),
-      beiAenderung: o.beiAenderung ? st => o.beiAenderung(zurueck(st, G)) : null, beiAuswahl: o.beiAuswahl || null
-    });
-  }
+  function vornGib(deko) { const id = DEKO[deko]; if (!id || !PR.vorn) return; PR.vorn.besitz[id] = (PR.vorn.besitz[id] || 0) + 1; }
+  const HOST = {
+    stand: () => PR.vorn, speichern: () => speichern(), coins: () => coins(), fmt: n => fmt(n),
+    zahle: (n, grund) => !n || zahle(n, grund), offen: o => !!PR.ausbau[o], gold: () => !!PR.own.goldofen,
+    name: () => name(), monster: () => monsterHTML(''), wackel: () => { const c = document.querySelector('#pzKopf .zr-coins, #pzKopf [class*="coin"]'); if (c && c.animate) c.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 300); },
+    ausbauen: (id, preis, n) => { if (PR.ausbau[id]) return true; if (!zahle(preis, 'Pizzeria-Ausbau: ' + n)) return false; PR.ausbau[id] = Date.now(); speichern(); return true; },
+    schicht: () => {
+      const st = stufenFuerSchicht(), frei = schichtenFrei();
+      if (!st.length) return { kann: false, unter: 'Erst eine Stufe', text: 'Schaffe zuerst eine Stufe. Dann kommen die ersten Gäste in deine Pizzeria!' };
+      if (!frei) return { kann: false, unter: 'Morgen wieder', text: 'Für heute ist geschlossen. Morgen geht\'s weiter! Üben in den Stufen geht immer.' };
+      return { kann: true, unter: TESTKIND() ? '' : frei === 1 ? 'Heute noch 1' : 'Heute noch ' + frei };
+    },
+    schichtStart: () => schichtStarten(), fertig: () => { KB = null; }
+  };
 
   /* ---------- Ansicht „Deine Pizzeria“ ---------- */
-  let raum = null, edit = false, tab = 'laden', gruppe = 'klein', sichtbar = false;
+  let edit = false, sichtbar = false;
   const offen = () => sichtbar && $('pzView') && !$('pzView').hidden;
   const ICON = {
-    zur: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    stern: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="#f7c948" stroke="#d9a441" stroke-width="1.2"/></svg>',
-    schloss: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>'
+    stern: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="#f7c948" stroke="#d9a441" stroke-width="1.2"/></svg>'
   };
   function kopf() {
     const k = $('pzKopf'); if (!k) return;
@@ -209,130 +198,28 @@
       knoepfe: [{ icon: 'stern', text: 'Pass ' + stufe + ' · ' + p.jetzt + '/' + p.von, attrs: 'data-pz="pass"', aria: 'Pizzeria-Pass öffnen: ' + stufe + ', ' + p.jetzt + ' von ' + p.von }],
       coins: { k: 'pizza', wert: coins() }, fortschritt: p.von ? p.jetzt / p.von : 0 });
   }
-  function oeffnen(mitEdit, mitTab) {
+  function oeffnen(mitEdit) {
     if (pizzeriaAus()) { if (BP()) BP().toast('Deine Lehrkraft hat die Pizzeria gerade geschlossen.'); return; }
-    sichtbar = true; edit = !!mitEdit; if (mitTab) tab = mitTab;
+    sichtbar = true; edit = !!mitEdit;
     ['home', 'seite'].forEach(id => { if ($(id)) $(id).hidden = true; });
     document.body.classList.add('at-pz'); document.body.classList.remove('at-home');
-    $('pzView').hidden = false; scrollTo(0, 0); zeige();
+    $('pzView').hidden = false; scrollTo(0, 0); zeige(true);
   }
-  function schliessen() { sichtbar = false; edit = false; if ($('pzView')) $('pzView').hidden = true; document.body.classList.remove('at-pz'); }
-  function zeige() {
+  function schliessen() { sichtbar = false; edit = false; if (V()) V().zu(); if ($('pzView')) $('pzView').hidden = true; document.body.classList.remove('at-pz'); }
+  function begruessung() {
+    const st = stufenFuerSchicht(), frei = schichtenFrei();
+    if (!st.length) return 'Schaffe zuerst eine Stufe!';
+    if (!frei) return 'Morgen geht\'s weiter!';
+    return 'Heute kommen ' + gaeste() + ' Gäste!';
+  }
+  function zeige(mitGruss) {
     if (!$('pzView')) return;
     kopf();
-    raum = raumIn($('pzRaum'), { beiAenderung: st => { PR.ei = st; speichern(); fuss(); }, beiAuswahl: () => fuss() });
-    raum.bearbeiten(edit);
-    $('pzView').classList.toggle('edit', edit);
-    blase(); fuss();
+    $('pzView').classList.add('vorn');
+    if ($('pzFuss')) $('pzFuss').innerHTML = ''; if ($('pzBlase')) $('pzBlase').hidden = true;
+    if (!vornBereit()) { $('pzRaum').innerHTML = '<p class="pz-klein">Die Pizzeria lädt nicht. Bitte lade die Seite neu.</p>'; return; }
+    V().zeige($('pzRaum'), HOST, { edit, sag: mitGruss ? begruessung() : '' });
   }
-  function blase() {
-    const b = $('pzBlase'); if (!b) return;
-    const st = stufenFuerSchicht(), frei = schichtenFrei();
-    let t = '';
-    if (edit) t = '';
-    else if (!st.length) t = 'Schaffe zuerst eine Stufe. Dann kommen die ersten Gäste in deine Pizzeria!';
-    else if (!frei) t = 'Für heute ist geschlossen. Morgen geht\'s weiter! Üben in den Stufen geht immer.';
-    else t = 'Bereit für die Schicht? Heute kommen ' + gaeste() + ' Gäste!';
-    b.hidden = !t; b.innerHTML = t ? '<p>' + t + '</p>' : '';
-  }
-  function fuss() {
-    const el = $('pzFuss'); if (!el) return;
-    if (!edit) {
-      const st = stufenFuerSchicht(), frei = schichtenFrei(), kann = st.length && frei;
-      const sub = !st.length ? 'Erst eine Stufe schaffen' : frei ? (frei === 1 ? 'Heute noch 1 Schicht' : 'Heute noch ' + frei + ' Schichten') : 'Morgen wieder';
-      el.innerHTML = '<button class="pz-gross" data-pz="schicht"' + (kann ? '' : ' disabled') + '>🍕 Schicht starten<small>' + sub + '</small></button>'
-        + '<button class="pz-k2" data-pz="einrichten">🪑 Einrichten</button><button class="pz-k2" data-pz="laden">🛒 Laden</button><button class="pz-k2" data-pz="pass">⭐ Pass</button>';
-      return;
-    }
-    const inf = raum ? raum.info() : { modus: 'nichts' }, K = R().KAT;
-    let wz = '';
-    const nm = id => (K[id] && K[id].n) || id;
-    if (inf.modus === 'neu' || inf.modus === 'verschieben') wz = '<div class="pz-wz"><p><b>' + esc(nm(inf.id)) + '</b>: Tippe auf ein grünes Feld' + (inf.passt ? '' : ' (hier ist kein Platz)') + '.</p><div><button data-pz="drehen">↻ Drehen</button><button data-pz="abbrechen">Abbrechen</button><button class="pri" data-pz="abstellen"' + (inf.passt ? '' : ' disabled') + '>✓ Hier hinstellen</button></div></div>';
-    else if (inf.modus === 'gewaehlt') wz = '<div class="pz-wz"><p><b>' + esc(nm(inf.id)) + '</b></p><div><button data-pz="verschieben">✥ Verschieben</button><button data-pz="drehen">↻ Drehen</button><button data-pz="weg">📦 Ins Lager</button></div></div>';
-    else wz = '<div class="pz-wz leer"><p>Tippe auf ein Möbelstück, um es zu verschieben, zu drehen oder ins Lager zu räumen.</p></div>';
-    const tabs = [['laden', 'Laden'], ['lager', 'Lager (' + lagerListe().reduce((s, x) => s + x[1], 0) + ')'], ['ausbau', '🏗️ Ausbau']];
-    let inhalt = '';
-    if (tab === 'laden') {
-      inhalt = '<div class="pz-gr">' + GRUPPEN.map(([g, n]) => '<button data-pz="gruppe" data-v="' + g + '" aria-pressed="' + (gruppe === g) + '">' + n + '</button>').join('') + '</div><div class="pz-waren">'
-        + (gruppe === 'raum' ? RAUM_WARE.map(raumWare).join('') : Object.keys(K).filter(id => K[id].g === gruppe).map(ware).join('')) + '</div>';
-    } else if (tab === 'lager') {
-      const l = lagerListe();
-      inhalt = l.length ? '<div class="pz-waren">' + l.map(([id, n]) => '<div class="pz-ware im"><div class="pz-vs">' + vorschau(id) + '</div><b>' + esc(nm(id)) + '</b><small>' + n + ' im Lager</small><button data-pz="aufstellen" data-v="' + id + '">Aufstellen</button></div>').join('') + '</div>'
-        : '<p class="pz-klein">Dein Lager ist leer. Gekaufte Dinge, die du wegräumst, liegen hier.</p>';
-    } else {
-      inhalt = '<p class="pz-klein">Du wählst selbst, was du zuerst baust. Ein Ausbau bringt mehr Platz zum Einrichten.</p><div class="pz-waren aus">' + AUSBAU.map(a => {
-        const hat = !!PR.ausbau[a.id], kann = coins() >= a.p;
-        return '<div class="pz-ware ausbau' + (hat ? ' hat' : '') + '"><div class="pz-ae">' + a.e + '</div><b>' + a.n + '</b><small>' + a.text + '</small>'
-          + (hat ? '<span class="pz-ok">✓ gebaut</span>' : '<button class="pri" data-pz="ausbau" data-v="' + a.id + '"' + (kann ? '' : ' disabled') + '>' + (kann ? 'Bauen · ' : '') + muenze(18) + fmt(a.p) + (kann ? '' : ' · noch sparen') + '</button>') + '</div>';
-      }).join('') + '</div>';
-    }
-    const pos = el.querySelector('.pz-waren') ? el.querySelector('.pz-waren').scrollLeft : 0;
-    el.innerHTML = '<div class="pz-edit">' + wz + '<div class="pz-tabs" role="tablist">' + tabs.map(([t, n]) => '<button role="tab" data-pz="tab" data-v="' + t + '" aria-selected="' + (tab === t) + '">' + n + '</button>').join('')
-      + '<span class="pz-luecke"></span><button class="pri pz-fertig" data-pz="fertig">✓ Fertig</button></div>' + inhalt + '</div>';
-    const w = el.querySelector('.pz-waren'); if (w) w.scrollLeft = pos;
-  }
-  function ware(id) {
-    const K = R().KAT[id], preis = K.p, kann = coins() >= preis, n = PR.own[id] || 0;
-    const ofenHat = K.ofen && n > 0;
-    return '<div class="pz-ware"><div class="pz-vs">' + vorschau(id) + '</div><b>' + esc(K.n) + '</b>' + (K.ofen ? '<small>+1 Schicht pro Tag</small>' : n ? '<small>' + n + '× gekauft</small>' : '<small>&nbsp;</small>')
-      + (ofenHat ? '<span class="pz-ok">✓ gekauft</span>' : '<button data-pz="kauf" data-v="' + id + '"' + (kann ? '' : ' disabled') + '>' + muenze(18) + fmt(preis) + '</button>') + '</div>';
-  }
-  function raumWare(w) {
-    const [art, wert] = w.id.split(':'), hat = w.id === 'liefer' ? PR.liefer : (w.p === 0 || PR.own[w.id]), aktiv = art === 'boden' ? PR.raum.boden === wert : art === 'wand' ? PR.raum.wand === wert : PR.liefer;
-    const vs = art === 'boden' ? '<svg viewBox="0 0 60 44" aria-hidden="true"><polygon points="30,4 58,18 30,32 2,18" fill="' + R().BODEN[wert][0] + '" stroke="' + R().BODEN[wert][2] + '" stroke-width="2"/><polygon points="30,4 44,11 30,18 16,11" fill="' + R().BODEN[wert][1] + '"/><polygon points="30,18 44,25 30,32 16,25" fill="' + R().BODEN[wert][1] + '"/></svg>'
-      : art === 'wand' ? '<svg viewBox="0 0 60 44" aria-hidden="true"><polygon points="6,10 30,2 30,36 6,42" fill="' + R().WAND[wert][0] + '" stroke="#c98d4a"/><polygon points="30,2 54,10 54,42 30,36" fill="' + R().WAND[wert][2] + '" stroke="#c98d4a"/></svg>'
-        : '<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M8 32 Q24 12 46 20 L50 32Z" fill="#c0392b"/><circle cx="12" cy="36" r="6" fill="#333"/><circle cx="48" cy="36" r="6" fill="#333"/><rect x="6" y="14" width="18" height="12" rx="2" fill="#fff4dc" stroke="#b08a52"/></svg>';
-    let knopf;
-    if (aktiv && hat) knopf = '<span class="pz-ok">✓ ' + (w.id === 'liefer' ? 'gekauft' : 'ist drin') + '</span>';
-    else if (hat) knopf = '<button data-pz="raum" data-v="' + w.id + '">Wählen</button>';
-    else knopf = '<button data-pz="raumkauf" data-v="' + w.id + '"' + (coins() >= w.p ? '' : ' disabled') + '>' + muenze(18) + fmt(w.p) + '</button>';
-    return '<div class="pz-ware"><div class="pz-vs">' + vs + '</div><b>' + esc(w.n) + '</b><small>' + (w.text || '&nbsp;') + '</small>' + knopf + '</div>';
-  }
-  const VS = {};
-  function vorschau(id) {
-    if (VS[id]) return VS[id];
-    const tmp = document.createElement('div'); tmp.style.cssText = 'position:absolute;left:-9999px;top:0;width:600px'; document.body.appendChild(tmp);
-    R().setzeUrsprung(380, 220); const P = R().P;
-    const r = window.ZEinrichten.neu(tmp, { bild: '', bw: 1150, bh: 652, B: P(0, 0), L: P(0, 8), R: P(10, 0), nu: 8, nv: 10, hoehe: 1, katalog: R().katalog(false, ''), stand: [{ k: 'v', id, u: 3, v: 3, r: 0 }] });
-    const g = tmp.querySelector('.ze-it'); let bb = null; try { bb = g.getBBox(); } catch (e) { /* ohne Maße */ }
-    const inner = g ? g.innerHTML : ''; tmp.remove(); void r;
-    const vb = bb && bb.width ? [bb.x - 6, bb.y - 6, bb.width + 12, bb.height + 12].map(x => x.toFixed(0)).join(' ') : '300 250 300 250';
-    return (VS[id] = '<svg viewBox="' + vb + '" aria-hidden="true">' + inner + '</svg>');
-  }
-  const platziert = id => moebel().filter(x => x.id === id).length;
-  const lagerListe = () => Object.keys(R().KAT).map(id => [id, Math.max(0, (PR.own[id] || 0) + (id === 'tisch' ? 1 : 0) - platziert(id))]).filter(x => x[1] > 0);
-  function kaufen(id) {
-    const K = R().KAT[id]; if (!K || !K.p) return;
-    if (!zahle(K.p, 'Pizzeria: ' + K.n)) { BP().toast('Dafür fehlen dir noch Pizza-Coins.'); return; }
-    PR.own[id] = (PR.own[id] || 0) + 1; speichern();
-    if (K.ofen) BP().toast('Neuer Ofen! Jetzt kannst du jeden Tag eine Schicht mehr machen.');
-    if (!raum.neu(id)) BP().toast('Gerade ist kein Platz frei. Es liegt im Lager, bis du Platz schaffst.');
-    fuss(); kopf();
-  }
-  function aufstellen(id) { if (!raum.neu(id)) BP().toast('Gerade ist kein Platz frei. Räume erst etwas ins Lager.'); fuss(); }
-  function raumKauf(wid) {
-    const w = RAUM_WARE.find(x => x.id === wid); if (!w) return;
-    if (w.p && !zahle(w.p, 'Pizzeria: ' + w.n)) { BP().toast('Dafür fehlen dir noch Pizza-Coins.'); return; }
-    if (wid === 'liefer') PR.liefer = true; else { PR.own[wid] = 1; raumWahl(wid); return; }
-    speichern(); zeige();
-  }
-  function raumWahl(wid) { const [art, wert] = wid.split(':'); if (art === 'boden') PR.raum.boden = wert; if (art === 'wand') PR.raum.wand = wert; speichern(); zeige(); }
-  function ausbauen(id) {
-    const a = AUSBAU.find(x => x.id === id); if (!a || PR.ausbau[id]) return;
-    if (!zahle(a.p, 'Pizzeria-Ausbau: ' + a.n)) { BP().toast('Dafür fehlen dir noch Pizza-Coins.'); return; }
-    PR.ausbau[id] = Date.now(); speichern(); zeige(); BP().toast(a.n + ' ist fertig gebaut!');
-  }
-
-  /* ---------- Ufo ---------- */
-  function ufoTippen(g) {
-    if (!g || g.classList.contains('flieg')) return;
-    const bb = g.getBBox(), cx = bb.x + bb.width / 2, top = bb.y + 20;
-    g.insertAdjacentHTML('afterbegin', '<polygon class="pz-strahl" points="' + (cx - 14) + ',' + top + ' ' + (cx + 14) + ',' + top + ' ' + (cx + 46) + ',' + (bb.y + bb.height) + ' ' + (cx - 46) + ',' + (bb.y + bb.height) + '" fill="#fff6a8" opacity=".55"/>'
-      + '<g class="pz-hoch" transform="translate(' + cx + ',' + (bb.y + bb.height - 10) + ')"><g class="pz-hoch-i"><circle r="14" fill="#d99a4e"/><circle r="11" fill="#e8553f"/><circle r="9" fill="#ffd77a"/><circle cx="-3" cy="-2" r="2" fill="#a8262f"/><circle cx="3" cy="2" r="2" fill="#a8262f"/></g></g>');
-    g.classList.add('flieg');
-    setTimeout(() => { PR.ufo = heute(); speichern(); if (offen()) zeige(); }, 2600);
-  }
-
   /* ---------- Pass-Fenster ---------- */
   function passZeigen() {
     const ov = $('pzOv'); const s = passStufe(), p = passText();
@@ -358,36 +245,63 @@
       if (B.item && /^(head|body|hand|pet|pattern|color|eyes|mouth|face):/.test(B.item) && typeof monsterSVG === 'function' && typeof COS_IDX !== 'undefined' && COS_IDX[B.item] != null) {
         const slot = B.item.split(':')[0], look = {}; look[slot] = COS_IDX[B.item];
         h = monsterSVG({ look, level: 1, cls: 'pz-pmon' });
-      } else if (B.deko) h = vorschau(B.deko);
+      } else if (B.deko) h = '<img src="' + (V() ? V().B : 'bilder/vorn/') + (B.deko === 'goldofen' ? 'ofen-gold' : DEKO[B.deko] || B.deko) + '.webp" alt="" style="max-height:74px;max-width:110px">';
       else if (!B.item) h = muenze(34);
     } catch (e) { h = ''; }
     return (PB[key] = h || (B.e || ''));
   }
-  function ovZu() { const ov = $('pzOv'); ov.hidden = true; ov.innerHTML = ''; }
+  function ovZu() { const ov = $('pzOv'); ov.hidden = true; ov.innerHTML = ''; if (planWartet) { planWartet = null; alien = null; } }
 
   /* ---------- Schicht ---------- */
   /* Aufgaben: Gäste aus geschafften Stufen. Je Stufe 3 Schwierigkeitsgrade (Nenner bis 4 / bis 8 / alle der Lehrkraft):
      3 Gäste dieser Stufe hintereinander sofort richtig → nächster Grad, 2 Fehler → einen Grad zurück. */
   function nennerFuer(key, nen) { const g = PR.gr[key] || 1, lim = g === 1 ? 4 : g === 2 ? 8 : 99; const l = nen.filter(n => n <= lim); return l.length >= 2 ? l : nen.slice(0, Math.max(2, Math.min(nen.length, 3))); }
+  /* Besuch aus dem All (28.12.2026, statt des einzelnen Ufo-Gasts): in 5 % der Schichten kommt ein Alien-Monsterchen,
+     mit dem Ufo als Deko draußen in 15 %. Dann zahlen alle Gäste dieser Schicht doppelt. Das Alien wird aus Monster-Teilen gebaut. */
+  const ALIEN = { BASIS: 0.05, MIT_UFO: 0.15 };
+  let alien = null, planWartet = null;
+  function alienSVG() {
+    try {
+      if (typeof monsterSVG !== 'function' || typeof COS_IDX === 'undefined') return '👽';
+      const z = l => l[Math.floor(Math.random() * l.length)], look = {};
+      const teil = (slot, l) => { const i = COS_IDX[slot + ':' + z(l)]; if (i != null) look[slot] = i; };
+      teil('color', ['gruen', 'lila', 'galaxie', 'gift', 'kosmos', 'tuerkis', 'smaragd', 'mint']);
+      teil('eyes', ['zyklop', 'drei', 'stern', 'spirale', 'laser']);
+      teil('head', ['antennen', 'raumschiffhelm', 'astronaut', 'antennen']);
+      teil('mouth', ['laecheln', 'breit', 'zunge', 'o', 'monster']);
+      if (Math.random() < 0.5) teil('body', ['raumanzug', 'astroshirt']);
+      return monsterSVG({ look, level: 1, cls: 'pz-alien' });
+    } catch (e) { return '👽'; }
+  }
+  const hatUfo = () => !!(PR.vorn && PR.vorn.dinge.some(d => d.id === 'ufo'));
   function schichtStarten() {
-    const st = stufenFuerSchicht(); if (!st.length || !schichtenFrei()) { fuss(); return; }
-    const n = gaeste(), ufoNr = Math.random() < 0.1 && PR.sch >= 1 ? Math.floor(Math.random() * n) : -1;
+    const st = stufenFuerSchicht(); if (!st.length || !schichtenFrei()) return;
+    const n = gaeste();
     let zuletzt = null; const plan = [];
     for (let k = 0; k < n; k++) {
       let pool = st.filter(x => !zuletzt || x[0] + '-' + x[1] !== zuletzt); if (!pool.length) pool = st;
       const w = pool[Math.floor(Math.random() * pool.length)]; zuletzt = w[0] + '-' + w[1];
-      plan.push({ b: w[0], s: w[1], ufo: k === ufoNr });
+      plan.push({ b: w[0], s: w[1] });
     }
-    schliessen();
-    BP().schichtStarten(plan, { nennerFuer, coins: 0 });
+    alien = Math.random() < (hatUfo() ? ALIEN.MIT_UFO : ALIEN.BASIS) ? alienSVG() : null;
+    if (!alien) { schliessen(); BP().schichtStarten(plan, { nennerFuer, coins: 0 }); return; }
+    planWartet = plan;
+    const ov = $('pzOv');
+    ov.innerHTML = '<div class="pz-fenster pz-abr" role="dialog" aria-modal="true" aria-labelledby="pzAlienT"><h2 class="band" id="pzAlienT">Besuch aus dem All!</h2>'
+      + '<div class="pz-alien-bild">' + alien + '</div><p class="pz-gross-t">Heute zahlen alle Gäste doppelt!</p>'
+      + '<div class="pz-row"><button class="pz-gross klein" data-pz="alienlos">Los geht\'s ▶</button></div></div>';
+    ov.hidden = false; ov.querySelector('[data-pz="alienlos"]').focus();
   }
+  function alienLos() { const plan = planWartet; planWartet = null; ovZu(); if (!plan) return; schliessen(); BP().schichtStarten(plan, { nennerFuer, coins: 0 }); }
   /* Eine Aufgabe ist fertig (aus index.html). Gibt die Pizza-Coins zurück. */
   function aufgabeFertig(e, t, a, S) {
     const sofort = !!a.punkt, key = t.b + '-' + t.s;
     let n = 0;
     if (S && S.schicht) {
       n = sofort ? COIN.GAST_SOFORT : COIN.GAST_FEHLER; if (t.ufo) n *= COIN.UFO_FAKTOR;
-      n = gib(n, t.ufo ? 'Ufo-Gast in der Schicht' : 'Gast in der Schicht'); S.pzCoins = (S.pzCoins || 0) + n;
+      if (PR.vorn && V()) n = Math.round(n * V().faktor(PR.vorn));   // bessere Theke, Schild, Lieferfahrzeug: +5 % je Stufe
+      if (alien) n *= 2;   // Besuch aus dem All: doppelte Coins
+      n = gib(n, alien ? 'Gast in der Schicht (Alien-Besuch: doppelt)' : t.ufo ? 'Ufo-Gast in der Schicht' : 'Gast in der Schicht'); S.pzCoins = (S.pzCoins || 0) + n;
       const gl = PR.gl[key] = PR.gl[key] || { a: 0, f: 0 }, alt = PR.gr[key] || 1;
       if (sofort) { gl.a++; gl.f = 0; if (gl.a >= 3) { gl.a = 0; PR.gr[key] = Math.min(3, alt + 1); } }
       else { gl.a = 0; gl.f++; if (gl.f >= 2) { gl.f = 0; PR.gr[key] = Math.max(1, alt - 1); } }
@@ -400,12 +314,10 @@
   function bezahlen(t, n, weiter) {
     const ov = $('pzBez'); if (!ov) { weiter(); return; }
     const liefer = t.b === 5;
-    ov.innerHTML = '<div class="pz-bez-in"><div class="pz-bez-raum" id="pzBezRaum"></div><div class="pz-bez-t">' + (liefer ? '🛵 Das Monster liefert die Pizza aus. ' : t.ufo ? '🛸 Der Ufo-Gast ist begeistert! ' : 'Das Monster backt die Pizza. ') + '<b>+' + n + '</b> ' + muenze(24) + '</div>'
+    ov.innerHTML = '<div class="pz-bez-in"><div class="pz-bez-raum" id="pzBezRaum"></div><div class="pz-bez-t">' + (liefer ? '🛵 Das Monster liefert die Pizza aus. ' : t.ufo ? '🛸 Der Ufo-Gast ist begeistert! ' : 'Das Monster backt die Pizza. ') + (alien ? '👽 Doppelt! ' : '') + '<b>+' + n + '</b> ' + muenze(24) + '</div>'
       + '<button class="pz-gross klein" id="pzBezWeiter">Nächster Gast ▶</button></div>';
     ov.hidden = false;
-    const C = { karton: true, ufo: !!t.ufo, farbe: ['#2fb389', '#e4572e', '#2f6fd0', '#8e5bd6', '#f2b134'][Math.floor(Math.random() * 5)] };
-    const coinsSvg = () => { const G = geo(); R().setzeUrsprung(G.ox, G.oy); const p = R().P(5.4, 4.6, 0); return '<g class="pz-coinflug">' + [[-58, -178, 1], [-14, -214, .8], [30, -190, .7]].map(([dx, dy, sc]) => '<g transform="translate(' + (p[0] + dx) + ',' + (p[1] + dy) + ') scale(' + sc + ')"><circle r="22" fill="#f97316" stroke="#9a3412" stroke-width="3"/><path d="M0 -13 L12 10 Q0 16 -12 10Z" fill="#ffd36b" stroke="#7c2d12" stroke-width="2"/></g>').join('') + '<g transform="translate(' + (p[0] + 70) + ',' + (p[1] - 240) + ')"><rect x="-44" y="-24" width="88" height="44" rx="22" fill="#1f8a43"/><text y="9" text-anchor="middle" font-size="24" font-weight="900" fill="#fff" font-family="sans-serif">+' + n + '</text></g></g>'; };
-    raumIn($('pzBezRaum'), { gast: liefer ? null : C, oben: coinsSvg() });
+    try { if (vornBereit()) V().bild($('pzBezRaum'), HOST, { ort: liefer && PR.ausbau.garten ? 'garten' : 'gastraum', gaeste: !liefer, plus: n, alien: liefer ? '' : alien }); } catch (e) { /* ohne Bild */ }
     let fertig = false; const los = () => { if (fertig) return; fertig = true; ov.hidden = true; ov.innerHTML = ''; weiter(); };
     $('pzBezWeiter').onclick = los; $('pzBezWeiter').focus();
     setTimeout(los, 2600);
@@ -417,7 +329,7 @@
     const bonus = sterne ? gib(COIN.BONUS[sterne - 1], 'Schicht-Bonus (' + sterne + ' Sterne)') : 0;
     if (PR.sd.d !== heute()) PR.sd = { d: heute(), n: 0 }; PR.sd.n++; PR.sch = (PR.sch || 0) + 1; speichern();
     const x = xpGeben(sofort);
-    const ufo = S.tasks.some(t => t.ufo);
+    const ufo = S.tasks.some(t => t.ufo), warAlien = !!alien; alien = null;
     const zeile = (l, r) => '<div class="pz-ez"><span>' + l + '</span><b>' + r + '</b></div>';
     const p = passText(), frei = schichtenFrei();
     const sternSvg = an => '<svg viewBox="0 0 24 24" width="66" height="66" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="' + (an ? '#f7c948' : '#efe9dc') + '" stroke="' + (an ? '#d9a441' : '#c9c2b2') + '" stroke-width="1.2"/></svg>';
@@ -425,7 +337,7 @@
     ov.innerHTML = '<div class="pz-fenster pz-abr" role="dialog" aria-modal="true" aria-labelledby="pzAbrT"><h2 class="band" id="pzAbrT">Schicht geschafft!</h2>'
       + '<div class="pz-sterne" aria-label="' + sterne + ' von 3 Sternen">' + [1, 2, 3].map(i => sternSvg(i <= sterne)).join('') + '</div>'
       + '<p class="pz-gross-t">' + n + ' Gäste bedient · ' + sofort + ' sofort richtig</p>'
-      + zeile('Die Gäste haben bezahlt' + (ufo ? ' (🛸 der Ufo-Gast doppelt)' : ''), '+' + fmt(S.pzCoins || 0) + ' ' + muenze(22))
+      + zeile('Die Gäste haben bezahlt' + (warAlien ? ' (👽 Besuch aus dem All: doppelt)' : ufo ? ' (🛸 der Ufo-Gast doppelt)' : ''), '+' + fmt(S.pzCoins || 0) + ' ' + muenze(22))
       + '<p class="pz-klein">Sofort richtig: ' + COIN.GAST_SOFORT + ' Pizza-Coins. Nach Fehler oder Hilfe: ' + COIN.GAST_FEHLER + ' Pizza-Coins.</p>'
       + (bonus ? zeile('Schicht-Bonus (' + sterne + (sterne === 1 ? ' Stern' : ' Sterne') + ')', '+' + fmt(bonus) + ' ' + muenze(22)) : '')
       + (x && x.xp ? zeile('Erfahrung für dein Monster', '+' + x.xp + ' XP') : '')
@@ -453,39 +365,27 @@
   let KB = null;
   function kachelBild() {
     if (KB) return KB;
-    const tmp = document.createElement('div'); tmp.style.cssText = 'position:absolute;left:-9999px;top:0;width:600px'; document.body.appendChild(tmp);
-    try { raumIn(tmp, {}); const s = tmp.querySelector('svg'); const G = geo(); s.setAttribute('viewBox', (G.ox - 360) + ' ' + (G.oy - 150) + ' ' + 900 + ' ' + 560); KB = s.outerHTML; } catch (e) { KB = ''; }
-    tmp.remove(); return KB;
+    return (KB = '<img src="' + (V() ? V().B : 'bilder/vorn/') + 'gastraum.webp" alt="">');
   }
+
 
   /* ---------- Klicks ---------- */
   const AKT = {
     zurueck: () => { schliessen(); BP().goHome(); },
     pass: passZeigen, ovzu: ovZu,
     ovpizzeria: () => { ovZu(); oeffnen(false); }, ovstufen: () => { ovZu(); schliessen(); BP().goHome(); },
-    schicht: schichtStarten,
-    einrichten: () => { edit = true; tab = 'laden'; zeige(); }, laden: () => { edit = true; tab = 'laden'; zeige(); },
-    fertig: () => { if (raum) raum.abbrechen(); edit = false; KB = null; zeige(); },
-    tab: v => { tab = v; if (raum) raum.abbrechen(); fuss(); }, gruppe: v => { gruppe = v; fuss(); },
-    kauf: kaufen, aufstellen, raumkauf: raumKauf, raum: raumWahl, ausbau: ausbauen,
-    drehen: () => { if (raum && !raum.drehen()) BP().toast('Gedreht passt es hier nicht.'); fuss(); },
-    verschieben: () => { if (raum) raum.verschieben(); fuss(); },
-    abstellen: () => { if (raum && !raum.abstellen()) BP().toast('Hier ist kein Platz. Tippe auf ein grünes Feld.'); fuss(); },
-    abbrechen: () => { if (raum) raum.abbrechen(); fuss(); },
-    weg: () => { if (raum) raum.weg(); fuss(); }
+    schicht: schichtStarten, alienlos: alienLos, einrichten: () => oeffnen(true)
   };
   document.addEventListener('click', e => {
-    const u = e.target.closest && e.target.closest('#pzRaum .pz-ufo'); if (u && !edit) { ufoTippen(u); return; }
     const b = e.target.closest && e.target.closest('[data-pz]'); if (!b || b.disabled) return;
     const f = AKT[b.dataset.pz]; if (f) f(b.dataset.v);
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('pzOv') && !$('pzOv').hidden && $('pzOv').querySelector('[data-pz="ovzu"]')) ovZu();
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#pzRaum .pz-ufo')) { e.preventDefault(); ufoTippen(e.target.closest('.pz-ufo')); }
   });
 
   window.BPZ = {
     start, oeffnen, schliessen, offen, kachelHTML, monsterHTML, aufgabeFertig, bezahlen, schichtEnde, rundeEnde, passPunkte,
-    coins, muenze, fmt, gaeste, COIN, PASS, PASS_LISTE, get PR() { return PR; }, set PR(v) { PR = ausfuellen(v); speichern(); }, schichtenFrei, zeige, ufoTippen
+    coins, muenze, fmt, gaeste, COIN, PASS, PASS_LISTE, get PR() { return PR; }, set PR(v) { PR = ausfuellen(v); speichern(); }, schichtenFrei, zeige
   };
 })();
