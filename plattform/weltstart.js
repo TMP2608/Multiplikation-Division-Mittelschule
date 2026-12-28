@@ -23,6 +23,8 @@
               gruppen: [{ zeichen: '+', art: 'plus', name: 'Plus', stufen: ['sicher','offen'] }],   // statt stufen: mehrere Bereiche auf einem Schild,
                                                                  // je Gruppe Rechenzeichen + Kästchen (art: plus = blau, minus = rot, pm = beide)
               farbe: '#b03060',                                  // Farbe des Bereichs (Punkt auf der Karte)
+              marke: { titel: 'Spielplatz', unter: 'Plus und Minus bis 20', farbe: '#e5533d' },   // optional (28.12.2026, Variante A): farbiges Namensschild
+                                                                 // direkt über dem Schild, sagt, was dort passiert; gesperrt grau
               attrs: 'data-h="ber" data-v="1"' }],               // Attribute für den Knopf (das Spiel reagiert darauf)
      tipp: { monster: '<svg…>', text: 'Weiter geht\'s mit …', knopf: { text: 'Los geht\'s', attrs: '…' } },
      knoepfe: '<button …>Merkheft</button>',                     // oben rechts auf dem Bild (HTML)
@@ -65,6 +67,12 @@
       + '.zw-z{font-weight:900;font-size:1.15em;line-height:1;min-width:.7em;text-align:center}.zw-z .zp{color:#1565c0}.zw-z .zm{color:#d32f2f}'
       + '.zw-g .zw-k{flex-wrap:nowrap}'
       + '.zw-u .zw-k{display:inline-flex;margin-left:.4em;vertical-align:-.12em}'
+      // Namensschild über dem Schild (marke, 28.12.2026): farbig, weißer Rand, Name groß, darunter was dort passiert
+      + '.zw-marke{position:absolute;transform:translate(-50%,-100%);margin:0;padding:.28em .85em .34em;box-sizing:border-box;border:max(2px,.14em) solid #fff;border-radius:.6em .6em .3em .3em;background:var(--zw-mf,#e5533d);color:#fff;cursor:pointer;font:inherit;font-weight:900;font-size:max(9px,min(1.55vw,26px));line-height:1.1;text-align:center;white-space:nowrap;box-shadow:0 .25em .6em rgba(0,0,0,.22);transition:transform .15s}'
+      + '.zw-marke small{display:block;font-weight:800;font-size:.68em;margin-top:.08em}'
+      + '.zw-marke:hover{transform:translate(-50%,calc(-100% - 2px))}.zw-marke.zu{filter:grayscale(1);opacity:.85}'
+      + '[data-pe-bewegung="wenig"] .zw-marke{transition:none}[data-pe-bewegung="wenig"] .zw-marke:hover{transform:translate(-50%,-100%)}'
+      + ':root[data-pe-kontrast="hoch"] .zw-marke{background:#000;color:#fff;border-color:#fff}'
       // Knöpfe oben rechts
       + '.zw-knoepfe{position:absolute;top:2.5%;right:1.6%;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}'
       // Monster mit Tipp
@@ -97,6 +105,8 @@
     const aria = x => esc((x.name || x.titel) + '. ' + (x.zu ? (x.zuText || 'Noch gesperrt.') : (x.unter ? x.unter + (x.stufen && x.stufen.length ? '. ' + standText(x.stufen) : '') : (x.gruppen ? x.gruppen.map(g => (g.name || '') + ': ' + standText(g.stufen)).join('. ') : standText(x.stufen)))));
     const schild = x => '<button type="button" class="zw-ort' + (x.zu ? ' zu' : '') + (x.zeile ? ' zeile' : '') + '" ' + (x.attrs || '') + ' style="left:' + pr(x.x, W) + ';top:' + pr(x.y, Hh) + ';width:' + pr(x.w, W) + ';height:' + pr(x.h, Hh) + '" aria-label="' + aria(x) + '">'
       + '<span class="zw-t">' + (x.zu ? SCHLOSS : '') + esc(x.titel) + '</span>' + (x.unter ? '<span class="zw-u">' + esc(x.unter) + kaestchen(x.stufen) + '</span>' : x.gruppen && x.gruppen.length ? gruppenHTML(x.gruppen) : kaestchen(x.stufen)) + '</button>';
+    const marke = x => x.marke ? '<button type="button" class="zw-marke' + (x.zu ? ' zu' : '') + '" ' + (x.attrs || '') + ' tabindex="-1" aria-hidden="true" style="left:' + pr(x.x + x.w / 2, W) + ';top:' + pr(x.y - 4, Hh) + (x.marke.farbe ? ';--zw-mf:' + esc(x.marke.farbe) : '') + '">'
+      + esc(x.marke.titel || '') + (x.marke.unter ? '<small>' + esc(x.marke.unter) + '</small>' : '') + '</button>' : '';
     const t = o.tipp, eigen = !!(t && t.monster == null); if (eigen) t.monster = monster();
     const legende = orte.some(x => (x.stufen && x.stufen.length) || (x.gruppen && x.gruppen.length)) ? '<span class="zw-legende" aria-hidden="true"><span><i></i>offen</span><span><i class="geschafft"></i>geschafft</span><span><i class="sicher"></i>sicher</span><span><i class="zu"></i>gesperrt</span></span>' : '';
     const tipp = t ? '<div class="zw-tipp">' + (t.monster ? '<span class="zw-mon" aria-hidden="true"' + (eigen ? ' data-zw-eigen' : '') + '>' + t.monster + '</span>' : '')
@@ -105,7 +115,7 @@
     return '<section class="zw' + (o.tippBoden ? ' zw-tipp-boden' : '') + '" style="--zw-ar:' + W + '/' + Hh + ';--zw-himmel:' + esc(o.himmel || '#64b7fc') + ';--zw-boden:' + esc(o.boden || '#d5b5a2') + (o.schrift ? ';--zw-s:' + (+o.schrift || 1) : '') + '">'
       + '<div class="zw-buehne"><img class="zw-bild" src="' + esc(o.bild) + '" alt="" draggable="false">'
       + orte.filter(x => x.zu && x.grau).map(x => '<img class="zw-grauobj" src="' + esc(x.grau[0]) + '" alt="" draggable="false" style="left:' + pr(x.grau[1], W) + ';top:' + pr(x.grau[2], Hh) + ';width:' + pr(x.grau[3], W) + ';height:' + pr(x.grau[4], Hh) + '">').join('')
-      + orte.map(schild).join('') + (o.knoepfe ? '<div class="zw-knoepfe">' + o.knoepfe + '</div>' : '') + '</div>'
+      + orte.map(x => marke(x) + schild(x)).join('') + (o.knoepfe ? '<div class="zw-knoepfe">' + o.knoepfe + '</div>' : '') + '</div>'
       + tipp + '</section>';
   }
   // Das eigene Monster des Kindes (wie im Monster-Knopf der Kopfleiste); leer, wenn keins da ist
@@ -122,7 +132,7 @@
       const b = z.querySelector('.zw-buehne'), k = z.querySelector('.zw-knoepfe'), t = z.querySelector('.zw-tipp');
       if (!b) return;
       z.style.overflow = ''; b.style.marginTop = b.style.marginBottom = ''; if (k) k.style.top = '';
-      const orte = b.querySelectorAll('.zw-ort'), H = b.offsetHeight, hoch = z.offsetHeight;
+      const orte = b.querySelectorAll('.zw-ort,.zw-marke'), H = b.offsetHeight, hoch = z.offsetHeight;
       if (!orte.length || !H || innerWidth <= innerHeight || innerWidth <= 700) return;   // Hochformat bleibt wie bisher
       const oben = z.getBoundingClientRect().top + window.scrollY;
       const rest = Math.min(24, Math.max(0, document.documentElement.scrollHeight - (oben + hoch)));   // Abstand unter der Startseite
