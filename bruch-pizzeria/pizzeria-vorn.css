@@ -105,3 +105,19 @@
 @keyframes pvAlien{to{transform:translate(-50%,-108%)}}
 .pz-alien-bild{display:flex;justify-content:center}.pz-alien-bild svg{width:min(220px,40vw);height:auto;animation:pvAlien2 1.2s ease-in-out infinite alternate}
 @keyframes pvAlien2{to{transform:translateY(-10px)}}
+/* Ganzer Bildschirm (28.12.2026, Möglichkeit 1): keine Kopfzeile, nur Knöpfe als Bläschen.
+   Oben links Zurück und Monster, oben rechts Pass und Coins; unten rechts Schicht/Einrichten, unten links Laden/Farben, unten Mitte die Räume */
+.pzview.vorn{padding:0;max-width:none;gap:0;position:relative}
+.pzview.vorn .pz-kopf{position:absolute;top:0;left:0;right:0;z-index:25;pointer-events:none}
+.pzview.vorn .zr-kopf{background:transparent;border:0;box-shadow:none;margin:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));padding:0;min-height:0;gap:8px}
+.pzview.vorn .zr-kopf>*,.pzview.vorn .zr-kopf .zr-kopf-infos>*{pointer-events:auto}
+.pzview.vorn .zr-kopf .zr-kopf-titel,.pzview.vorn .zr-kopf .zk-titelblock,.pzview.vorn .zr-kopf .zr-balken{display:none}
+.pzview.vorn .zr-kopf .zr-kopf-infos{pointer-events:none}
+.pzview.vorn .zr-kopf .zr-rund,.pzview.vorn .zr-kopf .zr-knopf,.pzview.vorn .zr-kopf .zr-chip,.pzview.vorn .zr-kopf .zk-coins{background:rgba(255,255,255,.95);color:#2b2a35;box-shadow:0 3px 10px rgba(0,0,0,.18);min-height:44px}
+.pzview.vorn .pv-buehne{border:0;border-radius:0;box-shadow:none}
+.pzview.vorn .pv-ecke{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
+.pzview.vorn .pv-ecke.l{left:max(8px,env(safe-area-inset-left))}.pzview.vorn .pv-ecke.r{right:max(8px,env(safe-area-inset-right))}
+.pzview.vorn .pv-orte{bottom:max(8px,env(safe-area-inset-bottom))}
+.pzview.vorn .pv-toast{top:68px}
+@media (max-width:1150px){.pzview.vorn .pv-orte{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 66px)}}
+.pzview.vorn .pz-buehne{position:relative}.pzview.vorn .pz-raum.pv-wurzel{position:absolute;inset:0;width:auto;height:auto}
