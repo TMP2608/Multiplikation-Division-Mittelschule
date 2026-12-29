@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="welt.css">
+<link rel="stylesheet" href="laden-vorn.css">
 <style>
 /* Prozent-Laden (M7 bis M9): Einführung der Prozentrechnung im Laden und im Beruf.
    Ab 4.0 (20.12.2026): neue Oberfläche. Oben groß die Aufgabe, links die Arbeitsfläche (Angabe „gegeben | gesucht“ wie im Heft,
@@ -370,6 +371,7 @@ body.at-home #nochmalKopf,html.ze-an #nochmalKopf,body.in-welt #nochmalKopf{disp
 <script src="../kern/umkleiden-knopf.js"></script>
 <script src="../kern/einrichten.js"></script>
 <script src="laden.js"></script>
+<script src="laden-vorn.js"></script>
 <script src="werkstatt.js"></script>
 <script src="berater.js"></script>
 <script src="welt.js"></script>
@@ -379,7 +381,7 @@ body.at-home #nochmalKopf,html.ze-an #nochmalKopf,body.in-welt #nochmalKopf{disp
 <script>
 'use strict';
 {
-const SPIEL_ID='prozent-laden',SPIEL_NAME='Prozent-Laden',SPIEL_VERSION='5.12.0';
+const SPIEL_ID='prozent-laden',SPIEL_NAME='Prozent-Laden',SPIEL_VERSION='6.0.0';
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Vorgabe (Kopie auf dem Gerät), Lizenzsperre.
    Spieleigen bleiben: Schreibweise der Klasse (W/P) und der Auftrag der Lehrkraft (beiNachricht). */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL_ID,name:SPIEL_NAME,version:SPIEL_VERSION,postausgangKey:c=>'pl_out_v1:'+c,nameKey:c=>'pl_name:'+c,vorgabeKey:c=>'pl_vg_v1:'+c,

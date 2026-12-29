@@ -43,6 +43,8 @@
     BS.forEach(x => Object.keys((o.ab || {})[x] || {}).forEach(s => { const q = o.ab[x][s], z = n.ab[x][s]; if (!z || q.s > z.s || (q.s === z.s && q.h < z.h)) n.ab[x][s] = Object.assign({}, q, { r: !!(q.r || (z && z.r)) }); else if (q.r) z.r = true; }));
     Object.keys(o.own || {}).forEach(k => { n.own[k] = Math.max(n.own[k] || 0, o.own[k]); });
     Object.keys(o.raum || {}).forEach(k => { if (n.raum[k] == null) n.raum[k] = o.raum[k]; });
+    /* Laden von vorn: Gekauftes, Stufen, Farben und Ausbau gehen nie verloren */
+    if (o.vorn && o.vorn.mig) { if (!n.vorn || !n.vorn.mig) n.vorn = o.vorn; else ['besitz', 'stufe', 'farben', 'offen'].forEach(k => { const a = n.vorn[k] = n.vorn[k] || {}; Object.keys(o.vorn[k] || {}).forEach(x => { a[x] = Math.max(+a[x] || 0, +o.vorn[k][x] || 0); }); }); }
     return n;
   }
   async function cloudStart() {
@@ -117,8 +119,10 @@
   const wegErarbeitet = w => w === 'd' || !!(PR && PR.st && PR.st[WEG_STATION[w]]);
   function grundpaket() {
     const t = vg().grundpaket; if (!t || PR.gp === t) return;
-    PR.gp = t; window.PLLaden.GRUNDPAKET.forEach(id => { PR.own[id] = (PR.own[id] || 0) + 1; }); speichern();
-    toast('Deine Lehrkraft schenkt dir ein Grundpaket für den Laden: Regal, Tisch und Pflanze. Du findest sie im Lager.');
+    PR.gp = t; const v = vornBereit();
+    if (v) ['regal', 'angebot', 'pflanze'].forEach(id => { v.besitz[id] = (v.besitz[id] || 0) + 1; }); else window.PLLaden.GRUNDPAKET.forEach(id => { PR.own[id] = (PR.own[id] || 0) + 1; });
+    speichern();
+    toast('Deine Lehrkraft schenkt dir ein Grundpaket für den Laden: Regal, Angebotstisch und Pflanze. Du findest sie beim Einrichten unter „Meine Sachen“.');
   }
 
   /* ---------- Auftrag der Lehrkraft (Spiele und Auftrag auf der Plattform) ----------
@@ -176,7 +180,8 @@
     ansicht = v; arg = a == null ? null : a; document.body.classList.add('in-welt'); $('welt').hidden = false;
     if (window.PLWerkstatt.monsterWeg) window.PLWerkstatt.monsterWeg();
     $('welt').classList.toggle('ist-strasse', v === 'strasse');   // Straße füllt den ganzen Bildschirm
-    if (v !== 'laden') { ladenEdit = false; raum = null; }
+    $('welt').classList.toggle('ist-laden', v === 'laden');   // Laden füllt den ganzen Bildschirm, Knöpfe als Bläschen (wie die eigene Pizzeria)
+    if (v !== 'laden') { ladenEdit = false; raum = null; if (window.PLVorn) window.PLVorn.zu(); }
     kopf(); neuZeichnen(); $('welt').scrollTop = 0;
   }
   function neuZeichnen() {
@@ -294,19 +299,40 @@
   const platziert = id => (PR.ei || window.PLLaden.START).filter(x => x.id === id).length;
   const besitz = id => id === 'kasse' ? 1 : (PR.own[id] || 0);
   const imLager = id => Math.max(0, besitz(id) - platziert(id));
+  /* „Mein Laden“ von vorn (28.12.2026, wie die eigene Pizzeria): laden-vorn.js. Stand in PR.vorn.
+     Übernahme alter Stände: Gekauftes liegt einmal bei „Meine Sachen“ (Entscheidung Tobias), Farben und Vergrößerung bleiben. */
+  const ALT_ID = { kartons: 'kartons', eimer: 'eimer', pflanze: 'pflanze', hocker: 'hocker', lampe: 'lampe', wagen: 'wagen', aufsteller: 'aufsteller', spiegel: 'standspiegel', tisch: 'angebot', korb: 'korb', bank: 'bank', teppich: 'teppich', regal: 'regal', sofa: 'sofa', theke: 'vitrine', info: 'bildschirm', baum: 'baum', obst: 'obst', kuehl: 'truhe', kleider: 'kleider', getraenke: 'getraenke', tech: 'tech' };
+  const ALT_WAND = { mint: 'mint', sand: 'sand', blau: 'hellblau' }, ALT_BODEN = { fliesen: 'hell', holz: 'holz' };
+  function vornBereit() {
+    const V = window.PLVorn; if (!V) return null;
+    if (PR.vorn && PR.vorn.mig) { const off = PR.vorn.offen || {}; PR.vorn = Object.assign(V.ausfuellen(PR.vorn), { mig: 1, offen: off }); return PR.vorn; }
+    const v = V.leer(), o = PR.own || {}; v.offen = {};
+    Object.keys(ALT_ID).forEach(a => { if (o[a]) v.besitz[ALT_ID[a]] = (v.besitz[ALT_ID[a]] || 0) + o[a]; });
+    if (o.licht) v.besitz.licht = (v.besitz.licht || 0) + 1;
+    if (o.deko || (PR.raum && PR.raum.deko)) v.stufe.schild = 2;   // Schaufenster-Leuchtschild → schöneres Schild
+    Object.keys(o).forEach(id => { const m = /^(wand|boden):(.+)$/.exec(id); if (!m) return; const x = (m[1] === 'wand' ? ALT_WAND : ALT_BODEN)[m[2]]; if (x) v.farben[x] = 1; });
+    v.wand = ALT_WAND[PR.raum && PR.raum.wand] || 'creme'; v.boden = ALT_BODEN[PR.raum && PR.raum.boden] || 'grau'; v.farben[v.wand] = v.farben[v.boden] = 1;
+    if (PR.raum && PR.raum.r2) v.offen.raum2 = Date.now();
+    v.mig = 1; PR.vorn = v; speichern(); return v;
+  }
+  const HOST_L = {
+    stand: () => PR.vorn, speichern: () => speichern(), coins: () => coins(), fmt: n => fmt(n), coinIcon: () => muenze(16),
+    zahle: (n, grund) => !n || zahle(n, grund), offen: o => !!(PR.vorn && PR.vorn.offen && PR.vorn.offen[o]),
+    name: () => { const n = (PL().kindJetzt() || {}).name; return n ? (/[sxzß]$/i.test(n) ? n + '’ Laden' : n + 's Laden') : 'Mein Laden'; },
+    monster: () => monsterHTML('pw-raum-mon'),
+    wackel: () => { const c = document.querySelector('#pwKopf .zr-coins, #pwKopf [class*="coin"]'); if (c && c.animate) c.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 300); },
+    ausbauen: (id, preis, n) => { const v = PR.vorn; if (v.offen[id]) return true; if (!zahle(preis, 'Laden-Ausbau: ' + n)) return false; v.offen[id] = Date.now(); speichern(); return true; },
+    schicht: () => {
+      if (!ladenOffen()) return { kann: false, unter: 'noch zu', text: ladenModus() === 'aus' ? 'Deine Lehrkraft hat den Laden noch nicht geöffnet.' : 'Dein Laden öffnet, sobald du in einer Abteilung Stufe 2 geschafft hast.' };
+      return { kann: true, unter: '10 Kunden' };
+    },
+    schichtStart: () => startSchicht(), fertig: () => { ladenEdit = false; }
+  };
   function ladenZeigen(el) {
-    const L = window.PLLaden, lo = ladenOffen();
-    el.innerHTML = '<div class="pw-laden' + (PR.raum.r2 ? ' gross' : '') + '"><div class="pw-raum-w"><div class="pw-raum" id="pwRaum"></div>' + (lo ? '' : '<div class="pw-raum-zu">' + ICON.schloss + '<p>' + (ladenModus() === 'aus' ? 'Deine Lehrkraft hat den Laden noch nicht geöffnet.' : 'Dein Laden öffnet, sobald du in einer Abteilung Stufe 2 geschafft hast.') + '</p><button class="pw-pri" data-pw="geh" data-v="kaufhaus">Ins Kaufhaus</button></div>') + '</div><aside class="pw-seite" id="pwSeite"></aside></div>';
-    const G = PR.raum.r2 ? L.GROSS : L.RAUM;
-    raum = window.ZEinrichten.neu($('pwRaum'), Object.assign({}, G, {
-      katalog: katalog(), stand: PR.ei || L.START, hinten: L.umgebungSVG,
-      unten: P => L.wandSVG(PR.raum.wand, !!G.gross) + L.bodenSVG(P, PR.raum.boden, G.nv), oben: P => L.obenSVG(P, Object.assign({ gross: !!G.gross }, PR.raum)),
-      figuren: st => lo ? figuren(st) : [],
-      beiAenderung: st => { PR.ei = st; speichern(); seite(); },
-      beiAuswahl: () => seite()
-    }));
-    raum.bearbeiten(ladenEdit && lo);
-    seite();
+    raum = null;
+    if (!vornBereit()) { el.innerHTML = '<p class="pw-klein">Der Laden lädt nicht. Bitte lade die Seite neu.</p>'; return; }
+    const lo = ladenOffen();
+    window.PLVorn.zeige(el, HOST_L, { edit: ladenEdit, sag: lo ? (ladenEdit ? '' : 'Willkommen in deinem Laden!') : 'Noch ist der Laden zu.' });
   }
   /* Monster hinter der Kasse, ein Kunde davor und einer an der Tür (nur zum Ansehen, nicht beim Einrichten) */
   function figuren(st) {
@@ -442,7 +468,10 @@
     if (m.ort === 'laden') {
       let bonus = 0; COIN.BONUS.some(([ab, c]) => { if (sofort >= ab) { bonus = c; return true; } return false; });
       let gekuerzt = false;
-      if (bonus) { if (PR.sb === heute()) { bonus = Math.round(bonus / 5); gekuerzt = true; } else PR.sb = heute(); }
+      /* Voller Bonus so oft am Tag, wie die Tür Stufen hat (Stufe 1: einmal); danach ein Fünftel */
+      const volle = PR.vorn && window.PLVorn ? window.PLVorn.volleBoni(PR.vorn) : 1;
+      if (PR.sbd !== heute()) { PR.sbn = PR.sb === heute() ? 1 : 0; PR.sbd = heute(); }
+      if (bonus) { if (PR.sbn >= volle) { bonus = Math.round(bonus / 5); gekuerzt = true; } else { PR.sbn++; PR.sb = heute(); } }
       PR.sch = (PR.sch || 0) + 1; const afZ = auftragZaehlen('laden'); speichern();
       const cb = gib(bonus, 'Schicht-Bonus'), x = xpGeben(sofort);
       ende({ titel: 'Schicht vorbei!',
@@ -458,7 +487,8 @@
     const sofort = x.ok && x.v == 1 && !x.h && !S.loesung;
     PR.vl.push({ b: x.b, d: x.d || undefined, ok: sofort, t: Date.now(), o: m.ort }); if (PR.vl.length > 30) PR.vl = PR.vl.slice(-30);
     if (m.ort === 'laden') {
-      const n = S.loesung ? 0 : sofort ? COIN.KUNDE_SOFORT : COIN.KUNDE_FEHLER;
+      const f = PR.vorn && window.PLVorn ? window.PLVorn.faktor(PR.vorn) : 1;   // +5 % je Stufe von Kasse, Schild, Lieferwagen
+      const n = S.loesung ? 0 : Math.round((sofort ? COIN.KUNDE_SOFORT : COIN.KUNDE_FEHLER) * f);
       S.pwCoins = n; m.coins += gib(n, 'Kunde im Laden');
       const ls = PR.ls[x.b] = PR.ls[x.b] || { n: 0, ok: 0 }; ls.n++; if (sofort) ls.ok++;
       const gl = PR.gl[x.b], alt = PR.gr[x.b]; m.grad = m.grad || [];
@@ -538,7 +568,7 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('pwHeft').hidden) $('pwHeft').hidden = true; } });
   }
   window.PLW = { modus: null, wegErarbeitet: w => wegErarbeitet(w), home, rundeEnde, aufgabeFertig, feedbackExtra, aufgabeHtml, hudText, hudExtra: szene, reportZ, vorgabenNeu,
-    /* für Tests */ get PR() { return PR; }, zeige, startAbteilung, startSchicht, kaufen, get raum() { return raum; }, gib, coins };
+    /* für Tests */ get PR() { return PR; }, zeige, startAbteilung, startSchicht, kaufen, get raum() { return raum; }, gib, coins, vornBereit };
   function start() {
     aufbauen(); lokal(); grundpaket();
     if (ZS()) { ZS().init({ spiel: 'prozent-laden', kind: () => PL().kindJetzt(), bereicheStandard: 'alle', stufeErlaubt: (b, s) => stufenFrei().includes(s),
