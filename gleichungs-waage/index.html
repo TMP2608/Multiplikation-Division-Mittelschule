@@ -132,6 +132,11 @@ button:active:not(:disabled){transform:translateY(2px)}
 .ei .heft{flex:1;min-height:128px}.ei .zeilen .ei-ergebnis{font-weight:900;background:#fbe7bd}
 .ei .tasten{grid-template-columns:repeat(6,1fr)}.ei .tasten span{display:none}.ei .tasten .ok{grid-column:auto}
 .ei button:disabled,.spielfeld button:disabled{opacity:.3;cursor:default;box-shadow:none}
+.ei .bild.mit-story{display:flex;flex-direction:column;gap:4px}.ei .bild.mit-story svg{flex:1;min-height:0}
+.ei-story{font-size:17px;font-weight:700;line-height:1.35;text-align:center}.ei-story span,.ei-story b{display:inline-block;padding:0 3px;border-radius:6px}.ei-story b{display:block}
+.ei .zeilen .ei-bauzeile{grid-column:1/-1;text-align:center}.ei-rz{display:inline-block}
+.ei-akt .bausteine{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.ei-akt .bausteine .btn{min-width:52px;min-height:48px;font-size:24px;padding:4px 10px}
+@media (max-height:740px){.ei-story{font-size:14px;line-height:1.25}.ei-akt .bausteine{gap:4px}.ei-akt .bausteine .btn{min-width:40px;min-height:40px;font-size:20px;padding:2px 6px}}
 @media (min-width:700px) and (orientation:landscape){
  .ei{grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);grid-template-rows:150px minmax(0,1fr) 112px;grid-template-areas:"platz seite" "bild seite" "akt seite"}
  .ei-akt:empty{display:flex}

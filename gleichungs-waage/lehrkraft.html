@@ -76,7 +76,7 @@
     let body = '<div class="dash"><div class="dbhead uz-top"><div><h2>' + esc(k.name) + '</h2><p class="dbsub">' + esc(C.fmtCode(code)) + ' · ' + zeitText() + ' · ' + stand() + '</p></div>'
       + '<div class="tbtnrow noprint" style="margin:0"><button class="tbtn ghost" data-go="#/">' + ic('people') + '<span>Übersicht</span></button>' + R.druckKnopf() + zeitraum() + '</div></div>';
     body += panel(ic('checklist') + ' Stufen', '', '<div class="tablewrap"><table class="ttable"><thead><tr><th>Stufe</th><th>Runden</th><th>Ganz allein gelöst</th><th>Mit Hilfe</th></tr></thead><tbody>'
-      + STUFEN.map((n, i) => { const q = a.stufe[i + 1]; return '<tr><td>' + (i + 1) + ' · ' + esc(n) + '</td><td>' + (q ? q.runden : '–') + '</td><td>' + (q ? q.ok + ' von ' + q.n : '–') + '</td><td>' + (q ? q.hilfe : '–') + '</td></tr>'; }).join('')
+      + W_.ZEILEN.map(x => { const q = a.stufe[x.key]; return '<tr><td>' + esc(x.name) + '</td><td>' + (q ? q.runden : '–') + '</td><td>' + (q ? q.ok + ' von ' + q.n : '–') + '</td><td>' + (q ? q.hilfe : '–') + '</td></tr>'; }).join('')
       + '</tbody></table></div>')
       + panel(ic('crosshairs') + ' In welchem Schritt passieren Fehler?', '', fehlerTabelle(a.fehler))
       + panel(ic('history') + ' Runden', '', a.runden.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Datum</th><th>Stufe</th><th>Ganz allein</th><th>Dauer</th><th></th></tr></thead><tbody>'
@@ -91,7 +91,7 @@
     text: v => v ? ZStufenLK.text(DEF, v) : 'Stufen nacheinander',
     felderHTML: (w, E) => ZStufenLK.formHTML(DEF, w, E.ziel === 'klasse' ? 'klasse' : 'kind'), klick: (e, w) => ZStufenLK.klick(e, w, DEF),
     standDef: DEF, untertitel: 'Lege fest, welche Stufen die Kinder spielen dürfen.', standardKurz: 'Stufen nacheinander',
-    aktivAus: 'Aus: Standard – Stufe 1 ist offen, die nächste öffnet sich, wenn die vorige sicher ist.' });
+    aktivAus: 'Aus: Standard – der Plus-Stand ist offen. Stufe 2 und der nächste Stand öffnen sich nach einer Runde mit 9 von 10 richtig.' });
 
   function zeichne() {
     if (!C.K) return;
