@@ -3,7 +3,7 @@
 // und nimmt nur ohne Internet die zuletzt gespeicherte Fassung.
 // Anfragen an Firebase (andere Adresse) werden NIE zwischengespeichert.
 // Ordner: jedes Spiel in einem eigenen Ordner neben plattform.html, App-Icons im Unterordner icons/.
-const CACHE = 'mudi-1.130.0';
+const CACHE = 'mudi-1.132.0';
 const CORE = ['./', './index.html', './config.js',
   // Lernplattform
   './plattform.html', './plattform/kern.js', './plattform/katalog.js', './plattform/rahmen.js', './plattform/app.js', './plattform/ds.css', './plattform/style.css',
@@ -44,7 +44,7 @@ const CORE = ['./', './index.html', './config.js',
   // gemalte Kulissen (Monster-Heim, 26.12.2026)
   './kern/kulissen/weltall-hoch.webp', './kern/kulissen/weltall-breit.webp', './kern/kulissen/eisplanet-hoch.webp', './kern/kulissen/eisplanet-breit.webp', './kern/kulissen/schwarzesloch-hoch.webp', './kern/kulissen/schwarzesloch-breit.webp', './kern/kulissen/azteken-hoch.webp', './kern/kulissen/azteken-breit.webp', './kern/kulissen/tempel-hoch.webp', './kern/kulissen/tempel-breit.webp', './kern/kulissen/dschungel-hoch.webp', './kern/kulissen/dschungel-breit.webp', './kern/kulissen/aegypten-hoch.webp', './kern/kulissen/aegypten-breit.webp', './kern/kulissen/pyramidennacht-hoch.webp', './kern/kulissen/pyramidennacht-breit.webp', './kern/kulissen/oase-hoch.webp', './kern/kulissen/oase-breit.webp', './kern/kulissen/malediven-hoch.webp', './kern/kulissen/malediven-breit.webp', './kern/kulissen/strandabend-hoch.webp', './kern/kulissen/strandabend-breit.webp', './kern/kulissen/unterwasser-hoch.webp', './kern/kulissen/unterwasser-breit.webp',
   // Kampf-Arenen (26.12.2026)
-  './mudi-monster/kulisse/kampf-dschungel.webp', './mudi-monster/karte/dschungel-k1.webp', './mudi-monster/karte/dschungel-k2.webp', './mudi-monster/karte/dschungel-k3.webp', './mudi-monster/karte/dschungel-k4.webp', './mudi-monster/karte/dschungel-k5.webp', './mudi-monster/karte/dschungel-k6.webp', './mudi-monster/karte/dschungel-k7.webp', './mudi-monster/karte/dschungel-k8.webp', './mudi-monster/karte/dschungel-k9.webp', './mudi-monster/karte/dschungel-k10.webp', './mudi-monster/karte/dschungel-k11.webp', './mudi-monster/karte/dschungel-k12.webp', './mudi-monster/kulisse/kampf-eis.webp', './mudi-monster/kulisse/kampf-vulkan.webp', './mudi-monster/kulisse/kampf-weltraum.webp', './plumi-monster/kulisse/kampf-zahnraeder.webp', './plumi-monster/kulisse/kampf-wald.webp', './plumi-monster/kulisse/kampf-meer.webp', './plumi-monster/kulisse/kampf-wolken.webp'
+  './mudi-monster/kulisse/kampf-dschungel.webp', './mudi-monster/karte/dschungel-wasser-muster.webp', './mudi-monster/karte/dschungel-k1.webp', './mudi-monster/karte/dschungel-k2.webp', './mudi-monster/karte/dschungel-k3.webp', './mudi-monster/karte/dschungel-k4.webp', './mudi-monster/karte/dschungel-k5.webp', './mudi-monster/karte/dschungel-k6.webp', './mudi-monster/karte/dschungel-k7.webp', './mudi-monster/karte/dschungel-k8.webp', './mudi-monster/karte/dschungel-k9.webp', './mudi-monster/karte/dschungel-k10.webp', './mudi-monster/karte/dschungel-k11.webp', './mudi-monster/karte/dschungel-k12.webp', './mudi-monster/kulisse/kampf-eis.webp', './mudi-monster/kulisse/kampf-vulkan.webp', './mudi-monster/kulisse/kampf-weltraum.webp', './plumi-monster/kulisse/kampf-zahnraeder.webp', './plumi-monster/kulisse/kampf-wald.webp', './plumi-monster/kulisse/kampf-meer.webp', './plumi-monster/kulisse/kampf-wolken.webp'
 ];
 
 self.addEventListener('install', e => {

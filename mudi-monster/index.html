@@ -1989,6 +1989,16 @@ html.has-platform .noplat{display:none!important}
 .jstage.j2paint .jbg{display:none}
 .jpwater{position:absolute;background-color:#22857f;background-repeat:repeat;pointer-events:none;transition:opacity .5s}
 .jstage.j2paint.j3o .jpwater{background-image:none!important}
+.jpband{position:absolute;left:0;overflow:hidden;pointer-events:none}
+.jpband .jpwater{position:absolute;background-repeat:repeat}
+.jpband .jpimg{position:absolute}
+.jstage.j2paint .jworld{will-change:auto}
+.jpfauna{position:absolute;pointer-events:none;z-index:4}
+.jpfauna .jbfly,.jpfauna .jparrot{left:0;top:0;will-change:transform;animation-delay:var(--d)}
+.jpfauna .jbfly{animation-name:jpbf1}.jpfauna .jbfly.f2{animation-name:jpbf2}.jpfauna .jparrot{animation-name:jppar}
+@keyframes jpbf1{0%{transform:translate(calc(var(--w) * -.05),calc(var(--h) * .58))}25%{transform:translate(calc(var(--w) * .3),calc(var(--h) * .44))}50%{transform:translate(calc(var(--w) * .6),calc(var(--h) * .62))}75%{transform:translate(calc(var(--w) * .85),calc(var(--h) * .4))}100%{transform:translate(calc(var(--w) * 1.06),calc(var(--h) * .52))}}
+@keyframes jpbf2{0%{transform:translate(calc(var(--w) * 1.05),calc(var(--h) * .3))}30%{transform:translate(calc(var(--w) * .7),calc(var(--h) * .46))}60%{transform:translate(calc(var(--w) * .36),calc(var(--h) * .24))}100%{transform:translate(calc(var(--w) * -.06),calc(var(--h) * .38))}}
+@keyframes jppar{0%,62%{transform:translate(-90px,calc(var(--h) * .16))}85%{transform:translate(calc(var(--w) * .55),calc(var(--h) * .09))}100%{transform:translate(calc(var(--w) * 1.1),calc(var(--h) * .2))}}
 .jpimg{position:absolute;max-width:none;pointer-events:none;-webkit-user-drag:none;user-select:none}
 .jpfog{position:absolute;pointer-events:none;z-index:3;border-radius:50%;transform:translate(-50%,-56%);background:radial-gradient(closest-side,rgba(234,245,247,.93),rgba(234,245,247,.62) 55%,rgba(234,245,247,0));opacity:0;transition:opacity 1.6s ease}
 .jpfog.locked,.jpfog.veil{opacity:1}.jpfog.reveal{opacity:0}
@@ -2807,7 +2817,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '1.61.0', APP_BUILD = '30.12.2026';
+const APP_VERSION = '1.62.1', APP_BUILD = '30.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'mm_player_v1', TKEY = 'mm_teacher_v1', PRKEY = 'mm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -4029,17 +4039,33 @@ function jPathSVG2(W, H, pts, sc){
 // ---------- Gemalte Karte (30.12.2026, Wunsch Tobias): ganze Kartenabschnitte als ein Gemälde (Canva), Inselknöpfe auf den Lichtungen ----------
 // Je Welt-Thema: Abschnitte von unten nach oben (1024 × 1536 px, um OV px überlappend, seitlich um ox verschoben),
 // Lichtungen der Inseln (isl, in Reihenfolge des Weges) und Wegpunkte über die Brücken zwischen zwei Inseln (wege) – alles in Bildpixeln der ganzen Karte.
-const JP_KARTE = {"jungle":{"kacheln":{"n":12,"rw":2000,"rh":12285,"base":"karte/dschungel-k"},"n":5,"base":"karte/dschungel-","wasser":"karte/dschungel-wasser.webp","W":1219,"H":7488,"OV":48,"ox":[0,155,195,132,15],"isl":[[345,6958],[661,6613],[338,6177],[744,5545],[511,5095],[796,4704],[555,4027],[886,3637],[533,3321],[796,2539],[405,2149],[781,1683],[338,1021],[601,511]],"wege":[[[450,6853],[593,6703]],[[541,6508],[405,6275]],[[558,6109],[685,5726]],[[721,5380],[601,5200]],[[661,4959],[774,4824]],[[629,4636],[576,4209]],[[608,3907],[773,3727]],[[743,3547],[608,3426]],[[708,3241],[768,2721]],[[728,2366],[563,2209]],[[525,1923],[676,1788]],[[600,1640],[380,1167]],[[360,841],[495,646]]],"naht":[[98,5464],[116,3976],[195,2488],[0,1000]]}};
+const JP_KARTE = {"jungle":{"rand":420,"muster":"karte/dschungel-wasser-muster.webp","kacheln":{"n":12,"rw":2000,"rh":12285,"base":"karte/dschungel-k"},"n":5,"base":"karte/dschungel-","wasser":"karte/dschungel-wasser.webp","W":1219,"H":7488,"OV":48,"ox":[0,155,195,132,15],"isl":[[345,6958],[661,6613],[338,6177],[744,5545],[511,5095],[796,4704],[555,4027],[886,3637],[533,3321],[796,2539],[405,2149],[781,1683],[338,1021],[601,511]],"wege":[[[450,6853],[593,6703]],[[541,6508],[405,6275]],[[558,6109],[685,5726]],[[721,5380],[601,5200]],[[661,4959],[774,4824]],[[629,4636],[576,4209]],[[608,3907],[773,3727]],[[743,3547],[608,3426]],[[708,3241],[768,2721]],[[728,2366],[563,2209]],[[525,1923],[676,1788]],[[600,1640],[380,1167]],[[360,841],[495,646]]],"naht":[[98,5464],[116,3976],[195,2488],[0,1000]]}};
 const jPaintOf = (w, ids) => { const K = WORLDS[w] && JP_KARTE[WORLDS[w].theme]; return K && K.isl.length === ids.length ? K : null; };
 const jArt = id => '.jisl[data-id="' + id + '"],.jpfog[data-id="' + id + '"]';
 function jPaintHTML(K, k, ids, open, fr){
-  // Fertig zusammengesetzte Karte in Kacheln (30.12.2026): scharf auf dem iPad, keine Masken, flüssiges Schieben
-  const T = K.kacheln, f = K.W / T.rw;
+  // Fertig zusammengesetzte Karte in Kacheln (30.12.2026): scharf auf dem iPad, keine Masken, flüssiges Schieben.
+  // Links und rechts gemaltes Wasser (gespiegeltes Muster, passt nahtlos an die Karte), damit man weiter herauszoomen kann.
+  const T = K.kacheln, f = K.W / T.rw, R = K.rand || 0, WT = K.W + 2 * R;
+  // Speicher sparen (iPad): Kacheln und Wasser liegen in Streifen; geladen wird nur, was in Sichtweite ist (jKachelnSicht)
   let h = '';
-  for (let i = 0; i < T.n; i++){ const th = Math.min(1024, T.rh - i * 1024);
-    h += '<img class="jpimg" src="' + T.base + (i + 1) + '.webp" alt="" draggable="false" decoding="async" style="left:0;top:' + jf(i * 1024 * f * k) + 'px;width:' + jf(K.W * k) + 'px;height:' + jf(th * f * k + 1) + 'px">'; }
-  h += ids.map((id, i) => '<div class="jpfog' + (open[i] ? '' : ' locked') + '" data-id="' + id + '" style="left:' + jf(K.isl[i][0] * k) + 'px;top:' + jf(K.isl[i][1] * k) + 'px;width:' + jf(600 * k) + 'px;height:' + jf(500 * k) + 'px"></div>').join('');
+  for (let i = 0; i < T.n; i++){ const th = Math.min(1024, T.rh - i * 1024), y0 = i * 1024 * f * k, hh = th * f * k + 1;
+    h += '<div class="jpband" data-y0="' + jf(y0) + '" data-y1="' + jf(y0 + hh) + '" style="top:' + jf(y0) + 'px;height:' + jf(hh) + 'px;width:' + jf(WT * k) + 'px;display:none">'
+      + '<div class="jpwater" data-bg="' + K.muster + '" style="inset:0;background-size:' + jf(2048 * k) + 'px ' + jf(3072 * k) + 'px;background-position:' + jf(R * k) + 'px ' + jf(-y0) + 'px"></div>'
+      + '<img class="jpimg" data-src="' + T.base + (i + 1) + '.webp" alt="" draggable="false" decoding="async" style="left:' + jf(R * k) + 'px;top:0;width:' + jf(K.W * k) + 'px;height:100%"></div>'; }
+  h += ids.map((id, i) => '<div class="jpfog' + (open[i] ? '' : ' locked') + '" data-id="' + id + '" style="left:' + jf((K.isl[i][0] + R) * k) + 'px;top:' + jf(K.isl[i][1] * k) + 'px;width:' + jf(600 * k) + 'px;height:' + jf(500 * k) + 'px"></div>').join('');
+  // Schmetterlinge und Papageien fliegen über die Welt (nicht über den Bildschirm)
+  const bfly = (c, col) => '<svg class="jbfly ' + c + '" viewBox="0 0 30 20"><g class="jwing"><path d="M15 10 C8 0 0 2 2 9 C4 14 10 13 15 10Z" fill="' + col + '"/><path d="M15 10 C22 0 30 2 28 9 C26 14 20 13 15 10Z" fill="' + col + '"/></g><rect x="14" y="6" width="2" height="10" rx="1" fill="#1d2a3a"/></svg>';
+  const parrot = '<svg class="jparrot" viewBox="0 0 80 40"><path class="jpw" d="M30 18 C20 0 6 -2 0 4 C10 8 18 14 28 22Z" fill="#2f9be0"/><path d="M24 22 C34 14 52 14 62 18 C70 20 74 24 78 24 C72 28 60 30 48 30 C38 30 30 28 24 22Z" fill="#e8402f"/><path d="M62 18 C66 16 72 18 74 22 L68 23Z" fill="#ffd23f"/><circle cx="66" cy="20" r="1.6" fill="#111"/><path d="M24 22 C14 26 6 32 2 38 C12 34 20 30 28 26Z" fill="#ffd23f"/><path class="jpw" d="M40 22 C34 6 24 2 18 6 C26 10 32 16 38 26Z" fill="#46c46a"/></svg>';
+  const cols = ['#5ad1ff', '#ffb03a', '#ff7ad9', '#b6ff5a'];
+  for (let y = 300, n = 0; y < K.H - 300; y += 1150, n++)
+    h += '<div class="jpfauna" style="left:0;top:' + jf(y * k) + 'px;width:' + jf(WT * k) + 'px;height:' + jf(700 * k) + 'px;--w:' + jf(WT * k) + 'px;--h:' + jf(700 * k) + 'px;--d:' + (-n * 7) + 's">' + bfly('f1', cols[n % 4]) + bfly('f2', cols[(n + 1) % 4]) + (n % 2 ? '' : parrot) + '</div>';
   return h;
+}
+function jKachelnSicht(){
+  if (!JS || !JS.paint || !JS.bands) return; const s = JS.cs || 1, top = JS.cy - JS.SH * 1.6 / s, bot = JS.cy + JS.SH * 1.6 / s;
+  JS.bands.forEach(b => { const an = b.y1 > top && b.y0 < bot; if (an === b.an) return; b.an = an;
+    if (an){ b.img.src = b.src; b.wat.style.backgroundImage = 'url(' + b.bg + ')'; b.el.style.display = ''; }
+    else { b.el.style.display = 'none'; b.img.removeAttribute('src'); b.wat.style.backgroundImage = 'none'; } });
 }
 // Kamera quer: bei schmalem Bildschirm folgt sie dem Weg nach links und rechts
 function jCamX(y, s){
@@ -4054,11 +4080,12 @@ function jMount(w, ids, fr, nodesHTML){
   const S = sceneOf(w), world = $('#jworld'), wrap = $('#jwrap'), layer = $('#jlayer');
   const SW = stage.clientWidth, SH = Math.max(300, stage.clientHeight);
   const sc = clamp(Math.min(SW / 640, SH / 560), .62, 1.05), STEP = Math.round(250 * sc + 30), PAD = Math.round(SH / 2 + 40);
-  const PK = S ? jPaintOf(w, ids) : null, pk = PK ? Math.max(SW, Math.min(SW * 1.25, 1100)) / PK.W : 0;   // Grundansicht etwas größer als der Bildschirm, damit man bis zur vollen Kartenbreite herauszoomen kann
-  const W = PK ? Math.round(PK.W * pk) : SW, H = PK ? Math.round(PK.H * pk) : PAD * 2 + (ids.length - 1) * STEP, islW = PK ? 520 * pk : 260 * sc, amp = Math.min(SW * .2, 230);
-  const pts = PK ? PK.isl.map(q => ({x:Math.round(q[0] * pk), y:Math.round(q[1] * pk)})) : ids.map((id, i) => ({x:Math.round(SW / 2 + amp * Math.sin(i * 1.05 + .5)), y:H - PAD - i * STEP}));
+  const PK = S ? jPaintOf(w, ids) : null, pk = PK ? Math.max(SW, Math.min(SW * 1.25, 1100)) / PK.W : 0, PR = PK ? PK.rand || 0 : 0;   // Grundansicht etwas größer als der Bildschirm, damit man bis zur vollen Kartenbreite herauszoomen kann
+  const W = PK ? Math.round((PK.W + 2 * PR) * pk) : SW, H = PK ? Math.round(PK.H * pk) : PAD * 2 + (ids.length - 1) * STEP, islW = PK ? 520 * pk : 260 * sc, amp = Math.min(SW * .2, 230);
+  const pts = PK ? PK.isl.map(q => ({x:Math.round((q[0] + PR) * pk), y:Math.round(q[1] * pk)})) : ids.map((id, i) => ({x:Math.round(SW / 2 + amp * Math.sin(i * 1.05 + .5)), y:H - PAD - i * STEP}));
   const open = ids.map(id => islandUnlocked(id));
   stage.classList.toggle('j2paint', !!PK);
+  if (PK) $$('.jfg,.jdust', stage).forEach(e => e.remove());   // 30.12.2026: keine Blätter/Lianen vor der gemalten Karte; Tiere fliegen in der Welt
   world.style.cssText = 'position:absolute;left:0;top:0;margin:0;width:' + W + 'px;height:' + H + 'px;transform-origin:0 0';
   wrap.style.cssText = 'width:' + W + 'px;height:' + H + 'px;max-width:none';
   if (PK) layer.innerHTML = jPaintHTML(PK, pk, ids, open, fr) + '<div class="jyou" id="jyou">' + myMonster('', {blink:true}) + '</div>';
@@ -4075,7 +4102,8 @@ function jMount(w, ids, fr, nodesHTML){
   if (bg && S) bg.innerHTML = jBgSVG(SW, bgH, S, w);
   // Standort des Monsters in dieser Welt: die aktuelle Insel – in anderen Welten die letzte freigeschaltete Insel
   const here = ids.includes(fr) ? fr : (ids.find(id => islandUnlocked(id) && !(P.stars[id] & 1)) ?? ids.slice().reverse().find(id => islandUnlocked(id)));
-  JS = {w, ids, pts, sc, stage, world, bg, bgH:bg && S ? bgH : SH, W, H, SW, SH, paint:PK ? PK.wege.map(wg => wg.map(q => ({x:q[0] * pk, y:q[1] * pk}))) : null, loc:here, fi:Math.max(0, ids.indexOf(here)), cy:0, cs:1, over:false, raf:0, dust:null, on:true, islW};
+  const PB = PK ? $$('.jpband', layer).map(el => ({el, y0:+el.dataset.y0, y1:+el.dataset.y1, img:$('img', el), wat:$('.jpwater', el), src:$('img', el).dataset.src, bg:$('.jpwater', el).dataset.bg, an:false})) : null;
+  JS = {w, ids, pts, sc, stage, world, bg, bgH:bg && S ? bgH : SH, W, H, SW, SH, bands:PB, paint:PK ? PK.wege.map(wg => wg.map(q => ({x:(q[0] + PR) * pk, y:q[1] * pk}))) : null, loc:here, fi:Math.max(0, ids.indexOf(here)), cy:0, cs:1, over:false, raf:0, dust:null, on:true, islW};
   if (here == null){ const y = $('#jyou'); if (y) y.style.display = 'none'; }
   JS.onMove = e => { const r = stage.getBoundingClientRect(), dx = (e.clientX - r.left) / r.width - .5, dy = (e.clientY - r.top) / r.height - .5; stage.style.setProperty('--mx', dx.toFixed(3)); stage.style.setProperty('--my', dy.toFixed(3)); };
   stage.addEventListener('pointermove', JS.onMove);
@@ -4096,11 +4124,12 @@ function jMount(w, ids, fr, nodesHTML){
   if (ids.includes(fr)) store.set(J_KEY(), fr);
 }
 // Kamera: Bildmitte auf Weltposition y (Weg läuft von unten nach oben wie in 3D), Zoomfaktor s
-function j2Cam(y, s, anim){
+function j2Cam(y, s, anim, vomLauf){
   if (!JS || !JS.world) return;
   const a = JS.pts[0].y, b = JS.pts[JS.pts.length - 1].y;
   if (JS.paint){ s = clamp(s, jZoomMin(), J_ZOOM_MAX); const top = JS.SH * .53 / s, bot = JS.SH * .47 / s; y = JS.H * s <= JS.SH ? JS.H / 2 : clamp(y, top, JS.H - bot); }
   else y = clamp(y, b, a);
+  if (JS.paint && !vomLauf && !anim){ const now = performance.now(), dt = now - (JS.camT || 0); if (dt > 0 && dt < 200 && JS.cy != null){ const vv = Math.abs(y - JS.cy) / (dt / 1000); JS.camV = Math.max(JS.camV || 0, vv); } JS.camT = now; }
   JS.cy = y; JS.cs = s;
   JS.world.style.transition = anim && !jCalm() ? 'transform .55s cubic-bezier(.2,.8,.2,1)' : 'none';
   // gleiche Form in beiden Lagen, damit die Drehung (Vogelperspektive quer) weich überblendet
@@ -4109,6 +4138,7 @@ function j2Cam(y, s, anim){
   const p = a > b ? (a - y) / (a - b) : 0;
   if (JS.bg){ JS.bg.style.transition = JS.world.style.transition; JS.bg.style.transform = 'translate3d(0,' + jf(-(JS.bgH - JS.SH) * (1 - p)) + 'px,0)'; }
   JS.stage.style.setProperty('--sp', p.toFixed(3));
+  if (JS.paint) jKachelnSicht();
   const pos = $('#j3pos'); if (pos){ pos.parentNode.style.setProperty('--p', (clamp(p, 0, 1) * 100).toFixed(1) + '%');
     if (JS.paint){ const k = jNearest(), sp = pos.parentNode.querySelector('span'); if (sp && sp.dataset.k !== String(k)){ sp.dataset.k = k; sp.textContent = (k + 1) + ' / ' + JS.ids.length; } } }
 }
@@ -4119,7 +4149,7 @@ const jNearest = () => { let k = 0, d = 1e9; JS.pts.forEach((p, i) => { const q 
 function jZoom(f, anim){ if (!JS || !JS.paint) return; JS.camFree = true; j2Cam(JS.cy, JS.cs * f, anim); }
 // Nach freiem Schieben/Zoomen: das Monster läuft zur Insel in der Bildmitte, die Karte bleibt, wo sie ist
 let jFreiT = 0;
-function jFolgeFrei(){ clearTimeout(jFreiT); jFreiT = setTimeout(() => { if (!JS || !JS.on || JS.walking || JS.pend != null || jCalm() || $('.modal-back')) return;
+function jFolgeFrei(){ if (JS && JS.paint) return jJagdSicht(); clearTimeout(jFreiT); jFreiT = setTimeout(() => { if (!JS || !JS.on || JS.walking || JS.pend != null || jCalm() || $('.modal-back')) return;
   const i = jNearest(); JS.fi = i; const to = jFolgeZiel(JS.ids, i); if (to != null && to !== JS.loc){ JS.noCam = true; jWalk(to); } }, 350); }
 // Vogelperspektive quer: die Karte dreht sich, Inseln, Knöpfe und Monster bleiben aufrecht
 function j2Rot(on){
@@ -4140,8 +4170,9 @@ function j2Folgen(i){
 }
 function j2Focus(i, anim){
   if (!JS) return; i = clamp(i, 0, JS.ids.length - 1);
-  if (JS.paint){ JS.camFree = false; const to = jFolgeZiel(JS.ids, i);
-    if (anim && !JS.walking && to === JS.ids[i] && to !== JS.loc && !jCalm()){ JS.fi = i; JS.noCam = false; return jWalk(to); } }
+  if (JS.paint && anim && !jCalm()){ JS.camFree = false; const to = jFolgeZiel(JS.ids, i);
+    if (to === JS.ids[i]){ if (to !== JS.loc || JS.walking){ JS.fi = i; return jJagd(i, true, null, false); } }
+    else { JS.fi = i; JS.over = false; j2Cam(JS.pts[i].y, JS.cs, true); if (to != null) jJagd(JS.ids.indexOf(to), false, null, false); return; } }
   JS.fi = i; JS.over = false; j2Rot(false);
   if (anim && !JS.walking) j2Folgen(i);
   JS.stage.classList.remove('j3o'); const mb = $('.j3map', JS.stage); if (mb) mb.classList.remove('on');
@@ -4203,18 +4234,18 @@ function j2ControlsPaint(stage){
     if (pts.size === 2){ drag = null; pinch = {d:pd(), s:JS.cs}; stage.classList.add('drag'); JS.camFree = true; return; }
     drag = {y:e.clientY, x:e.clientX, cy:JS.cy, cx:jCamX(JS.cy, JS.cs), moved:false, id:e.pointerId, t:performance.now(), v:0, ly:e.clientY}; };
   JS.onDrag = e => { if (!JS || !pts.has(e.pointerId)) return; pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
-    if (pinch && pts.size >= 2){ const d = pd(); if (pinch.d > 0) j2Cam(JS.cy, pinch.s * d / pinch.d, false); return; }
+    if (pinch && pts.size >= 2){ const d = pd(); if (pinch.d > 0) j2Cam(JS.cy, pinch.s * d / pinch.d, false); jJagdSicht(); return; }
     if (!drag || e.pointerId !== drag.id) return; const dy = e.clientY - drag.y;
     if (!drag.moved && Math.abs(dy) < 8 && Math.abs(e.clientX - drag.x) < 8) return;
     if (!drag.moved){ drag.moved = true; JS.camFree = true; try { stage.setPointerCapture(drag.id); } catch(er){} stage.classList.add('drag'); }
     const now = performance.now(), dt = Math.max(1, now - drag.t); drag.v = drag.v * .6 + ((e.clientY - drag.ly) / dt) * .4; drag.t = now; drag.ly = e.clientY;
-    j2Cam(drag.cy - dy / JS.cs, JS.cs, false); };
+    j2Cam(drag.cy - dy / JS.cs, JS.cs, false); jJagdSicht(); };
   JS.onUp = e => { if (!JS) return; pts.delete(e.pointerId);
     if (pinch){ if (pts.size < 2){ pinch = null; stage.classList.remove('drag'); JS.dragged = Date.now(); jFolgeFrei(); } return; }
     if (!drag || e.pointerId !== drag.id) return; const m = drag.moved; let v = performance.now() - drag.t > 80 ? 0 : drag.v; drag = null; stage.classList.remove('drag');
     if (!m) return; JS.dragged = Date.now();
     if (Math.abs(v) > .15 && !jCalm()){ let last = performance.now();
-      const run = t => { const dt = Math.min(40, t - last); last = t; v *= Math.pow(.94, dt / 16); j2Cam(JS.cy - v * dt / JS.cs, JS.cs, false);
+      const run = t => { const dt = Math.min(40, t - last); last = t; v *= Math.pow(.94, dt / 16); j2Cam(JS.cy - v * dt / JS.cs, JS.cs, false); jJagdSicht();
         if (Math.abs(v) > .02 && JS && JS.on) mom = requestAnimationFrame(run); else { mom = 0; jFolgeFrei(); } };
       mom = requestAnimationFrame(run); }
     else jFolgeFrei(); };
@@ -4234,11 +4265,13 @@ function j2ControlsPaint(stage){
 const jUpright = () => window.innerHeight > window.innerWidth * 1.05;
 const jCalm = () => document.documentElement.getAttribute('data-pe-bewegung') === 'wenig' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || (P && P.adapt && P.adapt.quiet);
 function jPos(id){ const i = JS.ids.indexOf(id); return i < 0 ? null : {x:JS.pts[i].x - 100 * JS.sc, y:JS.pts[i].y - 74 * JS.sc}; }   // links neben dem Inselknopf, damit Gegner, Zahl und Sterne frei bleiben
-function jPlace(id){ const y = $('#jyou'), p = jPos(id); if (!y || !p) return; JS.loc = id; y.style.transform = 'translate3d(' + (p.x - 70 * JS.sc) + 'px,' + p.y + 'px,0) scale(' + JS.sc + ')'; }
+function jPlace(id){ const y = $('#jyou'), p = jPos(id); if (!y || !p) return; JS.loc = id; if (JS.paint && !JS.walking){ JS.ms = jPfad().isS[JS.ids.indexOf(id)]; } y.style.transform = 'translate3d(' + (p.x - 70 * JS.sc) + 'px,' + p.y + 'px,0) scale(' + JS.sc + ')'; }
 // Das Monster läuft über die Brücken von Insel zu Insel (kleine Hüpfer), die Kamera folgt
 function jWalk(to, done, slow){
   const y = $('#jyou'); if (!JS || !y){ if (done) done(); return; }
-  const a = JS.ids.indexOf(JS.loc), b = JS.ids.indexOf(to); if (a < 0 || b < 0 || a === b){ jPlace(to); jHierMerken(to); if (done) done(); return; }
+  const a = JS.ids.indexOf(JS.loc), b = JS.ids.indexOf(to);
+  if (JS.paint && b >= 0 && (a !== b || JS.walking)) return jWalkPaint(a, b, to, done, slow);
+  if (a < 0 || b < 0 || a === b){ jPlace(to); jHierMerken(to); if (done) done(); return; }
   if (JS.paint) return jWalkPaint(a, b, to, done, slow);
   JS.walking = true;
   const step = a < b ? 1 : -1, path = []; for (let i = a; i !== b; i += step) path.push(JS.ids[i]); path.push(to);
@@ -4252,32 +4285,53 @@ function jWalk(to, done, slow){
   anim.oncancel = () => { if (JS) JS.walking = false; };
   anim.onfinish = () => { anim.cancel(); if (JS) JS.walking = false; jPlace(to); jHierMerken(to); if (done) done(); if (JS && !JS.over && JS.fi !== JS.ids.indexOf(to)) j2Folgen(JS.fi); };   // weitergeblättert, während es lief → hinterher
 }
-// Gemalte Karte: das Monster läuft genau über die gemalten Brücken (Wegpunkte), die Kamera fährt mit
-function jWalkPaint(a, b, to, done, slow){
-  const y = $('#jyou'), sc = JS.sc, foot = i => ({x:JS.pts[i].x - 100 * sc, y:JS.pts[i].y + 6 * sc});
-  const pts = [foot(a)], d = b > a ? 1 : -1;
-  for (let i = a; i !== b; i += d){ const wg = JS.paint[d > 0 ? i : i - 1] || []; (d > 0 ? wg : wg.slice().reverse()).forEach(q => pts.push(q)); pts.push(foot(i + d)); }
-  const seg = [], hop = 12 * sc; let total = 0;
-  for (let i = 1; i < pts.length; i++){ const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); seg.push(l); total += l; }
-  const speed = (slow ? 190 : 300) * Math.max(.7, sc), dur = clamp(total / speed * 1000, 450, slow ? 6000 : 4500), t0 = performance.now(), bi = b, ws = JS, follow = !JS.noCam;
-  JS.noCam = false; if (follow) JS.camFree = false;
-  JS.walking = true; if (follow) JS.fi = bi; JS.over = false; j2Rot(false); JS.stage.classList.remove('j3o'); const mb = $('.j3map', JS.stage); if (mb) mb.classList.remove('on');
+// Gemalte Karte: ein durchgehender Weg über alle Brücken; das Monster „jagt“ einem Ziel auf diesem Weg hinterher (30.12.2026)
+function jPfad(){
+  if (JS.pfad) return JS.pfad;
+  const sc = JS.sc, foot = i => ({x:JS.pts[i].x - 100 * sc, y:JS.pts[i].y + 6 * sc}), P = [], isS = [];
+  JS.pts.forEach((q, i) => { P.push(foot(i)); isS.push(P.length - 1); (JS.paint[i] || []).forEach(w => { if (i < JS.pts.length - 1) P.push(w); }); });
+  const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y));
+  return (JS.pfad = {P, cum, isS:isS.map(k => cum[k])});
+}
+function jPfadPos(d){ const {P, cum} = jPfad(); d = clamp(d, 0, cum[cum.length - 1]); let n = 1; while (n < cum.length - 1 && cum[n] < d) n++;
+  const a = P[n - 1], b = P[n], f = cum[n] > cum[n - 1] ? (d - cum[n - 1]) / (cum[n] - cum[n - 1]) : 1; return {x:a.x + (b.x - a.x) * f, y:a.y + (b.y - a.y) * f}; }
+// Ziel setzen: Insel bi; follow = Kamera fährt mit (Antippen, Pfeile, Knöpfe), sonst bleibt die Kamera beim Nutzer
+function jJagd(bi, follow, done, slow){
+  const F = jPfad(); if (JS.ms == null) JS.ms = F.isS[Math.max(0, JS.ids.indexOf(JS.loc))];
+  JS.goalI = bi; JS.goal = F.isS[bi]; JS.goalDone = done || null; JS.jFollow = follow; JS.jSlow = !!slow; JS.walking = true;
+  if (follow){ JS.camFree = false; JS.fi = bi; }
+  if (jCalm()){ JS.ms = JS.goal; return jJagdEnde(); }
+  if (JS.jagdRaf) return;
   try { Sound.tone(520, .06, 'sine', .05); } catch(e){}
-  const at = dist => { let n = 0; while (n < seg.length - 1 && dist > seg[n]){ dist -= seg[n]; n++; } const f = seg[n] ? clamp(dist / seg[n], 0, 1) : 1, p = pts[n], q = pts[n + 1]; return {x:p.x + (q.x - p.x) * f, y:p.y + (q.y - p.y) * f, left:q.x < p.x - .5}; };
-  let flip = false;
+  const y = $('#jyou'), sc = JS.sc, ws = JS; let last = performance.now(), flip = false, v = 0;
   const tick = t => {
     if (!JS || JS !== ws || !JS.on){ return; }
-    const f = clamp((t - t0) / dur, 0, 1), e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2, p = at(e * total);
-    if (Math.abs(p.x) > 0) flip = p.left;
-    const h = Math.abs(Math.sin(e * total / (34 * sc) * Math.PI)) * hop;
-    y.style.transform = 'translate3d(' + jf(p.x - 70 * sc + (flip ? 140 * sc : 0)) + 'px,' + jf(p.y - 80 * sc - (f < 1 ? h : 0)) + 'px,0) scale(' + sc + ')' + (flip ? ' scaleX(-1)' : '');
-    if (follow && !JS.camFree && JS.fi === bi) j2Cam(p.y - 40 * sc, JS.cs, false);
-    if (f < 1){ JS.walkRaf = requestAnimationFrame(tick); return; }
-    JS.walkRaf = 0; JS.walking = false; jPlace(to); jHierMerken(to); if (done) done();
-    if (JS && !JS.over){ if (JS.camFree) jFolgeFrei(); else if (JS.fi !== JS.ids.indexOf(to)) j2Folgen(JS.fi); else if (follow) j2Cam(JS.pts[bi].y, JS.cs, true); }
+    const dt = Math.min(50, t - last) / 1000; last = t;
+    const diff = JS.goal - JS.ms, dir = Math.sign(diff), base = (JS.jSlow ? 200 : 340) * Math.max(.7, sc);
+    // nie langsamer als die Karte: beim Schieben läuft das Monster im Tempo der Kamera (plus etwas Vorsprung)
+    const want = Math.max(base, (JS.camV || 0) * 1.25), brake = Math.sqrt(2 * 2600 * sc * Math.abs(diff));
+    v = Math.min(want, brake, v + 2600 * sc * dt); if (v < 40 * sc) v = Math.min(40 * sc, Math.abs(diff) / Math.max(dt, .001));
+    JS.camV = (JS.camV || 0) * Math.pow(.05, dt);
+    const step = Math.min(Math.abs(diff), v * dt); JS.ms += dir * step;
+    const p = jPfadPos(JS.ms), q = jPfadPos(JS.ms + dir * 6); if (Math.abs(q.x - p.x) > .3) flip = q.x < p.x;
+    const hop = Math.abs(Math.sin(JS.ms / (34 * sc) * Math.PI)) * 12 * sc * Math.min(1, v / (120 * sc));
+    y.style.transform = 'translate3d(' + jf(p.x - 70 * sc + (flip ? 140 * sc : 0)) + 'px,' + jf(p.y - 80 * sc - hop) + 'px,0) scale(' + sc + ')' + (flip ? ' scaleX(-1)' : '');
+    if (JS.jFollow && !JS.camFree && JS.fi === JS.goalI) j2Cam(p.y - 40 * sc, JS.cs, false, true);
+    if (Math.abs(JS.goal - JS.ms) > .5){ JS.jagdRaf = requestAnimationFrame(tick); return; }
+    JS.jagdRaf = 0; jJagdEnde();
   };
-  JS.walkRaf = requestAnimationFrame(tick);
+  JS.jagdRaf = requestAnimationFrame(tick);
 }
+function jJagdEnde(){
+  const to = JS.ids[JS.goalI], done = JS.goalDone; JS.walking = false; JS.goalDone = null; JS.ms = JS.goal;
+  jPlace(to); jHierMerken(to); if (done) done();
+  if (JS && JS.jFollow && !JS.camFree && !JS.over && JS.fi === JS.goalI) j2Cam(JS.pts[JS.goalI].y, JS.cs, true);
+}
+function jWalkPaint(a, b, to, done, slow){ const follow = !JS.noCam; JS.noCam = false; jJagd(b, follow, done, slow); }
+// Beim freien Schieben/Zoomen: Ziel ist die offene Insel in der Bildmitte – das Monster läuft sofort mit
+function jJagdSicht(){ if (!JS || !JS.on || JS.pend != null || $('.modal-back')) return;
+  const i = jNearest(), to = jFolgeZiel(JS.ids, i); JS.fi = i; if (to == null) return; const bi = JS.ids.indexOf(to);
+  if (bi === JS.goalI && JS.walking) return; if (!JS.walking && to === JS.loc) return; jJagd(bi, false, null, false); }
 // Reaktion beim Freischalten: Nebel löst sich auf, Lichtring, Blätterregen
 function jUnlockFX(id){
   const art = $(jArt(id)); if (art){ art.classList.remove('veil'); art.classList.add('reveal'); }
@@ -4290,7 +4344,7 @@ function jUnlockFX(id){
 function jSelectIsland(id, open){
   if (J3.on) return j3Select(id, open);
   if (JS && JS.pend != null){ const pf = JS.pend; JS.pend = null; clearTimeout(JS.pendT); const a = $(jArt(pf)); if (a){ a.classList.remove('veil'); a.classList.add('reveal'); } }   // Tippen gewinnt gegen den geplanten Gang
-  if (!JS || !$('#jstage') || !islandUnlocked(id) || id === JS.loc || jCalm()) return open();
+  if (!JS || !$('#jstage') || !islandUnlocked(id) || (id === JS.loc && !(JS.paint && JS.walking)) || jCalm()) return open();
   if (id === frontierIsland()){ const art = $(jArt(id)); if (art){ art.classList.remove('veil'); art.classList.add('reveal'); } }   // ab 26.12.2026: auch zur neuesten Insel läuft das Monster (früher: Sprung)
   const art = $(jArt(id)); if (art){ art.classList.add('sel'); setTimeout(() => art.classList.remove('sel'), 900); }
   if (JS.paint){ JS.noCam = false; JS.camFree = false; }
@@ -4317,7 +4371,7 @@ function jDust(stage){
   JS.dust = requestAnimationFrame(tick);
 }
 function jStop(){
-  if (!JS) return; JS.on = false; if (JS.dust) cancelAnimationFrame(JS.dust); if (JS.walkRaf) cancelAnimationFrame(JS.walkRaf); if (JS.onResize) window.removeEventListener('resize', JS.onResize);
+  if (!JS) return; JS.on = false; if (JS.dust) cancelAnimationFrame(JS.dust); if (JS.walkRaf) cancelAnimationFrame(JS.walkRaf); if (JS.jagdRaf) cancelAnimationFrame(JS.jagdRaf); if (JS.onResize) window.removeEventListener('resize', JS.onResize);
   if (JS.onKey) document.removeEventListener('keydown', JS.onKey); clearTimeout(jFreiT); if (JS.io) JS.io.disconnect(); JS = null;
 }
 // ================= Dschungelwelt in echtem 3D (WebGL, ohne Zusatzbibliothek) =================
