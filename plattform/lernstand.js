@@ -307,7 +307,7 @@
     const a = WA.auswerten(rs), alle = [];
     WA.BEREICHE.forEach(b => b.stufen.forEach((n, i) => alle.push({ k: b.id + '-' + (i + 1), t: b.name + ' ' + (i + 1) + ' „' + n + '“' })));
     const geschafft = alle.filter(x => a.geschafft[x.k]);
-    const fortschritt = { wert: geschafft.length + ' von ' + alle.length + ' Stufen', anteil: geschafft.length / alle.length, text: 'geschafft ab 4 von 5 Aufgaben, höchstens 1 mit Hilfe',
+    const fortschritt = { wert: geschafft.length + ' von ' + alle.length + ' Stufen', anteil: geschafft.length / alle.length, text: 'geschafft ab 7 von 10 Aufgaben, höchstens 3 mit Hilfe',
       aktuell: WA.ort(rs[0]), abgeschlossen: geschafft.map(x => x.t), offen: alle.filter(x => !a.geschafft[x.k] && a.stufen[x.k]).map(x => x.t + ' – geübt, noch nicht geschafft') };
     const lernerfolg = { wert: a.aufgaben ? pct(a.ohne / a.aufgaben) + ' ohne Fehler und Hilfe' : '–', anteil: a.aufgaben ? a.ohne / a.aufgaben : null, text: a.aufgaben + ' Aufgaben in ' + rs.length + ' Runden' };
     const staerken = [], ueben = [], offen = [], inArbeit = [];

@@ -227,12 +227,11 @@
      Gerüst (Klasse/Kind, Speichern und Senden, Entfernen, Spalte „Stand“): plattform/vorgaben-lehrkraft.js.
      Gespeichert in den Klassendaten plattform.vorgaben[<Spiel>] = {klasse, kinder: {<Code>: v}} und je Kind in cmds/<Code>/vorgaben/<Spiel>.
      v = {bereiche, freieWahl, freiBis, cross, n, t}. Keine Vorgabe = Standard: Bereiche der Reihe nach (Plus bis 20, Minus bis 20, …),
-     zuerst Geführt, dann Frei, 10 Aufgaben, alle mit Zehnerübergang. Alte Vorgaben {mode, op, rg, frei} werden beim Öffnen übersetzt. */
+     zuerst Geführt, dann Frei, immer 10 Aufgaben (wie in den anderen Spielen), alle mit Zehnerübergang. Alte Vorgaben {mode, op, rg, frei} werden beim Öffnen übersetzt. */
   const OPN = ['Plus', 'Minus', 'Plus und Minus'], RGN = [20, 100, 1000], zbId = (op, rg) => ['p', 'm', 'pm'][op] + RGN[rg];
   const DEF = { bereiche: [], spalten: 3 }; [0, 1, 2].forEach(rg => [0, 1, 2].forEach(op => DEF.bereiche.push({ id: zbId(op, rg), name: OPN[op] + ' bis ' + RGN[rg], stufen: ['Geführt', 'Frei'] })));
   const FELDER = [
-    ['cross', 'Aufgaben', [[0, 'alle mit Zehnerübergang'], [1, 'gemischt']]],
-    ['n', 'Anzahl der Aufgaben', [[5, '5'], [10, '10'], [15, '15'], [20, '20']]]
+    ['cross', 'Aufgaben', [[0, 'alle mit Zehnerübergang'], [1, 'gemischt']]]
   ];
   function vgNeu(v) {
     if (!v) return null; if (Array.isArray(v.bereiche) || v.freieWahl != null || v.freiBis) return v;
@@ -241,7 +240,7 @@
   }
   const vgText = v => { v = vgNeu(v); if (!v) return ''; return ZStufenLK.text(DEF, v) + (v.freieWahl ? '' : ' · ' + FELDER.map(([k, , o]) => (o.find(x => x[0] === v[k]) || [, '–'])[1]).join(' · ').replace(/ · (\d+)$/, ' · $1 Aufgaben')); };
   const VG = ZVorgabenLK.einrichten({ C, spiel: SPIEL, kinder, shell, panel, tag, ic, esc, zeichne: () => zeichne(),
-    ausVorgabe: v => { const b = vgNeu(v) || {}; return Object.assign({ cross: [0, 1].includes(b.cross) ? b.cross : 0, n: [5, 10, 15, 20].includes(b.n) ? b.n : 10 }, ZStufenLK.normal(b)); },
+    ausVorgabe: v => { const b = vgNeu(v) || {}; return Object.assign({ cross: [0, 1].includes(b.cross) ? b.cross : 0, n: 10 }, ZStufenLK.normal(b)); },
     zuVorgabe: w => Object.assign({ cross: w.cross, n: w.n }, ZStufenLK.normal(w)),
     text: v => v ? vgText(v) : 'Bereiche der Reihe nach',
     felderHTML: (w, E) => ZStufenLK.formHTML(DEF, w, E.ziel === 'klasse' ? 'klasse' : 'kind')

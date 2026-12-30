@@ -13,7 +13,7 @@
   'use strict';
   const PLATTFORM = 'plattform.html';
   // Seiten der Lernplattform: [Kennung, Titel, Symbol]
-  const KLASSE = [['uebersicht', 'Übersicht', 'home'], ['kinder', 'Kinder', 'people'], ['spiele', 'Spiele', 'unlock'], ['auftraege', 'Aufträge', 'megaphone'], ['klasse', 'Klasse und Team', 'gear']];
+  const KLASSE = [['uebersicht', 'Übersicht', 'home'], ['kinder', 'Kinder', 'people'], ['spiele', 'Spiele', 'unlock'], ['klasse', 'Klasse', 'gear']];
   const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   /* Welche Spiele für eine Klasse eine Rolle spielen (Seitenleiste, Übersicht):
@@ -85,18 +85,17 @@
       const kopf = (eig ? '<button type="button" ' + eig : '<a href="' + escH(href) + '"') + ' class="ttab ds-ni' + (an ? ' on' : '') + (cls ? ' ' + cls : '') + '"' + (an ? ' aria-current="page"' : '') + ' title="' + escH(titel) + '">';
       return kopf + (symbol && symbol.bild ? '<img class="zr-ico" src="' + escH(symbol.bild) + '" alt="" aria-hidden="true">' : ic(symbol)) + '<span class="ds-nl">' + escH(titel) + '</span>' + (badge ? '<em class="ds-nb" aria-label="' + badge + ' offen">' + badge + '</em>' : '') + (eig ? '</button>' : '</a>');
     };
-    const sv = !!(o.sv || svAusSpeicher(o.sid));
-    let h = (o.wechsel === false ? '' : wechselKnopf({ oben: 'Klasse', titel: o.klasse || '', unten: o.schule || '', basis }, ic))
-      + '<div class="ds-ng"><div class="ds-ngt">Klasse</div>'
-      + KLASSE.map(([k, t, i]) => eintrag(basis + PLATTFORM + '#/lehrkraft/' + k, 'plattform', k, t, i, o.wo === 'plattform' && o.seite === k)).join('') + '</div>';
-    if (spiele.length) h += '<div class="ds-ng"><div class="ds-ngt">Spiele</div>' + spiele.map(s => {
-      const offen = o.wo === s.id, start = s.seiten[0];
-      return eintrag(basis + start[3], s.id, start[0], s.kurz || s.titel, s.icon ? { bild: basis + s.icon } : 'play', false, 'zr-spiel' + (offen ? ' offen' : ''))
-        + (offen ? s.seiten.map(([k, t, i, url]) => eintrag(basis + url, s.id, k, t, i, o.seite === k, 'zr-sub')).join('') : '');
-    }).join('') + '</div>';
-    if (sv) h += '<div class="ds-ng"><div class="ds-ngt">Schule</div>' + eintrag(basis + PLATTFORM + '#/schule/uebersicht' + (o.sid ? '/' + encodeURIComponent(o.sid) : ''), 'schule', 'schule', 'Schul-Verwaltung', 'organization', o.wo === 'schule', '', o.svOffen || 0) + '</div>';
+    // 30.12.2026: oben „Alle Klassen“, dann die vier Seiten der Klasse. Auswertungen der Spiele stehen nicht mehr im Menü;
+    // nur in den Monster-Spielen bleiben Einstellungen und Wochen-Boss unter „Spiele“ erreichbar.
+    const imSpiel = o.wo !== 'plattform' && o.wo !== 'schule', aktiv = imSpiel ? (o.seite === 'kind' ? 'kinder' : 'spiele') : o.seite;
+    const spielJetzt = imSpiel ? spiele.find(s => s.id === o.wo) : null;
+    const unter = spielJetzt && /-arena$/.test(spielJetzt.id) ? spielJetzt.seiten.filter(x => x[0] === 'einstellungen' || x[0] === 'wochenboss') : [];
+    let h = '<div class="ds-ng">' + eintrag(basis + PLATTFORM + '#/lehrkraft/start', 'plattform', 'start', 'Alle Klassen', 'mortar-board', false) + '</div>'
+      + '<div class="ds-ng"><div class="ds-ngt">' + escH(o.klasse ? 'Klasse ' + o.klasse : 'Klasse') + '</div>'
+      + KLASSE.map(([k, t, i]) => eintrag(basis + PLATTFORM + '#/lehrkraft/' + k, 'plattform', k, t, i, aktiv === k)
+        + (k === 'spiele' ? unter.map(([sk, t2, i2, url]) => eintrag(basis + url, spielJetzt.id, sk, t2, i2, o.seite === sk, 'zr-sub')).join('') : '')).join('') + '</div>';
     // Hilfe und Mein Konto: auf allen Lehrkraft-Seiten (Seiten der Plattform)
-    h += '<div class="ds-ng zr-konto">' + eintrag(basis + PLATTFORM + '#/lehrkraft/hilfe' + (o.wo === 'mudi-arena' ? '/mathemonster' : o.wo && o.wo !== 'plattform' && o.wo !== 'schule' ? '/auswertung' : ''), 'plattform', 'hilfe', 'Hilfe', 'question', o.wo === 'plattform' && o.seite === 'hilfe')
+    h += '<div class="ds-ng zr-konto">' + eintrag(basis + PLATTFORM + '#/lehrkraft/hilfe' + (o.wo === 'mudi-arena' ? '/mathemonster' : o.wo && o.wo !== 'plattform' && o.wo !== 'schule' ? '/spiele' : ''), 'plattform', 'hilfe', 'Hilfe', 'question', o.wo === 'plattform' && o.seite === 'hilfe')
       + eintrag(basis + PLATTFORM + '#/lehrkraft/konto', 'plattform', 'konto', 'Mein Konto', 'person', o.wo === 'plattform' && o.seite === 'konto') + '</div>';
     return '<nav class="ttabs ds-nav" aria-label="Lehrkraft-Bereich">' + h + '</nav>';
   }

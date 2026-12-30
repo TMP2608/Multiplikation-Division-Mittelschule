@@ -366,7 +366,7 @@
       const [acl, meta, neu] = await Promise.all([cTry('classAcl/' + cid + '/' + ADM.uid), cTry('classMeta/' + cid), cTry('klassen/' + cid + '/t')]);
       if (!acl) return null;
       if (!meta && !neu && !istAdmin()) return null;   // Klasse einer Schule, an der der Zugang beendet ist (nicht mehr lesbar)
-      return { id: cid, name: (meta && meta.name) || liste[cid], meta: meta || {}, leitung: acl.owner === true, umzug: !neu, aufgeloest: !!(meta && meta.aufgeloest) };
+      return { id: cid, name: (meta && meta.name) || liste[cid], meta: meta || {}, leitung: acl.owner === true, von: acl.by || '', seit: +acl.at || 0, umzug: !neu, aufgeloest: !!(meta && meta.aufgeloest) };
     }));
     return out.filter(k => k && !k.aufgeloest).sort((x, y) => String(y.meta.schuljahr || '').localeCompare(String(x.meta.schuljahr || '')) || (x.meta.stufe || 99) - (y.meta.stufe || 99) || x.name.localeCompare(y.name, 'de', { numeric: true }));
   }
@@ -452,14 +452,14 @@
     const M = K.meta || {}, sl = o && o.stufe ? stufeLesen(o.stufe) : naechsteStufe(M), stufe = sl.stufe || 1, bis = sl.bis || 0;
     const zusatz = String(o && o.zusatz != null ? o.zusatz : (M.zusatz || '')).trim().slice(0, 12), name = klassenName(stufe, zusatz, bis), sj = (o && o.schuljahr) || zielSchuljahr();
     await cPatch('classMeta/' + K.id, { name, stufe, stufeBis: bis || null, zusatz, schuljahr: sj });
-    await updateClass(T => { T.className = name; protokollRein(T, [{ art: 'info', text: 'Ins Schuljahr ' + sj + ' versetzt: ' + K.name + ' → ' + name }]); });
+    await updateClass(T => { T.className = name; protokollRein(T, [{ art: 'info', text: (o && o.umbenennen ? 'Klasse geändert: ' : 'Ins Schuljahr ' + sj + ' versetzt: ') + K.name + ' → ' + name }]); });
     const alt = K.name; K.name = name; K.meta = Object.assign({}, M, { name, stufe, zusatz, schuljahr: sj }); if (bis) K.meta.stufeBis = bis; else delete K.meta.stufeBis;
     const team = (await cTry('classAcl/' + K.id)) || {};
     for (const uid of Object.keys(team)) await cPut('members/' + uid + '/classes/' + K.id, name).catch(() => {});
     const sk = (await cTry('schoolKids/' + K.sid)) || {};
     for (const code of Object.keys(sk)) if (sk[code].cid === K.id && sk[code].klasse) await cPatch('schoolKids/' + K.sid + '/' + code, { klasse: name }).catch(() => {});
     await schulKlasseEintragen().catch(() => {});
-    await audit('Klasse versetzt', alt + ' → ' + name + ' · ' + sj).catch(() => {});
+    await audit(o && o.umbenennen ? 'Klasse geändert' : 'Klasse versetzt', alt + ' → ' + name + ' · ' + sj).catch(() => {});
     try { await loadMe(); } catch (e) { /* egal */ }
     return { name, schuljahr: sj };
   }
@@ -486,7 +486,8 @@
     }
     if (geloescht.length) { await audit('Kinder nach einem Jahr ohne Klasse gelöscht', geloescht.length + ' · ' + geloescht.map(k => k.code).join(', ')).catch(() => {}); const weg = new Set(geloescht.map(k => k.code)); kinder = kinder.filter(k => !weg.has(k.code)); }
     kinder.forEach(k => { k.loeschAm = (k.ohne || jetzt) + JAHR_MS; });
-    return { klassen: kl || {}, kinder, bald: kinder.filter(k => jetzt - (k.ohne || jetzt) > WARN_MS), geloescht };
+    const zahl = Object.values(sk || {}).filter(x => x && x.klasse && !(x.cid && (kl || {})[x.cid] && kl[x.cid].aufgeloest)).length;
+    return { klassen: kl || {}, zahl, kinder, bald: kinder.filter(k => jetzt - (k.ohne || jetzt) > WARN_MS), geloescht };
   }
   // Notfall: Kinder einer Klasse, deren Klassenleitung nicht mehr da ist, in den Topf „ohne Klasse“ geben
   async function svFreigeben(sid, cid) {
@@ -690,6 +691,15 @@
     await cPut('cmds/' + code, neu);
   }
 
+  /* ---------------- Lehrer-Spielkonto ----------------
+     Eigener Spielcode je Lehrkraft, aus der Konto-Kennung berechnet (auf jedem Gerät gleich, nichts zu speichern).
+     Er steht in keiner Klasse und taucht in keiner Auswertung auf. */
+  async function lehrerCode() {
+    if (!ADM) throw new Error('Bitte zuerst anmelden.');
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('zahlorama-lehrkraft|' + ADM.uid)));
+    return Array.from(h.slice(0, 8), b => CODE_ALPHA[b % 32]).join('');
+  }
+
   /* ---------------- Lesen von Spieldaten ---------------- */
   const readCmd = code => cTry('cmds/' + code);
   /* Lizenzstand aus dem Schulverzeichnis: {art: 'ok'|'bald'|'kulanz'|'gesperrt', bis, ab}
@@ -864,7 +874,7 @@
     esc, trimName, fmtCode, normCode, validCode, freeCode, nameFromSave, TS,
     accountsOn, login, loginMfa, restore, logout, ueberallAbmelden, can, get ADM() { return ADM; }, loadMe, kontoPruefen, neuPruefen, bestaetigungSenden, passwortLink,
     istSchulVerwaltung, svSchulen, altesSV, kollegiumLaden, svRolle, istAdmin, anzeigeName, schulVerzeichnis, registrieren, profilAbschliessen, meineSchulen, kollegium, lkSetzen, audit, emailKey,
-    meineKlassen, klasseOeffnen, klasseAnlegen, schuljahrJetzt, schuljahrNach, zielSchuljahr, wechselStand, heute, versetzen, ohneKlasse, svSchuljahr, svFreigeben, JAHR_MS, klassenName, stufeText, stufeLesen, naechsteStufe, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
+    lehrerCode, meineKlassen, klasseOeffnen, klasseAnlegen, schuljahrJetzt, schuljahrNach, zielSchuljahr, wechselStand, heute, versetzen, ohneKlasse, svSchuljahr, svFreigeben, JAHR_MS, klassenName, stufeText, stufeLesen, naechsteStufe, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
     tPerm, loadAcl, linkKids, unlinkKid, team, teamHinzu, teamEntfernen, leitungUebergeben, klasseVerlassen, schulKlasseEintragen,
     schulKinder, schulKlassen, schulEintrag, schulEintragName, schulEintragWeg, abgeben, holen, schulAbgleich, altUebernehmen,
     sendCmd, sendPlatform, readCmd, lizenzStand, kindGesperrt, trotzSperre, get nurLesen() { return nurLesen; }, readSync, readMoved, readActs, readSaveName, readPlatform, cTry,

@@ -43,6 +43,24 @@
     } catch (e) { /* Speicher nicht verfügbar */ }
   }
 
+  /* Lehrer-Spielkonto (30.12.2026): Die Lehrkraft spielt mit eigenem Code. Alles ist offen (jetzt() = true),
+     Coins, Gegenstände und Runden zählen aber normal (an() bleibt false). Zurück führt ein Knopf oben. */
+  function lehrkraft() { try { const v = JSON.parse(sessionStorage.getItem('pf_kind') || 'null'); return !!(v && v.lehrkraft); } catch (e) { return false; } }
+  function zurueckKnopf() {
+    if (!lehrkraft() || !document.body || document.getElementById('zr-lk-zurueck')) return;
+    const src2 = (document.querySelector('script[src*="testmodus.js"]') || {}).getAttribute ? document.querySelector('script[src*="testmodus.js"]').getAttribute('src') : '';
+    const basis = /^\.\.\//.test(src2) ? '../' : '';
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'zr-lk-zurueck'; b.textContent = '‹ Zum Lehrkräftebereich';
+    b.style.cssText = 'position:fixed;left:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:2147483600;min-height:44px;padding:0 18px;border:2px solid #fff;border-radius:999px;background:#1d2b5c;color:#fff;font:700 15px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap';
+    b.addEventListener('click', () => {
+      try { sessionStorage.removeItem('pf_kind'); } catch (e) { /* */ }
+      location.href = basis + 'plattform.html#/lehrkraft/start';
+    });
+    document.body.appendChild(b);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', zurueckKnopf); else setTimeout(zurueckKnopf, 0);
+  window.addEventListener('hashchange', () => setTimeout(zurueckKnopf, 0));
+
   async function pruefen(c) {
     c = c || kindCode();
     if (!gueltig(c) || !URL0()) return { an: an(c), geaendert: false };
@@ -72,7 +90,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schild); else setTimeout(schild, 0);
 
-  window.ZTest = { an, jetzt, pruefen, schild, kindCode, wischen, GELD: 999999 };
+  window.ZTest = { an, jetzt: c => lehrkraft() || jetzt(c), pruefen, schild, kindCode, wischen, lehrkraft, zurueckKnopf, GELD: 999999 };
 
   /* In den Spielen (Seiten in Unterordnern) beim Öffnen einmal nachfragen. Hat sich etwas geändert
      (Testmodus an/aus oder zurückgesetzt), Seite neu laden, damit alles mit dem richtigen Stand startet.

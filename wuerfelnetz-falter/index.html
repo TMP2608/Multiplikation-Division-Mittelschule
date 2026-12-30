@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Würfelnetz-Falter</title>
 <link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
-<!-- Würfelnetz-Falter – aus _vorlage/ gebaut (Konzept: claude/Konzept_Wuerfelnetz-Falter.md im Projekt).
-     netze.js = Geometrie und Zeichnen, aufgaben.js = alle Stufen, spiel.js = Ablauf, Merkheft, Kistenfabrik. -->
+<!-- Würfelnetz-Falter 2.0 – aus _vorlage/ gebaut (Konzept: claude/Konzept_Wuerfelnetz-Falter.md im Projekt).
+     netze.js = Geometrie und Zeichnen, aufgaben.js = Darstellung und alle Stufen, spiel.js = Ablauf, Album, Merkheft. -->
 <style>
 :root{--ink:#27343f;--mut:#64748b;--card:#fffdf9;--line:#e3ded3;--blue:#1f5fc4;--bench:#dcb78c;--bench-t:#5b3d1f}
 *{box-sizing:border-box}body{margin:0;min-height:calc(100vh - 12px);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink)}
@@ -169,6 +169,62 @@ main:has(>.fabseite){max-width:none;padding:6px 10px 10px;display:flex;flex-dire
 .bk,.stufe{position:relative}.dran{border:3px solid #1f5fc4}
 @media (max-width:760px){.frage.oben{font-size:18px;padding:5px 52px 5px 10px}.frage.oben .auftrag{font-size:15px}.frage.oben .laut{right:6px}}
 @media (orientation:landscape) and (max-height:500px){.frage.oben{font-size:17px}.frage.oben .auftrag{display:inline;font-size:15px;margin-left:8px}}
+/* 2.0.0: Spiel und Album passen ohne Scrollen auf einen Bildschirm */
+body.fest{height:100vh;height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+body.fest>header,body.fest>.zr-balken{flex:none}
+body.fest main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:8px;padding:6px 10px 8px;zoom:1;font-size:calc(1em * var(--pe-schrift-faktor,1))}
+body.fest .frage{flex:none;margin:0}
+body.fest .flaechen{flex:1;min-height:0;margin:0;height:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr);gap:10px}
+body.fest .bank,body.fest .fenster,body.fest .fenster:has(.kreuz){height:auto;min-height:0;min-width:0;flex:none;display:flex;flex-direction:column;order:0}
+body.fest .bank{padding:30px 6px 6px}
+body.fest .inhalt{flex:1;min-height:0;display:flex}
+body.fest .inhalt>svg{width:100%;height:100%;display:block;touch-action:manipulation}
+body.fest .inhalt>.leer{flex:1;color:var(--bench-t);padding:8px}
+body.fest #tischfeld{flex:1;min-height:0;display:flex}
+body.fest #tischfeld>svg{width:100%;height:100%;display:block}
+body.fest .fenster{padding:6px;background:linear-gradient(#fffdf9,#f4ead8)}
+body.fest .fenster:has(.kreuz)>#tischfeld>svg{height:100%;flex:none}
+.kompass{font-size:16px;font-weight:800;fill:#6b4a24}.flname{font-weight:800;fill:#3b2a12;paint-order:stroke;stroke:#fff;stroke-width:4px;pointer-events:none}
+.steuer{flex:none;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;padding:4px 0}
+.kn.klein{min-height:44px;min-width:44px;padding:0 10px;font-size:17px;border-radius:12px}
+.regler{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;color:#6b4a24;flex:1 1 140px;max-width:240px}.regler input{flex:1;min-width:60px;height:44px}
+body.fest .knopfreihe{flex:none}
+body.fest .fenster{position:relative}.fenster>.titel{position:absolute;top:8px;left:14px;font-size:15px;color:#6b4a24;pointer-events:none}
+#tischfeld g.zeig polygon{fill:#ffd21f;stroke:#b45309;stroke-width:6px}
+body.fest .unten{flex:none;margin:0}
+body.fest .unten>.kn{flex:none}
+.wahl{flex:1;min-height:0;display:flex;gap:8px;padding:4px}
+.netzwahl{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:16px;border:3px solid rgba(91,61,31,.35);background:rgba(255,255,255,.55);cursor:pointer;color:#3b2a12}
+.netzwahl svg{flex:1;min-height:0;width:100%}
+.netzwahl.falsch{border-color:#dc2626;background:#fee2e2}.netzwahl.gut{border-color:#15803d;background:#dcfce7}.netzwahl.zeig{border-color:#b45309;background:#fde68a}
+.album-karte{background:#fff4d6}
+.regal{flex:none;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px}.regal.n6{grid-template-columns:repeat(6,minmax(0,90px));justify-content:center}
+.fach{height:62px;border-radius:10px;border:2px dashed #a8784a;background:rgba(255,253,249,.7);display:flex;align-items:center;justify-content:center;font-weight:800;color:#8a6438;padding:3px;min-width:0}
+button.fach{border-style:solid;background:#fff;cursor:pointer}.fach.an{border-color:#15803d;background:#dcfce7}.fach svg{width:100%;height:100%}
+.chips{flex:none;display:flex;gap:8px;justify-content:center;padding-top:4px}.chips .kn{display:flex;gap:6px;align-items:center}.chips i{display:block;background:#f6dcb4;border:2px solid #8a5a2b}.chips .an{border-color:#2563eb;background:#dbeafe}
+@media (max-width:760px) and (orientation:portrait){
+  body.fest .flaechen{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr)}
+  body.fest .fenster,body.fest .fenster:has(.kreuz){order:-1}
+  body.fest .flaechen:has(.bank [data-w]){grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  body.fest main{gap:6px;padding:4px 6px 6px}
+  body.fest .bank{padding:22px 4px 4px}.bank>b{font-size:13px;top:5px}.fenster>.titel{font-size:13px;top:5px;left:10px}
+  .kreuz{display:flex;flex-wrap:wrap;gap:4px}.kreuz .kn{flex:1 1 30%}
+  .regal{grid-template-columns:repeat(6,minmax(0,1fr))}.fach{height:40px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  body.fest main{gap:4px;padding:3px 8px 4px}
+  body.fest .frage{min-height:0;padding:2px 50px}.frage .laut{width:34px;height:34px;min-height:34px;margin-top:-17px!important}
+  body.fest .frage.oben .auftrag{display:none}
+  body.fest .flaechen{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+  body.fest .fenster{flex-direction:row;gap:4px}
+  body.fest .fenster>.steuer{flex-direction:column;width:auto}.fenster>.steuer .regler{display:none}
+  body.fest .fenster>.knopfreihe{flex-direction:column;justify-content:center}
+  body.fest .fenster>.knopfreihe .kreuz{grid-template-columns:repeat(2,72px);display:grid}.kreuz .kn{grid-area:auto!important;min-height:36px;font-size:14px}
+  body.fest .sag{min-height:40px;font-size:14px;padding:2px 8px}.sag .laut{width:34px;height:34px;min-height:34px}
+  body.fest .mon{width:34px;height:38px}
+  body.fest .bank{padding:4px}.bank>b,.fenster>.titel{display:none}
+  .fach{height:30px}
+}
 html.ze-an #app .unten .sag{visibility:hidden}
 html.ze-an #nochmalKopf{display:none}
 </style>
@@ -201,7 +257,6 @@ html.ze-an #nochmalKopf{display:none}
 <script src="../plattform/endseite.js"></script>
 <script src="netze.js"></script>
 <script src="aufgaben.js"></script>
-<script src="fabrik-raum.js"></script>
 <script src="spiel.js"></script>
 </body>
 </html>

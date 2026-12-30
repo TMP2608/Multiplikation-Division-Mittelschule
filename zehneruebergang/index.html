@@ -255,11 +255,11 @@ html.ze-an #msg{visibility:hidden}
 <script>
 'use strict';
 const $=s=>document.querySelector(s),app=$('#app'),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const MINUS='−',RG=[20,100,1000],NUM=[5,10,15,20],OPS=['Plus','Minus','Plus und Minus'];
+const MINUS='−',RG=[20,100,1000],OPS=['Plus','Minus','Plus und Minus'];
 const DIAG={zeichen:'Plus und Minus verwechselt',einer:'Bei Minus die Einer vertauscht (z. B. 7 − 3 statt 3 − 7)',zehner:'Zehner beim Übergang nicht verändert',zaehlen:'Um 1 daneben (verzählt)'};
 const def={mode:0,op:0,rg:0,cross:0,n:10};
 let S;try{S=Object.assign({},def,JSON.parse(localStorage.getItem('rt4')||'{}'))}catch(e){S=Object.assign({},def)}
-if(!(S.rg in RG))S.rg=0;if(!NUM.includes(S.n))S.n=10;
+if(!(S.rg in RG))S.rg=0;S.n=10;   // jede Runde hat 10 Aufgaben (30.12.2026)
 const save=()=>{try{localStorage.setItem('rt4',JSON.stringify(S))}catch(e){}};
 // Von der Lernplattform gestartet? Die Plattform merkt sich das angemeldete Kind im selben Tab (sessionStorage „pf_kind“).
 const PF=(()=>{try{const v=JSON.parse(sessionStorage.getItem('pf_kind')||'null');return v&&v.code?v:null}catch(e){return null}})();
@@ -268,7 +268,7 @@ const PF_URL='../plattform.html#/kind';
  Zahnrad in der Kopfzeile (wie beim Kontospiel). Ton und Musik ausgeblendet: Das Spiel hat keine Töne.
  Zahlenstrahl/Punkte bleiben nur im Spiel. Kind: Code aus der Plattform-Sitzung (Name, falls die Plattform ihn mitgibt). */
 const PE=window.PlattformEinstellungen||null;
-const SPIEL_ID='rechentrainer',SPIEL_VERSION='1.17.0';
+const SPIEL_ID='rechentrainer',SPIEL_VERSION='1.18.0';
 const URLP=new URLSearchParams(location.search);
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Nachricht der Lehrkraft (Vorgabe mit Kopie auf dem Gerät), Lizenzsperre */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL_ID,name:'Übung Zehnerübergang',version:SPIEL_VERSION,
@@ -305,9 +305,9 @@ function vgAnwenden(){
  const v=vorgabe();
  // Stufen (plattform/stufen.js): Bereich und Stufe kommen aus der Auswahl; Lehrkraft legt nur Aufgabenart und Anzahl fest
  // Seit 1.17.0 (28.12.2026, Tobias: einheitlich) auch bei freier Wahl und Testkind: Zahlenpark, alle Bereiche offen
- if(window.ZStufen){S.cross=v&&[0,1].includes(v.cross)?v.cross:0;S.n=v&&NUM.includes(v.n)?v.n:10;return}
+ if(window.ZStufen){S.cross=v&&[0,1].includes(v.cross)?v.cross:0;S.n=10;return}
  if(!v)return;
- const w={mode:[0,1].includes(v.mode)?v.mode:S.mode,op:[0,1,2].includes(v.op)?v.op:S.op,rg:[0,1,2].includes(v.rg)?v.rg:S.rg,cross:[0,1].includes(v.cross)?v.cross:S.cross,n:NUM.includes(v.n)?v.n:S.n};
+ const w={mode:[0,1].includes(v.mode)?v.mode:S.mode,op:[0,1,2].includes(v.op)?v.op:S.op,rg:[0,1,2].includes(v.rg)?v.rg:S.rg,cross:[0,1].includes(v.cross)?v.cross:S.cross,n:10};
  if(!v.frei){Object.assign(S,w);return}
  const k='uez_vg_t:'+kindJetzt().code;let alt=0;try{alt=+localStorage.getItem(k)||0}catch(e){}
  if((v.t||0)>alt){Object.assign(S,w);save();try{localStorage.setItem(k,String(v.t||0))}catch(e){}}}
@@ -812,8 +812,7 @@ function menu(){
  ${seg('Rechenart','var(--acc)','s3','op',OPS.map((o,i)=>[i,o]))}
  ${seg('Zahlen','#d9640f','s3','rg',RG.map((r,i)=>[i,'bis '+r]))}
  ${seg('Aufgaben','#8a45c7','s2','cross',[[0,'Immer über den Zehner'],[1,'Gemischt']])}
- ${seg('Wie viele Aufgaben?','#1f8a4c','s4','n',NUM.map(n=>[n,n]))}
- <button class="primary" id="go">Starten</button>
+  <button class="primary" id="go">Starten</button>
  <button class="sec" id="in">Einführung ansehen</button>`;
  app.querySelectorAll('.sg').forEach(b=>b.onclick=()=>{S[b.dataset.s]=+b.dataset.v;save();menu()});
  $('#go').onclick=()=>start();$('#in').onclick=()=>startIntro('menu')}

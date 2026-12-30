@@ -77,10 +77,10 @@
       + '<div class="tbtnrow noprint" style="margin:0"><button class="tbtn ghost" data-go="#/">' + ic('people') + '<span>Übersicht</span></button>' + R.druckKnopf() + zeitraum() + '</div></div>';
     body += panel(ic('checklist') + ' Stufen', '', '<div class="tablewrap"><table class="ttable"><thead><tr><th>Bereich</th><th>Stufen (✓ geschafft, ○ geübt, – offen)</th><th>Richtig</th></tr></thead><tbody>'
       + BEREICHE.map(d => { const q = a.bereich[d.id]; return '<tr><td>' + esc(d.name) + '</td><td>' + d.stufen.map((n, i) => { const key = d.id + '-' + (i + 1); return '<span title="' + esc(n) + '" style="display:inline-block;margin-right:12px;white-space:nowrap">' + (i + 1) + ' ' + (a.geschafft[key] ? '✓' : a.stufen[key] ? '○' : '–') + '</span>'; }).join('') + '</td><td>' + (q ? q.ok + ' von ' + q.n : '–') + '</td></tr>'; }).join('')
-      + '</tbody></table></div>' + (a.schichten ? '<p class="dbsub">Schichten in der Kistenfabrik: ' + a.schichten + '</p>' : ''))
+      + '</tbody></table></div>')
       + panel(ic('crosshairs') + ' Typische Fehler', '', fehlerTabelle(a.fehler))
       + panel(ic('history') + ' Runden', '', a.runden.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Datum</th><th>Wo</th><th>Richtig</th><th>Dauer</th><th></th></tr></thead><tbody>'
-      + a.runden.map(r => { const z = r.z || {}; return '<tr><td>' + fmtDT(r.t) + '</td><td>' + esc(W_.ort(r) + (z.bereich !== 'fabrik' ? ' · ' + W_.stufeName(z.bereich, z.stufe) : '')) + '</td><td>' + (r.c || 0) + ' von ' + ((r.c || 0) + (r.f || 0)) + '</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') : '') + '</td></tr>'; }).join('')
+      + a.runden.map(r => { const z = r.z || {}; return '<tr><td>' + fmtDT(r.t) + '</td><td>' + esc(W_.ort(r) + (W_.stufeName(z.bereich, z.stufe) ? ' · ' + W_.stufeName(z.bereich, z.stufe) : '')) + '</td><td>' + (r.c || 0) + ' von ' + ((r.c || 0) + (r.f || 0)) + '</td><td>' + fmtDauer(z.dauer) + '</td><td>' + (z.abgebrochen ? tag('warn', 'abgebrochen') : '') + '</td></tr>'; }).join('')
       + '</tbody></table></div>' : '<p class="uz-leer">' + (D ? 'Noch keine Runde im gewählten Zeitraum.' : '…') + '</p>');
     return shell({ active: 'uebersicht', title: esc(k.name), body: body + '</div>' });
   }

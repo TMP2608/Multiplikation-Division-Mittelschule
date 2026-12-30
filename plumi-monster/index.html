@@ -3001,7 +3001,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '2.12.1', APP_BUILD = '27.12.2026';
+const APP_VERSION = '2.12.2', APP_BUILD = '30.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'pm_player_v1', TKEY = 'pm_teacher_v1', PRKEY = 'pm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -6753,12 +6753,12 @@ function calibrate(S){
 function startTabHTML(){
   const steps = [
     ['Rundenzeit einstellen', 'Tab „Einstellungen“ → Sekunden eingeben → „Speichern und an die Klasse senden“. Die Kinder bekommen die neue Zeit über die Cloud, sobald sie das Spiel öffnen.'],
-    ['Welten freischalten', 'Eine neue Welt öffnet sich von selbst, sobald das Kind in der Welt davor den Endboss besiegt und mindestens 55 von 63 Sternen hat. Früher freigeben: „Einstellungen“ (ganze Klasse) oder „Lernstand“ → „Kinder-Tabelle“ → Kind antippen → „Welt freischalten“.'],
+    ['Welten freischalten', 'Eine neue Welt öffnet sich von selbst, sobald das Kind in der Welt davor den Endboss besiegt und mindestens 55 von 63 Sternen hat. Früher freigeben: „Einstellungen“ (ganze Klasse) oder „Kinder“ → Kind antippen → „PluMiverse“ → „Ausführliche Auswertung im Spiel“ → „Welt freischalten“.'],
     ['Einmal pro Woche: Wochen-Boss', 'Tab „Wochen-Boss“ → „Wochendaten abrufen“. Die Runden aller Kinder kommen automatisch aus der Cloud, auch offline gespielte, sobald das Gerät wieder online war. Danach „Woche abschließen“ und Auswertung ansehen.'],
     ['Auswerten', '„Übersicht“: Wer übt, wer braucht Hilfe? „Lernstand“: Welche Aufgaben sitzen? „Fehleranalyse“: Welche Aufgaben fallen der Klasse schwer?'],
-    ['Einzelne Kinder unterstützen', '„Lernstand“ → „Kinder-Tabelle“ → Kind antippen → „Anpassungen“: Zusatzzeit, ruhiger Übungsmodus ohne Zeitdruck oder weniger Effekte und Musik. Die Anpassung kommt über die Cloud beim Kind an.'],
-    ['Namen ändern', 'Kinder können ihren Namen nicht selbst ändern. „Lernstand“ → „Kinder-Tabelle“ → Kind antippen → „Namen ändern“. Der neue Name kommt über die Cloud beim Kind an.'],
-    ['Tabelle und Ausdruck', '„Lernstand“ → „Kinder-Tabelle“: Dort speicherst du die Übersicht als Tabelle (CSV) oder druckst sie.'],
+    ['Einzelne Kinder unterstützen', '„Kinder“ → Kind antippen → „PluMiverse“ → „Ausführliche Auswertung im Spiel“ → „Anpassungen“: Zusatzzeit, ruhiger Übungsmodus ohne Zeitdruck oder weniger Effekte und Musik. Die Anpassung kommt über die Cloud beim Kind an.'],
+    ['Namen ändern', 'Kinder können ihren Namen nicht selbst ändern. „Kinder“ → Kind antippen → „PluMiverse“ → „Ausführliche Auswertung im Spiel“ → „Namen ändern“. Der neue Name kommt über die Cloud beim Kind an.'],
+    ['Tabelle und Ausdruck', 'Auf der Seite eines Kindes im Spiel → „Kinder-Tabelle“: Dort speicherst du die Übersicht als Tabelle (CSV) oder druckst sie.'],
     ['Auf dem iPad installieren', 'Seite in Safari öffnen → Teilen-Symbol → „Zum Home-Bildschirm“. Danach startet das Spiel wie eine App und läuft auch ohne WLAN. Die Seite muss mit https geöffnet werden.']
   ];
   return '<section class="tcard"><h3>So nutzt du die Lehrkraft-Ansicht</h3><ol class="tsteps">' + (cloudSteps().concat(steps)).map(([t, d]) => '<li><b>' + t + '</b><span>' + d + '</span></li>').join('') + '</ol><div class="tbtnrow"><button class="tbtn primary" data-t="tab" data-tab="data">Zu den Einstellungen</button><button class="tbtn" data-t="tab" data-tab="scan">Zum Wochen-Boss</button></div></section>';
@@ -7668,7 +7668,7 @@ function renameCloudModal(id){
     {dismissable:true, on:{go:async m => { const n = trimName($('#rnIn', m.el).value); if (!n) return; st.name = n; st.pendingName = n; if (await cmdSend(id, {name:n}, '✔ Neuer Name für ' + n + ' gesendet')){ m.close(); renderTeacher(); } }}});
 }
 function unlockTabHTMLCloud(){
-  return '<section class="tcard"><h3>Welten freischalten</h3><p>Eine neue Welt öffnet sich von selbst, sobald ein Kind in der Welt davor den Endboss besiegt und mindestens 55 von 63 Sternen hat. Du kannst Welten früher freigeben:</p><ul class="tlist"><li><b>Für einzelne Kinder:</b> „Lernstand“ → „Kinder-Tabelle“ → Kind antippen → „Welt freischalten“.</li><li><b>Für die ganze Klasse:</b> hier unten. Alle Kinder mit Anmelde-Code bekommen die Freischaltung, sobald sie das Spiel öffnen.</li></ul>'
+  return '<section class="tcard"><h3>Welten freischalten</h3><p>Eine neue Welt öffnet sich von selbst, sobald ein Kind in der Welt davor den Endboss besiegt und mindestens 55 von 63 Sternen hat. Du kannst Welten früher freigeben:</p><ul class="tlist"><li><b>Für einzelne Kinder:</b> „Kinder“ → Kind antippen → „PluMiverse“ → „Ausführliche Auswertung im Spiel“ → „Welt freischalten“.</li><li><b>Für die ganze Klasse:</b> hier unten. Alle Kinder mit Anmelde-Code bekommen die Freischaltung, sobald sie das Spiel öffnen.</li></ul>'
     + '<p class="small">Jede Welt wird einzeln freigeschaltet. Mit der Welt öffnet sich ihr Kapitel im Monster-Pass. Die Kapitel anderer Welten füllen die Kinder nur, wenn sie dort spielen.</p>'
     + '<div class="tbtnrow">' + WORLDS.map((W, i) => i ? '<button class="tbtn" data-t="unlockAll" data-l="' + i + '">🔓 ' + esc(W.title) + '</button>' : '').join('') + '</div><p class="small">Kinder ohne Anmelde-Code (altes Spiel) erreichst du so nicht. Sie bekommen ihren Code, sobald sie die neue Version öffnen.</p></section>';
 }

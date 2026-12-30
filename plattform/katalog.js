@@ -146,14 +146,14 @@ window.KATALOG = [
   {
     id: 'gleichungs-waage',
     // Pflicht-Aufträge (plattform/auftrag.js): Bereiche wie in plattform/stufen.js des Spiels; „deine Stufe“ = die Stufe, an der das Kind gerade arbeitet
-    auftragBereiche: [{ id: 'g', name: 'Gleichungs-Waage', stufen: ['Plus-Gleichungen', 'Minus-Gleichungen', 'Mal-Gleichungen', 'Geteilt-Gleichungen', 'Alles gemischt', 'Textaufgaben', 'Zwei Schritte'] }],
+    auftragBereiche: ['plus:Plus-Gleichungen', 'minus:Minus-Gleichungen', 'mal:Mal-Gleichungen', 'geteilt:Geteilt-Gleichungen', 'gemischt:Alles gemischt', 'text:Textaufgaben', 'zwei:Zwei Schritte'].map(x => ({ id: x.split(':')[0], name: x.split(':')[1], stufen: ['Mit Waage', 'Ohne Waage'] })),
     icon: 'gleichungs-waage/icons/icon-192.png',
     titel: 'Gleichungs-Waage',
     kurz: 'Gleichungs-Waage',
     symbol: '<img src="gleichungs-waage/icons/icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',
     bereich: 'Zahlen und Rechnen',
     zweck: 'Verstehen',
-    beschreibung: 'Gleichungen lösen an der Obst-Waage (ab Klasse 7, auch für Förderklassen): auf beiden Seiten dasselbe machen, bis x allein steht – mit Rechenheft und Gegenprobe. Sieben Stufen bis zu Textaufgaben und zwei Schritten.',
+    beschreibung: 'Gleichungen lösen an der Obst-Waage (ab Klasse 7, auch für Förderklassen): auf beiden Seiten dasselbe machen, bis x allein steht – mit Rechenheft und Gegenprobe. Sieben Marktstände bis zu Textaufgaben und zwei Schritten, je Stand eine Stufe mit und eine ohne Waage.',
     start: 'gleichungs-waage/index.html',
     auswertung: 'gleichungs-waage/lehrkraft.html',
     auswertungKind: 'gleichungs-waage/lehrkraft.html#/kind/',
@@ -166,19 +166,19 @@ window.KATALOG = [
     id: 'wuerfelnetz',
     // Pflicht-Aufträge (plattform/auftrag.js): Bereiche wie in plattform/stufen.js des Spiels
     auftragBereiche: [
-      { id: 'w1', name: 'Würfel verstehen', stufen: ['Teile sammeln', 'Klebestreifen', 'Fläche für Fläche', 'Wohin kommt sie?'] },
-      { id: 'w2', name: 'Würfelnetze', stufen: ['Prüfliste', 'Plätze verteilen', 'Eine Fläche fehlt', 'Versetzen', 'Kundenauftrag'] },
-      { id: 'w3', name: 'Gegenüber und nebeneinander', stufen: ['Gegenüber am Würfel', 'Gegenüber im Netz', 'Kanten, die sich treffen', 'Bedruckte Kiste'] },
-      { id: 'q1', name: 'Quader verstehen', stufen: ['Teile sammeln', 'Gleiche Paare', 'Länge, Breite, Höhe', 'Klebestreifen', 'Fläche für Fläche', 'Wohin kommt sie?'] },
-      { id: 'q2', name: 'Quadernetze', stufen: ['Prüfliste', 'Plätze verteilen', 'Ein Rechteck fehlt', 'Rechteck versetzen', 'Kundenauftrag'] },
-      { id: 'q3', name: 'Wie viel Karton?', stufen: ['Kästchen zählen', 'Fläche für Fläche', 'Paare nutzen', 'Ohne Netz', 'Reicht der Karton?'] }],
+      { id: 'wk', name: 'Die Kiste geht auf', stufen: ['Auf und zu'] },
+      { id: 'wf', name: 'Würfel: Im Kopf falten', stufen: ['Wohin kommt die Fläche?', 'Was liegt gegenüber?'] },
+      { id: 'wn', name: 'Würfelnetze prüfen', stufen: ['Ist das ein Netz?', 'Eine Fläche fehlt'] },
+      { id: 'qk', name: 'Die Schachtel geht auf', stufen: ['Auf und zu'] },
+      { id: 'qf', name: 'Quader: Im Kopf falten', stufen: ['Wohin kommt die Fläche?', 'Welches Netz passt?'] },
+      { id: 'qn', name: 'Quadernetze ergänzen', stufen: ['Eine Fläche fehlt'] }],
     icon: 'wuerfelnetz-falter/icons/icon-192.png',
     titel: 'Würfelnetz-Falter',
     kurz: 'Würfelnetz-Falter',
     symbol: '<img src="wuerfelnetz-falter/icons/icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',
     bereich: 'Raum und Form',
     zweck: 'Verstehen',
-    beschreibung: 'Würfel und Quader verstehen (Klasse 5 und 6, auch für Förderklassen). Sechs Bereiche: Würfel verstehen, Würfelnetze, Gegenüber und nebeneinander, Quader verstehen, Quadernetze und Wie viel Karton (Oberfläche). Alle Netze klappen in 3D zu. Jede Aufgabe hat Hilfe in drei Stufen, jede Stufe einen Merksatz im Merkheft. In der Kistenfabrik bauen die Kinder Kisten für Kunden und verdienen Würfel-Coins.',
+    beschreibung: 'Würfel- und Quadernetze mit räumlichem Vorstellungsvermögen (Klasse 5 und 6, auch für Förderklassen). Die Netze falten sich langsam in 3D, der Boden bleibt liegen, vorne, hinten, links und rechts stehen dabei. Sechs Bereiche mit je 10 Aufgaben pro Stufe: Auf- und Zuklappen, im Kopf falten, Netze prüfen und ergänzen. Dazu ein Album, in dem die Kinder alle 11 Würfelnetze und 6 Quadernetze selbst bauen.',
     start: 'wuerfelnetz-falter/index.html',
     auswertung: 'wuerfelnetz-falter/lehrkraft.html',
     auswertungKind: 'wuerfelnetz-falter/lehrkraft.html#/kind/',
@@ -231,7 +231,7 @@ window.ZAHLORAMA_INFO = {
       { titel: 'Kaufhaus: Prozentwert, Grundwert, Prozentsatz', ab: 7, zweck: 'Üben', punkte: ['Drei Abteilungen: W (Rabattschilder), G (Inventur), p (Preistafel)', 'Je vier Stufen nacheinander, von „Mit Sicherheitsnetz“ bis Sachaufgaben. Geschafft: mindestens 7 Punkte, höchstens 3 Aufgaben mit Hilfe.', 'Rechnen mit Dreisatz, Formel-Dreieck, Faktor oder Prozentstreifen, Taschenrechner immer dabei'] },
       { titel: 'Eigener Laden: gemischt anwenden', ab: 7, zweck: 'Festigen', punkte: ['Schichten mit 10 Kunden, die gemischt nach W, G oder p fragen. Die Schwierigkeit passt sich je Typ an.', 'Öffnet ab Stufe 2 einer Abteilung, sofort oder gar nicht (deine Wahl). Aufträge mit Anzahl (z. B. 3 Schichten) zählt das Spiel selbst.'] }
     ] },
-    'gleichungs-waage': { kurz: 'Die Waage bleibt gerade, wenn auf beiden Seiten dasselbe passiert. Die Kinder wählen die Umformung selbst, rechnen im Rechenheft mit und prüfen ihr Ergebnis. Die Stufen öffnen sich nacheinander; in den Vorgaben können Sie sie freigeben.', teile: [
+    'gleichungs-waage': { kurz: 'Die Waage bleibt gerade, wenn auf beiden Seiten dasselbe passiert. Die Kinder wählen die Umformung selbst, rechnen im Rechenheft mit und prüfen ihr Ergebnis. Jeder Stand hat eine Stufe mit und eine ohne Waage, je 10 Aufgaben; weiter geht es nach 9 von 10 richtig. In den Vorgaben können Sie freigeben.', teile: [
       { titel: 'Ein Rechenschritt', ab: 7, zweck: 'Verstehen', punkte: ['Plus-, Minus-, Mal- und Geteilt-Gleichungen, dann gemischt'] },
       { titel: 'Textaufgaben und zwei Schritte', ab: 7, zweck: 'Verstehen und Üben', punkte: ['Gleichung zur Geschichte finden oder bauen', 'Gleichungen wie 3x + 4 = 19'] }] },
     'wuerfelnetz': { kurz: 'Sechs Bereiche zu Würfel und Quader in kleinen Stufen mit Hilfe in drei Stufen. Netze klappen in 3D zu. Die Bereiche öffnen sich nacheinander; Sie können in den Vorgaben freischalten. In der Kistenfabrik verdienen die Kinder Würfel-Coins.', teile: [
