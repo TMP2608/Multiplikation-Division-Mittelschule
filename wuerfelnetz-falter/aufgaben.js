@@ -78,41 +78,7 @@ const standGleich = (N, von, wert, k) => von.map((v, j) => N.B.par[j] ? v + (wer
 function anheben(A, wert) { const von = flach(A.N); A.peek = true; animiere(1200, k => A.a = standGleich(A.N, von, wert, k), () => animiere(1000, k => A.a = standGleich(A.N, von, wert, 1 - k), () => { A.peek = false; })); }
 function halbHoch(A) { if (A.phase !== 'frage') return; A.peek = true; const von = A.a.slice(); animiere(1600, k => A.a = standGleich(A.N, von, .5, k)); }
 
-/* ---------- Stufe 1: Falten ---------- */
-/* 1–3 selbst zuklappen · 4–6 zuklappen und die Gegenzahl am Würfel suchen · 7–10 fertiger Würfel: Was liegt unten? */
-function falten1(i) {
-  const N = netzNeu(i < 2 ? true : undefined), augen = augenFuer(N), bauen = i < 6, A = basis(N, bauen ? null : zu(N)), oben = new Set([N.root]);
-  const kann = j => !oben.has(j) && N.B.par[j] && oben.has(N.B.par[j].p) && (j !== N.deckel || oben.size === 5);
-  const von = bauen ? (i < 3 ? 0 : zufall(N.f.map((c, k) => k).filter(k => k !== N.root && k !== N.deckel))) : N.deckel;
-  const ziel = gegen(N, von);
-  let teil = bauen ? 'bauen' : 'frage';
-  if (!bauen) A.dreh = true;
-  A.view = () => ({
-    eins: true,
-    q: teil === 'bauen' ? 'Klapp den Würfel zu.' : A.phase === 'fertig' ? augen[von] + ' und ' + augen[ziel] + ' sind zusammen 7.'
-      : bauen ? 'Welche Zahl ist gegenüber von der ' + augen[von] + '?' : 'Oben ist die ' + augen[von] + '. Welche Zahl ist unten?',
-    sag: teil === 'bauen' ? (oben.size === 1 ? 'Tippe eine Fläche an. Sie klappt hoch.' : 'Tippe die nächste Fläche an.') : A.phase === 'fertig' ? '' : bauen ? 'Dreh den Würfel und schau nach.' : 'Gegenüber sind zusammen 7.',
-    tipp: teil === 'bauen' ? (oben.size === 5 ? 'Jetzt fehlt nur noch der Deckel.' : 'Nimm eine Fläche, die neben einer stehenden Wand hängt.') : 'Gegenüber sind zusammen immer 7.',
-    fen: { N, a: A.a, yaw: A.yaw, augen: j => augen[j], farbe: j => j === N.root ? BODEN : A.phase === 'fertig' && teil === 'frage' && j === ziel ? GUT : null, tipp: teil === 'bauen' && A.phase === 'frage' ? j => !oben.has(j) : null },
-    kn: teil === 'frage' && A.phase === 'frage' ? zahlKnoepfe() : '',
-    ziel: A.phase !== 'frage' ? null : teil === 'bauen' ? 'f:' + reihenfolge(N).find(kann) : 'z' + augen[ziel]
-  });
-  A.tap = w => {
-    if (A.phase !== 'frage') return;
-    if (teil === 'bauen') {
-      if (w.slice(0, 2) !== 'f:') return; const j = +w.slice(2); if (oben.has(j)) return;
-      if (!kann(j)) return falsch(null, j === N.deckel ? 'Der Deckel kommt ganz zum Schluss.' : 'Erst die Wand daneben.');
-      oben.add(j); weiter(); R.note = j === N.deckel ? 'Zum Schluss klappt der Deckel zu.' : 'Die Fläche klappt hoch.';
-      return animiere(1500, k => A.a[j] = k, () => { R.note = ''; if (oben.size < 6) return; A.dreh = true; A.plopp = true;
-        if (i < 3) { A.regler = true; teil = 'frage'; fertig('Fertig! Oben die ' + augen[N.deckel] + ', unten die ' + augen[N.root] + '. Zusammen 7.'); } else teil = 'frage'; });
-    }
-    if (w[0] !== 'z') return;
-    if (+w.slice(1) !== augen[ziel]) return falsch(w, bauen ? 'Dreh den Würfel. Schau auf die andere Seite.' : 'Rechne: ' + augen[von] + ' und wie viel sind 7?', 'zahl');
-    weiter(); A.plopp = true; A.dreh = true; A.regler = true; fertig('Richtig!');
-  };
-  return A;
-}
-/* ---------- Stufe 2: Oben und unten – wohin kommt die Gegenzahl? ---------- */
+/* ---------- Stufe 1: Oben und unten – wohin kommt die Gegenzahl? ---------- */
 function gegenStufe(i) {
   const N = netzNeu(i < 3 ? true : undefined), augen = augenFuer(N), A = basis(N);
   const von = i < 6 ? N.root : zufall(N.f.map((c, k) => k).filter(k => k !== N.root)), ziel = gegen(N, von);
@@ -139,7 +105,7 @@ function gegenStufe(i) {
   A.halb = () => halbHoch(A);
   return A;
 }
-/* ---------- Stufe 3: Augen ergänzen ---------- */
+/* ---------- Stufe 2: Augen ergänzen ---------- */
 function ergaenzen(i) {
   const N = netzNeu(i < 3 ? true : undefined), augen = augenFuer(N), A = basis(N);
   const paare = []; N.f.forEach((c, j) => { const g = gegen(N, j); if (j < g) paare.push([j, g]); });
@@ -167,7 +133,7 @@ function ergaenzen(i) {
   A.halb = () => halbHoch(A);
   return A;
 }
-/* ---------- Stufe 4: Netz oder nicht? – eins von drei ist ein Netz ---------- */
+/* ---------- Stufe 3: Netz oder nicht? – eins von drei ist ein Netz ---------- */
 /* leicht falsch: vier als Fenster oder mehr als vier in einer Reihe · knapp falsch: genau zwei Flächen landen aufeinander */
 const LEICHT = SECHSLINGE.filter(f => !istNetz(f) && (hatBlock(f) || laengsteReihe(f) >= 5) && hoehe(f) <= 4 && breite(f) <= 5);
 const KNAPP = (() => SECHSLINGE.filter(f => !hatBlock(f) && !istNetz(f) && laengsteReihe(f) < 5 && hoehe(f) <= 4 && breite(f) <= 5))();
@@ -205,7 +171,7 @@ function welches(i) {
 /* Fläche möglichst in der Mitte als Boden: faltet am übersichtlichsten */
 function mitteVon(f) { const mx = f.reduce((n, c) => n + c.x, 0) / f.length, my = f.reduce((n, c) => n + c.y, 0) / f.length;
   return f.map((c, i) => [Math.hypot(c.x - mx, c.y - my), i]).sort((a, b) => a[0] - b[0])[0][1]; }
-/* ---------- Stufe 5: Eine Fläche fehlt ---------- */
+/* ---------- Stufe 4: Eine Fläche fehlt ---------- */
 function alleSlots(f) { return anlegbar(f, 1, 1); }
 const nichtUeber = l => l.every((a, i) => l.every((b, j) => i >= j || !ueberlappt(a, b)));
 function fehlt(i) {

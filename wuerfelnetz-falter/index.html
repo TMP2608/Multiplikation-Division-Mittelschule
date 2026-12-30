@@ -80,6 +80,20 @@ g.zeig>circle:last-of-type{fill:#ffd21f!important;stroke:#b45309!important}
 .kn.teil i{display:block;background:#f6dcb4;border:2px solid #8a5a2b;max-width:60px;max-height:44px}.kn.teil.an{border-color:#2563eb;background:#dbeafe}
 .leer,.kunde{display:flex;align-items:center;justify-content:center;font-weight:800;text-align:center;color:var(--mut)}.leer{flex:1;font-size:19px}
 .kunde{font-size:17px}
+/* 3.1.0: Einführung und Pausenraum „Würfel rollen“ */
+.einfplatz{min-height:150px}
+.rollen{display:flex;flex-direction:column;gap:8px;min-height:0}
+.rollen .frage{min-height:56px;font-size:clamp(19px,3vw,28px);gap:10px}
+.rollnr{display:grid;grid-template-columns:repeat(12,1fr);gap:5px}
+.rollnr .fach{min-height:44px;min-width:0;padding:0;border-radius:10px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:17px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.rollnr .fach small{font-size:10px;color:#b45309;line-height:1.1}.rollnr .fach.voll{background:#dcfce7;border-color:#4cb86c}.rollnr .fach.an{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb}
+.rollnr .fach[aria-disabled=true]{background:#eef0f3;cursor:default}
+.rollfeld{flex:1;min-height:0;position:relative}.rollfeld canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.rollen .sag{flex:none;min-height:62px;padding:6px 10px 6px 16px;font-size:clamp(16px,2.6vw,22px)}
+.rollknoepfe{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.rollknoepfe .kn{min-height:52px;font-size:18px;padding:0 14px}
+.rollknoepfe [aria-pressed=true]{background:#fde68a;border-color:#b45309}
+@media (max-width:600px){.rollnr{grid-template-columns:repeat(6,1fr)}.rollnr .fach{min-height:36px}.rollknoepfe{gap:6px}.rollknoepfe .kn{min-height:46px;font-size:15px;padding:0 9px;min-width:0}}
+@media (orientation:landscape) and (max-height:500px){.rollen{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto auto 1fr auto}.rollfeld{grid-column:1;grid-row:1/5}.rollen .frage,.rollnr,.rollen .sag,.rollknoepfe{grid-column:2}.rollen .frage{min-height:0;font-size:17px;padding:4px 8px}.rollnr{grid-template-columns:repeat(6,1fr)}.rollnr .fach{min-height:32px}.rollen .sag{font-size:14px;min-height:0;align-self:start}.rollknoepfe .kn{min-height:40px;font-size:14px;padding:0 8px;min-width:0}}
 /* Rechnen: alle Zeilen bleiben stehen, „=“ untereinander */
 .rechnung{border-collapse:collapse;margin:auto;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
 .rechnung th{text-align:left;padding:2px 10px 2px 0;font-weight:700;white-space:nowrap}.rechnung td{padding:2px 4px;white-space:nowrap}.rechnung td.term{text-align:right}
@@ -295,6 +309,7 @@ html.ze-an body.fest .unten>.zurueck{visibility:hidden}
 <script src="../plattform/endseite.js"></script>
 <script src="netze.js"></script>
 <script src="aufgaben.js"></script>
+<script src="rollen.js"></script>
 <script src="spiel.js"></script>
 </body>
 </html>

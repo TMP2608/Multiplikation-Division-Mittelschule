@@ -1,13 +1,14 @@
 /* Würfelnetz-Falter – Rahmen: Startseite, Stufen, Runde, Hilfe, Album, Merkheft, Teile fürs Monster.
-   3.0.0 (30.12.2026): ein Spielwürfel mit Augenzahlen, fünf Hallen und das Netz-Album, feste Sprechblase, ohne Quader. */
+   3.0.0 (30.12.2026): ein Spielwürfel mit Augenzahlen, fünf Hallen und das Netz-Album, feste Sprechblase, ohne Quader.
+   3.1.0 (30.12.2026): Halle „Falten“ entfällt (dafür kurze Einführung), vier Hallen, Pausenraum „Würfel rollen“ (rollen.js). */
 'use strict';
-const SPIEL_ID = 'wuerfelnetz', SPIEL_NAME = 'Würfelnetz-Falter', SPIEL_VERSION = '3.0.0';
+const SPIEL_ID = 'wuerfelnetz', SPIEL_NAME = 'Würfelnetz-Falter', SPIEL_VERSION = '3.1.0';
 const N = 10, UEBUNGEN = 1;
 const st = (name, mk, merk, ueb) => ({ name, mk, merk, ueb });
-/* Ein Bereich mit fünf Stufen; jede Stufe ist auf der Startseite eine Halle. */
+/* Ein Bereich mit vier Stufen; jede Stufe ist auf der Startseite eine Halle.
+   Kennung „h“ (vorher „w“ mit fünf Stufen): alte Stände würden sonst auf die falsche Stufe rutschen. */
 const WELTEN = [
-  { id: 'w', name: 'Würfelhallen', stufen: [
-    st('Falten', i => falten1(i), 'Beim Würfel sind gegenüber zusammen immer 7.', 'Tippe die Flächen an. So wird ein Würfel daraus.'),
+  { id: 'h', name: 'Würfelhallen', stufen: [
     st('Oben und unten', i => gegenStufe(i), 'Die Fläche gegenüber berührt die untere nie.', 'Oben und unten sind zusammen 7.'),
     st('Augen ergänzen', i => ergaenzen(i), 'Erst die Fläche gegenüber suchen, dann auf 7 ergänzen.', 'Gegenüber sind zusammen 7. Setz die fehlenden Zahlen ein.'),
     st('Netz oder nicht?', i => welches(i), 'Kein Netz: Zwei Flächen landen aufeinander und eine Seite bleibt offen.', 'Nur ein Netz wird ein Würfel. Welches?'),
@@ -16,7 +17,7 @@ const WELTEN = [
 /* Alte Bereiche (bis 1.9.0) in Vorgaben ignorieren, sonst wäre alles gesperrt */
 function vgSauber(v) {
   if (!v || typeof v !== 'object' || !Array.isArray(v.bereiche)) return v;
-  const l = v.bereiche.filter(b => WELTEN.some(w => w.id === b)); return Object.assign({}, v, { bereiche: l });
+  const l = v.bereiche.map(b => b === 'w' ? 'h' : b).filter(b => WELTEN.some(w => w.id === b)); return Object.assign({}, v, { bereiche: l });
 }
 const BEREICHE = WELTEN.map(w => ({ id: w.id, name: w.name, stufen: w.stufen.map(s => s.name) }));
 const welt = id => WELTEN.find(w => w.id === id);
@@ -37,7 +38,7 @@ const kindJetzt = () => K.kind();
 if (PE) PE.init(K.peOptionen({ funktionen: { ton: false, musik: false } }));
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#gear') && PE) { e.preventDefault(); PE.oeffnen(); } });
 const ZS = () => window.ZStufen || null;
-function neuZeichnen() { if (R) return; if (seite === 'album') albumSeite(); else if (seite === 'pass') passSeite(); else if (seite === 'merk') merkheft(); else startseite(); }
+function neuZeichnen() { if (R || seite === 'rollen' || seite === 'einf') return; if (seite === 'album') albumSeite(); else if (seite === 'pass') passSeite(); else if (seite === 'merk') merkheft(); else startseite(); }
 if (ZS()) { ZStufen.init({ spiel: SPIEL_ID, kind: kindJetzt, bereiche: BEREICHE, beiAenderung: neuZeichnen }); ZStufen.vorgabe(vgSauber(K.vorgabe())); ZStufen.laden(); }
 
 /* ---------- Monster (eigenes Monster des Kindes, mit Bauhelm) ---------- */
@@ -56,35 +57,40 @@ function kopf(seitenName, imSpiel, fest) { R = null; if (window.ZEinfuehrung) ZE
 const geschafft = (b, s) => !!ZS() && ['geschafft', 'sicher'].includes(ZS().zustand(b, s));
 const weiterBei = () => { try { return ZS() ? ZS().empfehlung() : null; } catch (e) { return null; } };
 const testkind = () => { try { return !!(window.ZTest && ZTest.jetzt()); } catch (e) { return false; } };
-const albumOffen = () => geschafft('w', 4) || testkind();
+const albumOffen = () => geschafft('h', 4) || testkind();
 
-/* ---------- Startseite: fünf Hallen am Hafen und die Album-Fabrik ---------- */
+/* ---------- Startseite: Pausenraum, vier Hallen am Hafen und die Album-Fabrik ---------- */
 const HALLEN = [[42, 440, 166, 92], [250, 440, 164, 92], [455, 440, 163, 92], [659, 440, 164, 92], [865, 440, 163, 92], [1075, 440, 410, 92]];
 const GRAU = [['w1', 21, 395, 205, 405], ['w2', 228, 395, 205, 405], ['w3', 434, 395, 204, 405], ['w4', 640, 395, 201, 405], ['w5', 845, 395, 201, 405], ['album', 1038, 228, 484, 572]]
   .map(([n, x, y, w, h]) => ['bilder/grau/halle-' + n + '.webp', x, y, w, h]);
-function zuSatz(s) { const w = WELTEN[0]; if (s === 1) return 'Noch gesperrt.'; return s === 6 ? 'Schaffe zuerst „' + w.stufen[3].name + '“.' : 'Übe „' + w.stufen[s - 2].name + '“, bis du sie sicher kannst.'; }
+/* s = 1 … 4: Hallen, 5: Album */
+function zuSatz(s) { const w = WELTEN[0]; if (s === 5) return 'Schaffe zuerst „' + w.stufen[3].name + '“.'; return 'Übe „' + w.stufen[s - 2].name + '“, bis du sie sicher kannst.'; }
 function weltStart() {
-  const zs = ZS(), e = weiterBei(), auf = albumOffen();
-  const orte = WELTEN[0].stufen.map((x, i) => {
-    const s = i + 1, f = HALLEN[i], offen = !zs || zs.offen('w', s);
-    return { x: f[0], y: f[1], w: f[2], h: f[3], grau: GRAU[i], titel: s + ' · ' + x.name, name: x.name, zu: !offen, zuText: zuSatz(s),
-      stufen: [zs ? zs.zustand('w', s) : 'offen'], attrs: offen ? 'data-stufe="' + s + '"' : 'data-zw-zu="' + esc(zuSatz(s)) + '"' };
+  const zs = ZS(), e = weiterBei(), auf = albumOffen(), pause = rollOffen();
+  const platz = (i, o) => { const f = HALLEN[i]; return Object.assign({ x: f[0], y: f[1], w: f[2], h: f[3], grau: GRAU[i] }, o); };
+  /* die erste Tür ist der Pausenraum */
+  const orte = [platz(0, { titel: 'Würfel rollen', name: 'Pause: Würfel rollen', zu: !pause, zuText: 'Schaff zuerst eine Halle.',
+    attrs: pause ? 'data-rollen' : 'data-zw-zu="Schaff zuerst eine Halle."' })];
+  WELTEN[0].stufen.forEach((x, i) => {
+    const s = i + 1, offen = !zs || zs.offen('h', s);
+    orte.push(platz(s, { titel: s + ' · ' + x.name, name: x.name, zu: !offen, zuText: offen ? '' : zuSatz(s),
+      stufen: [zs ? zs.zustand('h', s) : 'offen'], attrs: offen ? 'data-stufe="' + s + '"' : 'data-zw-zu="' + esc(zuSatz(s)) + '"' }));
   });
-  const ff = HALLEN[5], n = daten().album.length;
-  orte.push({ x: ff[0], y: ff[1], w: ff[2], h: ff[3], grau: GRAU[5], titel: '6 · Netz-Album', name: 'Netz-Album', zu: !auf, zuText: zuSatz(6),
-    unter: auf ? n + ' von 11 Netzen' : '', attrs: auf ? 'data-album' : 'data-zw-zu="' + esc(zuSatz(6)) + '"' });
+  const n = daten().album.length;
+  orte.push(platz(5, { titel: '5 · Netz-Album', name: 'Netz-Album', zu: !auf, zuText: zuSatz(5),
+    unter: auf ? n + ' von 11 Netzen' : '', attrs: auf ? 'data-album' : 'data-zw-zu="' + esc(zuSatz(5)) + '"' }));
   const s = e && WELTEN[0].stufen[e.stufe - 1];
   const tipp = { monster: monsterMitHelm(),
     text: s ? 'Weiter geht\'s mit <b>' + e.stufe + ' · ' + esc(s.name) + '</b><small>Tippe auf eine Halle oder auf „Los geht\'s“.</small>' : '<b>Wähle eine Halle.</b>',
     knopf: s ? { text: 'Los geht\'s', attrs: 'data-welt-los' } : null };
   app.innerHTML = ZWelt.html({ bild: 'bilder/hallen.webp', breite: 1536, hoehe: 1024, himmel: '#6cbcfd', boden: '#c8c9ce', orte, tipp, schrift: 0.8, tippBoden: true,
-    knoepfe: '<button class="zw-einf" data-merk type="button">📒 Merkheft</button><button class="zw-einf" data-pass type="button">🎁 Monster-Teile</button>' });
+    knoepfe: '<button class="zw-einf" data-einf type="button">▶ Einführung</button><button class="zw-einf" data-merk type="button">📒 Merkheft</button><button class="zw-einf" data-pass type="button">🎁 Monster-Teile</button>' });
 }
 function startseite() {
   kopf('start');
   if (window.ZWelt) return weltStart();
-  app.innerHTML = '<div class="stufen">' + WELTEN[0].stufen.map((x, i) => '<button class="karte stufe" data-stufe="' + (i + 1) + '"' + (!ZS() || ZS().offen('w', i + 1) ? '' : ' aria-disabled="true"') + '><b>' + (i + 1) + ' · ' + x.name + '</b></button>').join('')
-    + '<button class="karte stufe" data-album><b>6 · Netz-Album</b></button></div>';
+  app.innerHTML = '<div class="stufen"><button class="karte stufe" data-rollen' + (rollOffen() ? '' : ' aria-disabled="true"') + '><b>Würfel rollen</b></button>' + WELTEN[0].stufen.map((x, i) => '<button class="karte stufe" data-stufe="' + (i + 1) + '"' + (!ZS() || ZS().offen('h', i + 1) ? '' : ' aria-disabled="true"') + '><b>' + (i + 1) + ' · ' + x.name + '</b></button>').join('')
+    + '<button class="karte stufe" data-album><b>5 · Netz-Album</b></button></div>';
 }
 /* ---------- Merkheft: ein Satz je Stufe, sichtbar sobald sie geschafft ist ---------- */
 const gemerkt = (b, s) => geschafft(b, s) || !!merke(SPIEL_ID + '_merk:' + (kindJetzt().code || 'gast') + ':' + b + '-' + s);
@@ -114,8 +120,41 @@ function ersteMal(b, s) {
   return Z ? Z.erstesMal(SPIEL_ID, k, wnGespielt(b, s)) : true;
 }
 function start(b, s) {
-  const los = () => rundeStarten(b, s, ersteMal(b, s));
+  const runde = () => rundeStarten(b, s, ersteMal(b, s));
+  /* vor der ersten Runde „Oben und unten“: einmal zeigen, wie aus dem Netz ein Würfel wird */
+  const los = () => { const Z = window.ZEinfuehrung; if (s === 1 && Z && !merke(einfKey()) && !Z.gesehen(SPIEL_ID, 'netz') && !wnGespielt(b, s)) return einfSeite(runde); runde(); };
   if (window.ZEinfuehrung) ZEinfuehrung.laden(SPIEL_ID).then(los); else los();
+}
+/* ---------- Einführung: vom Netz zum Würfel (keine Aufgaben, Blase bleibt unten) ---------- */
+const einfKey = () => SPIEL_ID + '_netz:' + (kindJetzt().code || 'gast');
+function einfSeite(danach) {
+  kopf('einf', false, true); if (!window.ZEinfuehrung) return danach();
+  const N = netzNeu(true);
+  R = { intro: true, schritt: 0, busy: false, augen: augenFuer(N), danach, A: { N, a: flach(N), yaw: 0, phase: 'schau' } };
+  R.A.view = () => ({ fen: { N, a: R.A.a, yaw: R.A.yaw, farbe: einfFarbe, augen: einfAugen } });
+  einfZeichnen(); window.scrollTo(0, 0);
+}
+const einfFarbe = j => j === R.A.N.root ? BODEN : R.schritt >= 3 && j === R.A.N.deckel ? GUT : null;
+const einfAugen = j => R.schritt >= 4 ? R.augen[j] : 0;
+const EINF = ['Das ist ein Netz. Daraus wird ein Würfel.', 'Tippe auf „Falten“ und schau genau hin.', 'Fertig! Der Würfel hat 6 Seiten.',
+  'Diese Seite ist oben. Die gegenüber ist unten.', 'Beim Spielwürfel sind oben und unten zusammen immer 7.'];
+function einfZeichnen() {
+  if (!R || !R.intro) return;
+  const k = R.schritt, A = R.A;
+  $('#info').hidden = false; $('#info').textContent = 'Einführung';
+  app.innerHTML = '<div class="karte frage oben"><div><span class="q">So wird ein Würfel daraus.</span></div></div>'
+    + '<div class="flaechen"><div class="bank"><b>Das Netz</b><div class="inhalt">' + netzBild(A.N.f, { farbe: einfFarbe, augen: einfAugen }) + '</div></div>'
+    + '<div class="karte fenster"><b class="titel">Der Würfel</b><div id="tischfeld">' + feld() + '</div><div class="knopfreihe">' + (k === 1 ? '<button type="button" class="kn blau zeig" data-einf-falten' + (R.busy ? ' disabled' : '') + '>Falten</button>' : '') + '</div></div></div>'
+    + '<div class="unten einfplatz"></div>';
+  zuschneiden();
+  const ende = () => { if (!R || !R.intro) return; const d = R.danach; merke(einfKey(), '1'); ZEinfuehrung.merken(SPIEL_ID, 'netz'); ZEinfuehrung.aus(); R = null; d(); };
+  ZEinfuehrung.zeigen({ id: 'wnnetz' + k, text: EINF[k], platz: '#app .einfplatz', ziel: k === 1 || k === 2 ? '#app .fenster' : '#app .flaechen',
+    weiter: k === 1 ? null : k === 4 ? 'Los geht\'s' : 'Weiter', ende: k === 4, beiSkip: ende,
+    beiWeiter: () => { if (!R || !R.intro) return; if (k === 4) return ende(); R.schritt++; einfZeichnen(); } });
+}
+function einfFalten() {
+  if (!R || !R.intro || R.busy || R.schritt !== 1) return;
+  const r = R; falteHin(R.A, 1, () => { if (R !== r) return; R.busy = false; R.schritt = 2; einfZeichnen(); });
 }
 /* „Zeig's mir nochmal“: die aktuelle Aufgabe wird zur geführten Übung */
 function nochmal() { if (!R || R.busy || uebt()) return; R.nochmal = true; neueAufgabe(); }
@@ -150,7 +189,7 @@ function zeichne() {
   R.frageText = v.q + ' ' + auftrag; R.sagText = sag;
   const letzte = R.i + 1 >= R.u + R.n;
   app.innerHTML = '<div class="karte frage oben"><div><span class="q">' + v.q + '</span>' + (auftrag ? '<span class="auftrag">' + auftrag + '</span>' : '') + '</div><button class="laut" type="button" data-laut="frage" aria-label="Aufgabe vorlesen">' + (window.ZVorlesen ? ZVorlesen.icon() : '🔊') + '</button></div>'
-    + '<div class="flaechen' + (v.eins ? ' eins' : '') + '">' + (v.eins ? '' : '<div class="bank"><b>' + (R.s === 4 ? 'Drei Netze' : 'Dein Netz') + '</b><div class="inhalt">' + v.bank + '</div></div>')
+    + '<div class="flaechen' + (v.eins ? ' eins' : '') + '">' + (v.eins ? '' : '<div class="bank"><b>' + (R.s === 3 ? 'Drei Netze' : 'Dein Netz') + '</b><div class="inhalt">' + v.bank + '</div></div>')
     + '<div class="karte fenster' + (A.plopp ? ' plopp' : '') + '"><b class="titel">Der Würfel</b>' + (uebt() ? '<span class="uebung">Übung</span>' : '') + '<div id="tischfeld">' + feld() + '</div>' + (v.fen ? steuerHTML(A) : '') + (v.kn ? '<div class="knopfreihe">' + v.kn + '</div>' : '') + '</div></div>'
     + '<div class="unten"><div class="mon">' + monsterMitHelm() + '</div><div class="karte sag' + (sag ? '' : ' still') + '" role="status"><span>' + sag + '</span><button class="laut" type="button" data-laut aria-label="Vorlesen">' + (window.ZVorlesen ? ZVorlesen.icon() : '🔊') + '</button></div>'
     + (fertig_ ? '<button class="kn blau" data-weiter>' + (letzte ? 'Ergebnis ansehen' : 'Weiter') + '</button>' : '<button class="kn" data-hilfe' + (R.busy ? ' disabled' : '') + '>Hilfe</button>') + '</div>';
@@ -263,7 +302,7 @@ function rundeEnde(abgebrochen) {
 }
 
 /* ---------- Teile fürs Monster (ohne Münzen) ----------
-   Je geschaffte Stufe ein Teil, dazu bei 3, 6, 9 und 11 Netzen im Album. Gespeichert unter pass/wuerfelnetz = { belohnt, gegeben, album, qalbum } und auf dem Gerät.
+   Je geschaffte Stufe ein Teil, dazu bei 3, 6, 9 und 11 Netzen im Album. Gespeichert unter pass/wuerfelnetz = { belohnt, gegeben, album, qalbum, roll } und auf dem Gerät.
    Schon verdiente Teile bleiben. */
 const MP = () => window.MonsterProfil || null;
 async function profil() {
@@ -278,7 +317,7 @@ function daten() {
   try { if (angemeldet()) p = MP().passLesen(SPIEL_ID); } catch (e) { /* */ }
   try { g = JSON.parse(merke(datenKey()) || 'null'); } catch (e) { /* */ }
   const l = k => [...new Set([].concat((p && p[k]) || [], (g && g[k]) || []))].filter(x => typeof x === 'string');
-  return { belohnt: l('belohnt'), gegeben: l('gegeben'), album: l('album'), qalbum: l('qalbum') };
+  return { belohnt: l('belohnt'), gegeben: l('gegeben'), album: l('album'), qalbum: l('qalbum'), roll: l('roll') };
 }
 function datenSpeichern(d) {
   merke(datenKey(), JSON.stringify(d));
@@ -384,7 +423,7 @@ function albumFalten() {
 }
 /* zeichne() während des Albums */
 const spielZeichne = zeichne;
-zeichne = function () { if (R && R.album) return albumZeichnen(); spielZeichne(); };
+zeichne = function () { if (R && R.album) return albumZeichnen(); if (R && R.intro) return einfZeichnen(); spielZeichne(); };
 function albumHinweis() {
   const n = albumNetze().length;
   AB.text = n < 4 ? 'Lege 4 Flächen in eine Reihe. Dann je eine oben und unten an.' : n < 7 ? 'Verschiebe bei 4 in einer Reihe die obere oder die untere Fläche.' : n < 10 ? 'Probiere 3 Flächen in einer Reihe.' : 'Probiere eine Treppe oder zwei Dreierreihen.';
@@ -396,11 +435,15 @@ function klick(e) {
   const t = sel => e.target.closest(sel); let el;
   if ((el = t('[data-sprich]'))) { if (window.ZVorlesen) ZVorlesen.sprechen(el.dataset.sprich); return; }
   if ((el = t('[data-laut]'))) { if (R && window.ZVorlesen) ZVorlesen.sprechen(el.dataset.laut === 'frage' ? R.frageText : R.sagText); return; }
+  if (rollKlick(e)) return;
+  if (t('[data-rollen]')) { if (rollOffen()) rollSeite(); return; }
+  if (t('[data-einf]')) return einfSeite(startseite);
+  if (t('[data-einf-falten]')) return einfFalten();
   if (t('[data-weiter]')) { if (R) naechste(); return; }
   if (t('[data-hilfe]')) return hilfe();
   if ((el = t('[data-steuer]'))) return steuer(el.dataset.steuer);
   if ((el = t('[data-w]'))) { if (el.disabled) return; const w = el.getAttribute('data-w'); return R && R.album ? albumTipp(w) : tippe(w); }
-  if ((el = t('[data-stufe]'))) { if (el.getAttribute('aria-disabled') !== 'true') start('w', +el.dataset.stufe); return; }
+  if ((el = t('[data-stufe]'))) { if (el.getAttribute('aria-disabled') !== 'true') start('h', +el.dataset.stufe); return; }
   if ((el = t('[data-album]'))) { if (el.getAttribute('aria-disabled') !== 'true') albumStarten(); return; }
   if (t('[data-album-zu]')) return startseite();
   if ((el = t('[data-fach]'))) { if (R && !R.busy) { const k = albumNetze()[+el.dataset.fach]; AB.f = ausSchluessel(k); albumAlt(); AB.zeigt = k; const M = netzObj(AB.f.slice(), 0); R.A.N = M; R.A.a = flach(M); R.A.yaw = 0; R.A.phase = 'schau'; albumZeichnen(); falteHin(R.A, 1, () => { R.A.phase = 'fertig'; R.A.dreh = R.A.regler = true; }); } return; }
@@ -433,7 +476,7 @@ profil().then(ok => { if (ok) { austeilen(); neuZeichnen(); } });
   (Z ? Z.laden(SPIEL_ID) : Promise.resolve()).then(() => {
     if (merke(key)) { if (Z) Z.merken(SPIEL_ID, 'spiel'); return; }
     if ((Z && Z.gesehen(SPIEL_ID, 'spiel')) || !window.ZMeldung || seite !== 'start') return;
-    ZMeldung.einfuehrung({ titel: SPIEL_NAME, satz: 'Wir falten Würfel. Ich zeig dir, wie es geht.' }).then(w => { merke(key, '1'); if (Z) Z.merken(SPIEL_ID, 'spiel'); if (w === 'los') start('w', 1); });
+    ZMeldung.einfuehrung({ titel: SPIEL_NAME, satz: 'Wir falten Würfel. Ich zeig dir, wie es geht.' }).then(w => { merke(key, '1'); if (Z) Z.merken(SPIEL_ID, 'spiel'); if (w === 'los') start('h', 1); });
   });
 })();
 $('#nochmalKopf').addEventListener('click', () => nochmal());

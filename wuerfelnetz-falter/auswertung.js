@@ -5,8 +5,8 @@
 (function () {
   'use strict';
   const b = (id, name, stufen) => ({ id, name, stufen });
-  const BEREICHE = [   // wie WELTEN in spiel.js (seit 3.0.0)
-    b('w', 'Würfelhallen', ['Falten', 'Oben und unten', 'Augen ergänzen', 'Netz oder nicht?', 'Fläche fehlt'])
+  const BEREICHE = [   // wie WELTEN in spiel.js (seit 3.1.0)
+    b('h', 'Würfelhallen', ['Oben und unten', 'Augen ergänzen', 'Netz oder nicht?', 'Fläche fehlt'])
   ];
   const FEHLER = { zahl: 'Findet die Gegenzahl noch nicht (gegenüber sind zusammen 7)', gegen: 'Findet die gegenüberliegende Fläche im Netz noch nicht',
     ueberlappt: 'Sieht nicht, dass Flächen übereinander liegen' };
