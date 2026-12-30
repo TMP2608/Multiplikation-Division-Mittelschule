@@ -247,6 +247,24 @@
     try { await cPost('auditLog', { at: TS, by: ADM.uid, email: ADM.email, action: String(action).slice(0, 200), target: String(target || '').slice(0, 160), result: 'ok', kind: kind || 'class' }); } catch (e) { /* Protokollfehler blockieren nichts */ }
   }
 
+  /* Eigene Angaben ändern (30.12.2026): Anrede, Vorname, Nachname im Konto und im Kollegium jeder eigenen Schule.
+     E-Mail (= Anmeldung) und Schule bleiben unverändert. Braucht die Datenbank-Regeln vom 30.12. */
+  async function meineAngaben(d) {
+    if (!ADM || !ADM.me) throw new Error('Bitte zuerst anmelden.');
+    const vorname = String(d.vorname || '').replace(/\s+/g, ' ').trim().slice(0, 40), nachname = String(d.nachname || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const neu = { vorname, nachname, anrede: String(d.anrede || '').slice(0, 20), name: (vorname + ' ' + nachname).trim().slice(0, 60) };
+    await cPatch('members/' + ADM.uid, neu);
+    Object.assign(ADM.me, neu);
+    await trotzSperre(async () => {
+      for (const sid of Object.keys(ADM.me.schools || {})) {
+        const cur = await cTry('schoolTeachers/' + sid + '/' + ADM.uid); if (!cur) continue;
+        try { await cPatch('schoolTeachers/' + sid + '/' + ADM.uid, { name: neu.name, anrede: neu.anrede }); if (ADM.st && ADM.st[sid]) Object.assign(ADM.st[sid], { name: neu.name, anrede: neu.anrede }); }
+        catch (e) { /* beendeter Zugang an dieser Schule */ }
+      }
+    });
+    return neu;
+  }
+
   /* ---------------- Registrierung ---------------- */
   // Schulen mit Schullizenz für die Suche (öffentliches Verzeichnis, ohne Testschulen)
   let schulCache = null;
@@ -894,7 +912,7 @@
   window.Kern = {
     esc, trimName, fmtCode, normCode, validCode, freeCode, nameFromSave, TS,
     accountsOn, login, loginMfa, restore, logout, ueberallAbmelden, can, get ADM() { return ADM; }, loadMe, kontoPruefen, neuPruefen, bestaetigungSenden, passwortLink,
-    istSchulVerwaltung, svSchulen, altesSV, kollegiumLaden, svRolle, istAdmin, anzeigeName, schulVerzeichnis, registrieren, profilAbschliessen, meineSchulen, kollegium, lkSetzen, audit, emailKey,
+    istSchulVerwaltung, svSchulen, altesSV, kollegiumLaden, svRolle, istAdmin, anzeigeName, meineAngaben, schulVerzeichnis, registrieren, profilAbschliessen, meineSchulen, kollegium, lkSetzen, audit, emailKey,
     lehrerCode, kindKomplettLoeschen, svKindLoeschen, meineKlassen, klasseOeffnen, klasseAnlegen, schuljahrJetzt, schuljahrNach, zielSchuljahr, wechselStand, heute, versetzen, ohneKlasse, svSchuljahr, svFreigeben, JAHR_MS, klassenName, stufeText, stufeLesen, naechsteStufe, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
     tPerm, loadAcl, linkKids, unlinkKid, team, teamHinzu, teamEntfernen, leitungUebergeben, klasseVerlassen, schulKlasseEintragen,
     schulKinder, schulKlassen, schulEintrag, schulEintragName, schulEintragWeg, abgeben, holen, schulAbgleich, altUebernehmen,

@@ -5,16 +5,11 @@
 (function () {
   'use strict';
   const b = (id, name, stufen) => ({ id, name, stufen });
-  const BEREICHE = [   // wie WELTEN in spiel.js
-    b('wk', 'Die Kiste geht auf', ['Auf und zu']),
-    b('wf', 'Würfel: Im Kopf falten', ['Wohin kommt die Fläche?', 'Was liegt gegenüber?']),
-    b('wn', 'Würfelnetze prüfen', ['Ist das ein Netz?', 'Eine Fläche fehlt']),
-    b('qk', 'Die Schachtel geht auf', ['Auf und zu']),
-    b('qf', 'Quader: Im Kopf falten', ['Wohin kommt die Fläche?', 'Welches Netz passt?']),
-    b('qn', 'Quadernetze ergänzen', ['Eine Fläche fehlt'])
+  const BEREICHE = [   // wie WELTEN in spiel.js (seit 3.0.0)
+    b('w', 'Würfelhallen', ['Falten', 'Oben und unten', 'Augen ergänzen', 'Netz oder nicht?', 'Fläche fehlt'])
   ];
-  const FEHLER = { wohin: 'Kann im Kopf noch nicht sagen, wohin eine Fläche klappt', gegen: 'Verwechselt gegenüber und nebeneinander',
-    ueberlappt: 'Sieht nicht, dass Flächen übereinander liegen', masse: 'Verwechselt die Maße beim Quader' };
+  const FEHLER = { zahl: 'Findet die Gegenzahl noch nicht (gegenüber sind zusammen 7)', gegen: 'Findet die gegenüberliegende Fläche im Netz noch nicht',
+    ueberlappt: 'Sieht nicht, dass Flächen übereinander liegen' };
   const bereich = id => BEREICHE.find(x => x.id === id);
   const stufeName = (id, s) => { const d = bereich(id); return d ? d.stufen[s - 1] || '' : ''; };
   const STUFEN_GESAMT = BEREICHE.reduce((n, x) => n + x.stufen.length, 0);

@@ -110,6 +110,9 @@
   const spiel = id => spiele().find(s => s.id === id);
 
   /* ---------- Navigation ---------- */
+  // Vor dem Zeichnen merken, von wo aus Mein Konto bzw. Hilfe geöffnet wurde (für den Zurück-Knopf dort)
+  const istKontoSeite = h => /^#\/lehrkraft\/(konto|hilfe)/.test(h);
+  window.addEventListener('hashchange', e => { const alt = new URL(e.oldURL).hash; if (istKontoSeite(location.hash) && !istKontoSeite(alt)) L.woher = alt; });
   window.addEventListener('hashchange', zeichne);
   document.addEventListener('click', e => {
     const g = e.target.closest && e.target.closest('[data-go]'); if (g) { e.preventDefault(); location.hash = g.dataset.go; return; }
@@ -890,6 +893,8 @@
   const rundenVon = (code, gid) => { const d = L.daten && L.daten.kinder[code]; if (!d || !d.je) return null; return gid ? ((d.je[gid] && d.je[gid].runden) || 0) : Object.values(d.je).reduce((a, x) => a + x.runden, 0); };
 
   function lkZeigen() {
+    // Mein Konto und Hilfe sehen immer gleich aus – egal ob von der Startseite oder aus einer Klasse (30.12.2026)
+    if (L.tab === 'konto' || L.tab === 'hilfe') { ohneKlasse(L.tab, L.hilfeZiel); return; }
     const K = C.K, T = K.T;
     // Gemeinsame Seitenleiste (plattform/rahmen.js): Klasse, Spiele mit Unterseiten, Schule
     const navHTML = window.ZRahmen.seitenleiste({ ic, wo: 'plattform', seite: L.tab === 'kind' ? 'kinder' : L.tab === 'auftraege' ? 'uebersicht' : L.tab, klasse: T.className, schule: K.schoolName || '', sid: K.sid, T, sv: C.istSchulVerwaltung(K.sid), svOffen: SV.datenSid === K.sid ? svOffen() : 0,
@@ -1676,6 +1681,7 @@
       ['Einzelne Kinder unterstützen', '„Kinder“ → Kind antippen → „MuDiverse“ → „Ausführliche Auswertung im Spiel“ → „Anpassungen“: Zusatzzeit, ruhiger Übungsmodus ohne Zeitdruck oder weniger Effekte und Musik.'],
       ['Auf dem iPad installieren', 'Seite in Safari öffnen → Teilen-Symbol → „Zum Home-Bildschirm“. Danach startet das Spiel wie eine App und läuft auch ohne WLAN.']]],
     ['konto', 'Mein Konto', [
+      ['Name oder Anrede ändern', '„Mein Konto“ → „Angaben ändern“. Die E-Mail-Adresse bleibt, die Schule ändert die Schul-Verwaltung.'],
       ['Passwort ändern', '„Mein Konto“ → „Link zum Passwort-Ändern senden“. Du bekommst eine E-Mail mit einem Link.'],
       ['Zwei-Faktor-Anmeldung', '„Mein Konto“ → „Zwei-Faktor-Anmeldung“ → „Einrichten“.'],
       ['Überall abmelden', 'Hast du dich auf einem fremden Gerät angemeldet, wähle „Überall abmelden“. Alle Anmeldungen enden sofort, auch auf diesem Gerät.'],
@@ -1710,14 +1716,36 @@
       + '<section class="dbp lk-steck"><div class="lk-steck-k"><span class="lk-steck-av" aria-hidden="true">' + initials(voll) + '</span><div><h3>' + esc(voll) + '</h3><p>' + (sv ? 'Lehrkraft und Schul-Verwaltung' : 'Lehrkraft') + '</p></div></div>'
       + '<div class="lk-felder">' + feld('Anrede im Spiel', esc(C.anzeigeName(me) || '–')) + feld('E-Mail', esc((A && A.email) || '–')) + '</div>'
       + '<h4>Deine Schule' + (C.meineSchulen().length === 1 ? '' : 'n') + '</h4><ul class="lk-schulen">' + (schulen || '<li>–</li>') + '</ul>'
-      + '<p class="lk-hinweis">Name und Schule ändert die Schul-Verwaltung deiner Schule.</p></section>'
+      + '<div class="tbtnrow"><button class="tbtn primary" id="kAendern">' + ic('pencil') + '<span>Angaben ändern</span></button></div>'
+      + '<p class="lk-hinweis">Deine E-Mail-Adresse ist deine Anmeldung und bleibt. Die Schule ändert die Schul-Verwaltung.</p></section>'
       + '<div style="display:flex;flex-direction:column;gap:12px">'
       + panel(ic('key') + ' Passwort ändern', 'Du bekommst eine E-Mail mit einem Link zum Ändern.', '<div class="tbtnrow"><button class="tbtn primary" id="kPw">' + ic('mail') + '<span>Link zum Passwort-Ändern senden</span></button></div><p class="pf-err" id="kPwF"></p>')
       + panel(ic('shield-lock') + ' Zwei-Faktor-Anmeldung', 'Freiwillig, aber empfohlen.', '<p>' + (me.mfa ? 'Ist eingerichtet.' : 'Zusätzlich zum Passwort brauchst du dann einen Code aus einer App auf deinem Handy.') + '</p><div class="tbtnrow"><a class="tbtn" href="verwaltung/#/konto">' + ic('shield-lock') + '<span>' + (me.mfa ? 'Ansehen' : 'Einrichten') + '</span></a></div>')
       + panel(ic('sign-out') + ' Überall abmelden', 'Für den Fall, dass du dich auf einem fremden Gerät angemeldet hast.', '<p>Alle Anmeldungen mit deinem Konto enden sofort – auf allen Geräten, auch auf diesem. Danach meldest du dich neu an.</p><div class="tbtnrow"><button class="tbtn" id="kUeberall">' + ic('sign-out') + '<span>Überall abmelden</span></button></div>')
       + '</div></div></div>';
   }
+  function angabenDlg() {
+    const me = (C.ADM && C.ADM.me) || {}, teile = String(me.name || '').trim().split(/\s+/);
+    const vor = me.vorname || (teile.length > 1 ? teile.slice(0, -1).join(' ') : ''), nach = me.nachname || (teile.length ? teile[teile.length - 1] : '');
+    const an = me.anrede || 'Vorname';
+    modal('<h2>Angaben ändern</h2><label>Anrede<select id="aaAnrede" class="tinput">' + ANREDEN.map(([v, t]) => '<option value="' + esc(v) + '"' + (v === an ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></label>'
+      + '<label>Vorname<input id="aaVor" class="tinput" maxlength="40" autocomplete="given-name" value="' + esc(vor) + '"></label>'
+      + '<label>Nachname<input id="aaNach" class="tinput" maxlength="40" autocomplete="family-name" value="' + esc(nach) + '"></label>'
+      + '<p class="pf-err" id="aaF" role="alert"></p><div class="mbtns"><button class="btn ghost" data-m="close">Abbrechen</button><button class="btn" data-m="ok">Speichern</button></div>',
+      { ok: async m => {
+        const d = { anrede: $('#aaAnrede', m.el).value, vorname: $('#aaVor', m.el).value.trim(), nachname: $('#aaNach', m.el).value.trim() }, f = $('#aaF', m.el), b = $('[data-m="ok"]', m.el);
+        if (d.vorname.length < 2 || d.nachname.length < 2) { f.textContent = 'Bitte gib Vorname und Nachname ein.'; return; }
+        busy(b, true); f.textContent = '';
+        try { await C.meineAngaben(d); }
+        catch (e) { busy(b, false); f.textContent = e.denied ? (C.istAdmin() ? 'Nicht gespeichert: Bitte zuerst die neuen Datenbank-Regeln in Firebase veröffentlichen.' : 'Nicht gespeichert: Das Ändern ist noch nicht freigeschaltet. Bitte melde dich bei der Plattform-Verwaltung.') : fehlerMeldung(e); return; }
+        m.close(); KW.liste = null;
+        try { await lkAnmelden(); } catch (e) { /* Name im Spiel folgt beim nächsten Öffnen */ }
+        toast('✔ Deine Angaben sind gespeichert.');
+        if (C.K) lkZeigen(); else ohneKlasse('konto');
+      } });
+  }
   function bindKonto() {
+    const ae = $('#kAendern'); if (ae) ae.addEventListener('click', angabenDlg);
     const pw = $('#kPw'), ab = $('#kUeberall'), em = C.ADM && C.ADM.email;
     if (pw) pw.addEventListener('click', async () => {
       busy(pw, true);
@@ -1858,10 +1886,17 @@
   }
 
   // Hilfe und Mein Konto ohne geöffnete Klasse
+  // Zurück dorthin, von wo aus Mein Konto bzw. Hilfe geöffnet wurde
+  function zurueckVonKonto() {
+    const h = L.woher || '';
+    if (h.indexOf('#/schule') === 0) return [h, 'Schule verwalten'];
+    if (C.K && h.indexOf('#/lehrkraft/') === 0 && h !== '#/lehrkraft/start') return [h, 'Klasse ' + esc(C.K.T.className)];
+    return ['#/lehrkraft/start', 'Startseite'];
+  }
   async function ohneKlasse(tab, ziel) {
     L.tab = tab; if (tab === 'hilfe') L.hilfeZiel = ziel || '';
     await schulNamen().catch(() => ({}));
-    flachSeite({ aktiv: tab, zurueck: ['#/lehrkraft/start', 'Startseite'], body: tab === 'hilfe' ? tabHilfe() : tabKonto() });
+    flachSeite({ aktiv: tab, zurueck: zurueckVonKonto(), body: tab === 'hilfe' ? tabHilfe() : tabKonto() });
     (tab === 'hilfe' ? bindHilfe : bindKonto)();
   }
 

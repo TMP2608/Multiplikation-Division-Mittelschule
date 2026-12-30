@@ -166,19 +166,14 @@ window.KATALOG = [
     id: 'wuerfelnetz',
     // Pflicht-Aufträge (plattform/auftrag.js): Bereiche wie in plattform/stufen.js des Spiels
     auftragBereiche: [
-      { id: 'wk', name: 'Die Kiste geht auf', stufen: ['Auf und zu'] },
-      { id: 'wf', name: 'Würfel: Im Kopf falten', stufen: ['Wohin kommt die Fläche?', 'Was liegt gegenüber?'] },
-      { id: 'wn', name: 'Würfelnetze prüfen', stufen: ['Ist das ein Netz?', 'Eine Fläche fehlt'] },
-      { id: 'qk', name: 'Die Schachtel geht auf', stufen: ['Auf und zu'] },
-      { id: 'qf', name: 'Quader: Im Kopf falten', stufen: ['Wohin kommt die Fläche?', 'Welches Netz passt?'] },
-      { id: 'qn', name: 'Quadernetze ergänzen', stufen: ['Eine Fläche fehlt'] }],
+      { id: 'w', name: 'Würfelhallen', stufen: ['Falten', 'Oben und unten', 'Augen ergänzen', 'Netz oder nicht?', 'Fläche fehlt'] }],
     icon: 'wuerfelnetz-falter/icons/icon-192.png',
     titel: 'Würfelnetz-Falter',
     kurz: 'Würfelnetz-Falter',
     symbol: '<img src="wuerfelnetz-falter/icons/icon-192.png" alt="" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;border-radius:22%">',
     bereich: 'Raum und Form',
     zweck: 'Verstehen',
-    beschreibung: 'Würfel- und Quadernetze mit räumlichem Vorstellungsvermögen (Klasse 5 und 6, auch für Förderklassen). Die Netze falten sich langsam in 3D, der Boden bleibt liegen, vorne, hinten, links und rechts stehen dabei. Sechs Bereiche mit je 10 Aufgaben pro Stufe: Auf- und Zuklappen, im Kopf falten, Netze prüfen und ergänzen. Dazu ein Album, in dem die Kinder alle 11 Würfelnetze und 6 Quadernetze selbst bauen.',
+    beschreibung: 'Würfelnetze und räumliches Vorstellungsvermögen (Klasse 5 und 6, auch für Förderklassen). Ein Spielwürfel mit Augenzahlen faltet sich langsam in 3D. Fünf Hallen mit je 10 Aufgaben: falten, die Fläche gegenüber finden, fehlende Augen ergänzen, richtige Netze erkennen und Netze ergänzen. Dazu ein Album, in dem die Kinder alle 11 Würfelnetze selbst bauen.',
     start: 'wuerfelnetz-falter/index.html',
     auswertung: 'wuerfelnetz-falter/lehrkraft.html',
     auswertungKind: 'wuerfelnetz-falter/lehrkraft.html#/kind/',
@@ -234,13 +229,9 @@ window.ZAHLORAMA_INFO = {
     'gleichungs-waage': { kurz: 'Die Waage bleibt gerade, wenn auf beiden Seiten dasselbe passiert. Die Kinder wählen die Umformung selbst, rechnen im Rechenheft mit und prüfen ihr Ergebnis. Jeder Stand hat eine Stufe mit und eine ohne Waage, je 10 Aufgaben; weiter geht es nach 9 von 10 richtig. In den Vorgaben können Sie freigeben.', teile: [
       { titel: 'Ein Rechenschritt', ab: 7, zweck: 'Verstehen', punkte: ['Plus-, Minus-, Mal- und Geteilt-Gleichungen, dann gemischt'] },
       { titel: 'Textaufgaben und zwei Schritte', ab: 7, zweck: 'Verstehen und Üben', punkte: ['Gleichung zur Geschichte finden oder bauen', 'Gleichungen wie 3x + 4 = 19'] }] },
-    'wuerfelnetz': { kurz: 'Sechs Bereiche zu Würfel und Quader in kleinen Stufen mit Hilfe in drei Stufen. Netze klappen in 3D zu. Die Bereiche öffnen sich nacheinander; Sie können in den Vorgaben freischalten. In der Kistenfabrik verdienen die Kinder Würfel-Coins.', teile: [
-      { titel: 'Würfel verstehen', ab: 5, zweck: 'Verstehen', punkte: ['Flächen, Netz, Falten'] },
-      { titel: 'Würfelnetze', ab: 5, zweck: 'Verstehen', punkte: ['Netze prüfen, ergänzen, reparieren und bauen'] },
-      { titel: 'Gegenüber und nebeneinander', ab: 5, zweck: 'Verstehen', punkte: ['Gegenflächen, Kanten, bedruckte Kiste'] },
-      { titel: 'Quader verstehen', ab: 5, zweck: 'Verstehen', punkte: ['Ecken, Kanten, Flächen, Länge, Breite, Höhe'] },
-      { titel: 'Quadernetze', ab: 5, zweck: 'Verstehen', punkte: ['Quadernetze prüfen und bauen'] },
-      { titel: 'Wie viel Karton?', ab: 6, zweck: 'Verstehen', punkte: ['Oberfläche von Quadern'] } ] },
+    'wuerfelnetz': { kurz: 'Ein Spielwürfel, fünf Hallen mit je 10 Aufgaben und ein Netz-Album. Netze klappen langsam in 3D zu, Hilfe gibt es in Stufen. Eine Halle öffnet sich, wenn die vorige sicher ist; Sie können in den Vorgaben freischalten.', teile: [
+      { titel: 'Falten und gegenüber', ab: 5, zweck: 'Entdecken und Verstehen', punkte: ['Netz zum Würfel falten', 'Gegenüberliegende Flächen: Augen sind zusammen 7', 'Fehlende Augenzahlen ergänzen'] },
+      { titel: 'Würfelnetze', ab: 5, zweck: 'Verstehen', punkte: ['Aus drei Netzen das richtige wählen', 'Eine fehlende Fläche ansetzen', 'Album: alle 11 Würfelnetze bauen'] } ] },
     'bruch-pizzeria': { kurz: 'Sechs Bereiche mit vier bis sechs Stufen. Jede Aufgabe läuft in kleinen Schritten mit Hilfe in drei Stufen; die erste Aufgabe erklärt das Monster. Eine Stufe öffnet sich nach 2 Runden mit mindestens 9 Punkten in der Stufe davor. Du wählst die Nenner und die sichtbaren Bereiche (auch als Grundpaket für Förderklassen) und kannst Stufen freischalten. In der eigenen Pizzeria bedienen die Kinder in einer Schicht Gäste mit Aufgaben aus geschafften Stufen, verdienen Pizza-Coins und richten ihre Pizzeria ein (Sie können die Pizzeria schließen und die Zahl der Gäste festlegen).', teile: [
       { titel: 'Brüche verstehen', ab: 6, zweck: 'Verstehen', punkte: ['Zähler und Nenner, gleich große Teile, Brüche darstellen, ablesen und vergleichen'] },
       { titel: 'Erweitern, Kürzen und Vergleichen', ab: 6, zweck: 'Verstehen und Üben', punkte: ['Mit gemeinsamem Nenner vergleichen'] },

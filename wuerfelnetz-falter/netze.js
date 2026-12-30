@@ -180,6 +180,8 @@ function netzSVG(f, o) {
     let g = '<g' + (tipp ? tippAttr('f:' + i, 'Fläche antippen') : '') + '>' + R(c, 'fill="' + farbe + '" stroke="' + TON.rand + '" stroke-width="3"' + (o.leuchtet === i ? ' class="leuchtet"' : ''));
     if (o.raster) { for (let k = 1; k < c.w; k++) g += '<line x1="' + X(c.x + k) + '" y1="' + Y(c.y) + '" x2="' + X(c.x + k) + '" y2="' + Y(c.y + c.h) + '" stroke="#b78a52" stroke-width="1.5"/>';
       for (let k = 1; k < c.h; k++) g += '<line x1="' + X(c.x) + '" y1="' + Y(c.y + k) + '" x2="' + X(c.x + c.w) + '" y2="' + Y(c.y + k) + '" stroke="#b78a52" stroke-width="1.5"/>'; }
+    const au = o.augen && o.augen(i);
+    if (au) g += AUGENPOS[au].map(([u, v]) => '<circle class="auge" cx="' + X(c.x + u) + '" cy="' + Y(c.y + v) + '" r="' + s * .088 + '" fill="#2f2012" pointer-events="none"/>').join('');
     (o.zeichen || []).filter(m => m.i === i).forEach(m => { g += '<polygon points="' + zeichenPunkte(c, m).map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ') + '" fill="' + ZFARBE[m.typ] + '" pointer-events="none"/>'; });
     if (o.masse) { const fs = Math.min(28, s * .4); g += '<g font-size="' + fs + '" font-weight="800" fill="#3b2a12" text-anchor="middle" pointer-events="none"><text x="' + X(c.x + c.w / 2) + '" y="' + (Y(c.y) + fs + 2) + '">' + c.w + '</text><text x="' + (X(c.x) + fs * .7) + '" y="' + (Y(c.y + c.h / 2) + fs * .35) + '">' + c.h + '</text></g>'; }
     if (t) g += '<text x="' + X(c.x + c.w / 2) + '" y="' + (Y(c.y + c.h / 2) + 7) + '" text-anchor="middle" font-size="' + Math.max(12, Math.min(22, (c.w * s - (o.masse ? 24 : 4)) / Math.max(3, String(t).length * .62))) + '" font-weight="800" fill="#3b2a12" pointer-events="none">' + t + '</text>';

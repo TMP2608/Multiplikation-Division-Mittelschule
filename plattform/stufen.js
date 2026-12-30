@@ -1,6 +1,6 @@
 /* =========================================================================
    Zahlorama – Stufen und Freischalten (gemeinsamer Baustein für alle Spiele mit Stufen/Bereichen)
-   Datei: plattform/stufen.js · Version 1.1.0 (23.12.2026: letzte Runde mit „deine Stufe“ für plattform/auftrag.js)
+   Datei: plattform/stufen.js · Version 1.2.0 (29.12.2026: Option sicherNach je Spiel, Standard 2)
 
    Entscheidung Betreiber 23.12.2026:
    – Kinder wählen Stufe und Bereich nicht selbst. Sie schalten Stufen durchs Spielen frei.
@@ -30,6 +30,7 @@
      ZStufen.init({ spiel: 'kontospiel', kind: () => ({ code, name }),
                     bereiche: [{ id: 'k', name: 'Kontospiel', stufen: ['Mit Sicherheitsnetz', …] }],
                     beiAenderung: () => renderMenu(), uebernahme: (bereich) => [{ stufe, st, offen }] });   – uebernahme optional: alte Spielstände
+     sicherNach: 1 (so viele sehr gute Runden bis „sicher“; Standard 2),
      weitere Optionen: bereicheStandard: 'alle' (ohne Vorgabe alle Bereiche offen; Standard: nacheinander),
                        stufeErlaubt: (b, s) => bool (z. B. „freie Stufen“ der Lehrkraft im Prozent-Laden)
      ZStufen.uebernehmen() – alte Spielstände erneut übernehmen (nur erhöhen, z. B. nachdem sie aus der Cloud kamen)
@@ -44,6 +45,7 @@
   const REGEL = { sehrGut: 0.9, sehrGutHilfe: 0.1, gut: 0.7, gutHilfe: 0.3, sicherNach: 2, rueckfall: 2 };
   const ZUSTAND = ['offen', 'geschafft', 'sicher'];
   let O = null, D = {}, V = null, geladen = false, schreibtGerade = false, nochmal = false;
+  const nach = () => (O && +O.sicherNach) || REGEL.sicherNach;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const kind = () => { try { return (O && O.kind && O.kind()) || {}; } catch (e) { return {}; } };
   const code = () => { const c = String(kind().code || '').toUpperCase(); return /^[A-HJ-NP-Z2-9]{8}$/.test(c) ? c : ''; };
@@ -129,7 +131,7 @@
     return s <= (+rec(b).o || 0) || (v > 0 && zustandRoh(b, v) >= 2);
   }
   function zustand(b, s) { return offen(b, s) ? ZUSTAND[zustandRoh(b, s)] : 'zu'; }
-  function info(b, s) { const r = (D[b] && D[b]['s' + s]) || { st: 0, n: 0, w: 0, z: 0 }; return { zustand: zustand(b, s), runden: +r.z || 0, nochSehrGut: Math.max(0, REGEL.sicherNach - (+r.n || 0)) }; }
+  function info(b, s) { const r = (D[b] && D[b]['s' + s]) || { st: 0, n: 0, w: 0, z: 0 }; return { zustand: zustand(b, s), runden: +r.z || 0, nochSehrGut: Math.max(0, nach() - (+r.n || 0)) }; }
   function empfehlung() {
     for (const b of offeneBereiche()) for (let s = 1; s <= anzahl(b); s++) if (offen(b, s) && zustandRoh(b, s) < 2) return { bereich: b, stufe: s };
     const ob = offeneBereiche(); if (!ob.length) return null;
@@ -150,7 +152,7 @@
     if (bw !== 'schwach' && r.st < 1) r.st = 1;
     if (bw === 'sehrgut') r.n = (+r.n || 0) + 1;
     r.w = bw === 'schwach' ? (+r.w || 0) + 1 : 0;
-    if (r.st < 2 && r.n >= REGEL.sicherNach) r.st = 2;
+    if (r.st < 2 && r.n >= nach()) r.st = 2;
     else if (r.st === 2 && r.w >= REGEL.rueckfall) { r.st = 1; r.n = 0; r.w = 0; }
     if (r.st === 2 && s < anzahl(b)) rec(b).o = Math.max(+rec(b).o || 0, naechsteErlaubte(b, s) || s + 1);   // nächste Stufe bleibt offen
     if (r.st === 2 && s === anzahl(b) && naechsterB && (!erlaubteBereiche() || (V && V.nacheinander))) rec(naechsterB.id).o = Math.max(+rec(naechsterB.id).o || 0, 1);   // der Reihe nach: nächster Bereich bleibt offen
@@ -190,7 +192,7 @@
       O.bereiche.forEach(bd => {
         const l = O.uebernahme(bd.id) || [];
         l.forEach(x => { const s = +x.stufe; if (!(s >= 1 && s <= bd.stufen.length)) return;
-          const r = srec(bd.id, s), st = Math.min(2, +x.st || 0); if (st > r.st) { r.st = st; if (st === 2) r.n = Math.max(+r.n || 0, REGEL.sicherNach); }
+          const r = srec(bd.id, s), st = Math.min(2, +x.st || 0); if (st > r.st) { r.st = st; if (st === 2) r.n = Math.max(+r.n || 0, nach()); }
           if (x.offen) rec(bd.id).o = Math.max(+rec(bd.id).o || 0, s); });
       });
     } catch (e) { /* */ }

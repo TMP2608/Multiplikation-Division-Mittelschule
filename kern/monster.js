@@ -322,10 +322,10 @@ function monsterStage(o){
   // der Szene weiter. Ist es noch breiter, sitzt sie unten. Das Monster steht auf dem Boden der Szene.
   // Rechnung mit Container-Einheiten (cqw/cqh) des Kästchens, deshalb passt es in jede Größe.
   if (it && it.bd && it.gb) {
-    const f = o.mini ? 1 : 0.72, mh = 'min(' + (42.22 * f).toFixed(2) + 'cqw, 86cqh)', boden = 'min(50cqh + ' + (42.22 * (it.bd / 760 - 0.5)).toFixed(2) + 'cqw, 100cqh - ' + (42.22 * (1 - it.bd / 760)).toFixed(2) + 'cqw)';
+    const f = o.mini ? 1 : 0.72, mh = o.mini ? 'min(78cqw, 80cqh)' : 'min(' + (42.22 * f).toFixed(2) + 'cqw, 86cqh)', boden = 'min(50cqh + ' + (42.22 * (it.bd / 760 - 0.5)).toFixed(2) + 'cqw, 100cqh - ' + (42.22 * (1 - it.bd / 760)).toFixed(2) + 'cqw)';
     return '<div class="mstage mstage-szene mstage-ganz ' + (o.mini ? 'mstage-mini ' : '') + (o.stageCls || '') + '" style="position:relative;overflow:hidden;container-type:size;background:linear-gradient(' + (it.fo || '#9fd3f7') + ' 0 50%,' + (it.fu || '#e8dcc8') + ' 50% 100%)">'
       + '<div class="mstage-bild" style="position:absolute;left:0;width:100%;aspect-ratio:1800/760;top:min(50cqh - 21.11cqw, 100cqh - 42.22cqw);background:' + it.gb + ' center/100% 100% no-repeat"></div>'
-      + '<div class="mstage-m" style="position:absolute;z-index:1;left:50%;transform:translateX(-50%);height:' + mh + ';width:' + mh + ';top:calc(' + boden + ' - 0.96 * ' + mh + ')">' + monsterSVG(o) + '</div></div>';
+      + '<div class="mstage-m" style="position:absolute;z-index:1;left:50%;transform:translateX(-50%);height:' + mh + ';width:' + mh + ';top:' + (o.mini ? 'calc(97cqh - ' + mh + ')' : 'calc(' + boden + ' - 0.96 * ' + mh + ')') + '">' + monsterSVG(o) + '</div></div>';
   }
   if (it && it.bd && o.mini) {
     return '<div class="mstage mstage-szene mstage-mini ' + (o.stageCls || '') + '" style="position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;' + kulisseCSS(it) + ';background-size:118% auto;background-position:center 84%">'

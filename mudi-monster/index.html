@@ -1985,6 +1985,14 @@ html.has-platform .noplat{display:none!important}
 
 /* v1.24 2D-Karte: waagrechter Inselweg mit Kamera (wie 3D) */
 .jstage.j2{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.jstage.j2paint{background:#22857f}
+.jstage.j2paint .jbg{display:none}
+.jpwater{position:absolute;background-color:#22857f;background-repeat:repeat;pointer-events:none;transition:opacity .5s}
+.jstage.j2paint.j3o .jpwater{background-image:none!important}
+.jpimg{position:absolute;max-width:none;pointer-events:none;-webkit-user-drag:none;user-select:none}
+.jpfog{position:absolute;pointer-events:none;z-index:3;border-radius:50%;transform:translate(-50%,-56%);background:radial-gradient(closest-side,rgba(234,245,247,.93),rgba(234,245,247,.62) 55%,rgba(234,245,247,0));opacity:0;transition:opacity 1.6s ease}
+.jpfog.locked,.jpfog.veil{opacity:1}.jpfog.reveal{opacity:0}
+.jstage.j2paint .node.jn::before{display:none}
 .jstage.j2.drag{cursor:grabbing}
 .jstage.j2 .jworld{will-change:transform}
 .jstage.j2 .jbg{right:0;bottom:auto;will-change:transform}
@@ -2799,7 +2807,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '1.59.2', APP_BUILD = '30.12.2026';
+const APP_VERSION = '1.60.2', APP_BUILD = '30.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'mm_player_v1', TKEY = 'mm_teacher_v1', PRKEY = 'mm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -4018,18 +4026,45 @@ function jPathSVG2(W, H, pts, sc){
   return '<svg class="j2path" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true"><path d="' + d + '" stroke="rgba(255,255,255,.18)" stroke-width="' + jf(16 * sc) + '" stroke-linecap="round" fill="none"/><path d="' + d + '" stroke="rgba(255,255,255,.55)" stroke-width="' + jf(4 * sc) + '" stroke-dasharray="10 14" stroke-linecap="round" fill="none"/></svg>'
     + pts.map(p => '<div class="j2pad" style="left:' + jf(p.x) + 'px;top:' + jf(p.y + 16 * sc) + 'px;transform:translate(-50%,-50%) scale(' + sc + ')"></div>').join('');
 }
+// ---------- Gemalte Karte (30.12.2026, Wunsch Tobias): ganze Kartenabschnitte als ein Gemälde (Canva), Inselknöpfe auf den Lichtungen ----------
+// Je Welt-Thema: Abschnitte von unten nach oben (1024 × 1536 px, um OV px überlappend, seitlich um ox verschoben),
+// Lichtungen der Inseln (isl, in Reihenfolge des Weges) und Wegpunkte über die Brücken zwischen zwei Inseln (wege) – alles in Bildpixeln der ganzen Karte.
+const JP_KARTE = {"jungle":{"n":5,"base":"karte/dschungel-","wasser":"karte/dschungel-wasser.webp","W":1219,"H":7488,"OV":48,"ox":[0,155,195,132,15],"isl":[[345,6958],[661,6613],[338,6177],[744,5545],[511,5095],[796,4704],[555,4027],[886,3637],[533,3321],[796,2539],[405,2149],[781,1683],[338,1021],[601,511]],"wege":[[[450,6853],[593,6703]],[[541,6508],[405,6275]],[[558,6109],[685,5726]],[[721,5380],[601,5200]],[[661,4959],[774,4824]],[[629,4636],[576,4209]],[[608,3907],[773,3727]],[[743,3547],[608,3426]],[[708,3241],[768,2721]],[[728,2366],[563,2209]],[[525,1923],[676,1788]],[[600,1640],[380,1167]],[[360,841],[495,646]]],"naht":[[98,5464],[116,3976],[195,2488],[0,1000]]}};
+const jPaintOf = (w, ids) => { const K = WORLDS[w] && JP_KARTE[WORLDS[w].theme]; return K && K.isl.length === ids.length ? K : null; };
+const jArt = id => '.jisl[data-id="' + id + '"],.jpfog[data-id="' + id + '"]';
+function jPaintHTML(K, k, ids, open, fr){
+  const N = K.n, step = 1536 - K.OV, side = 'linear-gradient(90deg,transparent 0,#000 11%,#000 89%,transparent 100%)';
+  let h = '<div class="jpwater" style="left:-4000px;top:-4000px;width:' + jf(K.W * k + 8000) + 'px;height:' + jf(K.H * k + 8000) + 'px;background-image:url(' + K.wasser + ');background-size:' + jf(1024 * k) + 'px auto"></div>';
+  for (let i = 0; i < N; i++){ const top = (N - 1 - i) * step, m = i ? side + ',linear-gradient(0deg,transparent 0,#000 ' + jf(K.OV * k) + 'px)' : side;
+    h += '<img class="jpimg" src="' + K.base + (i + 1) + '.webp" alt="" draggable="false" decoding="async" style="left:' + jf(K.ox[i] * k) + 'px;top:' + jf(top * k) + 'px;width:' + jf(1024 * k) + 'px;height:' + jf(1536 * k) + 'px;-webkit-mask-image:' + m + ';mask-image:' + m + (i ? ';-webkit-mask-composite:source-in;mask-composite:intersect' : '') + '">'; }
+  // Übergänge zwischen zwei Abschnitten: in Canva als ein Bild neu gemalt (durchgehende Brücke), weich darübergelegt
+  const fx = 'linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%)', fy = 'linear-gradient(0deg,transparent 0,#000 16%,#000 84%,transparent 100%)';
+  (K.naht || []).forEach((q, i) => { h += '<img class="jpimg" src="' + K.base + 'naht-' + (i + 1) + '.webp" alt="" draggable="false" decoding="async" style="left:0;top:' + jf(q[1] * k) + 'px;width:' + jf(K.W * k) + 'px;height:' + jf(1024 * k) + 'px;-webkit-mask-image:' + fx + ',' + fy + ';mask-image:' + fx + ',' + fy + ';-webkit-mask-composite:source-in;mask-composite:intersect">'; });
+  h += ids.map((id, i) => '<div class="jpfog' + (open[i] ? '' : ' locked') + '" data-id="' + id + '" style="left:' + jf(K.isl[i][0] * k) + 'px;top:' + jf(K.isl[i][1] * k) + 'px;width:' + jf(600 * k) + 'px;height:' + jf(500 * k) + 'px"></div>').join('');
+  return h;
+}
+// Kamera quer: bei schmalem Bildschirm folgt sie dem Weg nach links und rechts
+function jCamX(y, s){
+  const P = JS.pts; let x = P[0].x;
+  if (y <= P[P.length - 1].y) x = P[P.length - 1].x;
+  else for (let i = 0; i < P.length - 1; i++){ const a = P[i], b = P[i + 1]; if (y <= a.y && y >= b.y){ const t = a.y === b.y ? 0 : (a.y - y) / (a.y - b.y); x = a.x + (b.x - a.x) * t; break; } }
+  const hw = JS.SW / 2 / s; return JS.W <= 2 * hw ? JS.W / 2 : clamp(x, hw, JS.W - hw);
+}
 function jMount(w, ids, fr, nodesHTML){
   const stage = $('#jstage'); if (!stage) return;
   jStop();
   const S = sceneOf(w), world = $('#jworld'), wrap = $('#jwrap'), layer = $('#jlayer');
   const SW = stage.clientWidth, SH = Math.max(300, stage.clientHeight);
   const sc = clamp(Math.min(SW / 640, SH / 560), .62, 1.05), STEP = Math.round(250 * sc + 30), PAD = Math.round(SH / 2 + 40);
-  const W = SW, H = PAD * 2 + (ids.length - 1) * STEP, islW = 260 * sc, amp = Math.min(SW * .2, 230);
-  const pts = ids.map((id, i) => ({x:Math.round(SW / 2 + amp * Math.sin(i * 1.05 + .5)), y:H - PAD - i * STEP}));
+  const PK = S ? jPaintOf(w, ids) : null, pk = PK ? Math.min(SW * .95, 780) / 1024 : 0;
+  const W = PK ? Math.round(PK.W * pk) : SW, H = PK ? Math.round(PK.H * pk) : PAD * 2 + (ids.length - 1) * STEP, islW = PK ? 520 * pk : 260 * sc, amp = Math.min(SW * .2, 230);
+  const pts = PK ? PK.isl.map(q => ({x:Math.round(q[0] * pk), y:Math.round(q[1] * pk)})) : ids.map((id, i) => ({x:Math.round(SW / 2 + amp * Math.sin(i * 1.05 + .5)), y:H - PAD - i * STEP}));
   const open = ids.map(id => islandUnlocked(id));
+  stage.classList.toggle('j2paint', !!PK);
   world.style.cssText = 'position:absolute;left:0;top:0;margin:0;width:' + W + 'px;height:' + H + 'px;transform-origin:0 0';
   wrap.style.cssText = 'width:' + W + 'px;height:' + H + 'px;max-width:none';
-  if (S){
+  if (PK) layer.innerHTML = jPaintHTML(PK, pk, ids, open, fr) + '<div class="jyou" id="jyou">' + myMonster('', {blink:true}) + '</div>';
+  else if (S){
     let zi = 0; const kinds = ids.map((id, i) => { const isl = ISLANDS[id]; if (i === ids.length - 1 && isl.boss && /Drache/.test(isl.boss[1] || '')) return S.end; if (isl.rev) return S.review; const z = S.zones[Math.min(S.zones.length - 1, Math.floor(zi / 3))]; return z[1][zi++ % 3]; });
     layer.innerHTML = jGroundSVG(W, H, pts.slice().reverse(), w + 3) + JG_FLOW + jBridgesSVG(W, H, pts, open, sc)
       + ids.map((id, i) => jIsland({id, seed:id * 31 + 7, kind:kinds[i], state:!open[i] ? 'locked' : id === fr ? 'current' : 'open', stars:open[i] ? popcount(P.stars[id]) : 0, mastered:open[i] && islandMastered(id), x:Math.round(pts[i].x - islW / 2), y:Math.round(pts[i].y - 140 * sc)})).join('')
@@ -4037,16 +4072,16 @@ function jMount(w, ids, fr, nodesHTML){
     $$('.jisl', layer).forEach(e => { e.style.width = islW + 'px'; e.style.height = (islW * 290 / 260) + 'px'; e.classList.add('awake'); });
   } else layer.innerHTML = jPathSVG2(W, H, pts, sc) + '<div class="jyou" id="jyou">' + myMonster('', {blink:true}) + '</div>';
   wrap.innerHTML = nodesHTML.replace(/style="left:[^;]+;top:[^"]+"/g, '');
-  $$('.node', wrap).forEach((n, i) => { n.style.left = pts[i].x + 'px'; n.style.top = (pts[i].y + (S ? 30 : 16) * sc) + 'px'; if (S) n.classList.add('jn'); else n.classList.add('j2n'); });
-  const bg = $('#jbg'), bgH = Math.round(SH + (H - SH) * .35 + 200);
+  $$('.node', wrap).forEach((n, i) => { n.style.left = pts[i].x + 'px'; n.style.top = (pts[i].y + (PK ? 6 : S ? 30 : 16) * sc) + 'px'; if (S) n.classList.add('jn'); else n.classList.add('j2n'); });
+  const bg = PK ? null : $('#jbg'), bgH = Math.round(SH + (H - SH) * .35 + 200);
   if (bg && S) bg.innerHTML = jBgSVG(SW, bgH, S, w);
   // Standort des Monsters in dieser Welt: die aktuelle Insel – in anderen Welten die letzte freigeschaltete Insel
   const here = ids.includes(fr) ? fr : (ids.find(id => islandUnlocked(id) && !(P.stars[id] & 1)) ?? ids.slice().reverse().find(id => islandUnlocked(id)));
-  JS = {w, ids, pts, sc, stage, world, bg, bgH:bg && S ? bgH : SH, W, H, SW, SH, loc:here, fi:Math.max(0, ids.indexOf(here)), cy:0, cs:1, over:false, raf:0, dust:null, on:true, islW};
+  JS = {w, ids, pts, sc, stage, world, bg, bgH:bg && S ? bgH : SH, W, H, SW, SH, paint:PK ? PK.wege.map(wg => wg.map(q => ({x:q[0] * pk, y:q[1] * pk}))) : null, loc:here, fi:Math.max(0, ids.indexOf(here)), cy:0, cs:1, over:false, raf:0, dust:null, on:true, islW};
   if (here == null){ const y = $('#jyou'); if (y) y.style.display = 'none'; }
   JS.onMove = e => { const r = stage.getBoundingClientRect(), dx = (e.clientX - r.left) / r.width - .5, dy = (e.clientY - r.top) / r.height - .5; stage.style.setProperty('--mx', dx.toFixed(3)); stage.style.setProperty('--my', dy.toFixed(3)); };
   stage.addEventListener('pointermove', JS.onMove);
-  if (S) $$('.node.jn', wrap).forEach(n => { const art = $('.jisl[data-id="' + n.dataset.id + '"]', layer); ['pointerenter', 'focus'].forEach(ev => n.addEventListener(ev, () => art && art.classList.add('hov'))); ['pointerleave', 'blur'].forEach(ev => n.addEventListener(ev, () => art && art.classList.remove('hov'))); });
+  if (S) $$('.node.jn', wrap).forEach(n => { const art = $(jArt(n.dataset.id), layer); ['pointerenter', 'focus'].forEach(ev => n.addEventListener(ev, () => art && art.classList.add('hov'))); ['pointerleave', 'blur'].forEach(ev => n.addEventListener(ev, () => art && art.classList.remove('hov'))); });
   if (S) jDust(stage);
   j2Controls(stage);
   // Kamera: sofort mittig vor der aktuellen Insel (kein Anflug)
@@ -4056,7 +4091,7 @@ function jMount(w, ids, fr, nodesHTML){
   const li = last != null ? ids.indexOf(last) : -1, i0 = JS.fi;
   if (!ids.includes(fr)){ if (here != null) jPlace(here); }
   else jPlace(li >= 0 && li < i0 ? last : fr);
-  if (ids.includes(fr) && S && li >= 0 && li < i0 && !jCalm()){ const nf = $('.jisl[data-id="' + fr + '"]', layer); if (nf) nf.classList.add('veil'); JS.pend = fr; JS.pendT = setTimeout(() => { if (!JS || !JS.on || JS.pend !== fr) return; JS.pend = null; jWalk(fr, () => jUnlockFX(fr), true); }, 1300); }
+  if (ids.includes(fr) && S && li >= 0 && li < i0 && !jCalm()){ const nf = $(jArt(fr), layer); if (nf) nf.classList.add('veil'); JS.pend = fr; JS.pendT = setTimeout(() => { if (!JS || !JS.on || JS.pend !== fr) return; JS.pend = null; jWalk(fr, () => jUnlockFX(fr), true); }, 1300); }
 
   // Kein neuer Gang geplant: das Monster steht dort, wo es zuletzt hingelaufen ist, die Kamera schaut dorthin
   if (!JS.pend){ const h = jHier(ids); if (h != null && h !== JS.loc){ jPlace(h); if (!keepOv){ JS.fi = ids.indexOf(h); j2Focus(JS.fi, false); } } }
@@ -4069,7 +4104,7 @@ function j2Cam(y, s, anim){
   JS.cy = y; JS.cs = s;
   JS.world.style.transition = anim && !jCalm() ? 'transform .55s cubic-bezier(.2,.8,.2,1)' : 'none';
   // gleiche Form in beiden Lagen, damit die Drehung (Vogelperspektive quer) weich überblendet
-  const xs = JS.pts.map(q => q.x), cx = JS.rot ? (Math.min(...xs) + Math.max(...xs)) / 2 : JS.W / 2;
+  const xs = JS.pts.map(q => q.x), cx = JS.rot ? (Math.min(...xs) + Math.max(...xs)) / 2 : JS.paint ? jCamX(y, s) : JS.W / 2;
   JS.world.style.transform = 'translate3d(' + jf(JS.SW / 2) + 'px,' + jf(JS.SH * (JS.rot ? .5 : .53)) + 'px,0) rotate(' + (JS.rot ? 90 : 0) + 'deg) scale(' + s + ') translate3d(' + jf(-cx) + 'px,' + jf(-y) + 'px,0)';
   const p = a > b ? (a - y) / (a - b) : 0;
   if (JS.bg){ JS.bg.style.transition = JS.world.style.transition; JS.bg.style.transform = 'translate3d(0,' + jf(-(JS.bgH - JS.SH) * (1 - p)) + 'px,0)'; }
@@ -4103,7 +4138,7 @@ function j2Focus(i, anim){
 function j2Overview(on, anim){
   if (!JS) return; if (anim == null) anim = true; if (!on) return j2Focus(JS.fi, anim);
   JS.over = true; JS.stage.classList.add('j3o'); const mb = $('.j3map', JS.stage); if (mb) mb.classList.add('on');
-  const land = !jUpright(); j2Rot(land);
+  const land = !jUpright() && !JS.paint; j2Rot(land);
   const a = JS.pts[0].y, b = JS.pts[JS.pts.length - 1].y, xs = JS.pts.map(q => q.x), along = a - b + JS.islW * 1.15, across = Math.max(...xs) - Math.min(...xs) + JS.islW * 1.15;
   const s = land ? Math.min(1, (JS.SW - 130) / along, (JS.SH - 50) / across) : Math.min(1, (JS.SH - 40) / along, (JS.SW - 30) / across);
   j2Cam((a + b) / 2, s, anim);
@@ -4149,6 +4184,7 @@ function jPlace(id){ const y = $('#jyou'), p = jPos(id); if (!y || !p) return; J
 function jWalk(to, done, slow){
   const y = $('#jyou'); if (!JS || !y){ if (done) done(); return; }
   const a = JS.ids.indexOf(JS.loc), b = JS.ids.indexOf(to); if (a < 0 || b < 0 || a === b){ jPlace(to); jHierMerken(to); if (done) done(); return; }
+  if (JS.paint) return jWalkPaint(a, b, to, done, slow);
   JS.walking = true;
   const step = a < b ? 1 : -1, path = []; for (let i = a; i !== b; i += step) path.push(JS.ids[i]); path.push(to);
   const frames = [], hop = 26 * JS.sc;
@@ -4161,9 +4197,34 @@ function jWalk(to, done, slow){
   anim.oncancel = () => { if (JS) JS.walking = false; };
   anim.onfinish = () => { anim.cancel(); if (JS) JS.walking = false; jPlace(to); jHierMerken(to); if (done) done(); if (JS && !JS.over && JS.fi !== JS.ids.indexOf(to)) j2Folgen(JS.fi); };   // weitergeblättert, während es lief → hinterher
 }
+// Gemalte Karte: das Monster läuft genau über die gemalten Brücken (Wegpunkte), die Kamera fährt mit
+function jWalkPaint(a, b, to, done, slow){
+  const y = $('#jyou'), sc = JS.sc, foot = i => ({x:JS.pts[i].x - 100 * sc, y:JS.pts[i].y + 6 * sc});
+  const pts = [foot(a)], d = b > a ? 1 : -1;
+  for (let i = a; i !== b; i += d){ const wg = JS.paint[d > 0 ? i : i - 1] || []; (d > 0 ? wg : wg.slice().reverse()).forEach(q => pts.push(q)); pts.push(foot(i + d)); }
+  const seg = [], hop = 12 * sc; let total = 0;
+  for (let i = 1; i < pts.length; i++){ const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); seg.push(l); total += l; }
+  const speed = (slow ? 190 : 300) * Math.max(.7, sc), dur = clamp(total / speed * 1000, 450, slow ? 6000 : 4500), t0 = performance.now(), bi = b, ws = JS;
+  JS.walking = true; JS.fi = bi; JS.over = false; j2Rot(false); JS.stage.classList.remove('j3o'); const mb = $('.j3map', JS.stage); if (mb) mb.classList.remove('on');
+  try { Sound.tone(520, .06, 'sine', .05); } catch(e){}
+  const at = dist => { let n = 0; while (n < seg.length - 1 && dist > seg[n]){ dist -= seg[n]; n++; } const f = seg[n] ? clamp(dist / seg[n], 0, 1) : 1, p = pts[n], q = pts[n + 1]; return {x:p.x + (q.x - p.x) * f, y:p.y + (q.y - p.y) * f, left:q.x < p.x - .5}; };
+  let flip = false;
+  const tick = t => {
+    if (!JS || JS !== ws || !JS.on){ return; }
+    const f = clamp((t - t0) / dur, 0, 1), e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2, p = at(e * total);
+    if (Math.abs(p.x) > 0) flip = p.left;
+    const h = Math.abs(Math.sin(e * total / (34 * sc) * Math.PI)) * hop;
+    y.style.transform = 'translate3d(' + jf(p.x - 70 * sc + (flip ? 140 * sc : 0)) + 'px,' + jf(p.y - 80 * sc - (f < 1 ? h : 0)) + 'px,0) scale(' + sc + ')' + (flip ? ' scaleX(-1)' : '');
+    if (JS.fi === bi && !JS.stage.classList.contains('drag')) j2Cam(p.y - 40 * sc, JS.over ? JS.cs : 1, false);
+    if (f < 1){ JS.walkRaf = requestAnimationFrame(tick); return; }
+    JS.walkRaf = 0; JS.walking = false; jPlace(to); jHierMerken(to); if (done) done();
+    if (JS && !JS.over){ if (JS.fi !== JS.ids.indexOf(to)) j2Folgen(JS.fi); else j2Cam(JS.pts[bi].y, 1, true); }
+  };
+  JS.walkRaf = requestAnimationFrame(tick);
+}
 // Reaktion beim Freischalten: Nebel löst sich auf, Lichtring, Blätterregen
 function jUnlockFX(id){
-  const art = $('.jisl[data-id="' + id + '"]'); if (art){ art.classList.remove('veil'); art.classList.add('reveal'); }
+  const art = $(jArt(id)); if (art){ art.classList.remove('veil'); art.classList.add('reveal'); }
   const n = $('.node[data-id="' + id + '"]'); if (!n) return;
   const [x, y] = centerOf(n);
   try { burstFX(x, y, ['🍃', '✨', '🌿'], 14, 140); Sound.tier(2); } catch(e){}
@@ -4172,10 +4233,10 @@ function jUnlockFX(id){
 // Auswahl einer Insel: erst hinlaufen, dann öffnen. Auf der eigenen Insel öffnet sie sofort.
 function jSelectIsland(id, open){
   if (J3.on) return j3Select(id, open);
-  if (JS && JS.pend != null){ const pf = JS.pend; JS.pend = null; clearTimeout(JS.pendT); const a = $('.jisl[data-id="' + pf + '"]'); if (a){ a.classList.remove('veil'); a.classList.add('reveal'); } }   // Tippen gewinnt gegen den geplanten Gang
+  if (JS && JS.pend != null){ const pf = JS.pend; JS.pend = null; clearTimeout(JS.pendT); const a = $(jArt(pf)); if (a){ a.classList.remove('veil'); a.classList.add('reveal'); } }   // Tippen gewinnt gegen den geplanten Gang
   if (!JS || !$('#jstage') || !islandUnlocked(id) || id === JS.loc || jCalm()) return open();
-  if (id === frontierIsland()){ const art = $('.jisl[data-id="' + id + '"]'); if (art){ art.classList.remove('veil'); art.classList.add('reveal'); } }   // ab 26.12.2026: auch zur neuesten Insel läuft das Monster (früher: Sprung)
-  const art = $('.jisl[data-id="' + id + '"]'); if (art){ art.classList.add('sel'); setTimeout(() => art.classList.remove('sel'), 900); }
+  if (id === frontierIsland()){ const art = $(jArt(id)); if (art){ art.classList.remove('veil'); art.classList.add('reveal'); } }   // ab 26.12.2026: auch zur neuesten Insel läuft das Monster (früher: Sprung)
+  const art = $(jArt(id)); if (art){ art.classList.add('sel'); setTimeout(() => art.classList.remove('sel'), 900); }
   jWalk(id, open);
 }
 // Glühwürmchen und Pollen (Canvas, pausiert im Hintergrund-Tab)
@@ -4199,7 +4260,7 @@ function jDust(stage){
   JS.dust = requestAnimationFrame(tick);
 }
 function jStop(){
-  if (!JS) return; JS.on = false; if (JS.dust) cancelAnimationFrame(JS.dust); if (JS.onResize) window.removeEventListener('resize', JS.onResize);
+  if (!JS) return; JS.on = false; if (JS.dust) cancelAnimationFrame(JS.dust); if (JS.walkRaf) cancelAnimationFrame(JS.walkRaf); if (JS.onResize) window.removeEventListener('resize', JS.onResize);
   if (JS.onKey) document.removeEventListener('keydown', JS.onKey); if (JS.io) JS.io.disconnect(); JS = null;
 }
 // ================= Dschungelwelt in echtem 3D (WebGL, ohne Zusatzbibliothek) =================
@@ -4219,8 +4280,10 @@ function j3Can(strict){
 }
 // auto: 3D, wenn das Gerät es flüssig kann (sonst 2.5D); on: immer 3D; off: immer 2.5D
 function j3Want(w){
+  return false;   // 30.12.2026 (Wunsch Tobias): nur noch eine Karte – die gemalte 2D-Karte. Die 3D-Karte wird nicht mehr gezeigt.
   const W = WORLDS[w]; if (!W || !J3_KITS[W.theme] || document.body.classList.contains('reduce-scene') || jCalm() || J3.failed) return false;
   const m = store.get(J3_MODE, 'auto'); if (m === 'off') return false; if (m === 'on') return j3Can(false);
+  if (JP_KARTE[W.theme]) return false;   // gemalte Karte ist Standard (30.12.2026); 3D nur, wenn in den Einstellungen auf „3D“ gestellt
   if (store.get(J3_SLOW, 0)) return false;
   return j3Can(true);
 }
@@ -5429,7 +5492,6 @@ function renderSettings(){
   app.innerHTML = '<div class="screen page">' + pageHead('Einstellungen') + '<div class="pagebody"><div class="setlist">'
     + '<button class="setrow" data-action="toggleSound"><span>🔊 Ton</span><b>' + (P.sound !== false ? 'An' : 'Aus') + '</b></button>'
     + '<button class="setrow" data-action="toggleMusic"><span>🎵 Musik in Runden</span><b>' + (P.music !== false ? 'An' : 'Aus') + '</b></button>'
-    + '<button class="setrow" data-action="toggle3d"><span>🗺️ Kartenansicht</span><b>' + ({on:'3D', off:'2D'}[mode] || 'Automatisch') + '</b></button>'
     + '<button class="setrow" data-action="howto"><span>❓ Hilfe</span><b>›</b></button>'
     + '<button class="setrow" data-action="tour"><span>▶ Einführung nochmal ansehen</span><b>›</b></button>'
     + ((ad.extra || ad.calm || ad.quiet) ? '<div class="setinfo"><b>Anpassungen deiner Lehrkraft:</b> ' + [ad.extra ? '+' + ad.extra + ' Sekunden' : '', ad.calm ? 'ruhiger Übungsmodus' : '', ad.quiet ? 'weniger Effekte und Musik' : ''].filter(Boolean).join(' · ') + '</div>' : '')
@@ -8404,8 +8466,7 @@ function peInit(){
     speicherstatus:() => ({offen:P && P.outbox ? P.outbox.length : 0}),
     jetztSpeichern:() => { if (!P || !P.code || !cloudOn()) return Promise.reject(new Error('offline')); return doPush().then(() => { if (P.outbox && P.outbox.length) throw new Error('offen'); }); },
     spielBereich:platz => {
-      platz.innerHTML = '<div class="pe-mm"><button class="pe-row" type="button" data-pe="karte"><span>🗺️ Kartenansicht</span><b id="peKarte">' + peKarte() + '</b></button>'
-        + '<button class="pe-row" type="button" data-pe="hilfe"><span>❓ Hilfe</span><b aria-hidden="true">›</b></button>'
+      platz.innerHTML = '<div class="pe-mm"><button class="pe-row" type="button" data-pe="hilfe"><span>❓ Hilfe</span><b aria-hidden="true">›</b></button>'
         + '<button class="pe-row" type="button" data-pe="tour"><span>▶️ Einführung nochmal ansehen</span><b aria-hidden="true">›</b></button></div>';
       platz.addEventListener('click', e => {
         const b = e.target.closest('[data-pe]'); if (!b) return; e.stopPropagation();

@@ -1,6 +1,6 @@
 /* =========================================================================
    Zahlorama – Einführung mit dem eigenen Monster (gemeinsamer Baustein, ZEinfuehrung)
-   Datei: plattform/einfuehrung.js · Version 1.2.0 (28.12.2026: platz – eigener freier Platz für die Blase; 1.1.0, 27.12.2026: nur beim ersten Mal – laden/gesehen/merken/erstesMal, satz(), Hilfe nach 3 Fehlern – antwort(); 1.0.1: Monster mit ganzer Kulisse)
+   Datei: plattform/einfuehrung.js · Version 1.3.0 (29.12.2026: Monster allein und größer, ohne Kulisse; 1.2.0, 28.12.2026: platz – eigener freier Platz für die Blase; 1.1.0, 27.12.2026: nur beim ersten Mal – laden/gesehen/merken/erstesMal, satz(), Hilfe nach 3 Fehlern – antwort(); 1.0.1: Monster mit ganzer Kulisse)
 
    Entscheidung 26.12.2026 (Tobias, Variante A): Alle Spiele führen so ein wie das Kontospiel 1.21.
    Herausgelöst aus kontospiel/index.html (guideZeigen, guideLage …).
@@ -43,7 +43,7 @@
     + '#ze-guide .ze-dim{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;overflow:visible}'
     + '#ze-guide .ze-spot{position:fixed;left:50%;top:50%;width:0;height:0;visibility:hidden;pointer-events:none}'
     + '#ze-guide .ze-wrap{position:fixed;left:12px;top:12px;display:flex;align-items:flex-end;gap:6px;width:min(420px,calc(100vw - 24px));transition:left .6s cubic-bezier(.4,1.3,.5,1),top .6s cubic-bezier(.4,1.3,.5,1);pointer-events:auto;text-align:left}'
-    + '#ze-guide .ze-mon{flex:none;width:76px;height:76px;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:#eef3ff;border:3px solid #fff;box-shadow:0 4px 12px rgba(10,20,40,.3)}'
+    + '#ze-guide .ze-mon{flex:none;width:112px;height:112px;display:grid;place-items:center;overflow:visible;filter:drop-shadow(0 4px 8px rgba(10,20,40,.35))}'
     + '#ze-guide .ze-mon svg{width:100%;height:100%;display:block}'
     + '#ze-guide .ze-mon.hop{animation:ze-hop .6s ease-out}@keyframes ze-hop{35%{transform:translateY(-16px) rotate(-4deg)}70%{transform:translateY(0) scale(1.04,.96)}}'
     + '#ze-guide .ze-bub{position:relative;flex:1;min-width:0;background:#fff!important;color:#16213a!important;border:3px solid #1f2a44;border-radius:20px;padding:12px 14px 44px;font:700 calc(17px*var(--pe-schrift-faktor,1))/1.38 Nunito,system-ui,sans-serif;min-height:72px;cursor:pointer;box-shadow:0 6px 18px rgba(10,20,40,.25);letter-spacing:normal;text-transform:none;text-shadow:none}'
@@ -65,7 +65,7 @@
     + '[data-pe-bewegung="wenig"] #ze-guide .ze-wrap{transition:none}'
     + '[data-pe-bewegung="wenig"] #ze-guide .ze-mon.hop,[data-pe-bewegung="wenig"] #ze-guide .ze-weiter{animation:none}'
     + '@media (prefers-reduced-motion:reduce){#ze-guide .ze-wrap{transition:none}#ze-guide .ze-mon.hop,#ze-guide .ze-weiter{animation:none}}'
-    + '@media (max-width:480px){#ze-guide .ze-mon{width:60px;height:60px}#ze-guide .ze-bub{font-size:calc(16px*var(--pe-schrift-faktor,1))}}';
+    + '@media (max-width:480px){#ze-guide .ze-mon{width:84px;height:84px}#ze-guide .ze-bub{font-size:calc(16px*var(--pe-schrift-faktor,1))}}';
 
   let G = null, O = null, uhr = 0, tw = 0, fertig = true, lageAlt = '', idAlt = null, textAlt = '';
 
@@ -85,7 +85,7 @@
     const st = document.createElement('style'); st.setAttribute('data-ze', ''); st.textContent = CSS; (document.head || document.documentElement).appendChild(st);
   }
   function monster() {
-    try { const M = window.MonsterProfil; if (M && typeof monsterStage === 'function') return monsterStage(Object.assign({}, M.zeichenDaten({}), { blink: true, size: 76, deko: 0, mini: true })); } catch (e) { /* Ersatz unten */ }
+    try { const M = window.MonsterProfil; if (M && typeof monsterSVG === 'function') return monsterSVG(Object.assign({}, M.zeichenDaten({}), { blink: true })); } catch (e) { /* Ersatz unten */ }
     return '<svg viewBox="0 0 60 60"><ellipse cx="30" cy="34" rx="24" ry="22" fill="#5cc95a"/><circle cx="21" cy="29" r="6" fill="#fff"/><circle cx="39" cy="29" r="6" fill="#fff"/><circle cx="22" cy="30" r="3" fill="#1f2937"/><circle cx="38" cy="30" r="3" fill="#1f2937"/><circle cx="14" cy="38" r="3" fill="#f7a1a1"/><circle cx="46" cy="38" r="3" fill="#f7a1a1"/><path d="M24 42 Q30 47 36 42" stroke="#1f2937" stroke-width="2" fill="none"/></svg>';
   }
   function bauen() {
