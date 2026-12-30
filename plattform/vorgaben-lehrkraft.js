@@ -108,7 +108,7 @@
       if (r) {
         if (art === 'change' && r.dataset.vgr === 'aktiv') { ENTWURF.aktiv = r.checked; ENTWURF.msg = ''; o.zeichne(); return; }
         if (art === 'click' && r.dataset.vgr === 'speichern') { e.preventDefault(); speichern(false); return; }
-        if (art === 'click' && r.dataset.vgr === 'weg') { e.preventDefault(); speichern(true); return; }
+        if (art === 'click' && r.dataset.vgr === 'weg') { e.preventDefault(); if (window.confirm('Eigene Vorgabe wirklich entfernen? Dann gilt wieder die Vorgabe der Klasse.')) speichern(true); return; }
         return;
       }
       if (o.klick && o.klick(e, ENTWURF.werte, ENTWURF)) { ENTWURF.msg = ''; o.zeichne(); }

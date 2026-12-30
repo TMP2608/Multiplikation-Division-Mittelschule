@@ -1009,3 +1009,184 @@ body.ds .lk-kachel em{font-style:normal;margin-top:auto;padding:4px 10px;border-
 body.ds .kp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 body.ds .kp-head .kp-act{display:flex;flex-wrap:wrap;gap:8px}
 @media print{ body.pd-an .eg .eg-wahl{display:none!important} body.pd-an .eg .eg-blatt{width:190mm;height:276mm;padding:4mm 6mm 0;overflow:hidden} }
+
+/* ================= Lehrkräftebereich: Lesbarkeit, Farben, klare Knöpfe (30.12.2026) =================
+   Ampelfarben wie im Lernstand der Spiele: Rot = braucht Hilfe, Gelb = übt noch, Grün = klappt gut, Grau = nicht geübt. */
+body.ds .dash{gap:20px;font-size:16px;line-height:1.45}
+body.ds .dash h2,body.ds .dash h3,body.ds .dash h4,body.ds .lk-hallo h2,body.ds .ds-title h1{font-family:var(--font);letter-spacing:.005em}
+body.ds .dash h2{font-size:28px;font-weight:800;line-height:1.2}
+body.ds .dash .dbp-h h3,body.ds .dash .lk-feld-h h3{font-size:19px;font-weight:800}
+body.ds .dash .dbp-h p{font-size:14.5px}
+body.ds .dash .dbsub{font-size:15.5px}
+body.ds .dash .dbp{padding:20px 22px;border-radius:16px}
+body.ds .dash .dbp.lk-feld{padding:0 0 12px}
+body.ds .dash .dbp-h{margin-bottom:14px}
+body.ds .dash .dbp>p{margin:0 0 12px}
+/* Knöpfe: alles Antippbare hat Rahmen, Schatten und ausreichend Höhe */
+body.ds .dash .tbtn,body.ds .lk-topnav .tbtn{min-height:44px;font-size:15px;border-width:1.5px}
+body.ds .dash .tbtn:not(.primary):not(.danger),body.ds .lk-topnav .tbtn:not(.primary){background:var(--surface);border-color:color-mix(in srgb,var(--acc) 38%,var(--line));color:var(--acc-ink);box-shadow:0 2px 0 color-mix(in srgb,var(--acc) 18%,transparent)}
+body.ds .dash .tbtn.danger{border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+body.ds .dash .tbtn.icon{width:44px;padding:0}
+body.ds .dash .dblink,body.ds .dash .lk-link,body.ds .dash .lk-zurueck,body.ds .dash .lk-heute,body.ds .dash .lk-fertig,body.ds .lk-haupt .lk-zurueck{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1.5px solid color-mix(in srgb,var(--acc) 38%,var(--line));border-radius:10px;background:var(--surface);color:var(--acc-ink);font-weight:650;text-decoration:none;box-shadow:0 2px 0 color-mix(in srgb,var(--acc) 18%,transparent);cursor:pointer;align-self:flex-start}
+body.ds .dash .dblink:hover,body.ds .dash .lk-link:hover,body.ds .dash .lk-heute:hover,body.ds .dash .lk-fertig:hover,body.ds .lk-haupt .lk-zurueck:hover{background:var(--acc-soft);text-decoration:none}
+body.ds .dash .lk-heute b,body.ds .dash .lk-fertig b{color:inherit}
+body.ds .dash .lk-fertig,body.ds .dash .lk-link{margin:4px 16px 0}
+body.ds .dash .lk-feld .lk-fertig+.lk-link{margin-left:0}
+/* Zeilen und Aufträge als eigene, umrandete Knöpfe */
+body.ds .dash .lk-liste li,body.ds .lk-todo .lk-liste li{border:0}
+body.ds .dash .lk-liste{display:flex;flex-direction:column;gap:10px}
+body.ds .dash .lk-feld>.lk-liste,body.ds .dash .lk-todo .lk-liste{padding:0 16px}
+body.ds .dash .lk-liste li>button,body.ds .dash .lk-af{border:1.5px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 2px 0 var(--line);cursor:pointer}
+body.ds .dash .lk-liste li>button{min-height:62px}
+body.ds .dash .lk-liste li>button:hover,body.ds .dash .lk-af:hover{border-color:var(--acc);background:var(--acc-soft)}
+body.ds .dash .lk-af{width:auto;align-self:stretch;margin:0 16px 10px;padding:12px 14px;display:block}
+body.ds .dash .lk-balken i{background:var(--lv2)}
+body.ds .dash .lk-balken.voll i{background:var(--lv3)}
+body.ds .dash section.lk-blank{background:none;border:0;box-shadow:none;padding:0}
+/* Ampel: kräftiger Balken links, getönter Hintergrund, farbige Marke */
+body.ds .dash li.st-hilfe{--st:var(--lv1);--st-bg:var(--bad-soft);--st-t:var(--bad)}
+body.ds .dash li.st-uebt{--st:var(--lv2);--st-bg:var(--warn-soft);--st-t:var(--warn)}
+body.ds .dash li.st-gut{--st:var(--lv3);--st-bg:var(--ok-soft);--st-t:var(--ok)}
+body.ds .dash li.st-nicht{--st:var(--ink3);--st-bg:var(--surface2);--st-t:var(--ink2)}
+body.ds .dash li[class^="st-"]>button{border-color:color-mix(in srgb,var(--st) 55%,var(--line));border-left:10px solid var(--st);background:var(--st-bg);box-shadow:0 2px 0 color-mix(in srgb,var(--st) 35%,transparent)}
+body.ds .dash li[class^="st-"]>button:hover{background:var(--st-bg);border-color:var(--st)}
+body.ds .dash li[class^="st-"] .lk-tag .dbtag{background:var(--st);color:#fff;font-size:13.5px;padding:5px 12px}
+body.ds .dash li.st-uebt .lk-tag .dbtag{color:#3a2700}
+body.ds .dash li.st-nicht .lk-tag .dbtag{background:var(--line);color:var(--ink2)}
+body.ds .dash li[class^="st-"] .cl-av{background:var(--surface);color:var(--st-t);border:2px solid var(--st)}
+body.ds .lk-summe{display:flex;flex-wrap:wrap;gap:10px}
+body.ds .lk-summe span{flex:1 1 130px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;font-weight:650;background:var(--surface2);border-top:5px solid var(--ink3)}
+body.ds .lk-summe b{font-size:30px;line-height:1}
+body.ds .lk-summe .st-hilfe{border-color:var(--lv1);background:var(--bad-soft);color:var(--bad)}
+body.ds .lk-summe .st-uebt{border-color:var(--lv2);background:var(--warn-soft);color:var(--warn)}
+body.ds .lk-summe .st-gut{border-color:var(--lv3);background:var(--ok-soft);color:var(--ok)}
+body.ds .dash .dbp.lk-rot{border-top:6px solid var(--lv1)}
+body.ds .dash .dbp.lk-gruen{border-top:6px solid var(--lv3)}
+body.ds .dash .dbp.lk-hakt{border-top:6px solid var(--lv1)}
+body.ds .dash .dbp.lk-sicher{border-top:6px solid var(--lv3)}
+body.ds .dash .lk-hakt .lk-punkte li{border-color:var(--lv1);background:var(--bad-soft);border-radius:0 8px 8px 0;padding-right:10px}
+body.ds .dash .lk-sicher .lk-punkte li{border-color:var(--lv3);background:var(--ok-soft);border-radius:0 8px 8px 0;padding-right:10px}
+/* Klassen-Kacheln der Startseite */
+body.ds .dash .pf-kl{border-width:1.5px;box-shadow:0 3px 0 var(--line);border-top:8px solid var(--acc)}
+body.ds .dash .pf-kl.neu{border-top-width:1.5px}
+body.ds .dash .pf-kl-i{font-size:14px;color:var(--ink2)}
+/* Seitenleiste und Kopfzeile: Einträge sind Knöpfe, Angaben sehen nicht wie Knöpfe aus */
+body.ds .ds-ni{min-height:44px;border:1.5px solid var(--line);font-size:15px}
+body.ds .ds-ni.on{border-color:var(--acc)}
+body.ds .ds-nav{gap:6px}
+body.ds .ds-chip{border-color:transparent;background:transparent;padding-left:0}
+/* Mein Konto */
+body.ds .lk-steck-k{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+body.ds .lk-steck-av{flex:none;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-weight:800;font-size:24px}
+body.ds .lk-steck h3{margin:0;font-size:23px}
+body.ds .lk-steck-k p{margin:2px 0 0;color:var(--ink2)}
+body.ds .lk-felder{display:grid;gap:10px}
+body.ds .lk-feldw{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:10px;background:var(--surface2)}
+body.ds .lk-feldw span{font-size:13px;color:var(--ink2)}
+body.ds .lk-feldw b{font-size:17px;overflow-wrap:anywhere}
+body.ds .lk-steck h4{margin:18px 0 8px;font-size:15px}
+body.ds .lk-schulen{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+body.ds .lk-schulen li{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:var(--surface2);font-weight:650}
+body.ds .lk-schulen em{margin-left:auto;font-style:normal;font-size:12.5px;padding:2px 10px;border-radius:999px;background:var(--acc-soft);color:var(--acc-ink)}
+body.ds .lk-hinweis{margin:16px 0 0;font-size:14px;color:var(--ink2)}
+body.ds .dash .lk-af{width:calc(100% - 32px)}
+body.ds .dash .dbp .ku-z{align-items:center;font-size:15.5px;padding:9px 12px;border-radius:9px;margin-bottom:4px;background:var(--surface2)}
+/* Rückfrage in der Kinderansicht: hell und gut lesbar */
+body:not(.ds) .modal-back .modal{background:#fff;border:0;color:#1c2333;max-width:460px}
+body:not(.ds) .modal-back .modal h2,body:not(.ds) .modal-back .modal p{color:#1c2333;text-shadow:none}
+body:not(.ds) .modal-back .modal .btn{min-height:52px;padding:0 22px;border:2px solid #c9d2e3;border-radius:12px;background:#fff;color:#1c2333;box-shadow:none}
+body:not(.ds) .modal-back .modal .btn:not(.ghost){background:#185fa5;border-color:#185fa5;color:#fff}
+
+/* Seite eines Kindes: eine Zeile je Spiel mit App-Symbol und großem Namen */
+body.ds .dash .lk-spl li>button{min-height:88px;padding:12px 16px;gap:16px}
+body.ds .lk-spl img,body.ds .lk-spl .lk-sym{flex:none;width:60px;height:60px;border-radius:14px}
+body.ds .lk-spl .lk-sym{display:grid;place-items:center;font-size:32px;background:var(--surface)}
+body.ds .lk-spl .lk-spn b{font-size:22px;font-weight:800;font-family:var(--font)}
+body.ds .dash .lk-spl .lk-spn em{font-size:15.5px}
+body.ds .lk-ohne summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 16px;margin-bottom:10px;border:1.5px solid color-mix(in srgb,var(--acc) 38%,var(--line));border-radius:12px;background:var(--surface);color:var(--acc-ink);font-weight:650;cursor:pointer;list-style:none}
+body.ds .lk-ohne summary::after{content:"▾"}
+body.ds .lk-ohne[open] summary::after{content:"▴"}
+body.ds .lk-einzel{display:flex;flex-direction:column;gap:16px}
+body.ds .lk-einzel .kp-ls{order:-1}
+body.ds .lk-einzel .ku-ls{display:none}
+@media (max-width:860px){body.ds .dash .lk-spl li>button{flex-wrap:wrap}}
+
+/* ===== Gleiche Gestaltung auf ALLEN Seiten und Fenstern (30.12.2026, zweite Runde) ===== */
+body.ds .lk-felder.zwei{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px}
+/* Klasse: Team als umrandete Zeilen */
+body.ds .dash #teamBox{display:flex;flex-direction:column;gap:10px}
+body.ds .dash #teamBox .pf-team,body.ds .dash #teamBox li{border:1.5px solid var(--line);border-radius:12px;background:var(--surface2);padding:10px 14px}
+body.ds .dash #teamBox select,body.ds .dash select,body.ds .dash input:not([type=checkbox]):not([type=radio]){min-height:44px;font-size:16px}
+/* Spiele: großes App-Symbol, großer Name, Zustand als Farbe */
+body.ds .dash .lk-spiel{border-top:6px solid var(--lv3)}
+body.ds .dash .lk-spiel.aus{border-top-color:var(--ink3)}
+body.ds .dash .lk-spiel .pf-sym,body.ds .dash .lk-spiel .pf-sym img{width:60px;height:60px;border-radius:14px}
+body.ds .dash .lk-spiel-t h3{font-size:21px;font-weight:800}
+body.ds .dash .lk-spiel-t p{font-size:14.5px}
+body.ds .dash .lk-spiel .zr-info summary{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border:1.5px solid color-mix(in srgb,var(--acc) 38%,var(--line));border-radius:10px;font-size:15px;cursor:pointer}
+body.ds .dash .lk-spiel .zr-info[open]{flex-basis:100%}
+/* Aufträge: Karte, Stand je Kind, Formular */
+body.ds .dash .pf-afk{border:1.5px solid var(--line);border-left:10px solid var(--acc);border-radius:12px;padding:14px 16px;background:var(--surface);box-shadow:0 2px 0 var(--line);margin-bottom:12px}
+body.ds .dash .pf-af-k{gap:14px}
+body.ds .dash .pf-af-k img{width:56px;height:56px;border-radius:13px}
+body.ds .dash .pf-af-k b{font-size:19px;font-weight:800}
+body.ds .dash .pf-af-k span,body.ds .dash .pf-af-k em{font-size:15px}
+body.ds .dash .pf-afk .dbmeter{height:10px}
+body.ds .dash .pf-afk-d summary{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:650;color:var(--acc-ink);cursor:pointer}
+body.ds .dash .pf-afk-z{font-size:15.5px;padding:8px 12px;border-radius:9px;background:var(--surface2);margin-bottom:4px}
+body.ds .dash .pf-af-a{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+body.ds .dash .pf-af-form{font-size:16px}
+body.ds .dash .pf-af-form label{font-size:14.5px;font-weight:650}
+body.ds .dash .pf-af-form h4{font-size:20px;font-weight:800}
+body.ds .dash .pf-frei-seg button{min-height:44px;font-size:15px}
+body.ds .dash .pf-af-kids label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px}
+/* Fenster: gleiche Schrift, gleiche Knopfhöhe wie auf den Seiten */
+body.ds .modal{font-size:16px;line-height:1.45}
+body.ds .modal h2{font-size:23px;font-weight:800;font-family:var(--font)}
+body.ds .modal .small,body.ds .modal label{font-size:14.5px}
+body.ds .modal .btn,body.ds .modal .tbtn{min-height:46px;font-size:15.5px}
+body.ds .modal select,body.ds .modal input:not([type=checkbox]):not([type=radio]){min-height:44px;font-size:16px}
+body.ds .modal summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:650;color:var(--acc-ink)}
+body.ds .modal .btn.ghost{border:1.5px solid color-mix(in srgb,var(--acc) 38%,var(--line));color:var(--acc-ink)}
+/* Schule verwalten, Konto, Hilfe (Seiten ohne Seitenleiste) */
+body.ds .lk-haupt{font-size:16px;line-height:1.45}
+body.ds .lk-haupt .dbp{border-radius:16px}
+body.ds .lk-haupt .dbp h3{font-size:19px;font-weight:800;font-family:var(--font)}
+body.ds .lk-haupt table{font-size:15.5px}
+body.ds .lk-haupt table th{font-size:12.5px}
+body.ds .lk-haupt table td{padding-top:12px;padding-bottom:12px}
+body.ds .lk-haupt table .tbtn,body.ds .lk-haupt table select,body.ds .lk-haupt .tbtn,body.ds .lk-haupt input:not([type=checkbox]):not([type=radio]),body.ds .lk-haupt select{min-height:44px;font-size:15px}
+body.ds .lk-haupt .tbtn:not(.primary):not(.danger){border-width:1.5px;border-color:color-mix(in srgb,var(--acc) 38%,var(--line));color:var(--acc-ink)}
+/* Hilfe: größere Schrift, Sprungmarken als Knöpfe */
+body.ds .zr-hilfe p,body.ds .zr-hilfe li,body.ds .zr-hilfe dt,body.ds .zr-hilfe dd,body.ds .zr-hilfe span{font-size:15.5px}
+body.ds .zr-hilfe .zr-h-nav a,body.ds .zr-hilfe .zr-h-nav button{min-height:44px;display:inline-flex;align-items:center;border:1.5px solid color-mix(in srgb,var(--acc) 38%,var(--line));font-size:15px}
+/* Seiten hinter „Einstellen“ und ausführliche Auswertungen der Spiele */
+body.ds .dash table{font-size:15.5px}
+body.ds .dash table th{font-size:12.5px}
+body.ds .dash table td{padding-top:10px;padding-bottom:10px}
+body.ds .dash .dbp h3{font-family:var(--font);font-weight:800}
+body.ds .dash [role=radiogroup] button,body.ds .dash [role=tablist] button{min-height:44px;font-size:15px}
+body.ds .dash details>summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer}
+body.ds .dash .zr-info>summary{display:inline-flex}
+
+/* Kinder löschen: Auswahlliste */
+body.ds .lk-wahlliste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+body.ds .dash .lk-wahlliste label{display:grid;grid-template-columns:28px minmax(90px,1fr) minmax(0,1.6fr) auto;align-items:center;gap:14px;min-height:60px;padding:8px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;margin:0}
+body.ds .lk-wahlliste label:has(input:checked){border-color:var(--bad);background:var(--bad-soft)}
+body.ds .lk-wahlliste input,body.ds .lk-hk input{width:24px;height:24px;margin:0;accent-color:var(--bad)}
+body.ds .lk-wahlliste b{font-size:18px}
+body.ds .lk-wahlliste span{color:var(--ink2);font-size:15px}
+body.ds .lk-wahlliste em{font-style:normal;color:var(--ink3);font-size:13.5px}
+body.ds .lk-hk{display:grid;place-items:center;width:44px;height:44px;margin:0;cursor:pointer}
+body.ds .lk-wegleiste{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:10px;padding:12px 0;background:var(--bg)}
+body.ds .lk-wegliste{list-style:none;margin:0 0 12px;padding:0;max-height:220px;overflow:auto}
+body.ds .lk-wegliste li{padding:6px 0;border-bottom:1px solid var(--line)}
+body.ds .lk-wegliste span{color:var(--ink2);font-size:14px;margin-left:8px}
+@media (max-width:640px){body.ds .dash .lk-wahlliste label{grid-template-columns:28px 1fr}body.ds .lk-wahlliste span,body.ds .lk-wahlliste em{grid-column:2}}
+
+/* Begrüßung auf der Startseite mit dem Zahlorama-Symbol */
+body.ds .lk-gruss{display:flex;align-items:center;gap:18px}
+body.ds .lk-gruss img{flex:none;width:96px;height:96px;border-radius:22px;box-shadow:0 3px 10px rgba(20,25,60,.18)}
+body.ds .dash .lk-gruss h2{font-size:32px;font-weight:800;margin:0}
+body.ds .dash .lk-gruss p{margin:4px 0 0;font-size:17px;color:var(--ink2)}
+@media (max-width:640px){body.ds .lk-gruss img{width:64px;height:64px;border-radius:15px}body.ds .dash .lk-gruss h2{font-size:25px}}

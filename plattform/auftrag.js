@@ -29,7 +29,7 @@
   const istNeu = a => !!(a && a.v === 2 && a.spiel);
   function normal(r) {
     const z = (r && r.z) || {};
-    return { g: r.g || 'mudi-arena', t: +r.t || 0, c: +r.c || 0, f: +r.f || 0, dauer: +z.dauer || 0, zs: z.zs || null, ort: z.ort || '' };
+    return { g: r.g || 'mudi-arena', t: +r.t || 0, c: +r.c || 0, f: +r.f || 0, dauer: +z.dauer || 0, zs: z.zs || null, ort: z.ort || '', ab: !!(z.abgebrochen || (r && r.ab)) };
   }
   function teilPasst(teil, x) {
     if (!teil) return (x.c + x.f > 0 || x.dauer > 0) && x.ort !== 'werkstatt';
@@ -40,7 +40,7 @@
     if (p[2]) return +x.zs.s === +p[2];
     return true;
   }
-  const passt = (a, x) => x.g === a.spiel && x.t >= (a.at || 0) && (!a.bis || x.t <= a.bis) && teilPasst(a.teil || '', x);
+  const passt = (a, x) => x.g === a.spiel && !x.ab && /* abgebrochene Runden zählen nie (30.12.2026) */ x.t >= (a.at || 0) && (!a.bis || x.t <= a.bis) && teilPasst(a.teil || '', x);
   /* Stand eines Auftrags für ein Kind. liste = normalisierte Runden (normal), hand = von Hand erledigt. */
   function stand(a, liste, hand) {
     if (a.einheit === 'hinweis') return { a, hinweis: true, offen: false, fertig: false };

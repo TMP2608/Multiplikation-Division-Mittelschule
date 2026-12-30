@@ -47,6 +47,10 @@
      Coins, Gegenstände und Runden zählen aber normal (an() bleibt false). Zurück führt ein Knopf oben. */
   function lehrkraft() { try { const v = JSON.parse(sessionStorage.getItem('pf_kind') || 'null'); return !!(v && v.lehrkraft); } catch (e) { return false; } }
   function zurueckKnopf() {
+    // nur dort, wo gespielt wird – nicht im Lehrkräftebereich selbst, in der Verwaltung oder auf Einstellungsseiten
+    const imBereich = /^#\/(lehrkraft|schule|registrieren|kind)(\/|$)/.test(location.hash) || /lehrkraft\.html|\/verwaltung\//.test(location.pathname) || !!(document.body && document.body.classList.contains('teacher'));
+    const alt = document.getElementById('zr-lk-zurueck');
+    if (imBereich) { if (alt) alt.remove(); return; }
     if (!lehrkraft() || !document.body || document.getElementById('zr-lk-zurueck')) return;
     const src2 = (document.querySelector('script[src*="testmodus.js"]') || {}).getAttribute ? document.querySelector('script[src*="testmodus.js"]').getAttribute('src') : '';
     const basis = /^\.\.\//.test(src2) ? '../' : '';
@@ -60,6 +64,8 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', zurueckKnopf); else setTimeout(zurueckKnopf, 0);
   window.addEventListener('hashchange', () => setTimeout(zurueckKnopf, 0));
+  const beobachten = () => { if (lehrkraft() && window.MutationObserver) new MutationObserver(zurueckKnopf).observe(document.body, { attributes: true, attributeFilter: ['class'] }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', beobachten); else beobachten();
 
   async function pruefen(c) {
     c = c || kindCode();

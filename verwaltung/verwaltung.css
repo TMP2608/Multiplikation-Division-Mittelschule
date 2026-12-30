@@ -175,3 +175,72 @@ body.ds .vw-acts{display:inline-flex;gap:8px;flex-wrap:wrap;margin-left:auto}
 .vw-sr td{vertical-align:middle}
 .vw-chip button,.vw-chip [data-unpick]{min-width:32px;min-height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
 .vw-seg button,.vw-tools .vw-seg button{min-height:40px}
+
+/* ===== Gestaltung wie im Lehrkräftebereich (30.12.2026) ===== */
+body.ds .ds-side .ds-ng,body.ds .ds-side .ds-sfoot{flex:none}
+body.ds .ds-side{overflow-y:auto}
+body.ds .ds-side .ds-ni{min-height:46px;font-size:15px}
+body.ds .vw-wrap{font-size:16px;line-height:1.45}
+body.ds .vw-wrap .tcard{border-radius:16px}
+body.ds .vw-wrap h3{font-size:19px;font-weight:800;font-family:var(--font)}
+body.ds .vw-wrap .tbtn,body.ds .modal .tbtn,body.ds .modal .btn{min-height:44px;font-size:15px}
+body.ds .vw-wrap .tbtn:not(.primary):not(.danger),body.ds .modal .tbtn:not(.primary):not(.danger),body.ds .modal .btn.ghost{border:1.5px solid color-mix(in srgb,var(--acc) 38%,var(--line));color:var(--acc-ink)}
+body.ds .vw-wrap input:not([type=checkbox]):not([type=radio]),body.ds .vw-wrap select,body.ds .modal input:not([type=checkbox]):not([type=radio]),body.ds .modal select{min-height:44px;font-size:16px}
+body.ds .vw-wrap table{font-size:15.5px}
+body.ds .vw-wrap table td{padding-top:12px;padding-bottom:12px}
+body.ds .vw-wrap .small,body.ds .vw-wrap .vw-sub{font-size:14px}
+body.ds .vw-head .tbtn{margin-left:0}
+body.ds .vw-head>.tbtn,body.ds .vw-head>.tag+.tbtn,body.ds .vw-head>.vw-acts,body.ds .vw-head>.vw-wechsel{margin-left:auto}
+body.ds .vw-head>.vw-wechsel~.vw-acts{margin-left:0}
+body.ds .modal{font-size:16px;line-height:1.45}
+body.ds .modal h2{font-size:23px;font-weight:800;font-family:var(--font)}
+.vw-gruss{display:flex;align-items:center;gap:18px}
+.vw-gruss img{flex:none;width:96px;height:96px;border-radius:22px;box-shadow:0 3px 10px rgba(20,25,60,.18)}
+body.ds .vw-gruss h2{margin:0;font-size:32px;font-weight:800;font-family:var(--font)}
+.vw-gruss p{margin:4px 0 0;font-size:17px;color:var(--ink2)}
+.vw-spalte{display:flex;flex-direction:column;gap:16px;min-width:0}
+.vw-abschnitt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+body.ds .vw-abschnitt h3{margin:0}
+.vw-kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+body.ds .vw-kachel{display:flex;flex-direction:column;gap:4px;min-height:110px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1.5px solid var(--line);border-top:8px solid var(--ink3);box-shadow:0 2px 0 var(--line);color:var(--ink);text-decoration:none;text-align:left;font:inherit;cursor:pointer}
+body.ds .vw-kachel b{font-size:18px;font-weight:800}
+.vw-kachel span{font-size:14.5px;color:var(--ink2)}
+.vw-kachel small{font-size:13.5px;color:var(--ink3)}
+body.ds .vw-kachel.st-gut{border-top-color:var(--lv3)}
+body.ds .vw-kachel.st-uebt{border-top-color:var(--lv2)}
+body.ds .vw-kachel.st-hilfe{border-top-color:var(--lv1)}
+body.ds .vw-kachel.neu{align-items:center;justify-content:center;border-style:dashed;border-top-width:1.5px;color:var(--acc-ink)}
+.vw-betrieb summary,.vw-tpf summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:750}
+.vw-liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+body.ds .vw-liste li>a,body.ds .vw-liste li>button,body.ds .vw-liste li>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;width:100%;min-height:68px;padding:10px 16px;border:1.5px solid var(--line);border-left:10px solid var(--ink3);border-radius:12px;background:var(--surface);color:var(--ink);text-align:left;text-decoration:none;font:inherit;box-sizing:border-box}
+body.ds .vw-liste li>a,body.ds .vw-liste li>button{cursor:pointer;box-shadow:0 2px 0 var(--line)}
+body.ds .vw-liste li>a:hover,body.ds .vw-liste li>button:hover{border-top-color:var(--acc);border-right-color:var(--acc);border-bottom-color:var(--acc)}
+body.ds .vw-liste li.st-gut>*{border-left-color:var(--lv3)}
+body.ds .vw-liste li.st-uebt>*{border-left-color:var(--lv2)}
+body.ds .vw-liste li.st-hilfe>*{border-left-color:var(--lv1)}
+.vw-z{display:flex;flex-direction:column;flex:1 1 200px;min-width:0}
+.vw-z b{font-size:17px}
+.vw-z em{font-style:normal;font-weight:500;color:var(--ink3);font-size:14px}
+.vw-z small,.vw-z2 small{font-size:13.5px;color:var(--ink3);overflow-wrap:anywhere}
+.vw-z2{display:flex;flex-direction:column;flex:1 1 180px;min-width:0;font-size:14.5px;color:var(--ink2)}
+.vw-av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc-ink);font-weight:800;font-size:15px}
+.vw-reiter{display:flex;flex-wrap:wrap;gap:8px}
+body.ds .vw-reiter a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--acc) 38%,var(--line));background:var(--surface);color:var(--acc-ink);font-weight:700;text-decoration:none}
+body.ds .vw-reiter a.on{background:var(--acc);border-color:var(--acc);color:#fff}
+body.ds .vw-seg button{min-height:44px;font-size:15px}
+/* Spiele: großes Symbol, großer Name, großer Schalter */
+body.ds .vw-row{padding:14px 0}
+body.ds .vw-row img{width:56px;height:56px;border-radius:13px}
+body.ds .vw-row .vw-rt b{font-size:18px;font-weight:800}
+body.ds .vw-row .vw-rt span{font-size:14px}
+body.ds .vw-sw{width:58px;height:34px}
+body.ds .vw-sw::after{width:28px;height:28px}
+body.ds .vw-sw.on::after{left:27px}
+@media (max-width:640px){.vw-gruss img{width:64px;height:64px;border-radius:15px}body.ds .vw-gruss h2{font-size:25px}}
+body.ds .vw-task{flex-wrap:wrap;align-items:flex-start}
+body.ds .vw-task .vw-tt{flex:1 1 180px}
+body.ds .vw-task .vw-tt b{font-size:16px}
+body.ds .vw-task .vw-tt span{font-size:14px}
+body.ds .vw-task .tbtn{min-height:44px;font-size:14.5px;margin-left:46px}
+body.ds .vw-liste .tag{align-self:center;font-size:13px}
+.vw-betrieb summary .vw-dot{margin-left:2px}

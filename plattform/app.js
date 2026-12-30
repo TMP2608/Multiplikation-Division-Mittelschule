@@ -30,8 +30,8 @@
   function dsOn(on) { document.body.classList.toggle('ds', !!on); document.body.classList.toggle('teacher', !!on); if (on) dsApplyTheme(); else { document.body.classList.remove('ds-nav-open'); document.documentElement.removeAttribute('data-ds-theme'); } }
   const dsThemeSwitch = () => '<div class="ds-theme" role="group" aria-label="Farbschema">' + [['light', 'sun', 'Hell'], ['dark', 'moon', 'Dunkel'], ['auto', 'device-desktop', 'Auto']].map(([v, i, t]) => '<button class="' + (dsTheme === v ? 'on' : '') + '" data-ds="theme" data-v="' + v + '" title="' + t + '" aria-pressed="' + (dsTheme === v) + '">' + ic(i) + '<span>' + t + '</span></button>').join('') + '</div>';
   const sideBtn = (act, icon, label, id) => '<button class="ds-ni" data-p="' + act + '"' + (id ? ' id="' + id + '"' : '') + ' title="' + esc(label) + '">' + ic(icon) + '<span class="ds-nl">' + esc(label) + '</span></button>';
-  // Fuß der Seitenleiste in allen Lehrkraft-Seiten der Plattform (24.12.2026): Kinderansicht im eigenen Fenster, Verwaltung (nur Admin), Abmelden
-  const fussKnoepfe = () => sideBtn('kinderseite', 'play', 'Kinderansicht öffnen')
+  // Fuß der Seitenleiste in allen Lehrkraft-Seiten der Plattform (24.12.2026): Lernplattform mit dem Lehrer-Spielkonto, Verwaltung (nur Admin), Abmelden
+  const fussKnoepfe = () => sideBtn('kinderseite', 'play', 'Zur Lernplattform')
     + (C.istAdmin() ? '<a class="ds-ni" href="verwaltung/" title="Plattform-Verwaltung">' + ic('shield-lock') + '<span class="ds-nl">Plattform-Verwaltung</span></a>' : '')
     + sideBtn('kontoab', 'sign-out', 'Abmelden', 'kontoAbm');
   function dsShell(o) {
@@ -119,14 +119,15 @@
   // Knöpfe im Fuß der Seitenleiste (einmal für alle Seiten)
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-p]'); if (!b || !document.body.classList.contains('ds')) return;
-    if (b.dataset.p === 'kinderseite') { try { window.open(location.pathname + '#/', '_blank'); } catch (x) { location.hash = '#/'; } }
-    else if (b.dataset.p === 'kontoab') { C.classLogout(); C.logout(); L.daten = null; L.schulAbgl = null; SV.daten = null; KW.liste = null; KW.schulen = null; try { sessionStorage.removeItem('zr_sv'); } catch (x) { /* */ }
-      if (location.hash !== '#/lehrkraft') location.hash = '#/lehrkraft'; else kontoLogin(); toast('Abgemeldet.'); }
+    if (b.dataset.p === 'kinderseite') selbstSpielen('');
+    else if (b.dataset.p === 'kontoab') confirmBox('Abmelden?', 'Du wirst im Lehrkräftebereich und in der Lernplattform abgemeldet.', 'Abmelden', () => {
+      C.classLogout(); C.logout(); lkKindWeg(); L.daten = null; L.schulAbgl = null; SV.daten = null; KW.liste = null; KW.schulen = null; try { sessionStorage.removeItem('zr_sv'); } catch (x) { /* */ }
+      if (location.hash !== '#/lehrkraft') location.hash = '#/lehrkraft'; else kontoLogin(); toast('Abgemeldet.'); });
   });
   async function zeichne() {
     const [bereich, a, b] = location.hash.replace(/^#\/?/, '').split('/');
     window.scrollTo(0, 0);
-    if (bereich === 'lehrkraft' || bereich === 'schule') { const z = document.getElementById('zr-lk-zurueck'); if (z) z.remove(); if ((kindSitzung() || {}).lehrkraft) kindSetzen(null); }
+    if (bereich === 'lehrkraft' || bereich === 'schule') { const z = document.getElementById('zr-lk-zurueck'); if (z) z.remove(); }
     if (bereich === 'lehrkraft') return lehrkraft(a, b ? decodeURIComponent(b) : '');
     if (bereich === 'registrieren') return registrieren(a ? decodeURIComponent(a) : '');
     if (bereich === 'schule') return schulVerwaltung(a, b ? decodeURIComponent(b) : '');
@@ -242,6 +243,13 @@
       + (m.rang ? '<div class="km-rang">' + ['🥉 Bronze', '🥈 Silber', '🥇 Gold', '💎 Diamant', '👑 Meister'][m.rang - 1] + ' im MuDiverse</div>' : '')
       + '<div class="km-knoepfe"><a class="knopf primaer" href="umkleide/index.html">🏠 Monster-Heim</a></div></div></section>';
   }
+  /* Oben rechts in der Kinderansicht: Kinder melden sich ab (mit Rückfrage), die Lehrkraft geht zurück in ihren Bereich */
+  const rausText = () => (kindSitzung() || {}).lehrkraft ? 'Zum Lehrkräftebereich' : 'Abmelden';
+  function kindRaus() {
+    if ((kindSitzung() || {}).lehrkraft) { const z = $('#zr-lk-zurueck'); if (z) z.remove(); location.hash = '#/lehrkraft/start'; return; }
+    confirmBox('Abmelden?', 'Möchtest du dich wirklich abmelden? Zum Weiterspielen brauchst du wieder deinen Code.', 'Abmelden', () => { kindSetzen(null); location.hash = '#/'; });
+  }
+
   async function kindStart() {
     const s = kindSitzung(); if (!s) { location.hash = '#/'; return; }
     app.innerHTML = '<main><p class="leer">⏳ Lade …</p></main>';
@@ -254,9 +262,9 @@
     const pf = (cmd && cmd.pf) || null;
     const testKind = !!(window.ZTest && (ZTest.an(s.code) || ZTest.lehrkraft()));   // Testkind oder Lehrer-Spielkonto: alles offen
     if (!testKind && await C.kindGesperrt(cmd)) {   // Lizenz der Schule abgelaufen und gesperrt (Paket 5)
-      app.innerHTML = '<header class="kopf"><span class="titel">Lernplattform</span><div class="rechts"><button class="klein" id="weg">Abmelden</button></div></header>'
+      app.innerHTML = '<header class="kopf"><span class="titel">Lernplattform</span><div class="rechts"><button class="klein" id="weg">' + rausText() + '</button></div></header>'
         + '<main><div class="karte zr-gesperrt"><div style="font-size:3rem" aria-hidden="true">🔒</div><h1>' + (name ? 'Hallo ' + esc(name) + '!' : 'Hallo!') + '</h1><p>Die Spiele sind für deine Schule gerade nicht freigeschaltet.</p><p>Frag deine Lehrerin oder deinen Lehrer. Dein Spielstand bleibt gespeichert.</p></div></main>';
-      $('#weg').addEventListener('click', () => { const lk = !!(kindSitzung() || {}).lehrkraft; kindSetzen(null); const z = $('#zr-lk-zurueck'); if (z) z.remove(); location.hash = lk ? '#/lehrkraft/start' : '#/'; }); return;
+      $('#weg').addEventListener('click', kindRaus); return;
     }
     const freigegeben = testKind ? spiele().filter(x => x.aktiv).map(x => x.id) : pf && Array.isArray(pf.spiele) ? pf.spiele : spiele().filter(x => x.aktiv).map(x => x.id);
     const meine = freigegeben.map(spiel).filter(x => x && x.aktiv && x.start);
@@ -283,7 +291,7 @@
     const notiz = PLAT && PLAT.config && PLAT.config.system && PLAT.config.system.notice;
     app.innerHTML = `
       <header class="kopf"><span class="titel">Lernplattform</span>
-        <div class="rechts"><span class="info"><span class="breit">Dein Code: </span><span class="code">${esc(C.fmtCode(s.code))}</span></span><button class="klein" id="weg">Abmelden</button></div></header>
+        <div class="rechts"><span class="info"><span class="breit">Dein Code: </span><span class="code">${esc(C.fmtCode(s.code))}</span></span><button class="klein" id="weg">${rausText()}</button></div></header>
       <main>
         ${kindMonsterHTML(s.code, sync, name)}
         ${notiz ? '<div class="hinweis">' + esc(notiz) + '</div>' : ''}
@@ -300,7 +308,7 @@
           : '<p class="leer">Deine Lehrkraft hat noch keine Spiele freigeschaltet.</p>'}
         <p class="leise klein" style="margin-top:24px">Deine Spiele öffnen sich automatisch mit deinem Spielstand.</p>
       </main>`;
-    $('#weg').addEventListener('click', () => { const lk = !!(kindSitzung() || {}).lehrkraft; kindSetzen(null); const z = $('#zr-lk-zurueck'); if (z) z.remove(); location.hash = lk ? '#/lehrkraft/start' : '#/'; });
+    $('#weg').addEventListener('click', kindRaus);
   }
 
   /* =======================================================================
@@ -389,8 +397,9 @@
   async function kontoSicher() {
     if (!C.accountsOn()) { app.innerHTML = gate(gateKopf() + '<h2>Noch nicht eingerichtet</h2><p>In <code>config.js</code> fehlt der Firebase-Web-API-Schlüssel.</p>'); return 'off'; }
     if (!C.ADM || !C.ADM.state) { app.innerHTML = gate('<h2>' + ic('hourglass') + ' Anmelden …</h2>'); await C.restore().catch(() => false); }
-    if (!C.ADM) { kontoLogin(); return 'login'; }
+    if (!C.ADM) { lkKindWeg(); kontoLogin(); return 'login'; }
     if (C.ADM.state !== 'ok') { kontoStatus(); return C.ADM.state; }
+    lkAnmelden().catch(() => { /* offline: beim nächsten Seitenwechsel erneut */ });
     return 'ok';
   }
   function kontoLogin() {
@@ -449,7 +458,7 @@
     app.innerHTML = gate(gateKopf() + '<h2>' + T[0] + '</h2>' + T[1] + '<div class="tbtnrow">' + T[2] + '</div>');
     $$('[data-k]').forEach(b => b.addEventListener('click', async () => {
       const k = b.dataset.k;
-      if (k === 'ab') { C.classLogout(); C.logout(); location.hash = '#/lehrkraft'; zeichne(); return; }
+      if (k === 'ab') { confirmBox('Abmelden?', 'Möchtest du dich wirklich abmelden?', 'Abmelden', () => { C.classLogout(); C.logout(); lkKindWeg(); location.hash = '#/lehrkraft'; zeichne(); }); return; }
       busy(b, true);
       try {
         if (k === 'senden') { await C.bestaetigungSenden(); toast('✔ E-Mail ist unterwegs.'); busy(b, false); return; }
@@ -648,7 +657,7 @@
       const klassenT = kl.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Klasse</th><th>Schuljahr</th><th>Klassenleitung</th><th>Stand</th><th></th></tr></thead><tbody>' + kl.map(k => '<tr><td><b>' + esc(k.name) + '</b></td><td>' + esc(k.schuljahr || '–') + '</td><td>' + esc(k.leitung || '–') + '</td><td>' + stand(k) + '</td><td style="text-align:right">'
         + (!k.aufgeloest && nachAug && (!k.schuljahr || k.schuljahr < jetztSj) ? '<button class="tbtn ghost" data-svf="' + esc(k.cid) + '" data-n="' + esc(k.name) + '">' + ic('people') + '<span>Kinder freigeben</span></button>' : '') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="dbmuted">Noch keine Klassen auf der Lernplattform.</p>';
       const bald = new Set(J.bald.map(k => k.code));
-      const kinderT = J.kinder.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th>Kind</th><th>Code</th><th>ohne Klasse seit</th><th>wird gelöscht am</th></tr></thead><tbody>' + J.kinder.sort((a, b) => a.seit - b.seit).map(k => '<tr' + (bald.has(k.code) ? ' class="pf-bald"' : '') + '><td><b>' + esc(k.name) + '</b>' + (k.abschluss ? ' ' + tag('off', 'Abschluss') : '') + '</td><td>' + esc(C.fmtCode(k.code)) + '</td><td>' + zeit(k.ohne) + '</td><td>' + (bald.has(k.code) ? tag('warn', zeit(k.loeschAm)) : zeit(k.loeschAm)) + '</td></tr>').join('') + '</tbody></table></div>'
+      const kinderT = J.kinder.length ? '<div class="tablewrap"><table class="ttable"><thead><tr><th></th><th>Kind</th><th>Code</th><th>Spielstand</th><th>ohne Klasse seit</th><th>wird gelöscht am</th></tr></thead><tbody>' + J.kinder.sort((a, b) => a.seit - b.seit).map(k => '<tr' + (bald.has(k.code) ? ' class="pf-bald"' : '') + '><td><label class="lk-hk"><input type="checkbox" data-svk="' + esc(k.code) + '" aria-label="' + esc(k.name) + ' auswählen"></label></td><td><b>' + esc(k.name) + '</b>' + (k.abschluss ? ' ' + tag('off', 'Abschluss') : '') + '</td><td>' + esc(C.fmtCode(k.code)) + '</td><td data-spur="' + esc(k.code) + '">…</td><td>' + zeit(k.ohne) + '</td><td>' + (bald.has(k.code) ? tag('warn', zeit(k.loeschAm)) : zeit(k.loeschAm)) + '</td></tr>').join('') + '</tbody></table></div><div class="tbtnrow" style="margin-top:12px"><button type="button" class="tbtn danger" id="svWeg" disabled>' + ic('trash') + '<span>Kinder löschen</span></button></div>'
         : '<p class="dbmuted">' + ic('check') + ' Alle Kinder sind einer Klasse zugeordnet.</p>';
       body = (J.bald.length ? '<div class="pf-sjwarn">' + ic('alert') + '<div><b>' + J.bald.length + (J.bald.length === 1 ? ' Kind wird' : ' Kinder werden') + ' bald gelöscht.</b><span>Sie sind seit fast einem Jahr ohne Klasse. Soll ein Kind bleiben, holt es eine Lehrkraft in ihre Klasse: Klasse öffnen → Kinder → „Aus der Schule holen“.</span></div></div>' : '')
         + panel('Klassen der Schule', 'Den Wechsel ins neue Schuljahr erledigen die Klassenleitungen selbst. Das neue Schuljahr beginnt am 1. August. Ist eine Klassenleitung nicht mehr da, kannst du ab dem 1. August die Kinder ihrer Klasse freigeben – andere Lehrkräfte holen sie dann in ihre Klasse.', klassenT)
@@ -669,6 +678,18 @@
     dsApplyTheme();
     if ($('#svSchule')) $('#svSchule').addEventListener('change', e => { location.hash = '#/schule/' + tab + '/' + encodeURIComponent(e.target.value); });
     if ($('#svKopie')) $('#svKopie').addEventListener('click', () => { const t = $('#svText'); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('✔ Kopiert')); } catch (e) { document.execCommand('copy'); toast('✔ Kopiert'); } });
+    if (tab === 'schuljahr' && $('#svWeg')) {
+      const J = SV.sj, sid = SV.sid, knopf = $('#svWeg'), gewaehlt = () => { const c = new Set($$('[data-svk]').filter(x => x.checked).map(x => x.dataset.svk)); return J.kinder.filter(k => c.has(k.code)); };
+      spurenLaden(J.kinder.map(k => k.code), {});
+      $$('[data-svk]').forEach(x => x.addEventListener('change', () => { const n = gewaehlt().length; knopf.disabled = !n; knopf.querySelector('span:last-child').textContent = n ? mz(n, 'Kind', 'Kinder') + ' löschen' : 'Kinder löschen'; }));
+      knopf.addEventListener('click', () => { const liste = gewaehlt(); if (liste.length) loeschFrage(liste, async () => {
+        let n = 0, fehler = null;
+        for (const k of liste) { try { await C.svKindLoeschen(sid, k.code); n++; } catch (e) { fehler = e; } }
+        SV.daten = null; schulVerwaltung('schuljahr');
+        if (fehler) modal('<h2>Nicht alles gelöscht</h2><p>' + n + ' von ' + liste.length + ' gelöscht. ' + esc(fehler.denied ? WEG_FEHLT : fehlerMeldung(fehler)) + '</p><div class="mbtns"><button class="btn" data-m="close">Schließen</button></div>');
+        else toast('✔ ' + mz(n, 'Kind', 'Kinder') + ' gelöscht');
+      }); });
+    }
     $$('[data-svf]').forEach(b => b.addEventListener('click', () => confirmBox('Kinder der Klasse ' + esc(b.dataset.n) + ' freigeben?',
       'Die Kinder kommen in den Topf „ohne Klasse“. Spielstände und Codes bleiben. Andere Lehrkräfte holen sie dann in ihre Klasse. Nimm das nur, wenn die Klassenleitung nicht mehr da ist.', 'Freigeben', async () => {
         try { const n = await C.svFreigeben(SV.sid, b.dataset.svf); toast('✔ ' + n + (n === 1 ? ' Kind' : ' Kinder') + ' freigegeben'); SV.daten = null; schulVerwaltung('schuljahr'); } catch (e) { toast('⚠️ ' + (e.denied ? 'Keine Berechtigung – sind die neuen Datenbankregeln veröffentlicht?' : 'Das hat nicht geklappt.')); } }, true)));
@@ -1517,11 +1538,11 @@
     $$('[data-af-d]').forEach(d => d.addEventListener('toggle', () => { if (d.open) AF.offen = d.dataset.afD; else if (AF.offen === d.dataset.afD) AF.offen = ''; }));
     $$('[data-af2-neu]').forEach(b => b.addEventListener('click', () => { L.afEdit = { id: 'a' + Date.now().toString(36) }; lkZeigen(); }));
     $$('[data-af2-edit]').forEach(b => b.addEventListener('click', () => { L.afEdit = { id: b.dataset.af2Edit }; lkZeigen(); }));
-    $$('[data-af2-weg]').forEach(b => b.addEventListener('click', async () => {
+    $$('[data-af2-weg]').forEach(b => b.addEventListener('click', () => confirmBox('Auftrag entfernen?', 'Die Kinder sehen diesen Auftrag dann nicht mehr. Schon gespielte Runden bleiben gespeichert.', 'Entfernen', async () => {
       busy(b, true);
       try { await C.updateClass(T2 => { const P = C.plat(T2); auftraegeSchreiben(P, auftraege(P).filter(a => a.id !== b.dataset.af2Weg)); }); L.afEdit = null; await anKinderSenden(); lkZeigen(); toast('✔ Auftrag entfernt'); }
       catch (e) { toast(fehlerMeldung(e)); busy(b, false); }
-    }));
+    }, true)));
     $$('[data-af-hand]').forEach(b => b.addEventListener('click', async () => {
       busy(b, true);
       try {
@@ -1610,7 +1631,7 @@
       ['Kinder hinzufügen', 'In der Klasse unter „Kinder“. Jedes Kind bekommt einen 8-stelligen Code.'],
       ['Codes drucken', 'Unter „Klasse“ → „Anmelde-Codes“ → „Alle drucken“. Die Karten haben einen QR-Code.'],
       ['Spiele freischalten', 'Unter „Spiele“ den Schalter auf „an“ stellen.'],
-      ['Selbst spielen', 'Mit „Selbst spielen“ (Startseite) oder „Spielen“ (bei jedem Spiel) öffnest du dein Lehrer-Spielkonto, zum Beispiel am Beamer. Alle Stufen sind offen, Coins verdienst du wie die Kinder. Der Knopf „Zum Lehrkräftebereich“ führt zurück.']]],
+      ['Selbst spielen', 'Du bist in der Lernplattform automatisch mit deinem Lehrer-Spielkonto angemeldet. „Zur Lernplattform“ oder „Spielen“ (bei jedem Spiel) öffnet es, zum Beispiel am Beamer. Alle Stufen sind offen, Coins verdienst du wie die Kinder. Der Knopf „Zum Lehrkräftebereich“ führt zurück.']]],
     ['uebersicht', 'In der Klasse: Übersicht', [
       ['Heute geübt', 'Ein Tipp auf die Zeile zeigt, wer heute noch nicht geübt hat.'],
       ['Aufträge heute', 'Je Auftrag ein Balken. Ein Tipp zeigt die Namen: fertig, dabei, nicht begonnen.'],
@@ -1624,7 +1645,7 @@
       ['Mindestens richtig', 'Wählst du z. B. 70 %, zählt der Anteil über alle Runden des Auftrags. Damit niemand festhängt, ist der Auftrag spätestens nach doppelt (oder dreimal) so vielen Runden erledigt. Du siehst dann „erledigt an der Grenze“.'],
       ['Bis wann?', 'Mit einem Datum endet der Auftrag an diesem Tag. Ist er nicht geschafft, spielt das Kind danach frei, und du siehst „nicht erledigt“.'],
       ['Stand und von Hand erledigen', 'Unter „Stand je Kind“ siehst du, wer fertig ist, wer noch spielt und wer zu viele Fehler hat. Mit „Als erledigt markieren“ hakst du einen Auftrag für ein Kind selbst ab.'],
-      ['Was zählt?', 'Es zählen Runden im gewählten Spiel und Teil, gespielt nach dem Start des Auftrags. Minuten = echte Spielzeit der Runden. Offline gespielte Runden zählen auf dem Gerät sofort mit.']]],
+      ['Was zählt?', 'Es zählen Runden im gewählten Spiel und Teil, gespielt nach dem Start des Auftrags. Minuten = echte Spielzeit der Runden. Abgebrochene Runden zählen nicht. Offline gespielte Runden zählen auf dem Gerät sofort mit.']]],
     ['kinder', 'In der Klasse: Kinder', [
       ['Einschätzung', '„braucht Hilfe“: ein Spiel meldet einen Förderhinweis. „klappt gut“: mindestens 85 % richtig bei mindestens 10 Aufgaben. „übt noch“: alles dazwischen. „nicht geübt“: keine Runde im Zeitraum.'],
       ['Kind hinzufügen', 'Neu anlegen oder aus der Schule holen.'],
@@ -1632,7 +1653,7 @@
     ['kind', 'In der Klasse: Seite eines Kindes', [
       ['Öffnen', 'In der Übersicht oder unter „Kinder“ auf ein Kind tippen.'],
       ['Alle Spiele', 'Stand, Freigabe nur für dieses Kind und je Spiel der Lernstand.'],
-      ['Verwalten', 'Name ändern, Code drucken, andere Klasse, entfernen.'],
+      ['Verwalten', 'Name ändern, Code drucken, andere Klasse, aus der Klasse entfernen (Spielstand bleibt) oder komplett löschen (alles weg, nicht rückgängig zu machen).'], ['Mehrere löschen', '„Kinder“ → „Kinder löschen“, anhaken, einmal bestätigen. Kinder ohne Klasse löscht die Schul-Verwaltung unter „Schule verwalten“ → „Klassen“.'],
       ['Elterngespräch', '„Ausdruck Elterngespräch“ öffnet eine Vorschau auf einer Seite. Zeitraum und Abschnitte wählst du selbst und kannst eigene Sätze ergänzen.']]],
     ['klasse', 'In der Klasse: Klasse', [
       ['Team', 'Die Klassenleitung fügt Mitlehrkräfte hinzu und kann die Leitung übergeben.'],
@@ -1683,13 +1704,13 @@
   function tabKonto() {
     const A = C.ADM, me = (A && A.me) || {}, sv = C.istSchulVerwaltung(), S = KW.schulen;
     if (!S) schulNamen().then(() => { if (L.tab === 'konto') { if (C.K) lkZeigen(); else ohneKlasse('konto'); } }).catch(() => { /* Namen bleiben aus */ });
-    const svs = C.svSchulen(), schulen = C.meineSchulen().map(sid => '<li>' + ic('organization') + ' ' + esc((S && S[sid] && (S[sid].name || S[sid])) || (S ? sid : '…')) + (svs.includes(sid) ? ' <span class="small">· Schul-Verwaltung</span>' : '') + '</li>').join('');
-    const zeile = (t, v) => '<div class="ku-z"><span>' + t + '</span><b>' + v + '</b></div>';
+    const svs = C.svSchulen(), schulen = C.meineSchulen().map(sid => '<li>' + ic('organization') + '<span>' + esc((S && S[sid] && (S[sid].name || S[sid])) || (S ? sid : '…')) + '</span>' + (svs.includes(sid) ? '<em>Schul-Verwaltung</em>' : '') + '</li>').join('');
+    const feld = (t, v) => '<div class="lk-feldw"><span>' + t + '</span><b>' + v + '</b></div>', voll = [me.vorname, me.nachname].filter(Boolean).join(' ') || C.anzeigeName(me) || '–';
     return '<div class="dash"><div class="dbhead"><div><h2>Mein Konto ' + hilfeLink('konto', 'Mein Konto') + '</h2><p class="dbsub">Deine Anmeldung bei Zahlorama.</p></div></div><div class="dbgrid g2">'
-      + panel(ic('person') + ' Angaben', 'Name und Schule ändert die Schul-Verwaltung deiner Schule.',
-        zeile('Name', esc(C.anzeigeName(me) || '–')) + (me.vorname || me.nachname ? zeile('Vor- und Nachname', esc([me.vorname, me.nachname].filter(Boolean).join(' '))) : '')
-        + zeile('E-Mail', esc((A && A.email) || '–')) + zeile('Rolle', sv ? 'Lehrkraft, an ' + (svs.length === 1 ? 'einer Schule' : svs.length + ' Schulen') + ' auch Schul-Verwaltung' : 'Lehrkraft')
-        + '<div class="ku-z"><span>Schule' + (C.meineSchulen().length === 1 ? '' : 'n') + '</span><ul class="zr-k-sch">' + (schulen || '<li>–</li>') + '</ul></div>')
+      + '<section class="dbp lk-steck"><div class="lk-steck-k"><span class="lk-steck-av" aria-hidden="true">' + initials(voll) + '</span><div><h3>' + esc(voll) + '</h3><p>' + (sv ? 'Lehrkraft und Schul-Verwaltung' : 'Lehrkraft') + '</p></div></div>'
+      + '<div class="lk-felder">' + feld('Anrede im Spiel', esc(C.anzeigeName(me) || '–')) + feld('E-Mail', esc((A && A.email) || '–')) + '</div>'
+      + '<h4>Deine Schule' + (C.meineSchulen().length === 1 ? '' : 'n') + '</h4><ul class="lk-schulen">' + (schulen || '<li>–</li>') + '</ul>'
+      + '<p class="lk-hinweis">Name und Schule ändert die Schul-Verwaltung deiner Schule.</p></section>'
       + '<div style="display:flex;flex-direction:column;gap:12px">'
       + panel(ic('key') + ' Passwort ändern', 'Du bekommst eine E-Mail mit einem Link zum Ändern.', '<div class="tbtnrow"><button class="tbtn primary" id="kPw">' + ic('mail') + '<span>Link zum Passwort-Ändern senden</span></button></div><p class="pf-err" id="kPwF"></p>')
       + panel(ic('shield-lock') + ' Zwei-Faktor-Anmeldung', 'Freiwillig, aber empfohlen.', '<p>' + (me.mfa ? 'Ist eingerichtet.' : 'Zusätzlich zum Passwort brauchst du dann einen Code aus einer App auf deinem Handy.') + '</p><div class="tbtnrow"><a class="tbtn" href="verwaltung/#/konto">' + ic('shield-lock') + '<span>' + (me.mfa ? 'Ansehen' : 'Einrichten') + '</span></a></div>')
@@ -1704,7 +1725,7 @@
       catch (e) { busy(pw, false); $('#kPwF').textContent = fehlerMeldung(e); }
     });
     if (ab) ab.addEventListener('click', () => confirmBox('Überall abmelden?', 'Alle Anmeldungen mit deinem Konto enden sofort, auch auf diesem Gerät.', 'Überall abmelden', async () => {
-      try { await C.ueberallAbmelden(); C.classLogout(); L.daten = null; L.schulAbgl = null; SV.daten = null; KW.liste = null; KW.schulen = null; kontoLogin(); toast('✔ Du bist überall abgemeldet.'); }
+      try { await C.ueberallAbmelden(); C.classLogout(); lkKindWeg(); L.daten = null; L.schulAbgl = null; SV.daten = null; KW.liste = null; KW.schulen = null; kontoLogin(); toast('✔ Du bist überall abgemeldet.'); }
       catch (e) { fehlerToast(e); }
     }));
   }
@@ -1750,12 +1771,24 @@
     dsApplyTheme();
   }
 
-  /* Lehrer-Spielkonto: öffnet die Plattform oder ein Spiel mit dem eigenen Spielcode der Lehrkraft */
+  /* Lehrer-Spielkonto: Wer im Lehrkräftebereich angemeldet ist, ist es auch in der Lernplattform (30.12.2026).
+     Abmelden im Lehrkräftebereich meldet auch dort ab. */
+  const lkKindWeg = () => { lkGesendet = ''; if ((kindSitzung() || {}).lehrkraft) kindSetzen(null); };
+  let lkGesendet = '';
+  async function lkAnmelden() {
+    const code = await C.lehrerCode(), me = C.ADM.me || {};
+    let name = C.anzeigeName(me) || 'Lehrkraft'; if (name.length > 16) name = String(me.nachname || name).slice(0, 16);
+    kindSetzen({ code, name, lehrkraft: true });
+    await loadPlat().catch(() => null);
+    const alle = spiele().filter(s => s.aktiv && s.start).map(s => s.id), marke = code + '|' + name + '|' + alle.join(',');
+    if (lkGesendet === marke) return;
+    lkGesendet = marke;
+    try { await C.sendCmd(code, { name, pf: { spiele: alle, auftraege: [], auftrag: null, pt: Date.now() } }); }
+    catch (e) { lkGesendet = ''; throw e; }
+  }
   async function selbstSpielen(spielId) {
     try {
-      const code = await C.lehrerCode(), name = C.anzeigeName(C.ADM.me) || 'Lehrkraft', alle = spiele().filter(s => s.aktiv && s.start);
-      await C.sendCmd(code, { name: name.slice(0, 16), pf: { spiele: alle.map(s => s.id), auftraege: [], auftrag: null, pt: Date.now() } });
-      sessionStorage.setItem('pf_kind', JSON.stringify({ code, name, lehrkraft: true }));
+      await lkAnmelden();
       const s = spielId ? spiel(spielId) : null;
       if (s && s.start) { location.href = s.start; return; }
       location.hash = '#/kind';
@@ -1782,7 +1815,7 @@
       + (ohneSchule.length ? '<section class="lk-schule"><div class="lk-schule-h"><h3>Weitere Klassen</h3></div><div class="pf-klgrid">' + ohneSchule.map(kachel).join('') + '</div></section>' : '');
     if (!ord.length && !ohneSchule.length) gruppen = panel('Noch keine Schule', 'Du bist noch keiner Schule zugeordnet.', '<p>Bitte wende dich an die Schul-Verwaltung deiner Schule.</p>');
     const erste = liste.length ? '' : '<p class="lk-erste">Du hast noch keine Klasse. Lege deine erste Klasse an oder bitte die Klassenleitung, dich als Mitlehrkraft hinzuzufügen.</p>';
-    flachSeite({ body: '<div class="dash lk-start"><div class="lk-hallo"><h2>Hallo ' + esc(C.anzeigeName(A.me)) + '!</h2><button type="button" class="tbtn" id="selbst">' + ic('play') + '<span>Selbst spielen</span></button></div>'
+    flachSeite({ body: '<div class="dash lk-start"><div class="lk-hallo"><div class="lk-gruss"><img src="plattform/icons/icon.svg" alt="" width="96" height="96"><div><h2>Hallo ' + esc(C.anzeigeName(A.me)) + '!</h2><p>Willkommen bei Zahlorama</p></div></div><button type="button" class="tbtn" id="selbst">' + ic('play') + '<span>Zur Lernplattform</span></button></div>'
       + '<div class="lk-spalten"><div class="lk-klassen">' + erste + gruppen
       + (C.istAdmin() ? '<div class="pf-links"><button class="tbtn ghost" id="klAlt">' + ic('key') + '<span>Alte Klasse mit Klassenpasswort übernehmen</span></button></div>' : '') + '</div>'
       + '<aside class="lk-todo" aria-label="Zu erledigen"><section class="dbp"><div class="dbp-h"><div><h3>Zu erledigen</h3></div></div><div id="lkTodo"><p class="lk-leer">' + ic('hourglass') + ' Wird geprüft …</p></div></section><div id="lkNeu"></div></aside></div></div>' });
@@ -1887,14 +1920,14 @@
       st.forEach(x => (jeKind[x.k.code] = jeKind[x.k.code] || { k: x.k, s: [] }).s.push(x.s));
       const titel = (sa ? sa.kurz : a.spiel) + ' · ' + ZAuftrag.menge(+a.anzahl || 1, a.einheit) + (a.teil ? ' · ' + ZAuftrag.teilText(a.teil, sa).replace('deine Stufe', 'eigene Stufe') : '');
       return '<button type="button" class="lk-af" data-af-namen="' + esc(a.id) + '"><span class="lk-af-t">' + (sa && sa.icon ? '<img src="' + esc(sa.icon) + '" alt="">' : '') + '<b>' + esc(titel) + '</b>' + (Array.isArray(a.kinder) ? '<em>' + mz(a.kinder.length, 'Kind', 'Kinder') + '</em>' : '') + '<span class="lk-af-n">' + f + ' von ' + st.length + '</span></span>'
-        + '<span class="lk-balken" role="img" aria-label="' + f + ' von ' + st.length + ' fertig"><i style="width:' + (st.length ? Math.round(f / st.length * 100) : 0) + '%"></i></span></button>'; }).join('');
+        + '<span class="lk-balken' + (f && f === st.length ? ' voll' : '') + '" role="img" aria-label="' + f + ' von ' + st.length + ' fertig"><i style="width:' + (st.length ? Math.round(f / st.length * 100) : 0) + '%"></i></span></button>'; }).join('');
     const alleFertig = Object.values(jeKind).filter(x => x.s.every(s => s.fertig));
     const auftragP = '<section class="dbp lk-feld"><div class="lk-feld-h"><h3>Aufträge heute</h3><button type="button" class="tbtn primary" id="lkAuftrag">' + ic('plus') + '<span>Auftrag geben</span></button></div>'
       + (AL.length ? balkenZ + '<button type="button" class="lk-fertig" id="lkFertig">Alles fertig: <b>' + mz(alleFertig.length, 'Kind', 'Kinder') + '</b> ' + ic('chevron-right') + '</button>' : '')
       + '<a class="lk-link" href="#/lehrkraft/auftraege">Alle Aufträge</a></section>';
     const liste = ovSpiele(T, D), hilfe = mitCode.map(k => einschaetzung(k, liste, T, D)).filter(x => x.art === 'hilfe');
-    const hilfeP = '<section class="dbp lk-feld"><div class="lk-feld-h"><h3>Brauchen Hilfe</h3>' + zeitWahl() + '</div>'
-      + (hilfe.length ? '<ul class="lk-liste">' + hilfe.map(x => '<li><button type="button" data-go="#/lehrkraft/kind/' + encodeURIComponent(x.k.code) + '"><span class="cl-av" aria-hidden="true">' + initials(x.k.name) + '</span><span><b>' + esc(x.k.name) + '</b><em>' + esc(x.wo) + '</em></span><span class="lk-ansehen">Ansehen ' + ic('chevron-right') + '</span></button></li>').join('') + '</ul>'
+    const hilfeP = '<section class="dbp lk-feld ' + (hilfe.length ? 'lk-rot' : 'lk-gruen') + '"><div class="lk-feld-h"><h3>Brauchen Hilfe</h3>' + zeitWahl() + '</div>'
+      + (hilfe.length ? '<ul class="lk-liste">' + hilfe.map(x => '<li class="st-hilfe"><button type="button" data-go="#/lehrkraft/kind/' + encodeURIComponent(x.k.code) + '"><span class="cl-av" aria-hidden="true">' + initials(x.k.name) + '</span><span><b>' + esc(x.k.name) + '</b><em>' + esc(x.wo) + '</em></span><span class="lk-ansehen">Ansehen ' + ic('chevron-right') + '</span></button></li>').join('') + '</ul>'
         : '<p class="lk-leer">' + ic('check') + ' Gerade braucht niemand besondere Hilfe.</p>') + '</section>';
     return '<div class="dash lk-ue">' + kopf(sub) + auftragP + hilfeP + '</div>';
   }
@@ -1979,22 +2012,34 @@
   function tabKinder() {
     const ks = kinder(), D = L.daten, T = C.K.T, mitCode = ks.filter(k => k.code), ohne = ks.filter(k => !k.code);
     const kopf = '<div class="lk-kopf"><div><h2>Kinder ' + hilfeLink('kinder', 'Kinder') + '</h2><p class="dbsub">' + esc(C.K.name) + ' · ' + mz(ks.length, 'Kind', 'Kinder') + '</p></div><div class="lk-kopf-r">' + (ks.length ? zeitWahl() : '')
+      + (mitCode.length && C.K.sid && C.tPerm('kids_manage') ? '<button type="button" class="tbtn" id="wahlAn">' + ic('trash') + '<span>Kinder löschen</span></button>' : '')
       + '<button type="button" class="tbtn primary" id="neuKinder">' + ic('person-add') + '<span>Kind hinzufügen</span></button></div></div>';
+    if (L.wahl && L.wahl.klasse === C.K.id && mitCode.length) return '<div class="dash lk-kinderseite"><div class="lk-kopf"><div><h2>Kinder löschen</h2><p class="dbsub">' + esc(C.K.name) + '</p></div></div>' + wahlAnsicht(mitCode) + '</div>';
     if (!ks.length) return '<div class="dash">' + kopf + panel('Noch keine Kinder', '', '<p style="padding:0 18px 18px">Mit „Kind hinzufügen“ legst du Kinder an oder holst sie aus der Schule. Jedes Kind bekommt einen Code für die Anmeldung.</p>') + '</div>';
-    let zeilen = '';
+    let zeilen = '', summe = '';
     if (!D) zeilen = '<p class="lk-leer">' + ic('hourglass') + ' Spieldaten werden geladen …</p>';
     else {
       const liste = ovSpiele(T, D), reihe = { hilfe: 0, uebt: 1, gut: 2, nicht: 3 };
-      zeilen = '<ul class="lk-liste lk-kinder">' + mitCode.map(k => einschaetzung(k, liste, T, D)).sort((a, b) => reihe[a.art] - reihe[b.art] || String(a.k.name).localeCompare(String(b.k.name), 'de')).map(x =>
-        '<li><button type="button" data-go="#/lehrkraft/kind/' + encodeURIComponent(x.k.code) + '"><span class="cl-av" aria-hidden="true">' + initials(x.k.name) + '</span><span class="lk-kn"><b>' + esc(x.k.name) + '</b></span>'
+      const E = mitCode.map(k => einschaetzung(k, liste, T, D));
+      summe = '<div class="lk-summe">' + ['hilfe', 'uebt', 'gut', 'nicht'].map(a => '<span class="st-' + a + '"><b>' + E.filter(x => x.art === a).length + '</b>' + EINSCH[a][1] + '</span>').join('') + '</div>';
+      zeilen = '<ul class="lk-liste lk-kinder">' + E.sort((a, b) => reihe[a.art] - reihe[b.art] || String(a.k.name).localeCompare(String(b.k.name), 'de')).map(x =>
+        '<li class="st-' + x.art + '"><button type="button" data-go="#/lehrkraft/kind/' + encodeURIComponent(x.k.code) + '"><span class="cl-av" aria-hidden="true">' + initials(x.k.name) + '</span><span class="lk-kn"><b>' + esc(x.k.name) + '</b></span>'
         + '<span class="lk-tag">' + tag(EINSCH[x.art][0], EINSCH[x.art][1]) + '</span><span class="lk-wo">' + esc(x.wo) + '</span>' + ic('chevron-right') + '</button></li>').join('') + '</ul>';
     }
     const alt = ohne.length ? '<section class="dbp lk-feld"><div class="lk-feld-h"><h3>Ohne Anmelde-Code</h3></div><p class="dbmuted">Diese Kinder stammen aus einer alten Klassenliste des MuDiverse.</p><ul class="lk-liste">' + ohne.map(k => '<li class="lk-neu"><span><b>' + esc(k.name) + '</b></span><button type="button" class="tbtn danger" data-weg="' + esc(k.key) + '">Entfernen</button></li>').join('') + '</ul></section>' : '';
     const S = L.sync && L.sync.klasse === C.K.id ? L.sync : null;
     const probleme = S && (S.fehler < 0 || mitCode.some(k => S.kinder[k.code] && S.kinder[k.code].probleme.length));
-    return '<div class="dash lk-kinderseite">' + kopf + '<section class="dbp">' + zeilen + '</section>' + alt + (probleme ? syncPanel(ks, S) : '') + '</div>';
+    return '<div class="dash lk-kinderseite">' + kopf + summe + '<section class="lk-blank">' + zeilen + '</section>' + alt + (probleme ? syncPanel(ks, S) : '') + '</div>';
   }
   function bindKinder() {
+    if (L.wahl && $('#wahlWeg')) {
+      const W = L.wahl; wahlKnopf(); spurenLaden(kinder().filter(k => k.code).map(k => k.code), W.info);
+      $$('[data-wahl]').forEach(c => c.addEventListener('change', () => { if (c.checked) W.sel.add(c.dataset.wahl); else W.sel.delete(c.dataset.wahl); wahlKnopf(); }));
+      $('#wahlAb').addEventListener('click', () => { L.wahl = null; lkZeigen(); });
+      $('#wahlWeg').addEventListener('click', () => { const liste = kinder().filter(k => W.sel.has(k.code)); if (liste.length) loeschFrage(liste, () => klasseLoeschen(liste)); });
+      return;
+    }
+    const an = $('#wahlAn'); if (an) an.addEventListener('click', () => { L.wahl = { klasse: C.K.id, sel: new Set(), info: {} }; lkZeigen(); });
     zeitBinden();
     $('#neuKinder').addEventListener('click', () => {
       if (!(C.K.sid && C.tPerm('kids_manage'))) return kinderNeuModal();
@@ -2025,34 +2070,98 @@
     const T = C.K.T, k = kinder().find(x => x.code === L.kind.code);
     if (!k) return '<div class="dash"><section class="dbp"><div style="padding:18px"><h3>Kind nicht gefunden</h3><p>Dieses Kind ist nicht (mehr) in ' + esc(T.className) + '.</p><p><a href="#/lehrkraft/kinder">Zur Kinderliste</a></p></div></section></div>';
     const d = L.kind.d, frei = freigeschaltetFuer(T, k.code), alle = spiele().filter(s => s.bereit), reiterSp = kindSpieleListe(k, d);
-    const r = reiterSp.some(s => s.id === L.kind.reiter) ? L.kind.reiter : '';
+    const r = alle.some(s => s.id === L.kind.reiter) ? L.kind.reiter : '';
     const ok = d && !d.fehler;
     const kopf = '<a class="lk-zurueck" href="#/lehrkraft/kinder">' + ic('chevron-right', 'flip') + ' Kinder</a><div class="kp-head"><div class="kp-who"><span class="cl-av" aria-hidden="true">' + initials(k.name) + '</span><div><h2>' + esc(k.name) + ' ' + hilfeLink('kind', 'Seite eines Kindes') + '</h2><p>'
       + (ok ? uebungsText(d) : d ? 'Spieldaten nicht erreichbar.' : 'Lade …') + ' · Code ' + esc(C.fmtCode(k.code)) + '</p></div></div>'
       + '<div class="kp-act"><button class="tbtn primary" data-kp-eltern' + (ok ? '' : ' disabled') + '>' + ic('file') + '<span>Ausdruck Elterngespräch</span></button><button class="tbtn" data-kp-verwalten>' + ic('gear') + '<span>Verwalten</span></button></div></div>';
-    let stand = '';
-    if (ok && !r) {
-      const S = sammle(k, d, reiterSp);
-      const box = (titel, cls, l, leer) => '<section class="dbp lk-feld lk-' + cls + '"><div class="lk-feld-h"><h3>' + titel + '</h3></div>' + (l.length ? '<ul class="lk-punkte">' + l.slice(0, 8).map(x => '<li><b>' + esc(x.t) + '</b><span>' + esc(x.spiel.kurz) + (x.s ? ' · ' + esc(x.s) : '') + '</span></li>').join('') + '</ul>' : '<p class="dbmuted">' + leer + '</p>') + '</section>';
-      stand = '<div class="lk-zwei">' + box('Hier hakt es noch', 'hakt', S.hakt, 'Nichts Auffälliges.') + box('Das klappt sicher', 'sicher', S.sicher, 'Dafür braucht es noch mehr sicher gelöste Aufgaben.') + '</div>';
-    }
-    const reiter = '<h3 class="lk-h3">Alle Spiele</h3><div class="kp-tabs" role="tablist" aria-label="Spiele">'
-      + '<button role="tab" data-kp-reiter=""' + (r ? ' aria-selected="false"' : ' class="on" aria-selected="true"') + '>Überblick</button>'
-      + reiterSp.map(s => '<button role="tab" data-kp-reiter="' + esc(s.id) + '"' + (r === s.id ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>' + (s.icon ? '<img src="' + esc(s.icon) + '" alt="">' : '<span aria-hidden="true">' + s.symbol + '</span>') + esc(s.kurz) + '</button>').join('') + '</div>';
-    const inhalt = r ? '<section class="dbp kp-ls ku">' + lernstandHTML(k, spiel(r), d) + '</section>'
-      : '<div class="ku kp-ueb"><div class="ku-grid">' + alle.map(s => kachel(s, k, frei.includes(s.id), d)).join('') + '</div></div>';
-    return '<div class="dash kp">' + kopf + stand + reiter + inhalt + '</div>';
+    if (r) return '<div class="dash kp">' + kopf + '<button type="button" class="lk-link" data-ku-zurueck>' + ic('chevron-right', 'flip') + ' Alle Spiele von ' + esc(k.name) + '</button>'
+      + '<div class="ku lk-einzel">' + kachel(spiel(r), k, frei.includes(r), d) + '<section class="dbp kp-ls">' + lernstandHTML(k, spiel(r), d) + '</section></div></div>';
+    return '<div class="dash kp">' + kopf + kindAmpel(k, d, alle, reiterSp, frei) + '</div>';
+  }
+  /* Seite eines Kindes (30.12.2026, Entwurf A): je Spiel eine Zeile in Ampelfarbe, ungespielte Spiele zugeklappt */
+  function kindAmpel(k, d, alle, reiterSp, frei) {
+    if (!d) return '<p class="lk-leer">' + ic('hourglass') + ' Spieldaten werden geladen …</p>';
+    if (d.fehler) return '<p class="lk-leer">⚠️ Spieldaten nicht erreichbar.</p>';
+    const Z = zeitraum(ovZeit()), reihe = { hilfe: 0, uebt: 1, gut: 2, nicht: 3 };
+    const icon = s => s.icon ? '<img src="' + esc(s.icon) + '" alt="">' : '<span class="lk-sym" aria-hidden="true">' + s.symbol + '</span>';
+    const da = [], ohne = [];
+    alle.forEach(s => {
+      let u = null; try { u = window.Lernstand.kurz(s.id, d, Z.von, Z.bis); } catch (e) { u = null; }
+      if (!u) return ohne.push(s);
+      const art = !u.imZeitraum ? 'nicht' : u.hinweis.k === 'warn' ? 'hilfe' : u.aufgaben >= 10 && u.richtig / u.aufgaben >= 0.85 ? 'gut' : 'uebt';
+      let text = u.imZeitraum ? [u.pos, u.sub].filter(Boolean).join(' · ') : 'in diesem Zeitraum nicht gespielt';
+      if (art === 'hilfe') { const H = sammle(k, d, [s]).hakt[0]; text = 'Hakt bei: ' + (H ? H.t : u.hinweis.t); }
+      da.push({ s, art, text });
+    });
+    da.sort((a, b) => reihe[a.art] - reihe[b.art]);
+    const zeile = (s, art, text, marke) => '<li class="st-' + art + '"><button type="button" data-kp-reiter="' + esc(s.id) + '">' + icon(s) + '<span class="lk-spn"><b>' + esc(s.kurz) + '</b><em>' + esc(text) + '</em></span>' + (marke ? '<span class="lk-tag">' + marke + '</span>' : '') + ic('chevron-right') + '</button></li>';
+    return '<div class="lk-kopf"><h3 class="lk-h3">Spiele</h3>' + zeitWahl() + '</div>'
+      + (da.length ? '<ul class="lk-liste lk-spl">' + da.map(x => zeile(x.s, x.art, x.text + (frei.includes(x.s.id) ? '' : ' · gesperrt'), tag(EINSCH[x.art][0], EINSCH[x.art][1]))).join('') + '</ul>' : '<p class="lk-leer">' + esc(k.name) + ' hat noch nichts gespielt.</p>')
+      + (ohne.length ? '<details class="lk-ohne"><summary>' + mz(ohne.length, 'weiteres Spiel', 'weitere Spiele') + ', noch nicht gespielt</summary><ul class="lk-liste lk-spl">' + ohne.map(s => zeile(s, 'nicht', frei.includes(s.id) ? 'freigeschaltet' : 'gesperrt', '')).join('') + '</ul></details>' : '');
+  }
+  /* ----- Kinder vollständig löschen (30.12.2026): einzeln oder mehrere, immer eine Rückfrage mit Namen ----- */
+  // Wann zuletzt gespielt und wie viele Runden – damit bei doppelten Kindern nicht das falsche gelöscht wird
+  async function spielSpur(code) {
+    const [sy, acts] = await Promise.all([C.readSync(code), C.readActs(code, Date.now() - 365 * DAYMS).catch(() => ({}))]);
+    const g = Object.values((sy && sy.games) || {}).filter(x => x && typeof x === 'object'), a = Object.values(acts || {}).filter(x => x && x.t);
+    return { t: Math.max(0, ...g.map(x => Math.max(+x.lastRound || 0, +x.lastPlay || 0)), ...a.map(x => +x.t)), n: Math.max(a.length, g.reduce((s, x) => s + (+x.runden || +x.rounds || 0), 0)) };
+  }
+  const spurText = i => i === undefined ? '…' : i === null ? 'nicht geladen' : i.t ? 'zuletzt gespielt ' + fmtWann(i.t) + (i.n ? ' · ' + mz(i.n, 'Runde', 'Runden') : '') : i.n ? mz(i.n, 'Runde', 'Runden') : 'noch nie gespielt';
+  function loeschFrage(liste, fn) {
+    confirmBox(liste.length === 1 ? esc(liste[0].name) + ' komplett löschen?' : liste.length + ' Kinder komplett löschen?',
+      '<ul class="lk-wegliste">' + liste.map(k => '<li><b>' + esc(k.name) + '</b> <span>Code ' + esc(C.fmtCode(k.code)) + '</span></li>').join('') + '</ul><b>Das lässt sich nicht rückgängig machen.</b> Spielstände, Runden, Monster, Coins und Anmelde-Code werden sofort gelöscht.',
+      liste.length === 1 ? 'Endgültig löschen' : liste.length + ' Kinder löschen', fn, true);
+  }
+  const WEG_FEHLT = 'Entweder sind die neuen Datenbank-Regeln noch nicht veröffentlicht, oder dir fehlt das Recht dazu.';
+  async function klasseLoeschen(liste) {
+    const weg = []; let fehler = null;
+    try {
+      await C.trotzSperre(async () => {
+        for (const k of liste) { try { await C.kindKomplettLoeschen(k.code, k.name); weg.push(k); } catch (e) { fehler = e; } }
+        if (!weg.length) return;
+        const codes = new Set(weg.map(k => k.code));
+        await C.updateClass(T => {
+          weg.forEach(k => { delete C.plat(T).kinder[k.code]; });
+          Object.keys(T.students || {}).forEach(id => { if (codes.has(T.students[id].code)) { delete T.students[id]; if (T.open && T.open.scans) delete T.open.scans[id]; } });
+          C.protokollRein(T, weg.map(k => ({ art: 'info', text: k.name + ' (' + C.fmtCode(k.code) + ') vollständig gelöscht' })));
+        });
+      });
+    } catch (e) { fehler = e; }
+    if (L.sync) weg.forEach(k => { delete L.sync.kinder[k.code]; });
+    L.wahl = null; L.daten = null;
+    if (location.hash === '#/lehrkraft/kinder') lkZeigen(); else location.hash = '#/lehrkraft/kinder';
+    if (fehler) modal('<h2>Nicht alles gelöscht</h2><p>' + weg.length + ' von ' + liste.length + ' gelöscht. ' + esc(fehler.denied ? WEG_FEHLT : fehlerMeldung(fehler)) + '</p><div class="mbtns"><button class="btn" data-m="close">Schließen</button></div>');
+    else toast('✔ ' + (weg.length === 1 ? weg[0].name + ' ist gelöscht' : weg.length + ' Kinder gelöscht'));
+  }
+  // Auswahlliste auf der Seite „Kinder“
+  function wahlAnsicht(mitCode) {
+    const W = L.wahl;
+    return '<p class="dbsub">Hake die Kinder an, die gelöscht werden sollen. Nach Namen sortiert, damit doppelte untereinander stehen.</p><ul class="lk-wahlliste">'
+      + mitCode.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')).map(k => '<li><label><input type="checkbox" data-wahl="' + esc(k.code) + '"' + (W.sel.has(k.code) ? ' checked' : '') + '><b>' + esc(k.name) + '</b><span data-spur="' + esc(k.code) + '">' + esc(spurText(W.info[k.code])) + '</span><em>Code ' + esc(C.fmtCode(k.code)) + '</em></label></li>').join('')
+      + '</ul><div class="lk-wegleiste"><button type="button" class="tbtn" id="wahlAb">Abbrechen</button><button type="button" class="tbtn danger" id="wahlWeg"></button></div>';
+  }
+  function wahlKnopf() {
+    const b = $('#wahlWeg'); if (!b) return; const n = L.wahl.sel.size;
+    b.disabled = !n; b.innerHTML = ic('trash') + '<span>' + (n ? mz(n, 'Kind', 'Kinder') + ' löschen' : 'Kinder löschen') + '</span>';
+  }
+  function spurenLaden(codes, info) {
+    codes.filter(c => info[c] === undefined).forEach(async c => {
+      try { info[c] = await spielSpur(c); } catch (e) { info[c] = null; }
+      $$('[data-spur="' + c + '"]').forEach(x => { x.textContent = spurText(info[c]); });
+    });
   }
   function verwaltenFenster(k) {
     const z = (m, icon, t, d, cls) => '<button type="button" class="tbtn' + (cls || '') + '" data-m="' + m + '">' + ic(icon) + '<span><b>' + t + '</b><em>' + d + '</em></span></button>';
     modal('<h2>' + esc(k.name) + ' verwalten</h2><div class="lk-wahl">' + z('name', 'pencil', 'Namen ändern', 'Gilt, sobald das Kind ein Spiel öffnet.') + z('karte', 'key', 'Anmelde-Code drucken', 'Code ' + esc(C.fmtCode(k.code)) + ' mit QR-Code.')
-      + (C.K.sid ? z('wechsel', 'arrow-switch', 'In eine andere Klasse', 'Spielstand und Code bleiben.') : '') + z('weg', 'trash', 'Aus der Klasse entfernen', 'Der Spielstand bleibt erhalten.', ' danger') + '</div><div class="mbtns"><button class="btn ghost" data-m="close">Schließen</button></div>',
-      { name: m => { m.close(); umbenennen(k); }, karte: m => { m.close(); codesDrucken(k.code); }, wechsel: m => { m.close(); abgebenModal(k); }, weg: m => { m.close(); entfernen(k); } });
+      + (C.K.sid ? z('wechsel', 'arrow-switch', 'In eine andere Klasse', 'Spielstand und Code bleiben.') : '') + z('weg', 'sign-out', 'Aus der Klasse entfernen', 'Der Spielstand bleibt erhalten.') + z('loeschen', 'trash', 'Komplett löschen', 'Spielstand und Code sind danach weg.', ' danger') + '</div><div class="mbtns"><button class="btn ghost" data-m="close">Schließen</button></div>',
+      { name: m => { m.close(); umbenennen(k); }, karte: m => { m.close(); codesDrucken(k.code); }, wechsel: m => { m.close(); abgebenModal(k); }, weg: m => { m.close(); entfernen(k); }, loeschen: m => { m.close(); loeschFrage([k], () => klasseLoeschen([k])); } });
   }
   function bindKind() {
     const k = kinder().find(x => x.code === L.kind.code); if (!k) return;
     const wurzel = $('.kp'); if (!wurzel) return;
     const neu = () => lkZeigen();
+    zeitBinden();
     if (!L.kind.d && !L.kind.laedt) { L.kind.laedt = true; const code = k.code;
       kindDaten(k).then(x => x, () => ({ fehler: true })).then(x => { L.kind.laedt = false; if (L.kind.code !== code) return; L.kind.d = x; if (L.tab === 'kind') lkZeigen(); }); }
     wurzel.addEventListener('click', async e => {
@@ -2160,8 +2269,8 @@
   /* ----- Klasse ----- */
   function tabKlasse() {
     const K = C.K, M = K.meta || {}, leitung = !!(K.acl && K.acl.owner), n = kinder().filter(k => k.code).length, faellig = !!C.wechselStand(M);
-    const zeile = (t, v) => '<div class="ku-z"><span>' + t + '</span><b>' + v + '</b></div>';
-    const info = zeile('Name', esc(K.name)) + (M.stufe ? zeile('Jahrgangsstufe', esc(C.stufeText(M.stufe, M.stufeBis))) : '') + (M.schuljahr ? zeile('Schuljahr', esc(M.schuljahr)) : '') + (K.schoolName ? zeile('Schule', esc(K.schoolName)) : '') + zeile('Deine Rolle', leitung ? 'Klassenleitung' : 'Mitlehrkraft')
+    const zeile = (t, v) => '<div class="lk-feldw"><span>' + t + '</span><b>' + v + '</b></div>';
+    const info = '<div class="lk-felder zwei">' + zeile('Name', esc(K.name)) + (M.stufe ? zeile('Jahrgangsstufe', esc(C.stufeText(M.stufe, M.stufeBis))) : '') + (M.schuljahr ? zeile('Schuljahr', esc(M.schuljahr)) : '') + (K.schoolName ? zeile('Schule', esc(K.schoolName)) : '') + zeile('Deine Rolle', leitung ? 'Klassenleitung' : 'Mitlehrkraft') + '</div>'
       + (leitung && M.stufe ? '<div class="tbtnrow"><button class="tbtn" id="klAendern">' + ic('pencil') + '<span>Name und Jahrgangsstufe ändern</span></button></div>' : '');
     const sj = leitung ? panel('Schuljahreswechsel ' + hilfeLink('schuljahr', 'Schuljahreswechsel'), 'Versetzen, übergeben, auflösen oder abschließen. Kinder, Codes und Spielstände bleiben erhalten.', '<div class="tbtnrow"><button class="tbtn' + (faellig ? ' primary' : '') + '" id="sjOeffnen">' + ic('arrow-switch') + '<span>Schuljahreswechsel' + (faellig ? ' – jetzt fällig' : '') + '</span></button></div>', faellig ? 'lk-faellig' : '') : '';
     return '<div class="dash"><div class="lk-kopf"><div><h2>Klasse ' + hilfeLink('klasse', 'Klasse') + '</h2><p class="dbsub">' + esc(K.name) + '</p></div></div><div class="dbgrid g2">'

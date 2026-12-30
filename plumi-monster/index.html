@@ -7715,6 +7715,8 @@ function importTeacher(e){
     confirmModal('Sicherung laden?', 'Klasse „' + esc(d.className) + '“ mit ' + Object.keys(d.students).length + ' Kindern und ' + d.sessions.length + ' Wochen. Die jetzigen Daten auf diesem Gerät werden ersetzt.', 'Laden', () => { const cn = (cloudOn() && tAuth) ? T.className : d.className; T = Object.assign(defaultT(), {students:{}, sessions:[], open:null}, d, {className:cn}); saveTeacher(); tTab = 'class'; renderTeacher(); toast('Sicherung geladen ✔'); }); };
   r.readAsText(f);
 }
+// Meldet sich die Lehrkraft ab, ist auch ihr Spielkonto in diesem Tab abgemeldet
+function lkKindWeg(){ try { const v = JSON.parse(sessionStorage.getItem('pf_kind') || 'null'); if (v && v.lehrkraft) sessionStorage.removeItem('pf_kind'); } catch(e){} }
 async function teacherAction(t, el){
   switch (t){
     case 'showCreate': tScreen = 'create'; renderTeacher(); break;
@@ -7725,7 +7727,7 @@ async function teacherAction(t, el){
     case 'dbKids': { const d = $('#tdkids details'); if (d){ d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); } break; }
     case 'showLogin': tScreen = 'login'; renderTeacher(); break;
 
-    case 'tLogout': clearCred(); T = null; tAuth = null; tScreen = 'login'; tAutoFailed = false; tKlassen = null; renderTeacher(); break;
+    case 'tLogout': confirmModal('Abmelden?', 'Möchtest du dich wirklich abmelden?', 'Abmelden', async () => { clearCred(); T = null; tAuth = null; tScreen = 'login'; tAutoFailed = false; tKlassen = null; renderTeacher(); lkKindWeg(); }); break;
     case 'addCodes': case 'createKids':   // Kinder werden zentral in der Lernplattform verwaltet (maßgebliche Stelle)
       if (document.documentElement.classList.contains('has-platform')){ location.href = PLATFORM_URL + '#/lehrkraft/kinder'; break; }
       if (t === 'addCodes') addCodesModal(); else createKidsModal(); break;
@@ -7738,7 +7740,7 @@ async function teacherAction(t, el){
     case 'toKids': location.hash = ''; break;
     case 'toAdmin': location.href = VERWALTUNG_URL; break;
     case 'acctLogin': location.href = VERWALTUNG_URL + '?ret=lehrer'; break;
-    case 'acctLogout': if (ADM && ADM.me) await aLog('Abmeldung'); aEnd(); clearCred(); T = null; tAuth = null; tKlassen = null; renderTeacher(); break;
+    case 'acctLogout': confirmModal('Abmelden?', 'Möchtest du dich wirklich abmelden?', 'Abmelden', async () => { if (ADM && ADM.me) await aLog('Abmeldung'); aEnd(); clearCred(); T = null; tAuth = null; tKlassen = null; renderTeacher(); lkKindWeg(); }); break;
     case 'pickClass': { const k = (tKlassen || []).find(x => x.id === el.dataset.n); if (k && !k.ok){ location.href = PLATFORM_URL + '#/lehrkraft'; break; } renderTeacherLoading(); if (!(await teacherLogin(el.dataset.n))) renderTeacher(); break; }
     case 'secureClass': confirmModal('Klasse absichern?', 'Die Klasse wird mit deinem Konto und deiner Schule verbunden. Danach können nur noch berechtigte Lehrkräfte sie ändern, Kinder zuordnen oder Freischaltungen senden. Das Klassenpasswort bleibt für die Verschlüsselung nötig.', 'Absichern', () => acctSecureClass()); break;
     case 'suLevel': $$('#suLevel .tbtn').forEach(b => b.classList.toggle('primary', b === el)); break;
@@ -8676,7 +8678,7 @@ async function adminAction(t, el){
     case 'toTeacher': location.hash = '#lehrer'; break;
     case 'toVerwaltung': location.href = VERWALTUNG_URL; break;
     case 'preview': { const w = window.open(location.href.split('#')[0] + '#vorschau', '_blank'); if (!w) toast('Bitte Pop-ups für diese Seite erlauben, damit die Vorschau öffnen kann.'); break; }
-    case 'logout': if (ADM && ADM.me) await aLog('Abmeldung'); aEnd(); break;
+    case 'logout': confirmModal('Abmelden?', 'Möchtest du dich wirklich abmelden?', 'Abmelden', async () => { if (ADM && ADM.me) await aLog('Abmeldung'); aEnd(); lkKindWeg(); }); break;
     case 'refresh': aTouch(); await aLoadData(); break;
     case 'tab': aTouch(); aTab = el.dataset.tab; if (aTab !== 'pass') aSeason = null; renderAdmin(); break;
   }

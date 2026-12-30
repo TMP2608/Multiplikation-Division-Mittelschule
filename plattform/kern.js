@@ -474,6 +474,27 @@
     await cPut('kidLinks/' + code, null).catch(() => {});
     await cPut('schoolKids/' + sid + '/' + code, null);
   }
+  /* Kind sofort und vollständig löschen (30.12.2026): alles in EINEM Schreibvorgang, also ganz oder gar nicht.
+     Erlaubt nach den Datenbank-Regeln: Lehrkraft mit Kinder-Recht in der Klasse des Kindes, Schul-Verwaltung der Schule, Plattform-Administration. */
+  async function kindKomplettLoeschen(code, name) {
+    if (!K || !K.sid) throw new Error('Keine Klasse geöffnet.');
+    // Zuordnung und Verzeichniseintrag nachtragen, falls sie fehlen – daran erkennen die Regeln, wessen Kind es ist
+    if (!(await cTry('kidLinks/' + code))) await linkKids([code]);
+    let e = await cTry('schoolKids/' + K.sid + '/' + code);
+    if (!e) { try { await schulEintrag(code, name); e = true; } catch (x) { /* dann ohne */ } }
+    const w = { ['moved/' + code]: true };
+    ['saves', 'act', 'sync', 'cmds', 'msaves/plumi-arena', 'monster', 'kidLinks'].forEach(p => { w[p + '/' + code] = null; });
+    if (e) w['schoolKids/' + K.sid + '/' + code] = null;
+    await cPatch('', w);
+    await audit('Kind vollständig gelöscht', code).catch(() => {});
+  }
+  /* Schul-Verwaltung: Kind ohne Klasse vollständig löschen – ebenfalls in einem Schritt */
+  async function svKindLoeschen(sid, code) {
+    const w = { ['moved/' + code]: true, ['schoolKids/' + sid + '/' + code]: null };
+    ['saves', 'act', 'sync', 'cmds', 'msaves/plumi-arena', 'monster', 'kidLinks'].forEach(p => { w[p + '/' + code] = null; });
+    await trotzSperre(() => cPatch('', w));
+    await audit('Kind vollständig gelöscht (ohne Klasse)', code).catch(() => {});
+  }
   /* Beim Öffnen der Schul-Verwaltung: alte Einträge ohne Datum nachtragen, Kinder nach einem Jahr ohne Klasse löschen.
      Ergebnis: { klassen, kinder (ohne Klasse), bald (Löschung in ≤ 2 Monaten), geloescht } */
   async function svSchuljahr(sid) {
@@ -874,7 +895,7 @@
     esc, trimName, fmtCode, normCode, validCode, freeCode, nameFromSave, TS,
     accountsOn, login, loginMfa, restore, logout, ueberallAbmelden, can, get ADM() { return ADM; }, loadMe, kontoPruefen, neuPruefen, bestaetigungSenden, passwortLink,
     istSchulVerwaltung, svSchulen, altesSV, kollegiumLaden, svRolle, istAdmin, anzeigeName, schulVerzeichnis, registrieren, profilAbschliessen, meineSchulen, kollegium, lkSetzen, audit, emailKey,
-    lehrerCode, meineKlassen, klasseOeffnen, klasseAnlegen, schuljahrJetzt, schuljahrNach, zielSchuljahr, wechselStand, heute, versetzen, ohneKlasse, svSchuljahr, svFreigeben, JAHR_MS, klassenName, stufeText, stufeLesen, naechsteStufe, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
+    lehrerCode, kindKomplettLoeschen, svKindLoeschen, meineKlassen, klasseOeffnen, klasseAnlegen, schuljahrJetzt, schuljahrNach, zielSchuljahr, wechselStand, heute, versetzen, ohneKlasse, svSchuljahr, svFreigeben, JAHR_MS, klassenName, stufeText, stufeLesen, naechsteStufe, updateClass, reloadClass, tryAutoLogin, classLogout, classDelete, get K() { return K; }, plat,
     tPerm, loadAcl, linkKids, unlinkKid, team, teamHinzu, teamEntfernen, leitungUebergeben, klasseVerlassen, schulKlasseEintragen,
     schulKinder, schulKlassen, schulEintrag, schulEintragName, schulEintragWeg, abgeben, holen, schulAbgleich, altUebernehmen,
     sendCmd, sendPlatform, readCmd, lizenzStand, kindGesperrt, trotzSperre, get nurLesen() { return nurLesen; }, readSync, readMoved, readActs, readSaveName, readPlatform, cTry,
