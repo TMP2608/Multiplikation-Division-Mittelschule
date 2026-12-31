@@ -2821,7 +2821,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '1.62.3', APP_BUILD = '30.12.2026';
+const APP_VERSION = '1.62.4', APP_BUILD = '30.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'mm_player_v1', TKEY = 'mm_teacher_v1', PRKEY = 'mm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -8615,22 +8615,32 @@ async function adoptPlatformKid(code){
   if (P && P.code === code) return 'ok';
   if (P) savePlayerLocal();   // Stand des vorherigen Kindes bleibt auf dem Gerät erhalten
   const local = Object.values(store.get(PRKEY, {})).find(x => x && x.code === code) || null;
-  let s = null, offline = false;
-  try { s = await cloudFetchSave(code); } catch(e){ offline = true; }
+  let s = null, fehler = '';
+  try { s = await cloudFetchSave(code); } catch(e){ fehler = pfFehlerArt(e); pfFehlerText = String((e && e.message) || e || ''); }
   const useLocal = local && (!s || (local.outbox && local.outbox.length) || (local.rounds || 0) >= (s.rounds || 0));
   if (useLocal){ store.set(PKEY, local); P = loadPlayer(); if (P) normalizePass(); return 'ok'; }
   if (s){ P = playerFromSnap(s, local); P.code = code; savePlayer(); return 'ok'; }
-  if (offline) return 'offline';
+  if (fehler) return fehler;
   // Kind wurde in der Lernplattform angelegt und spielt zum ersten Mal: neuer Spielstand unter genau diesem Code
-  let cmd = null; try { cmd = await cGet('cmds/' + code); } catch(e){ return 'offline'; }
+  let cmd = null; try { cmd = await cGet('cmds/' + code); } catch(e){ pfFehlerText = String((e && e.message) || e || ''); return pfFehlerArt(e); }
   if (!cmd) return 'unknown';
   P = newPlayer(trimName(cmd.name || '') || 'Kind', STARTER_COLORS[0]); P.code = code; P.cmdT = 0; P.passVN = SEASONS.length; normalizePass();
   savePlayer(); cloudPush(true); checkCmds(true);
   return 'ok';
 }
-function platformMsg(title, text){
+// Fehler beim Laden unterscheiden: kein Netz / Zugriff verweigert / Spielstand nicht lesbar
+let pfFehlerText = '';
+function pfFehlerArt(e){
+  const m = String((e && e.message) || '');
+  const h = m.match(/^http(\d+)/);
+  if (h) return (h[1] === '401' || h[1] === '403') ? 'verweigert' : 'server';
+  if ((e && e.name === 'TypeError') || /fetch|network|load failed|abort/i.test(m) || navigator.onLine === false) return 'offline';
+  return 'kaputt';
+}
+function platformMsg(title, text, nochmal){
   document.body.className = 'w1';
-  app.innerHTML = '<div class="screen onboard"><div class="obinner"><div class="logo"><span>MuDiverse</span></div><h2 style="margin:18px 0 8px">' + title + '</h2><p class="tagline">' + text + '</p><a class="btn big" href="' + PLATFORM_URL + '#/">🏠 Zur Lernplattform</a></div></div>';
+  app.innerHTML = '<div class="screen onboard"><div class="obinner"><div class="logo"><span>MuDiverse</span></div><h2 style="margin:18px 0 8px">' + title + '</h2><p class="tagline">' + text + '</p>' + (nochmal ? '<button class="btn big" id="pfNochmal" style="margin-bottom:10px">🔄 Nochmal versuchen</button><br>' : '') + '<a class="btn big" href="' + PLATFORM_URL + '#/">🏠 Zur Lernplattform</a>' + (pfFehlerText ? '<p class="hint" style="margin-top:14px;opacity:.6;font-size:12px">Technischer Hinweis: ' + esc(pfFehlerText).slice(0, 120) + '</p>' : '') + '</div></div>';
+  const b = document.getElementById('pfNochmal'); if (b) b.onclick = () => { pfFehlerText = ''; kidStart(); };
 }
 let pfBusy = false;
 async function kidStart(){
@@ -8642,7 +8652,10 @@ async function kidStart(){
     try {
       const r = await adoptPlatformKid(code);
       if (r === 'ok'){ ui.world = null; applyBg(); peNeu(); go('map'); return; }
-      if (r === 'offline') platformMsg('Keine Verbindung', 'Dein Spielstand ist noch nicht auf diesem Gerät. Bitte verbinde das Gerät mit dem Internet und versuche es noch einmal.');
+      if (r === 'offline') platformMsg('Keine Verbindung', 'Dein Spielstand ist noch nicht auf diesem Gerät. Bitte verbinde das Gerät mit dem Internet und versuche es noch einmal.', true);
+      else if (r === 'verweigert') platformMsg('Kein Zugriff', 'Dieser Spielstand ist gesperrt oder wurde auf einen neuen Code umgezogen. Frag deine Lehrkraft nach deinem aktuellen Code.');
+      else if (r === 'server') platformMsg('Server nicht erreichbar', 'Der Speicher-Server antwortet gerade nicht. Bitte versuche es gleich noch einmal.', true);
+      else if (r === 'kaputt') platformMsg('Spielstand nicht lesbar', 'Dein Spielstand konnte nicht geöffnet werden. Bitte sag deiner Lehrkraft Bescheid.', true);
       else platformMsg('Code nicht gefunden', 'Zu diesem Code gibt es noch keinen Spielstand. Frag deine Lehrkraft.');
     } finally { pfBusy = false; }
     return;
