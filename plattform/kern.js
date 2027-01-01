@@ -868,7 +868,7 @@
       let cmd = null, moved = false, save = null;
       try { [cmd, moved, save] = await Promise.all([cGet('cmds/' + k.code).catch(e => { if (e.status === 401 || e.status === 403) return null; throw e; }), readMoved(k.code), cGet('saves/' + k.code + '/t').catch(() => undefined)]); }
       catch (e) { r.status = 'fehler'; r.probleme.push('Cloud nicht erreichbar: ' + fehlerText(e)); return r; }
-      if (moved) { r.status = 'fehler'; r.probleme.push('Der Code wurde in der Verwaltung ersetzt. Bitte den neuen Code eintragen.'); return r; }
+      if (moved) { r.moved = true; r.status = 'fehler'; r.probleme.push('Der Code wurde in der Verwaltung ersetzt. Bitte den neuen Code eintragen.'); return r; }
       cmd = cmd || null;
       const patch = {};
       // Name: Plattform-Kinder immer, Monster-Kinder nur bei ausstehender Namensänderung
@@ -897,6 +897,20 @@
     if (K.acl && K.sid && tPerm('kids_manage') && ks.length) {
       try { const l = await linkKids(ks.map(k => k.code)); l.foreign.forEach(c => { const r = res[c]; if (r) { r.status = 'fehler'; r.probleme.push('Gehört zu einer anderen Schule – Zuordnung nicht möglich.'); } }); }
       catch (e) { log.push({ art: 'fehler', text: 'Zuordnung der Kinder zur Klasse fehlgeschlagen: ' + fehlerText(e) }); }
+    }
+    // Kind ist in eine andere Schule umgezogen (alter Code gesperrt und gehört zu einer fremden Schule): aus der Klasse nehmen (01.01.2027)
+    const umgezogen = ks.filter(k => res[k.code] && res[k.code].moved && res[k.code].probleme.some(p => /andere[nr]? Schule/.test(p)));
+    if (umgezogen.length) {
+      try {
+        await updateClass(T2 => {
+          umgezogen.forEach(k => {
+            Object.keys(T2.students || {}).forEach(id => { if (T2.students[id] && T2.students[id].code === k.code) { delete T2.students[id]; if (T2.open && T2.open.scans) delete T2.open.scans[id]; } });
+            delete plat(T2).kinder[k.code];
+          });
+          protokollRein(T2, umgezogen.map(k => ({ art: 'info', code: k.code, text: k.name + ' (' + fmtCode(k.code) + ') ist in eine andere Schule umgezogen und wurde aus der Klasse genommen' })));
+        });
+        umgezogen.forEach(k => { const r = res[k.code]; r.status = 'ok'; r.probleme = []; r.entfernt = true; r.hinweis = 'in eine andere Schule umgezogen – aus der Klasse genommen'; });
+      } catch (e) { log.push({ art: 'fehler', text: 'Umgezogene Kinder konnten nicht aus der Klasse genommen werden: ' + fehlerText(e) }); }
     }
     ks.forEach(k => { const r = res[k.code];
       if (r.status === 'fehler') { fehler++; r.probleme.forEach(p => log.push({ art: 'fehler', code: k.code, text: k.name + ' (' + fmtCode(k.code) + '): ' + p })); }
