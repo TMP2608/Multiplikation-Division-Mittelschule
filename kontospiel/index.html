@@ -55,15 +55,15 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,8fr) minmax
 .pc.pos{border-color:var(--blue);color:var(--blue)}.pc.neg{border-color:var(--red);color:var(--red)}
 .pc.op{border-color:var(--ink)}
 .flip{animation:flip .4s ease}@keyframes flip{from{transform:rotateY(90deg)}}
-.eq{grid-area:eq;display:flex;gap:6px;align-items:center;justify-content:center;font:800 clamp(24px,4.4vh,34px)/1.1 "Baloo 2",sans-serif;min-height:46px;flex-wrap:wrap}
+.eq{grid-area:eq;display:flex;gap:6px;align-items:center;justify-content:center;font:800 clamp(20px,min(4.4vh,2.7vw),34px)/1.1 "Baloo 2",sans-serif;min-height:46px;flex-wrap:wrap}
 .eq .p{color:var(--blue)}.eq .n{color:var(--red)}
 .ans{min-width:3.2em;text-align:center;border:3px solid var(--line);border-radius:12px;padding:0 6px;background:var(--bg)}
 .ans.empty{color:var(--mute)}
 .stage{grid-area:stage;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;min-height:0}
 .todo{font:800 clamp(20px,3.4vh,26px)/1.2 "Baloo 2",sans-serif;text-align:center}
 .todo small{display:block;font:700 15px Nunito,system-ui,sans-serif;color:var(--mute);margin-top:6px}
-.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr);gap:8px;width:min(100%,360px);flex:1 1 auto;max-height:430px}   /* füllt den freien Platz im Feld (1.21.0) */
-.pad button{min-height:44px;font-size:clamp(24px,3.6vh,32px);padding:0}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(30px,1fr);gap:clamp(5px,1vh,8px);width:min(100%,360px);flex:1 1 auto;min-height:0;max-height:430px}   /* füllt den freien Platz im Feld; schrumpft, damit „OK“ nie unter der Meldung verschwindet (1.23.1) */
+.pad button{min-height:30px;font-size:clamp(22px,3.4vh,32px);padding:0}
 .pad .ok{grid-column:1/-1}.pad button.pm{white-space:nowrap;font-size:clamp(18px,2.9vh,26px)}
 .pm{color:var(--red)}
 .msg{grid-area:msg;border-radius:14px;background:var(--bg);padding:10px 12px;font-weight:700;min-height:64px;display:flex;flex-direction:column;gap:8px;justify-content:center}
@@ -204,8 +204,8 @@ button.danger{background:var(--red);border-color:var(--red);color:#fff}
  .nl{height:58px}
  .zug{gap:6px;padding:10px 14px}
  .pc{width:clamp(56px,9.5vh,80px)}
- .eq{font-size:clamp(22px,4vh,30px);min-height:38px}
- .pad{gap:6px;grid-auto-rows:minmax(38px,1fr)}.pad button{min-height:38px;font-size:clamp(22px,3.6vh,28px)}
+ .eq{font-size:clamp(20px,min(4vh,2.7vw),30px);min-height:38px}
+ .pad{gap:5px;grid-auto-rows:minmax(28px,1fr)}.pad button{min-height:28px;font-size:clamp(20px,3.4vh,28px)}
  .msg{min-height:52px;padding:8px 10px;font-size:15px}
  .todo{font-size:clamp(18px,3.2vh,24px)}
 }
@@ -717,7 +717,7 @@ function draw(){
   c.className='pc flip '+(n>0?'pos':'neg')+(Math.abs(n)>=10?' long':'');c.textContent=br(n);
   $('todo').innerHTML=`<span>${todoText()}</span>`+lautBtn('todo');
   if(level<=2){S.phase='act';say('')}
-  else{S.phase='calc';say('','',level==3?'Rechne zuerst. Danach prüfen die Karten. Tippe das Ergebnis ein und dann „OK“.':'Rechne im Kopf. Tippe das Ergebnis ein und dann „OK“.')}
+  else{S.phase='calc';say('','',level==3?'Tippe dein Ergebnis ein, dann „OK“. Danach prüfen die Karten.':'Rechne im Kopf. Tippe das Ergebnis ein, dann „OK“.')}
   renderAll();tutCheck();
 }
 const snap=()=>S.hist.push({b:S.b,r:S.r,t:{...S.t},path:[...S.path]});
@@ -1171,7 +1171,7 @@ const ro2=new ResizeObserver(()=>drawLine());ro2.observe($('nlSvg'));
    Wo liegt das Spiel? Im eigenen Ordner kontospiel/ neben plattform.html,
    deshalb liegen Plattform, config.js und Bausatz eine Ebene höher. */
 const BASIS='../';
-const SPIEL={name:'Kontospiel',version:'1.23.0',id:'kontospiel'};
+const SPIEL={name:'Kontospiel',version:'1.23.1',id:'kontospiel'};
 /* Spielkern (plattform/spielkern.js): Kind, Postausgang, Senden, Name, Nachricht der Lehrkraft, Lizenzsperre.
    Der alte gemeinsame Postausgang „kontospiel_postausgang_v1“ wird übernommen und je Kind weitergeführt. */
 const K=window.ZSpielkern?ZSpielkern.start({id:SPIEL.id,name:SPIEL.name,version:SPIEL.version,basis:BASIS,
