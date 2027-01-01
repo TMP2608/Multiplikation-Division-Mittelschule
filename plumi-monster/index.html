@@ -3001,7 +3001,7 @@ function nextActKey(t){ const d = devInfo(); d.seq = (d.seq || 0) + 1; store.set
 function parseActKey(k){ const m = /^([0-9a-z]{9})_([a-z0-9]{6})_([0-9a-z]{6})$/.exec(k || ''); return m ? {t:parseInt(m[1], 36), dev:m[2], seq:parseInt(m[3], 36)} : null; }
 
 // ================= Spielstand =================
-const APP_VERSION = '2.12.2', APP_BUILD = '30.12.2026';
+const APP_VERSION = '2.13.0', APP_BUILD = '30.12.2026';
 const offlineReady = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 const PKEY = 'pm_player_v1', TKEY = 'pm_teacher_v1', PRKEY = 'pm_profiles_v1';
 function newPlayer(name, colorIdx){
@@ -3020,17 +3020,18 @@ function loadPlayer(){
   STARTER.forEach(i => { if (!p.own.includes(i)) p.own.push(i); });
   if (p.stats.learn == null){ p.stats.learn = 0; p.stats.train = 0; } if (p.stats.lpt == null) p.stats.lpt = 0; if (p.stats.days == null){ p.stats.days = 0; p.stats.missions = 0; p.stats.lastDay = -1; }
   // Spielstände aus alten Test-Versionen (bis 20 × 20): Lernstand neu, Garderobe/Pass/Karten bleiben
-  if (!(p.v >= 4) || !p.fl || p.fl.length !== NP || !p.stars || p.stars.length !== NI){
+  if (!(p.v >= 4) || !Array.isArray(p.fl) || !Array.isArray(p.stars)){
     p.v = 4; p.stars = Array(NI).fill(0); p.best = Array(NI).fill(0); p.last = Array(NI).fill(0);
     p.fl = Array(NP).fill(0); p.fw = Array(NP).fill(0); p.fr = Array(NP).fill(0); p.fd = Array(NP).fill(dayNum()); p.teacherUnlock = -1; p.rowBadges = {};
   }
   if (!p.ch || typeof p.ch !== 'object') p.ch = {};
-  if (!p.fd || p.fd.length !== NP) p.fd = Array(NP).fill(dayNum());
+  // neue Inseln oder Aufgaben: Listen verlängern, der bisherige Lernstand bleibt
+  p.fl = fitArr(p.fl, NP, 0); p.fw = fitArr(p.fw, NP, 0); p.fr = fitArr(p.fr, NP, 0); p.fd = fitArr(p.fd, NP, dayNum());
   if (!p.rowBadges) p.rowBadges = currentRowBadges(p.fl);
   if (!Array.isArray(p.cn) || p.cn.length !== CARDS.length){ const o = Array.isArray(p.cn) ? p.cn : []; p.cn = Array.from({length:CARDS.length}, (v, i) => o[i] || 0); }
   p.cards = (p.cards || []).filter(i => i < CARDS.length);
   p.cards.forEach(i => { if (p.cn[i] < cardNeed(i)) p.cn[i] = cardNeed(i); });
-  if (!Array.isArray(p.wbg) || p.wbg.length !== 4) p.wbg = [-1, -1, -1, -1];
+  p.wbg = fitArr(p.wbg, 4, -1);
   if (typeof p.coins !== 'number') p.coins = 0;
   if (typeof p.jokers !== 'number') p.jokers = 0;
   if (!p.adapt || typeof p.adapt !== 'object') p.adapt = {extra:0, calm:false, quiet:false};
@@ -3215,16 +3216,17 @@ function encodeSave(p){
   w.bytes(hexToBytes(p.id));
   const nb = utf8(trimName(p.name)); w.u8(nb.length); w.bytes(nb);
   w.u24(p.xp); w.u24(p.totalCorrect); w.u24(p.totalAnswered); w.u16(Math.min(p.rounds, 65535)); w.u16(dayNum());
-  w.bits(p.stars, 3);
-  w.bytes(p.best.map(v => Math.min(255, v))); w.bytes(p.pres.map(v => Math.min(255, v)));
-  w.bytes(p.cn.map(v => Math.min(255, v))); w.u8((p.card == null ? -1 : p.card) + 1); w.u16(Math.min(65535, p.coins || 0)); w.u8(Math.min(255, p.jokers || 0)); w.u8(Math.min(60, Math.round((p.adapt.extra || 0) / 5))); w.u8((p.adapt.calm ? 1 : 0) | (p.adapt.quiet ? 2 : 0)); w.u16(p.lastPlay || 0);
+  const st = fitArr(p.stars, NI, 0), be = fitArr(p.best, NI, 0), pr = fitArr(p.pres, NI, 0), cn = fitArr(p.cn, CARDS.length, 0);
+  w.u16(st.length); w.bits(st, 3);
+  w.u16(be.length); w.bytes(be.map(v => Math.min(255, v))); w.u16(pr.length); w.bytes(pr.map(v => Math.min(255, v)));
+  w.u16(cn.length); w.bytes(cn.map(v => Math.min(255, v))); w.u8((p.card == null ? -1 : p.card) + 1); w.u16(Math.min(65535, p.coins || 0)); w.u8(Math.min(255, p.jokers || 0)); w.u8(Math.min(60, Math.round((p.adapt.extra || 0) / 5))); w.u8((p.adapt.calm ? 1 : 0) | (p.adapt.quiet ? 2 : 0)); w.u16(p.lastPlay || 0);
   w.u8(p.splitter); w.u8(p.teacherUnlock + 1);
-  w.bits(p.fl, 2);
+  { const fl = fitArr(p.fl, NP, 0); w.u16(fl.length); w.bits(fl, 2); }
   const errs = p.fw.map((c, i) => [i, c]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
   w.u8(errs.length); errs.forEach(([i, c]) => { w.u8(i); w.u8(Math.min(255, c)); });
-  SLOTS.forEach(sl => w.u8(p.eq[sl.k] == null || p.eq[sl.k] >= Math.min(NCOS_SAVE, 255) ? 255 : p.eq[sl.k]));
-  p.wbg.forEach(v => w.u8(v < 0 ? 255 : v));
-  const ob = Array(NCOS_SAVE).fill(0); p.own.forEach(i => { if (i < NCOS_SAVE) ob[i] = 1; }); w.bits(ob, 1);
+  w.u8(SLOTS.length); SLOTS.forEach(sl => w.u8(p.eq[sl.k] == null || p.eq[sl.k] >= Math.min(NCOS_SAVE, 255) ? 255 : p.eq[sl.k]));
+  { const wb = fitArr(p.wbg, 4, -1); w.u8(wb.length); wb.forEach(v => w.u8(v < 0 || v > 254 ? 255 : v)); }
+  const ob = Array(NCOS_SAVE).fill(0); p.own.forEach(i => { if (i < NCOS_SAVE) ob[i] = 1; }); w.u16(ob.length); w.bits(ob, 1);
   { const pk = (p.passK || [])[p.pass.s] || {pts:0, claimed:0}; w.u8(p.pass.s); w.u16(Math.min(65535, pk.pts)); w.u16(Math.min(65535, pk.claimed)); }   // ab 2.7.0: angezeigtes Kapitel (Stände je Kapitel stehen am Ende)
   w.u16(Math.min(65535, p.stats.revenge)); w.u8(Math.min(255, p.stats.maxCombo));
   w.u16(Math.min(65535, p.stats.learn)); w.u16(Math.min(65535, p.stats.train)); w.u24(Math.round(p.stats.lpt || 0)); w.u16(Math.min(65535, p.stats.days || 0)); w.u16(Math.min(65535, p.stats.missions || 0));
@@ -3243,6 +3245,19 @@ function encodeTime(sec){ const w = new BW(); w.bytes([0x4D, 0x4D, 1, 3]); w.u16
 function encodeAdapt(id, a){ const w = new BW(); w.bytes([0x4D, 0x4D, 1, 6]); w.u16(nameHash(id)); w.u8(Math.min(60, Math.round((a.extra || 0) / 5))); w.u8((a.calm ? 1 : 0) | (a.quiet ? 2 : 0)); w.u16(crc16(w.a)); return w.a; }
 function encodeUnlockFor(level, id){ const w = new BW(); w.bytes([0x4D, 0x4D, 1, 4, level]); w.u16(nameHash(id)); w.u16(crc16(w.a)); return w.a; }
 function encodeUnlock(level){ const w = new BW(); w.bytes([0x4D, 0x4D, 1, 2, level]); w.u16(crc16(w.a)); return w.a; }
+// Liste auf eine feste Länge bringen: fehlende Einträge auffüllen, überzählige abschneiden (nie alles verwerfen)
+function fitArr(a, n, f){ const o = Array.isArray(a) ? a : []; return Array.from({length:n}, (v, i) => (o[i] === undefined || o[i] === null) ? f : o[i]); }
+// Prüft bei älteren Spielständen, ob die Werte hinter dem Besitz-Feld zusammenpassen (Pass, Statistik, Formen, Pass-Version, Levelkurve)
+function saveStimmig(a, i){
+  const rest = a.length - i; if (rest < 19) return false;
+  if (a[i] > 40) return false;   // Pass-Kapitel
+  const t = i + 19; if (rest === 19) return true;   // Codes vor 1.29
+  if (rest < 21) return false;
+  if (a[t] >= FORM_ORDER.length || !(a[t + 1] & 1)) return false;   // Form und Formen-Maske (Rund ist immer dabei)
+  if (rest >= 22 && (a[t + 2] < 2 || a[t + 2] > 4)) return false;   // Pass-Version
+  if (rest >= 24 && a[t + 3] !== 1 && a[t + 3] !== 2) return false;   // Levelkurve
+  return true;
+}
 function parseCode(bytes){
   if (!bytes || bytes.length < 7 || bytes[0] !== 0x4D || bytes[1] !== 0x4D) throw new Error('Das ist kein Code dieses Spiels.');
   const body = bytes.slice(0, -2); const crc = (bytes[bytes.length-2] << 8) | bytes[bytes.length-1];
@@ -3254,17 +3269,10 @@ function parseCode(bytes){
   if (bytes[3] === 6){ const h = r.u16(), ex = r.u8(), fl = r.u8(); return {type:'adapt', h, extra:ex * 5, calm:!!(fl & 1), quiet:!!(fl & 2)}; }
   if (bytes[3] === 5){ const id = bytesToHex(r.bytes(6)), n = r.u8(); return {type:'rename', id, name:trimName(new TextDecoder().decode(Uint8Array.from(r.bytes(n))))}; }
   if (bytes[3] !== 1) throw new Error('Unbekannter Code.');
-  if (ver !== CODE_VER) throw new Error(ver < CODE_VER ? 'Dieser Code stammt aus einer älteren Version des Spiels und passt nicht mehr.' : 'Diese Code-Version kenne ich nicht.');
+  if (ver !== CODE_VER && ver !== CODE_VER_ALT) throw new Error(ver < CODE_VER_ALT ? 'Dieser Code stammt aus einer älteren Version des Spiels und passt nicht mehr.' : 'Diese Code-Version kenne ich nicht.');
   const s = {ver};
   s.id = bytesToHex(r.bytes(6)); s.name = fromUtf8(r.bytes(r.u8())) || 'Ohne Namen';
-  s.xp = r.u24(); s.tc = r.u24(); s.ta = r.u24(); s.rounds = r.u16(); s.day = r.u16();
-  s.stars = r.bits(NI, 3); s.best = r.bytes(NI); s.pres = r.bytes(NI); s.cn = r.bytes(CARDS.length); s.card = r.u8() - 1; s.coins = r.u16(); s.jokers = r.u8(); { const ax = r.u8(), af = r.u8(); s.adapt = {extra:ax * 5, calm:!!(af & 1), quiet:!!(af & 2)}; s.lastPlay = r.u16(); }
-  s.splitter = r.u8(); s.unlock = r.u8() - 1;
-  s.fl = r.bits(NP, 2);
-  const ne = r.u8(); s.errs = []; for (let k = 0; k < ne; k++) s.errs.push([r.u8(), r.u8()]);
-  s.eq = {}; SLOTS.forEach(sl => { const v = r.u8(); s.eq[sl.k] = (v < NCOS_SAVE && COS[v].s === sl.k) ? v : DEFAULT_EQ[sl.k]; });
-  s.wbg = [0, 1, 2, 3].map(() => { const v = r.u8(); return (v < NCOS_SAVE && COS[v].s === 'bg') ? v : -1; });
-  s.own = r.bits(NCOS_SAVE, 1).map((v, i) => v ? i : -1).filter(i => i >= 0);
+  const restLesen = (r, s) => {
   s.pass = {s:r.u8(), pts:r.u16(), claimed:r.u16()};
   s.stats = {revenge:r.u16(), maxCombo:r.u8(), learn:r.u16(), train:r.u16(), lpt:r.u24(), days:r.u16(), missions:r.u16()};
   s.form = 'rund'; s.forms = ['rund'];
@@ -3275,6 +3283,42 @@ function parseCode(bytes){
   if (r.i < r.a.length){ const a = ANIMS[r.u8()]; s.anim = a ? a.k : ''; }
   s.ch = {}; if (r.i < r.a.length){ const n = r.u8(); for (let k = 0; k < n; k++){ const i = r.u8(), c = r.u8(), t = r.u24(); if (i < NI) s.ch[i] = {n:c, t}; } }
   if (r.i + 2 <= r.a.length && r.a[r.i] === 0xA4){ r.i++; const n = r.u8(); s.passK = []; for (let k = 0; k < n && r.i + 3 <= r.a.length; k++) s.passK.push({pts:r.u16(), claimed:r.u8()}); }   // ab 2.7.0: Pass je Welt
+  };
+  s.xp = r.u24(); s.tc = r.u24(); s.ta = r.u24(); s.rounds = r.u16(); s.day = r.u16();
+  if (ver === CODE_VER){   // Format mit Längenangaben: jede Liste wird gelesen, wie sie gespeichert wurde, und dann auf die heutige Länge gebracht
+    s.stars = fitArr(r.bits(r.u16(), 3), NI, 0); s.best = fitArr(r.bytes(r.u16()), NI, 0); s.pres = fitArr(r.bytes(r.u16()), NI, 0); s.cn = fitArr(r.bytes(r.u16()), CARDS.length, 0);
+    s.card = r.u8() - 1; s.coins = r.u16(); s.jokers = r.u8(); { const ax = r.u8(), af = r.u8(); s.adapt = {extra:ax * 5, calm:!!(af & 1), quiet:!!(af & 2)}; s.lastPlay = r.u16(); }
+    s.splitter = r.u8(); s.unlock = r.u8() - 1;
+    s.fl = fitArr(r.bits(r.u16(), 2), NP, 0);
+    const ne = r.u8(); s.errs = []; for (let k = 0; k < ne; k++){ const i = r.u8(), c = r.u8(); if (i < NP) s.errs.push([i, c]); }
+    { const n = r.u8(), v = r.bytes(n); s.eq = {}; SLOTS.forEach((sl, j) => { const x = j < n ? v[j] : 255; s.eq[sl.k] = (x < NCOS_SAVE && COS[x] && COS[x].s === sl.k) ? x : DEFAULT_EQ[sl.k]; }); }
+    { const n = r.u8(); s.wbg = fitArr(r.bytes(n).map(x => (x < NCOS_SAVE && COS[x] && COS[x].s === 'bg') ? x : -1), 4, -1); }
+    { const n = r.u16(); s.own = r.bits(n, 1).map((v, i) => v && i < NCOS_SAVE ? i : -1).filter(i => i >= 0); }
+    restLesen(r, s);
+    return {type:'save', data:s};
+  }
+  // älteres Format (ohne Längenangaben)
+  s.stars = r.bits(NI, 3); s.best = r.bytes(NI); s.pres = r.bytes(NI); s.cn = r.bytes(CARDS.length); s.card = r.u8() - 1; s.coins = r.u16(); s.jokers = r.u8(); { const ax = r.u8(), af = r.u8(); s.adapt = {extra:ax * 5, calm:!!(af & 1), quiet:!!(af & 2)}; s.lastPlay = r.u16(); }
+  s.splitter = r.u8(); s.unlock = r.u8() - 1;
+  s.fl = r.bits(NP, 2);
+  const ne = r.u8(); s.errs = []; for (let k = 0; k < ne; k++) s.errs.push([r.u8(), r.u8()]);
+  s.eq = {}; SLOTS.forEach(sl => { const v = r.u8(); s.eq[sl.k] = (v < NCOS_SAVE && COS[v].s === sl.k) ? v : DEFAULT_EQ[sl.k]; });
+  s.wbg = [0, 1, 2, 3].map(() => { const v = r.u8(); return (v < NCOS_SAVE && COS[v].s === 'bg') ? v : -1; });
+  // Besitz-Feld: seine Länge hing beim Speichern von der damaligen Gegenstandsliste ab. Neuere Listen sind länger,
+  // daher die Länge suchen, bei der der Rest des Spielstands genau und stimmig aufgeht (zuerst die heutige Länge).
+  const ownAt = r.i, ownMax = Math.ceil(NCOS_SAVE / 8);
+  let ownLen = -1, fehler = null;
+  for (let L = ownMax; L >= 1 && ownLen < 0; L--){
+    if (ownAt + L > r.a.length) continue;
+    const rr = new BR(r.a); rr.i = ownAt + L; const t = Object.assign({}, s);
+    try { restLesen(rr, t); } catch(e){ if (!fehler) fehler = e; continue; }
+    if (rr.i !== rr.a.length) continue;
+    if (L < ownMax && !saveStimmig(r.a, ownAt + L)) continue;
+    ownLen = L; Object.assign(s, t);
+  }
+  if (ownLen < 0) throw fehler || new Error('Code unvollständig.');
+  { const rr = new BR(r.a); rr.i = ownAt; s.own = rr.bits(Math.min(NCOS_SAVE, ownLen * 8), 1).map((v, i) => v ? i : -1).filter(i => i >= 0); }
+  s.stars = fitArr(s.stars, NI, 0); s.best = fitArr(s.best, NI, 0); s.pres = fitArr(s.pres, NI, 0); s.cn = fitArr(s.cn, CARDS.length, 0); s.fl = fitArr(s.fl, NP, 0); s.wbg = fitArr(s.wbg, 4, -1);
   return {type:'save', data:s};
 }
 function playerFromSnap(s, old){
@@ -3295,7 +3339,8 @@ function playerFromSnap(s, old){
   normalizePass(p);
   return p;
 }
-const CODE_VER = 13;
+const CODE_VER = 14;   // ab 14: jede Liste mit Längenangabe (Inseln, Karten, Aufgaben, Kategorien, Gegenstände können wachsen)
+const CODE_VER_ALT = 13;   // älteres Format ohne Längenangaben: wird weiter gelesen
 const codeText = bytes => 'MM-' + b64url(bytes);
 function textToBytes(t){ const m = String(t || '').replace(/\s+/g, '').match(/MM-([A-Za-z0-9_-]+)/); if (!m) return null; try { return unb64url(m[1]); } catch(e){ return null; } }
 
@@ -3418,7 +3463,7 @@ async function cloudFetchSave(code){
   const v = await cGet(SAVE_P + code); if (!v || !v.b) return null;
   const bytes = textToBytes(v.b); if (!bytes) return null;
   const p = parseCode(bytes); if (p.type !== 'save') return null;
-  const s = p.data; if (Array.isArray(v.fr) && v.fr.length === NP) s.fr = v.fr; if (Array.isArray(v.fw) && v.fw.length === NP) s.fw = v.fw; s.code = code; if (v.r) s.saveR = v.r; if (v.ec && typeof v.ec === 'object') s.ec = v.ec;
+  const s = p.data; if (Array.isArray(v.fr)) s.fr = fitArr(v.fr, NP, 0); if (Array.isArray(v.fw)) s.fw = fitArr(v.fw, NP, 0); s.code = code; if (v.r) s.saveR = v.r; if (v.ec && typeof v.ec === 'object') s.ec = v.ec;
   return s;
 }
 // ----- Lehrkraft: Klassendaten verschlüsselt (AES-GCM, Schlüssel aus Passwort per PBKDF2) -----
