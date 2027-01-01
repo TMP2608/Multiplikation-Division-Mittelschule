@@ -239,8 +239,10 @@
      mit dem Monster groß darauf, Begrüßung und „Monster-Heim“ daneben. Ohne Monster-Daten nur die Begrüßung. */
   function kindMonsterHTML(code, sync, name) {
     const hallo = '<h1>' + (name ? 'Hallo ' + esc(name) + '!' : 'Hallo!') + '</h1>';
-    if (typeof monsterStage !== 'function') return hallo;
-    const m = kindMonsterDaten(code, sync); if (!m) return hallo;
+    // Monster-Heim immer erreichbar (auch ohne Monster-Daten oder ohne Monster-Baustein), 01.01.2027
+    const heimKnopf = '<div class="km-knoepfe" style="margin:6px 0 20px"><a class="knopf primaer" href="umkleide/index.html">🏠 Monster-Heim</a></div>';
+    if (typeof monsterStage !== 'function') return hallo + heimKnopf;
+    const m = kindMonsterDaten(code, sync); if (!m) return hallo + heimKnopf;
     return '<section class="kind-buehne"><div class="kb-bild" aria-hidden="true">' + monsterStage({ look: m.look, level: m.level, stage: m.stage, form: m.form, merk: m.merk, blink: true, cls: m.anim ? 'manim-' + m.anim : '', size: 84, deko: 6 }) + '</div>'
       + '<div class="kb-text">' + hallo + '<div class="kb-sub">Dein Monster wartet auf dich!</div><div class="leise">Level ' + m.level + ' · ' + esc(STAGE_NAMES[m.stage != null ? m.stage : stageFor(m.level)]) + '</div>'
       + (m.rang ? '<div class="km-rang">' + ['🥉 Bronze', '🥈 Silber', '🥇 Gold', '💎 Diamant', '👑 Meister'][m.rang - 1] + ' im MuDiverse</div>' : '')

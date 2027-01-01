@@ -63,12 +63,12 @@
       for (let y = 680; y < 1000; y += 70) s += '<line x1="-400" y1="' + y + '" x2="2000" y2="' + y + '" stroke="#a8875f" stroke-width="2" opacity=".3"/>';
       s += '<rect x="-400" y="606" width="2400" height="18" fill="#faf8f4" stroke="#cfc8bd" stroke-width="2"/>';
     }
-    // Spiegel links
-    s += '<g transform="translate(110 ' + (190 + dy) + ') scale(.9)"><rect x="-18" y="-12" width="296" height="466" rx="140" fill="#f6f3ee" stroke="#bdb5a8" stroke-width="6"/><rect x="0" y="6" width="260" height="430" rx="125" fill="url(#spiegel)"/>'
+    // Spiegel links (nur in der Grundkulisse, 01.01.2027)
+    if (!sz) s += '<g transform="translate(110 ' + (190 + dy) + ') scale(.9)"><rect x="-18" y="-12" width="296" height="466" rx="140" fill="#f6f3ee" stroke="#bdb5a8" stroke-width="6"/><rect x="0" y="6" width="260" height="430" rx="125" fill="url(#spiegel)"/>'
       + '<path d="M60 70l50-30M60 120l90-55M190 330l40-25" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".7"/>'
       + '<rect x="50" y="452" width="160" height="16" rx="8" fill="#bdb5a8"/></g>';
-    // Kleiderschrank rechts, offen und bunt
-    s += '<g transform="translate(1210 ' + (160 + dy) + ') scale(.92)"><rect x="0" y="0" width="330" height="490" rx="16" fill="#2bb3a3" stroke="#17786d" stroke-width="6"/>'
+    // Kleiderschrank rechts, offen und bunt (nur in der Grundkulisse)
+    if (!sz) s += '<g transform="translate(1210 ' + (160 + dy) + ') scale(.92)"><rect x="0" y="0" width="330" height="490" rx="16" fill="#2bb3a3" stroke="#17786d" stroke-width="6"/>'
       + '<rect x="0" y="0" width="330" height="26" rx="12" fill="#f6c945" stroke="#c99a12" stroke-width="4"/><rect x="18" y="34" width="294" height="440" rx="8" fill="#22406a"/>'
       + '<line x1="30" y1="74" x2="300" y2="74" stroke="#f6c945" stroke-width="7" stroke-linecap="round"/>'
       + [['#e63946', 34], ['#ffb703', 88], ['#3a86ff', 142], ['#8ac926', 196], ['#9b5de5', 250]].map(([c, x]) => '<path d="M' + (x + 20) + ' 74v10l-24 28v112h48v-112l-24-28" fill="' + c + '" stroke="rgba(0,0,0,.25)" stroke-width="3"/>').join('')
@@ -114,6 +114,14 @@
   const EXTRA_TABS = [{ k: 'form', n: 'Form', i: '🧬' }, { k: 'merk', n: 'Merkmale', i: '🌟' }, { k: 'anim', n: 'Bewegung', i: '💃' }];
   const besitzIm = slot => S.own.map(MP.indexVon).filter(i => i >= 0 && COS[i].s === slot && !COS[i].off).sort((a, b) => (COS[a].r - COS[b].r) || a - b);
 
+  /* Treffer-Effekt sichtbar machen (01.01.2027): die Zeichen des getragenen Effekts steigen rund ums Monster auf */
+  function fxWolke() {
+    const c = COS[S.look.fx]; if (!c || !c.e || !c.e.length) return '';
+    const n = 14, pos = [8, 20, 33, 46, 58, 70, 82, 92, 14, 27, 40, 52, 65, 78];
+    let h = '<div class="fxwolke" aria-hidden="true">';
+    for (let i = 0; i < n; i++) h += '<span style="left:' + pos[i] + '%;animation-delay:' + ((i * 0.37) % 3.2).toFixed(2) + 's;animation-duration:' + (2.8 + (i % 4) * 0.5).toFixed(1) + 's;font-size:' + (26 + (i % 3) * 10) + 'px">' + esc(c.e[i % c.e.length]) + '</span>';
+    return h + '</div>';
+  }
   function zeichne() {
     S = MP.stand();
     const st = S.stufe, name = STAGE_NAMES[st] || '', bis = S.max ? 'noch ' + fmt(S.need - S.inLevel) + ' XP bis zum nächsten Meisterstern' : 'noch ' + fmt(S.need - S.inLevel) + ' XP bis Level ' + (S.level + 1);
@@ -125,7 +133,7 @@
     const titel = COS[S.look.title];
     app.innerHTML = '<div class="raum" style="' + wandCSS() + '">' + raumSVG() + '</div>'
       + '<div class="mon" style="width:' + breite + '"><div class="m" style="width:100%">' + monsterSVG({ look: S.look, level: S.level, stage: st, form: S.form, merk: S.merk, blink: true, cls: S.anim ? 'manim-' + S.anim : '' }) + '</div>'
-      + (titel && titel.k !== 'keiner' && titel.n ? '<div class="titelschild">' + esc(titel.n) + '</div>' : '') + '</div>'
+      + fxWolke() + (titel && titel.k !== 'keiner' && titel.n ? '<div class="titelschild">' + esc(titel.n) + '</div>' : '') + '</div>'
       + '<div class="top"><button class="pill rund" data-a="zurueck" aria-label="' + (ZURUECK ? 'Zurück zum Spiel' : 'Zurück') + '" title="Zurück"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
       + '<div class="pill lv"><b>Level ' + S.level + (S.ms ? ' · ⭐ ' + S.ms : '') + ' · ' + esc(name) + '</b><div class="bar"><i style="width:' + Math.round(S.inLevel / S.need * 100) + '%"></i></div><small>' + bis + '</small></div>'
       + '<div class="titel"><span>Umkleidezimmer</span></div>'
@@ -239,8 +247,8 @@
     if (d.a === 'nein') { ui.frage = null; return zeichne(); }
     if (d.a === 'ja') { const f = ui.frage; ui.frage = null; f.tun(); return zeichne(); }
     if (d.slot) { if (d.slot !== ui.slot) abhaken(); ui.slot = d.slot; return zeichne(); }
-    if (d.item) { MP.anziehen({ eq: { [COS[MP.indexVon(d.item)].s]: d.item } }); return zeichne(); }
-    if (d.form) { MP.anziehen({ form: d.form }); return zeichne(); }
+    if (d.item) { MP.anziehen({ eq: { [COS[MP.indexVon(d.item)].s]: d.item } }); if (ui.fenster) { ui.fenster = ''; toast('Angezogen!'); } return zeichne(); }
+    if (d.form) { MP.anziehen({ form: d.form }); if (ui.fenster) { ui.fenster = ''; toast('Neue Form angezogen!'); } return zeichne(); }
     if (d.anim != null && el.hasAttribute('data-anim')) { MP.anziehen({ anim: d.anim }); return zeichne(); }
     if (d.mk) { MP.anziehen({ merk: { [d.mk]: d.mv } }); return zeichne(); }
     if (d.ltab) { ui.ladenTab = d.ltab; return zeichne(); }
@@ -248,7 +256,7 @@
       const f = d.kauf, P = MP.REGEL.FORM_PREIS;
       if (S.geld.monster < P) { toast('Dafür fehlen dir noch ' + fmt(P - S.geld.monster) + ' Monster-Coins.'); return; }
       ui.frage = { titel: esc(FORM_BODY[f].n) + ' kaufen?', text: 'Das kostet ' + fmt(P) + ' Monster-Coins. Danach hast du noch ' + fmt(S.geld.monster - P) + '.', ja: 'Ja, kaufen!',
-        tun: () => { if (MP.kaufeForm(f)) { MP.anziehen({ form: f }); toast('Neue Form: ' + FORM_BODY[f].n + '!'); } } };
+        tun: () => { if (MP.kaufeForm(f)) { MP.anziehen({ form: f }); ui.fenster = ''; toast('Neue Form: ' + FORM_BODY[f].n + '!'); } } };
       return zeichne();
     }
     if (d.sehk) {   // Kulisse vor dem Kauf ansehen: das eigene Monster steht schon darin (27.12.2026)
