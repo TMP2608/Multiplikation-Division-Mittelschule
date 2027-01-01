@@ -1,9 +1,10 @@
 /* =========================================================================
    Zahlorama – Endseite der normalen Spiele (nicht MuDiverse)
-   Datei: plattform/endseite.js · Version 1.6.0 (27.12.2026: eigenes Monster vor seiner Kulisse oben auf der Karte · 1.5.0 26.12.2026: optional „wort“ und „satz“; 1.4.0: XP für das eigene Monster)
+   Datei: plattform/endseite.js · Version 1.7.0 (01.01.2027: iPad quer zweispaltig ohne Scrollen, bis zu 4 Knöpfe · 1.6.0 27.12.2026: eigenes Monster vor seiner Kulisse oben auf der Karte · 1.5.0 26.12.2026: optional „wort“ und „satz“; 1.4.0: XP für das eigene Monster)
 
    Alle normalen Spiele zeigen am Ende einer Runde dieselbe Seite:
-   Lob mit Namen · große Zahl „x von y richtig“ · ein Lob-Satz mit 🔊 · höchstens drei Knöpfe.
+   Lob mit Namen · große Zahl „x von y richtig“ · ein Lob-Satz mit 🔊 · höchstens vier Knöpfe.
+   Querformat (iPad quer, 1.7.0): links Monster, Lob und Zahl, rechts Satz, Hinweise und Knöpfe – alles ohne Scrollen.
    Keine Aufgabenliste, keine Fehlerarten (die stehen in der Auswertung der Lehrkraft).
 
    Einbau:
@@ -143,7 +144,15 @@
     /* Querformat mit wenig Höhe: Zahl neben dem Text (dort ohne Monster-Bild, kein Platz) */
     '@media (orientation:landscape) and (max-height:520px){.mb{display:none}}',
     '@media (orientation:landscape) and (max-height:520px){.karte{max-width:720px;display:grid;grid-template-columns:auto 1fr;column-gap:24px;align-items:center;text-align:left;padding:18px}',
-    '.ring{grid-row:1/4;width:calc(150px*var(--f));margin:0}h1{font-size:calc(26px*var(--f))}.satz{justify-content:flex-start;margin:6px 0 14px}.knoepfe{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}'
+    '.ring{grid-row:1/4;width:calc(150px*var(--f));margin:0}h1{font-size:calc(26px*var(--f))}.satz{justify-content:flex-start;margin:6px 0 14px}.knoepfe{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}',
+    /* Linke und rechte Hälfte (1.7.0): sonst unsichtbar (die Teile stehen untereinander wie bisher) */
+    '.li,.re{display:contents}',
+    /* iPad quer und Laptop (1.7.0): zwei Spalten, damit alles ohne Scrollen passt */
+    '@media (orientation:landscape) and (min-height:521px) and (max-height:980px) and (min-width:740px){.grund{align-items:center}',
+    '.karte{max-width:880px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);column-gap:30px;align-items:center;padding:calc(22px*var(--f)) 26px 22px}',
+    '.li,.re{display:flex;flex-direction:column;min-width:0}.li{align-items:center}.re{justify-content:center}',
+    '.mb{margin:0 0 12px}h1{font-size:calc(28px*var(--f))}.ring{width:calc(min(180px,25vh)*var(--f));margin:12px auto 0}',
+    '.satz{margin:0 0 14px}.hw-z,.xp-z,.af{margin-bottom:12px}.knoepfe{gap:9px}button.k{min-height:calc(min(54px,7.4vh)*var(--f))}}'
   ].join('');
 
   function zeigen(o) {
@@ -153,7 +162,7 @@
     var s = 0; while (s < LOB.length - 1 && anteil < LOB[s].ab) s++;
     var titel = mitName(wahl(LOB[s].titel, s, 't'), name), satz = o.satz || wahl(LOB[s].satz, s, 's');   // o.satz: eigener Satz eines Spiels (optional)
     var wort = o.wort ? String(o.wort) : 'richtig';
-    var knoepfe = (o.knoepfe || []).filter(function (k) { return k && k.text; }).slice(0, 3);
+    var knoepfe = (o.knoepfe || []).filter(function (k) { return k && k.text; }).slice(0, 4);
     var hw = o.hinweis && o.hinweis.text ? o.hinweis : null, hwArt = hw && /^(neu|sicher|geschafft)$/.test(hw.art || '') ? hw.art : 'info';
 
     schliessen();
@@ -170,17 +179,17 @@
     root.innerHTML = '<style>' + CSS + (window.ZVorlesen ? ZVorlesen.css : '') + (mcss ? mcss.textContent : '') + '</style>' +
       '<div class="grund"><div class="karte" role="dialog" aria-modal="true" aria-labelledby="t">' +
       '<div class="konfetti" aria-hidden="true"></div>' +
-      monsterBuehne(anteil) +
+      '<div class="li">' + monsterBuehne(anteil) +
       '<h1 id="t">' + esc(titel) + '</h1>' +
       '<div class="ring" role="img" aria-label="' + richtig + ' von ' + gesamt + ' ' + esc(wort) + '">' +
       '<svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="zverlauf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>' +
       '<circle class="bahn" cx="90" cy="90" r="80"/><circle class="wert" cx="90" cy="90" r="80" stroke-dasharray="' + U.toFixed(1) + '" stroke-dashoffset="' + (ruhig ? ziel : U).toFixed(1) + '"/></svg>' +
-      '<div class="mitte"><span class="zahl">' + richtig + '</span><span class="von">von ' + gesamt + ' ' + esc(wort) + '</span></div></div>' +
-      '<p class="satz"><span>' + esc(satz) + '</span>' + (kannSprechen ? '<button class="laut" type="button" aria-label="Vorlesen">' + (window.ZVorlesen ? ZVorlesen.icon() : '🔊') + '</button>' : '') + '</p>' +
+      '<div class="mitte"><span class="zahl">' + richtig + '</span><span class="von">von ' + gesamt + ' ' + esc(wort) + '</span></div></div></div>' +
+      '<div class="re"><p class="satz"><span>' + esc(satz) + '</span>' + (kannSprechen ? '<button class="laut" type="button" aria-label="Vorlesen">' + (window.ZVorlesen ? ZVorlesen.icon() : '🔊') + '</button>' : '') + '</p>' +
       (hw ? '<p class="hw-z"><span class="hw ' + hwArt + '">' + esc(hw.text) + '</span></p>' : '') +
       '<div class="xp-z"></div>' +
       '<div class="af-z"></div>' +
-      '<div class="knoepfe">' + knoepfe.map(function (k, i) { return '<button class="k' + (i === 0 ? ' haupt' : '') + '" type="button" data-i="' + i + '">' + esc(k.text) + '</button>'; }).join('') + '</div>' +
+      '<div class="knoepfe">' + knoepfe.map(function (k, i) { return '<button class="k' + (i === 0 ? ' haupt' : '') + '" type="button" data-i="' + i + '">' + esc(k.text) + '</button>'; }).join('') + '</div></div>' +
       '</div></div>';
     document.body.appendChild(host);
     jetzt = { knoepfe: knoepfe, ruhig: ruhig, vorlesen: vorlesen };

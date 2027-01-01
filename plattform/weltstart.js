@@ -98,8 +98,11 @@
   const gruppenHTML = gr => '<span class="zw-gr" aria-hidden="true">' + gr.map(g => '<span class="zw-g"><b class="zw-z">' + (ZEICHEN[g.art] || esc(g.zeichen || '')) + '</b>' + kaestchen(g.stufen) + '</span>').join('') + '</span>';
   const standText = l => { if (!l || !l.length) return ''; const n = s => l.filter(z => z === s).length; return n('sicher') + ' von ' + l.length + ' Stufen sicher' + (n('geschafft') ? ', ' + n('geschafft') + ' geschafft' : ''); };
 
+  // Bilder im Speicher halten (01.01.2027): Kommt man zur Startseite zurück, ist das Bild schon da und erscheint nicht erst später
+  const vorrat = {};
+  function merken(src) { if (!src || vorrat[src]) return; const i = new Image(); i.decoding = 'async'; i.src = src; if (i.decode) i.decode().catch(() => {}); vorrat[src] = i; }
   function html(o) {
-    o = o || {}; stil();
+    o = o || {}; stil(); merken(o.bild); (o.orte || []).forEach(x => x && x.grau && merken(x.grau[0]));
     const W = o.breite || 1536, Hh = o.hoehe || 1024, pr = (v, g) => (100 * v / g).toFixed(3) + '%';
     const orte = (o.orte || []).filter(Boolean);
     const aria = x => esc((x.name || x.titel) + '. ' + (x.zu ? (x.zuText || 'Noch gesperrt.') : (x.unter ? x.unter + (x.stufen && x.stufen.length ? '. ' + standText(x.stufen) : '') : (x.gruppen ? x.gruppen.map(g => (g.name || '') + ': ' + standText(g.stufen)).join('. ') : standText(x.stufen)))));
